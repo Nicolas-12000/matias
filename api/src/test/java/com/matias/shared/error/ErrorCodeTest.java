@@ -33,7 +33,6 @@ class ErrorCodeTest {
             ErrorCode.SYNC_RETRY_LATER,
             ErrorCode.CLIENT_UPDATE_REQUIRED,
             ErrorCode.IDEMPOTENCY_KEY_REUSED,
-            ErrorCode.RATE_LIMITED,
             ErrorCode.TEMPORARILY_BLOCKED,
             ErrorCode.SERVICE_BUSY,
             ErrorCode.SERVICE_UNAVAILABLE,

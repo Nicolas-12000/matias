@@ -4,7 +4,7 @@
 // Prueba de carga de AGENTS.md §10.1: 5 usuarios haciendo una sesión al mismo tiempo, más un cliente
 // abusivo. Uso: k6 run tests/load/five-users.js  (con `docker compose up`).
 // Variables: API_URL (http://localhost:8080), OIDC_URL (http://oidc:9000/default),
-//            EXPECT_RATE_LIMIT=true cuando exista el limitador (fase B6).
+//            EXPECT_RATE_LIMIT=true cuando exista la expulsión por ráfaga (fase B6).
 import http from "k6/http";
 import { check, sleep } from "k6";
 import exec from "k6/execution";

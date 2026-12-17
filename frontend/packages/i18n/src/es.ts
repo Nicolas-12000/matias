@@ -26,7 +26,6 @@ export const es = {
       "Hay una versión nueva de la app. Actualízala para seguir sincronizando; tus registros están a salvo.",
     CONSENT_REQUIRED: "Para seguir, acepta la política de tratamiento de datos.",
     IDEMPOTENCY_KEY_REUSED: "Algo no cuadró al guardar. Vuelve a intentarlo.",
-    RATE_LIMITED: "Vas muy rápido. Intenta de nuevo en un momento.",
     TEMPORARILY_BLOCKED:
       "Detectamos demasiadas peticiones desde tu sesión. Tus datos están guardados; inténtalo en unos minutos.",
     SERVICE_BUSY: "Estamos con mucha carga. Lo guardamos y lo enviamos en un momento.",

@@ -15,7 +15,6 @@
 | `CLIENT_UPDATE_REQUIRED` | 426 | yes | Client update required |
 | `CONSENT_REQUIRED` | 403 | no | Data policy consent required |
 | `IDEMPOTENCY_KEY_REUSED` | 422 | yes | Idempotency key reused with a different body |
-| `RATE_LIMITED` | 429 | yes | Too many requests |
 | `TEMPORARILY_BLOCKED` | 429 | yes | Temporarily blocked |
 | `SERVICE_BUSY` | 503 | yes | Service busy |
 | `SERVICE_UNAVAILABLE` | 503 | yes | Service unavailable |

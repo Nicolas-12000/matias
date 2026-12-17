@@ -61,7 +61,7 @@ The app is named after Matías, a white toy poodle. His portrait is the brand.
 
 - **Costs $0 per month.** The architecture stays inside the AWS always-free tier. An hourly guard measures usage and shuts the API down at 80% of any limit, and billing alarms are the last safety net.
 - **Offline first.** No action in the gym depends on the network.
-- **Secure by default.** The owner of every row comes from the token, never from the request body. Rate limiting, strict validation, parameterized SQL only, and least-privilege database roles.
+- **Secure by default.** The owner of every row comes from the token, never from the request body. Burst blocking, strict validation, parameterized SQL only, and least-privilege database roles.
 - **Portable.** Domain code has no cloud SDKs. The same JAR runs on Lambda or as a normal HTTP server, so the whole stack runs locally without an AWS account.
 - **Test-driven.** Tests come first, and architecture rules are enforced in CI.
 

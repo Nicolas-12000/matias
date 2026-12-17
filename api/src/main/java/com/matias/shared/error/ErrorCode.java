@@ -24,7 +24,6 @@ public enum ErrorCode {
   CONSENT_REQUIRED(HttpStatus.FORBIDDEN, false, "Data policy consent required"),
   IDEMPOTENCY_KEY_REUSED(
       HttpStatus.UNPROCESSABLE_CONTENT, true, "Idempotency key reused with a different body"),
-  RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, true, "Too many requests"),
   TEMPORARILY_BLOCKED(HttpStatus.TOO_MANY_REQUESTS, true, "Temporarily blocked"),
   SERVICE_BUSY(HttpStatus.SERVICE_UNAVAILABLE, true, "Service busy"),
   SERVICE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, true, "Service unavailable"),

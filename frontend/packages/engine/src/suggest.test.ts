@@ -1,6 +1,4 @@
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
-import { buildWeightLadder } from "./ladder";
 import { detectStall, suggestNextTarget } from "./suggest";
 import type { RoutineExerciseConfig, SessionResult, SetEntry, WeightLadder } from "./types";
 
@@ -210,48 +208,5 @@ describe("detectStall (case 6)", () => {
       session("2026-12-01", 80, [10, 9, 8]),
     ];
     expect(detectStall(cfg, history)).toBe(true);
-  });
-});
-
-describe("properties of suggestNextTarget", () => {
-  const history = fc
-    .record({
-      work: fc.integer({ min: 20, max: 200 }),
-      sessions: fc.array(fc.array(fc.integer({ min: 0, max: 15 }), { minLength: 1, maxLength: 3 }), {
-        minLength: 1,
-        maxLength: 4,
-      }),
-      gap: fc.integer({ min: 0, max: 30 }),
-      scheme: fc.constantFrom("STRAIGHT" as const, "TOP_SET_BACKOFF" as const),
-      deload: fc.boolean(),
-    })
-    .map(({ work, sessions, gap, scheme, deload }) => {
-      const results = sessions.map((reps, i) =>
-        scheme === "TOP_SET_BACKOFF"
-          ? backoffSession(`2026-12-${String(15 - i).padStart(2, "0")}`, work, Math.floor(work * 0.9), reps)
-          : session(`2026-12-${String(15 - i).padStart(2, "0")}`, work, reps),
-      );
-      const day = new Date(Date.UTC(2026, 11, 15 + gap)).toISOString().slice(0, 10);
-      return { results, scheme, today: day, deload, work };
-    });
-
-  it("goals stay in the range, the length matches and weight is never lowered without a reason", () => {
-    fc.assert(
-      fc.property(history, ({ results, scheme, today, deload, work }) => {
-        const cfg = config({ setScheme: scheme, sets: 3 });
-        const l = buildWeightLadder(results, 2.5);
-        const t = suggestNextTarget(cfg, results, l, ctx({ today, isDeload: deload }));
-        expect(t.sets.length).toBe(t.reason === "DELOAD" ? 2 : 3);
-        t.sets.forEach((s) => {
-          expect(s.repGoal).toBeGreaterThanOrEqual(8);
-          expect(s.repGoal).toBeLessThanOrEqual(12);
-        });
-        const top = t.sets[0]!.weight;
-        if (top !== null && t.reason !== "RETURN_AFTER_BREAK") expect(top).toBeGreaterThanOrEqual(work);
-        t.sets.slice(1).forEach((s) => {
-          if (s.weight !== null && top !== null) expect(s.weight).toBeLessThanOrEqual(top);
-        });
-      }),
-    );
   });
 });

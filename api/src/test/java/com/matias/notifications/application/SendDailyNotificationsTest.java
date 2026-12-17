@@ -33,7 +33,7 @@ class SendDailyNotificationsTest {
   private final Map<UUID, NotificationPreferences> prefs = new HashMap<>();
   private final List<PushSubscription> subs = new ArrayList<>();
   private final List<UUID> deleted = new ArrayList<>();
-  private final List<String> sentPayloads = new ArrayList<>();
+  private final List<UUID> sentTo = new ArrayList<>();
   private final Map<UUID, LocalDate> askedDates = new HashMap<>();
   private PushSender.Result senderResult = PushSender.Result.SENT;
 
@@ -74,8 +74,8 @@ class SendDailyNotificationsTest {
       };
 
   private final PushSender sender =
-      (sub, payload) -> {
-        sentPayloads.add(payload);
+      sub -> {
+        sentTo.add(sub.id());
         return senderResult;
       };
 
@@ -99,19 +99,20 @@ class SendDailyNotificationsTest {
 
     job().run();
 
-    assertThat(sentPayloads).hasSize(1);
+    assertThat(sentTo).hasSize(1);
     assertThat(askedDates).containsOnlyKeys(bogota);
     assertThat(askedDates.get(bogota)).isEqualTo(LocalDate.of(2026, 12, 17));
   }
 
   @Test
-  void payloadCarriesTheKindAndAnEscapedTitleNeverSpanishText() {
+  void peopleWithoutAPlanAreNotWoken() {
     enable(bogota, "America/Bogota");
+    var none = new HashMap<UUID, TodayPlanLookup.TodayPlan>();
 
-    job().run();
+    new SendDailyNotifications(repo, owners -> none, sender, Clock.fixed(NOW, ZoneOffset.UTC))
+        .run();
 
-    assertThat(sentPayloads.getFirst())
-        .isEqualTo("{\"kind\":\"WORKOUT_DAY\",\"title\":\"Lower \\\"B\\\"\"}");
+    assertThat(sentTo).isEmpty();
   }
 
   @Test

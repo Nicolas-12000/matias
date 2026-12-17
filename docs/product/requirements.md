@@ -61,6 +61,14 @@ Status: after v1.0. Story: US-03.
 
 Evidence: the ACSM position stand separates novice, intermediate and advanced lifters by experience ([2009](https://pubmed.ncbi.nlm.nih.gov/19204579/)); classification is inconsistent and misclassification is a known risk ([classification model](https://www.researchgate.net/profile/Evaldo-Junior-3/publication/349287497_Classification_and_Determination_Model_of_Resistance_Training_Status/links/6029329b299bf1cc26c4894e/Classification-and-Determination-Model-of-Resistance-Training-Status.pdf)); an update notes minimal experience effects in earlier work and mostly inexperienced samples ([PMC12965823](https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823)). No source gives thresholds in months. Rejected: asking for a level label (invites comparison) and strength benchmarks against external tables.
 
+## Daily reminder (REQ-PUSH)
+
+Status: v1.0. Story: US-11. Architecture decision: [ADR-015](../adr/ADR-015-web-push-without-library.md).
+- REQ-PUSH-1: the job runs every hour and wakes only people whose chosen local hour matches and who have a plan for today.
+- REQ-PUSH-2: the push carries no payload. The service worker builds the Spanish text ("Hoy toca …" or "Hoy descansas") from local data and the i18n catalog, and shows a generic text if local data is missing.
+- REQ-PUSH-3: a subscription is only accepted for an allow-listed push-service host over HTTPS (protection against SSRF). A `404` or `410` on send deletes it.
+- REQ-PUSH-4: without VAPID keys configured the API only logs; it never fails to start.
+
 ## Coach (REQ-COACH)
 
 Status: after v1.0. Story: US-30. Architecture decision: [ADR-012](../adr/ADR-012-coach-relationship.md).

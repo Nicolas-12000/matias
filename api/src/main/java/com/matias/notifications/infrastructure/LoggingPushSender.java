@@ -7,19 +7,18 @@ import com.matias.notifications.application.PushSender;
 import com.matias.notifications.domain.PushSubscription;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.stereotype.Component;
 
-/**
- * Adaptador local: no envía nada, solo deja constancia. El envío real con VAPID necesita una
- * librería nueva y por eso un ADR; se agrega cuando la web ya pueda suscribirse.
- */
+/** Adaptador local: sin llaves VAPID configuradas no envía nada, solo deja constancia. */
 @Component
+@ConditionalOnExpression("'${matias.push.vapid.private-key:}'.isEmpty()")
 class LoggingPushSender implements PushSender {
 
   private static final Logger log = LoggerFactory.getLogger(LoggingPushSender.class);
 
   @Override
-  public Result send(PushSubscription subscription, String payload) {
+  public Result send(PushSubscription subscription) {
     log.info("Push (not sent, no VAPID adapter) subscription={}", subscription.id());
     return Result.SENT;
   }

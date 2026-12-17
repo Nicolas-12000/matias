@@ -15,5 +15,8 @@ public interface PushSender {
     FAILED
   }
 
-  Result send(PushSubscription subscription, String payload);
+  /**
+   * Despierta al navegador sin carga útil: la web arma el texto con sus datos locales (ADR-015).
+   */
+  Result send(PushSubscription subscription);
 }

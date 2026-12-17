@@ -28,3 +28,7 @@ What exists today is the local environment. The AWS side (Terraform, Lambda, gua
 - A blocked client (429 `TEMPORARILY_BLOCKED`) clears by itself; blocks live in `security_blocks`. To lift one early, delete its row.
 - Support: a user reports the support code `MAT-XXXXXX`; search the logs for that `errorId`.
 - Destroying infrastructure, the guardian and the emergency shutdown are described in ADR-002 and will be added here when they exist.
+
+## Web Push keys
+
+Generate a VAPID pair once with `java infra/scripts/GenerateVapidKeys.java` and set `MATIAS_VAPID_PUBLIC_KEY`, `MATIAS_VAPID_PRIVATE_KEY` and `MATIAS_VAPID_SUBJECT` (a `mailto:` address you own) in the environment. The private key never goes in the repository. The web gets the public key through its build variables. Without a private key the API only logs the reminder (ADR-015).

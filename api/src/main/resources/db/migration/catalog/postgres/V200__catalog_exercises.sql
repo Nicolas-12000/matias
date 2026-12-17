@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
+-- Copyright (c) 2026 Nicolás Alejandro García Pasmiño
+
 CREATE TABLE catalog_exercises (
     id uuid PRIMARY KEY,
     owner_id uuid,

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
+-- Copyright (c) 2026 Nicolás Alejandro García Pasmiño
+
 -- La llave es única por dueño: así un usuario no puede ocupar la llave de otro.
 CREATE TABLE sync_idempotency_keys (
     owner_id uuid NOT NULL,

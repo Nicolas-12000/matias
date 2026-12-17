@@ -5,6 +5,9 @@ spring:
     url: ${MATIAS_DB_URL:jdbc:postgresql://localhost:5432/matias}
     username: ${MATIAS_DB_USER:matias}
     password: ${MATIAS_DB_PASSWORD}
+    hikari:
+      # AGENTS.md §10.8: pool pequeño; en DSQL más conexiones solo aumentan los conflictos.
+      maximum-pool-size: 4
   flyway:
     # Una carpeta por módulo y dialecto. Las versiones son únicas entre módulos: identity 1xx, catalog 2xx...
     locations:

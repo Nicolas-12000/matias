@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
+-- Copyright (c) 2026 Nicolás Alejandro García Pasmiño
+
 -- Catálogo global inicial. Los ids son UUIDv7 fijos para que sean iguales en todos los ambientes.
 
 INSERT INTO catalog_exercises (id, owner_id, scope, name, equipment_type, measure, load_direction, laterality, bodyweight_factor) VALUES ('01a27c26-1400-7d8b-b9b3-5f1f2a1ba71e', NULL, 'GLOBAL', 'Press de banca con barra', 'BARBELL', 'REPS', 'ADDED', 'BILATERAL', NULL);

@@ -5,3 +5,17 @@ spring:
     url: ${MATIAS_DB_URL:jdbc:postgresql://localhost:5432/matias}
     username: ${MATIAS_DB_USER:matias}
     password: ${MATIAS_DB_PASSWORD}
+  flyway:
+    # Una carpeta por módulo y dialecto. Las versiones son únicas entre módulos: identity 1xx, catalog 2xx...
+    locations:
+      - classpath:db/migration/identity/postgres
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Se consulta de forma perezosa, así que la app arranca aunque el emisor no esté disponible.
+          issuer-uri: ${MATIAS_ISSUER_URI:http://localhost:9000/default}
+
+matias:
+  security:
+    roles-claim: "${MATIAS_ROLES_CLAIM:cognito:groups}"

@@ -23,13 +23,55 @@ paths:
                   status:
                     type: string
                     enum: [UP]
+  /v1/me:
+    get:
+      operationId: getMe
+      summary: Profile and role of the caller. Creates the profile on first access.
+      responses:
+        "200":
+          description: The caller's profile. The role comes from the token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        "401":
+          $ref: "#/components/responses/Problem"
 components:
+  responses:
+    Problem:
+      description: Error in problem+json format.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    Me:
+      type: object
+      required: [id, timeZone, role, consent]
+      properties:
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: [string, "null"]
+        timeZone:
+          type: string
+        role:
+          type: string
+          enum: [USER, ADMIN]
+        consent:
+          type: object
+          required: [accepted]
+          properties:
+            accepted:
+              type: boolean
+            version:
+              type: [string, "null"]
     ErrorCode:
       type: string
       enum:

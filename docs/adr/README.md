@@ -12,4 +12,6 @@ One file per decision: context, decision, alternatives considered, consequences.
 | [006](ADR-006-security-model.md) | Security model: identity, input, SQL, request guard chain, burst block, password delegation |
 | [007](ADR-007-frontend-static-pwa.md) | Frontend: static export, PWA, minimal data, safe caching |
 | [008](ADR-008-web-push-without-library.md) | Web Push with the JDK only and no payload |
+| [009](ADR-009-service-worker-after-export.md) | Service worker built with Serwist and esbuild after the static export |
+| [010](ADR-010-host-headers-and-strict-csp.md) | Host headers and a strict CSP with script hashes |
 

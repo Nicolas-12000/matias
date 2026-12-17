@@ -1,6 +1,6 @@
 # ADR-007: Frontend: static export, PWA, minimal data and safe caching
 
-- **Status:** accepted; the service-worker tooling and the offline token strategy are open (see below)
+- **Status:** accepted; the offline token strategy is open (see below); the service worker is in ADR-009 and the host headers in ADR-010
 - **Date:** 2026-12-17
 - **Author:** Nicolás Alejandro García Pasmiño
 
@@ -27,4 +27,4 @@ The priorities are, in order: spend as few resources as possible, then security,
 
 ## Consequences
 
-- The host must provide headers (CSP and others); this must be verified for Amplify.
+- The host must provide headers (CSP and others); ADR-010 generates them for Amplify and other static hosts.

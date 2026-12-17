@@ -1,0 +1,208 @@
+import { describe, expect, it } from "vitest";
+import {
+  bodyWeightTrend,
+  computeStreak,
+  computeWeeklyAdherence,
+  effectiveLoad,
+  evaluateBodyPhase,
+  muscleProgress,
+  relativeStrength,
+  strengthChangeSince,
+  strengthNumbers,
+  strengthVerdict,
+  weeklyEffectiveSets,
+} from "./strength";
+import { estimateOneRepMax } from "./warmup";
+import type { RoutineExerciseConfig, SessionResult } from "./types";
+
+const config = (over: Partial<RoutineExerciseConfig> = {}): RoutineExerciseConfig => ({
+  exerciseId: "e1",
+  sets: 3,
+  repRange: { min: 8, max: 12 },
+  setScheme: "STRAIGHT",
+  backoffPercent: 10,
+  warmupEnabled: true,
+  equipmentType: "BARBELL",
+  measure: "REPS",
+  loadDirection: "ADDED",
+  laterality: "BILATERAL",
+  bodyweightFactor: null,
+  ...over,
+});
+
+/** Un registro por día, de `from` hacia adelante. */
+const daily = (from: string, weights: number[]) =>
+  weights.map((weightKg, i) => ({
+    localDate: new Date(Date.parse(`${from}T00:00:00Z`) + i * 86_400_000).toISOString().slice(0, 10),
+    weightKg,
+  }));
+
+describe("effective load and relative strength", () => {
+  it("case 24: pull-ups with factor 1.0, body weight 75, 10 added x 5", () => {
+    const c = config({ bodyweightFactor: 1, equipmentType: "BODYWEIGHT" });
+    const load = effectiveLoad(c, 10, 75);
+    expect(load).toBe(85);
+    const oneRepMax = estimateOneRepMax(load!, 5);
+    expect(oneRepMax).toBeCloseTo(99.2, 1);
+    expect(relativeStrength(oneRepMax, 75)).toBeCloseTo(1.32, 2);
+  });
+
+  it("assisted exercises subtract the assistance", () => {
+    const c = config({ bodyweightFactor: 0.8, loadDirection: "ASSISTED" });
+    expect(effectiveLoad(c, 20, 80)).toBe(44);
+  });
+
+  it("without factor the load is the weight, even with no body weight", () => {
+    expect(effectiveLoad(config(), 80, null)).toBe(80);
+  });
+
+  it("needs body weight when the exercise moves it", () => {
+    expect(effectiveLoad(config({ bodyweightFactor: 1 }), 10, null)).toBeNull();
+  });
+});
+
+describe("strength numbers (REQ-ENG-1)", () => {
+  it("worked example: weight 100 to 70, bench 70 to 60", () => {
+    const before = strengthNumbers(70, 100);
+    const after = strengthNumbers(60, 70);
+    expect((after.absolute / before.absolute - 1) * 100).toBeCloseTo(-14.3, 1);
+    expect((after.simple / before.simple - 1) * 100).toBeCloseTo(22.4, 1);
+    expect((after.adjusted / before.adjusted - 1) * 100).toBeCloseTo(9, 0);
+  });
+
+  it("verdict in a cut looks at the adjusted number", () => {
+    const before = strengthNumbers(70, 100);
+    const after = strengthNumbers(60, 70);
+    expect(strengthVerdict("CUT", before, after)).toBe("IMPROVING");
+  });
+
+  it("verdict in a bulk flags weight rising with absolute strength not rising", () => {
+    expect(strengthVerdict("BULK", strengthNumbers(100, 80), strengthNumbers(100, 85))).toBe("WEIGHT_UP_STRENGTH_FLAT");
+    expect(strengthVerdict("BULK", strengthNumbers(100, 80), strengthNumbers(105, 85))).toBe("IMPROVING");
+  });
+
+  it("verdict with no phase or in maintenance looks at absolute", () => {
+    expect(strengthVerdict(null, strengthNumbers(100, 80), strengthNumbers(90, 70))).toBe("DECLINING");
+    expect(strengthVerdict("MAINTAIN", strengthNumbers(100, 80), strengthNumbers(100.5, 80))).toBe("HELD");
+  });
+});
+
+describe("strengthChangeSince", () => {
+  const sessions: SessionResult[] = [
+    { localDate: "2026-12-10", sets: [{ setNumber: 1, weight: 90, reps: 8 }] },
+    { localDate: "2026-12-01", sets: [{ setNumber: 1, weight: 100, reps: 8 }] },
+  ];
+  it("is the percent change of the best estimated 1RM since the date", () => {
+    expect(strengthChangeSince(sessions, config(), "2026-12-01")).toBeCloseTo(-10, 0);
+  });
+  it("is null with fewer than two sessions in the window", () => {
+    expect(strengthChangeSince(sessions, config(), "2026-12-05")).toBeNull();
+  });
+});
+
+describe("bodyWeightTrend", () => {
+  it("has no rate with fewer than 7 entries in 14 days", () => {
+    const t = bodyWeightTrend(daily("2026-12-12", [80, 80, 80, 80, 80]), null, "2026-12-16");
+    expect(t.weeklyChangePercent).toBeNull();
+    expect(t.projectedGoalDate).toBeNull();
+  });
+
+  it("computes the weekly change as today's average minus the average of 7 days ago", () => {
+    const entries = daily("2026-12-01", [80, 80, 80, 80, 80, 80, 80, 79, 79, 79, 79, 79, 79, 79, 78, 78, 78, 78, 78, 78, 78]);
+    const t = bodyWeightTrend(entries, 75, "2026-12-21");
+    expect(t.averageKg).toBeCloseTo(78, 1);
+    expect(t.weeklyChangeKg).toBeCloseTo(-1, 1);
+    expect(t.weeklyChangePercent).toBeCloseTo(-1.27, 1);
+    expect(t.projectedGoalDate).toBe("2027-01-11"); // 3 kg a 1 kg por semana
+  });
+
+  it("projects nothing when the trend goes against the goal", () => {
+    const entries = daily("2026-12-01", [78, 78, 78, 78, 78, 78, 78, 79, 79, 79, 79, 79, 79, 79, 80, 80, 80, 80, 80, 80, 80]);
+    expect(bodyWeightTrend(entries, 75, "2026-12-21").projectedGoalDate).toBeNull();
+  });
+});
+
+describe("evaluateBodyPhase", () => {
+  const trend = (current: number | null, previous: number | null) => ({
+    averageKg: 80,
+    weeklyChangeKg: null,
+    weeklyChangePercent: current,
+    previousWeeklyChangePercent: previous,
+    projectedGoalDate: null,
+  });
+
+  it("case 22: cut, -1.3 % two weeks in a row, median strength drop 7 %", () => {
+    const alerts = evaluateBodyPhase("CUT", trend(-1.3, -1.3), [-5, -7, -9]);
+    expect(alerts.map((a) => a.code)).toEqual(["FAST_LOSS_WITH_STRENGTH_DROP"]);
+  });
+
+  it("case 23: -0.7 % a week is not fast", () => {
+    expect(evaluateBodyPhase("CUT", trend(-0.7, -0.7), [-7, -7, -7])).toEqual([]);
+  });
+
+  it("needs two weeks above the pace, strength falling and a cut", () => {
+    expect(evaluateBodyPhase("CUT", trend(-1.3, -0.5), [-7])).toEqual([]);
+    expect(evaluateBodyPhase("CUT", trend(-1.3, -1.3), [-2, -1, 0])).toEqual([]);
+    expect(evaluateBodyPhase("BULK", trend(-1.3, -1.3), [-7])).toEqual([]);
+    expect(evaluateBodyPhase("CUT", trend(null, null), [-7])).toEqual([]);
+  });
+});
+
+describe("adherence and streak", () => {
+  it("case 25: five planned days, trained Mon, Tue, Thu, Sat and Sun", () => {
+    const dates = ["2026-12-14", "2026-12-15", "2026-12-17", "2026-12-19", "2026-12-20"];
+    expect(computeWeeklyAdherence(5, dates, "2026-12-14")).toEqual({ done: 5, planned: 5, met: true });
+  });
+
+  it("ignores sessions of other weeks and counts a day once", () => {
+    const dates = ["2026-12-13", "2026-12-14", "2026-12-14", "2026-12-21"];
+    expect(computeWeeklyAdherence(3, dates, "2026-12-14")).toEqual({ done: 1, planned: 3, met: false });
+  });
+
+  it("case 26: met, met, paused, met gives a streak of 3", () => {
+    const weeks = [
+      { weekStart: "2026-11-23", met: true, paused: false },
+      { weekStart: "2026-11-30", met: true, paused: false },
+      { weekStart: "2026-12-07", met: false, paused: true },
+      { weekStart: "2026-12-14", met: true, paused: false },
+    ];
+    expect(computeStreak(weeks, "2026-12-21")).toBe(3);
+  });
+
+  it("case 27: the current week never breaks the streak", () => {
+    const weeks = [
+      { weekStart: "2026-12-07", met: true, paused: false },
+      { weekStart: "2026-12-14", met: true, paused: false },
+      { weekStart: "2026-12-21", met: false, paused: false },
+    ];
+    expect(computeStreak(weeks, "2026-12-21")).toBe(2);
+  });
+
+  it("an unmet past week breaks it", () => {
+    const weeks = [
+      { weekStart: "2026-12-07", met: true, paused: false },
+      { weekStart: "2026-12-14", met: false, paused: false },
+    ];
+    expect(computeStreak(weeks, "2026-12-21")).toBe(0);
+  });
+});
+
+describe("muscle statistics", () => {
+  it("weekly effective sets: primary 1, secondary 0.5", () => {
+    const muscles = new Map([
+      ["bench", [{ muscle: "CHEST" as const, role: "PRIMARY" as const }, { muscle: "TRICEPS" as const, role: "SECONDARY" as const }]],
+    ]);
+    const sets = weeklyEffectiveSets([{ exerciseId: "bench" }, { exerciseId: "bench" }, { exerciseId: "unknown" }], muscles);
+    expect(sets.get("CHEST")).toBe(2);
+    expect(sets.get("TRICEPS")).toBe(1);
+    expect(sets.size).toBe(2);
+  });
+
+  it("muscle progress is the median change of its primary exercises", () => {
+    const changes = new Map([["a", 10], ["b", 2], ["c", 6], ["d", 40]]);
+    const primary = new Map<string, "CHEST" | "BACK">([["a", "CHEST"], ["b", "CHEST"], ["c", "CHEST"], ["d", "BACK"]]);
+    const progress = muscleProgress(changes, primary);
+    expect(progress.get("CHEST")).toBe(6);
+    expect(progress.get("BACK")).toBe(40);
+  });
+});

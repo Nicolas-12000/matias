@@ -1,0 +1,232 @@
+import { addDays, daysBetween, orderedResults } from "./session";
+import {
+  ALLOMETRIC_EXPONENT,
+  BODY_AVERAGE_DAYS,
+  BODY_TREND_MIN_ENTRIES,
+  BODY_TREND_WINDOW_DAYS,
+  FAST_LOSS_WEEKLY_PERCENT,
+  PRIMARY_SET_WEIGHT,
+  SECONDARY_SET_WEIGHT,
+  STRENGTH_DROP_PERCENT,
+  STRENGTH_STEADY_PERCENT,
+} from "./thresholds";
+import type {
+  Alert,
+  BodyPhase,
+  BodyWeightTrend,
+  Muscle,
+  MuscleRole,
+  RoutineExerciseConfig,
+  SessionResult,
+  WeekAdherence,
+} from "./types";
+import { estimateOneRepMax } from "./warmup";
+
+const round = (value: number, digits: number): number => {
+  const factor = 10 ** digits;
+  return Math.round(value * factor) / factor;
+};
+
+function median(values: number[]): number | null {
+  if (values.length === 0) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
+}
+
+/**
+ * Lo que realmente se mueve. Con `bodyweightFactor`, suma (o resta, en asistidos) el peso registrado
+ * a la fracción del peso corporal. Es null si hace falta el peso corporal y no se tiene.
+ * @complexity O(1)
+ */
+export function effectiveLoad(
+  config: RoutineExerciseConfig,
+  weight: number,
+  bodyWeightKg: number | null,
+): number | null {
+  if (config.bodyweightFactor === null) return weight;
+  if (bodyWeightKg === null) return null;
+  const moved = bodyWeightKg * config.bodyweightFactor;
+  return config.loadDirection === "ASSISTED" ? moved - weight : moved + weight;
+}
+
+/** 1RM estimado ÷ peso corporal promedio de 7 días. Solo se compara un ejercicio consigo mismo. */
+export function relativeStrength(oneRepMax: number, bodyWeightAvgKg: number): number {
+  return round(oneRepMax / bodyWeightAvgKg, 2);
+}
+
+/** Los tres números de fuerza: absoluta, relativa simple y relativa ajustada (REQ-ENG-1). */
+export type StrengthNumbers = { absolute: number; simple: number; adjusted: number };
+
+export function strengthNumbers(oneRepMax: number, bodyWeightKg: number): StrengthNumbers {
+  return {
+    absolute: oneRepMax,
+    simple: oneRepMax / bodyWeightKg,
+    adjusted: oneRepMax / bodyWeightKg ** ALLOMETRIC_EXPONENT,
+  };
+}
+
+export type StrengthVerdict = "IMPROVING" | "HELD" | "DECLINING" | "WEIGHT_UP_STRENGTH_FLAT";
+
+const percentChange = (from: number, to: number): number => (to / from - 1) * 100;
+
+/**
+ * Veredicto por fase: en definición mira la fuerza ajustada; en volumen avisa si sube el peso y no
+ * la fuerza absoluta; en mantenimiento o sin fase mira la absoluta.
+ */
+export function strengthVerdict(phase: BodyPhase | null, before: StrengthNumbers, after: StrengthNumbers): StrengthVerdict {
+  const metric = phase === "CUT" ? "adjusted" : "absolute";
+  const change = percentChange(before[metric], after[metric]);
+  if (phase === "BULK") {
+    const weightRose = after.absolute / after.simple > before.absolute / before.simple;
+    if (weightRose && change <= STRENGTH_STEADY_PERCENT) return "WEIGHT_UP_STRENGTH_FLAT";
+  }
+  if (change > STRENGTH_STEADY_PERCENT) return "IMPROVING";
+  return change < -STRENGTH_STEADY_PERCENT ? "DECLINING" : "HELD";
+}
+
+function bestOneRepMax(session: SessionResult): number {
+  return Math.max(0, ...orderedResults(session).map((r) => estimateOneRepMax(r.weight, r.reps)));
+}
+
+/**
+ * % de cambio del mejor 1RM estimado entre la primera y la última sesión desde `since`. Es null con
+ * menos de dos sesiones en esa ventana y en asistidos, donde el peso registrado es la ayuda.
+ * @complexity O(n) en las series de las sesiones de la ventana
+ */
+export function strengthChangeSince(
+  history: SessionResult[],
+  config: RoutineExerciseConfig,
+  since: string,
+): number | null {
+  if (config.loadDirection === "ASSISTED") return null;
+  const inWindow = history.filter((s) => !s.excluded && s.localDate >= since);
+  if (inWindow.length < 2) return null;
+  const newest = inWindow.reduce((a, b) => (b.localDate > a.localDate ? b : a));
+  const oldest = inWindow.reduce((a, b) => (b.localDate < a.localDate ? b : a));
+  const base = bestOneRepMax(oldest);
+  return base === 0 ? null : round(percentChange(base, bestOneRepMax(newest)), 1);
+}
+
+type BodyEntry = { localDate: string; weightKg: number };
+
+function averageAt(entries: BodyEntry[], date: string): number | null {
+  const from = addDays(date, -(BODY_AVERAGE_DAYS - 1));
+  const window = entries.filter((e) => e.localDate >= from && e.localDate <= date);
+  return window.length === 0 ? null : window.reduce((sum, e) => sum + e.weightKg, 0) / window.length;
+}
+
+function hasEnoughEntries(entries: BodyEntry[], date: string): boolean {
+  const from = addDays(date, -(BODY_TREND_WINDOW_DAYS - 1));
+  return entries.filter((e) => e.localDate >= from && e.localDate <= date).length >= BODY_TREND_MIN_ENTRIES;
+}
+
+/** Cambio semanal en kg y en % del peso de hace una semana; null si faltan registros. */
+function weeklyChange(entries: BodyEntry[], date: string): { kg: number; percent: number } | null {
+  if (!hasEnoughEntries(entries, date)) return null;
+  const now = averageAt(entries, date);
+  const before = averageAt(entries, addDays(date, -BODY_AVERAGE_DAYS));
+  if (now === null || before === null) return null;
+  return { kg: now - before, percent: ((now - before) / before) * 100 };
+}
+
+/**
+ * Promedio móvil de 7 días y ritmo semanal. Con menos de 7 registros en los últimos 14 días no se
+ * calcula ritmo.
+ * @complexity O(n) en los registros de peso corporal
+ */
+export function bodyWeightTrend(entries: BodyEntry[], goalKg: number | null, today: string): BodyWeightTrend {
+  const averageKg = averageAt(entries, today);
+  const current = weeklyChange(entries, today);
+  const previous = weeklyChange(entries, addDays(today, -BODY_AVERAGE_DAYS));
+  let projectedGoalDate: string | null = null;
+  if (goalKg !== null && averageKg !== null && current !== null && current.kg !== 0) {
+    const remaining = goalKg - averageKg;
+    if (Math.sign(remaining) === Math.sign(current.kg)) {
+      projectedGoalDate = addDays(today, Math.ceil((remaining / current.kg) * 7));
+    }
+  }
+  return {
+    averageKg: averageKg === null ? null : round(averageKg, 2),
+    weeklyChangeKg: current === null ? null : round(current.kg, 2),
+    weeklyChangePercent: current === null ? null : round(current.percent, 2),
+    previousWeeklyChangePercent: previous === null ? null : round(previous.percent, 2),
+    projectedGoalDate,
+  };
+}
+
+/**
+ * Avisos por fase. En definición, si el peso baja más rápido que `FAST_LOSS_WEEKLY_PERCENT` dos
+ * semanas seguidas y la fuerza cae (mediana), avisa para revisar el ritmo. Es información, no una
+ * prescripción.
+ */
+export function evaluateBodyPhase(phase: BodyPhase, trend: BodyWeightTrend, strengthChanges: number[]): Alert[] {
+  if (phase !== "CUT") return [];
+  const { weeklyChangePercent: now, previousWeeklyChangePercent: before } = trend;
+  if (now === null || before === null) return [];
+  const fast = now < -FAST_LOSS_WEEKLY_PERCENT && before < -FAST_LOSS_WEEKLY_PERCENT;
+  const drop = median(strengthChanges);
+  if (!fast || drop === null || drop >= -STRENGTH_DROP_PERCENT) return [];
+  return [
+    {
+      code: "FAST_LOSS_WITH_STRENGTH_DROP",
+      exerciseId: "",
+      params: { weeklyPercent: round(now, 1), strengthDropPercent: round(drop, 1) },
+    },
+  ];
+}
+
+/** Una semana se cumple con tantos días entrenados como días planificados, sin importar cuáles. */
+export function computeWeeklyAdherence(plannedWorkoutDays: number, sessionDates: string[], weekStart: string): WeekAdherence {
+  const days = new Set(
+    sessionDates.filter((d) => daysBetween(weekStart, d) >= 0 && daysBetween(weekStart, d) <= 6),
+  );
+  return { done: days.size, planned: plannedWorkoutDays, met: days.size >= plannedWorkoutDays };
+}
+
+/**
+ * Semanas cumplidas seguidas hasta la última semana completa. Una semana con pausa declarada ni suma
+ * ni rompe, y la semana en curso no cuenta hasta que termina.
+ */
+export function computeStreak(
+  weeks: Array<{ weekStart: string; met: boolean; paused: boolean }>,
+  currentWeekStart: string,
+): number {
+  const past = weeks.filter((w) => w.weekStart < currentWeekStart).sort((a, b) => (a.weekStart < b.weekStart ? 1 : -1));
+  let streak = 0;
+  for (const week of past) {
+    if (week.paused) continue;
+    if (!week.met) break;
+    streak += 1;
+  }
+  return streak;
+}
+
+/** Cada serie suma 1 al músculo primario y 0,5 al secundario. */
+export function weeklyEffectiveSets(
+  entries: Array<{ exerciseId: string }>,
+  muscles: Map<string, Array<{ muscle: Muscle; role: MuscleRole }>>,
+): Map<Muscle, number> {
+  const totals = new Map<Muscle, number>();
+  for (const entry of entries) {
+    for (const { muscle, role } of muscles.get(entry.exerciseId) ?? []) {
+      totals.set(muscle, (totals.get(muscle) ?? 0) + (role === "PRIMARY" ? PRIMARY_SET_WEIGHT : SECONDARY_SET_WEIGHT));
+    }
+  }
+  return totals;
+}
+
+/** Mediana del % de cambio del 1RM de los ejercicios cuyo músculo primario es ese. Nunca suma kg. */
+export function muscleProgress(
+  perExerciseOneRepMaxChange: Map<string, number>,
+  muscles: Map<string, Muscle>,
+): Map<Muscle, number> {
+  const byMuscle = new Map<Muscle, number[]>();
+  for (const [exerciseId, change] of perExerciseOneRepMaxChange) {
+    const muscle = muscles.get(exerciseId);
+    if (muscle !== undefined) byMuscle.set(muscle, [...(byMuscle.get(muscle) ?? []), change]);
+  }
+  const result = new Map<Muscle, number>();
+  for (const [muscle, changes] of byMuscle) result.set(muscle, median(changes)!);
+  return result;
+}

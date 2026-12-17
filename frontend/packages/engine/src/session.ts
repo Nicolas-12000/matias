@@ -67,3 +67,8 @@ export function allAtCeiling(config: RoutineExerciseConfig, last: SessionResult)
   const results = resultsBySet(last);
   return results.size >= config.sets && orderedResults(last).every((r) => r.reps >= config.repRange.max);
 }
+
+/** Suma días a una fecha local `YYYY-MM-DD`. */
+export function addDays(date: string, days: number): string {
+  return new Date(Date.parse(`${date}T00:00:00Z`) + days * MS_PER_DAY).toISOString().slice(0, 10);
+}

@@ -67,3 +67,32 @@ export type AlertCode =
   | "RETURNING_AFTER_BREAK";
 
 export type Alert = { code: AlertCode; exerciseId: string; params: Record<string, number | string> };
+
+export type Muscle =
+  | "CHEST"
+  | "BACK"
+  | "SHOULDERS"
+  | "BICEPS"
+  | "TRICEPS"
+  | "FOREARMS"
+  | "QUADS"
+  | "HAMSTRINGS"
+  | "GLUTES"
+  | "CALVES"
+  | "ABS";
+
+export type MuscleRole = "PRIMARY" | "SECONDARY";
+
+/** Ritmo del peso corporal. Los campos son null cuando faltan registros (menos de 7 en 14 días). */
+export type BodyWeightTrend = {
+  /** Promedio móvil de 7 días a `today`. */
+  averageKg: number | null;
+  weeklyChangeKg: number | null;
+  /** Cambio semanal en % del peso; negativo = baja. */
+  weeklyChangePercent: number | null;
+  /** El mismo ritmo, una semana antes. */
+  previousWeeklyChangePercent: number | null;
+  projectedGoalDate: string | null;
+};
+
+export type WeekAdherence = { done: number; planned: number; met: boolean };

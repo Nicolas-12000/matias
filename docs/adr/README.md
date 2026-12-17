@@ -19,3 +19,4 @@ One file per decision: context, decision, alternatives considered, consequences.
 | [013](ADR-013-quality-and-security-automation.md) | TDD and automated quality and security gates | accepted |
 | [014](ADR-014-password-change.md) | Password change and recovery are delegated to the identity provider | accepted |
 | [015](ADR-015-engine-progression-and-fatigue.md) | Engine: three strength numbers, failed-jump rollback, staged stalls, fatigue signals | proposed, items pending owner choice |
+| [016](ADR-016-no-sex-dependent-calculations.md) | No calculation depends on sex or gender | proposed |

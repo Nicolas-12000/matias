@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
+// Copyright (c) 2026 Nicolás Alejandro García Pasmiño
+
 import { describe, expect, it } from "vitest";
 import { detectStall, suggestNextTarget } from "./suggest";
 import { PARAMS_BY_AGE_BAND, paramsFor } from "./thresholds";

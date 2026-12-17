@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
+# Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 # Imprime un token de acceso del emisor OIDC local (docker compose). Uso: scripts/local-token.sh [matias-user|matias-admin]
 set -euo pipefail
 client="${1:-matias-user}"

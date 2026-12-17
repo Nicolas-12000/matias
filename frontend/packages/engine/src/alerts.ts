@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
+// Copyright (c) 2026 Nicolás Alejandro García Pasmiño
+
 import { daysBetween, isHarder, orderedResults, performance, readyToIncrease, allAtCeiling, workWeight } from "./session";
 import { detectStall } from "./suggest";
 import { RETURN_BREAK_DAYS } from "./thresholds";

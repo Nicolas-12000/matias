@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
+// Copyright (c) 2026 Nicolás Alejandro García Pasmiño
+
 /** Umbrales del motor: viven aquí y en ningún otro lado (requisitos REQ-ENG). */
 
 /** Escalón por defecto cuando no hay escalera ni salto definido por la persona. */

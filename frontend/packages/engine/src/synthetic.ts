@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
+// Copyright (c) 2026 Nicolás Alejandro García Pasmiño
+
 import type { RoutineExerciseConfig, SessionResult } from "./types";
 
 /** Historial sintético para las pruebas de rendimiento: 5 años, unas 40.000 series de un solo ejercicio. */

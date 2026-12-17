@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
+// Copyright (c) 2026 Nicolás Alejandro García Pasmiño
+
 import { roundDownToLadder } from "./ladder";
 import { WARMUP_FULL, WARMUP_SHORT } from "./thresholds";
 import type { RoutineExerciseConfig, WarmupScheme, WarmupSet, WeightLadder } from "./types";

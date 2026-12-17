@@ -58,3 +58,40 @@ export const BODY_AVERAGE_DAYS = 7;
 /** Puntos de series efectivas: músculo primario y secundario. */
 export const PRIMARY_SET_WEIGHT = 1;
 export const SECONDARY_SET_WEIGHT = 0.5;
+
+/** Reinicio sugerido tras un estancamiento, en % del peso de trabajo (convención de la app). */
+export const STALL_RESET_PERCENT = 10;
+
+/** Ventana, en días, del estancamiento por tiempo. */
+export const STALL_WINDOW_DAYS = 21;
+
+/** Sesiones seguidas con la mitad o más de las series bajo el mínimo para sugerir bajar un escalón. */
+export const ROLLBACK_SESSIONS = 2;
+
+/** Repeticiones por encima del techo que se piden como máximo cuando el salto es muy grande. */
+export const EXTEND_MAX_OVERSHOOT = 2;
+
+/** Parámetros que dependen de la banda de edad (REQ-AGE). Todas las bandas valen lo mismo que la base. */
+export type AgeParams = {
+  returnLoadFactor: number;
+  stallResetPercent: number;
+  stallWindowDays: number;
+  stallMinSessions: number;
+};
+
+const BASE_PARAMS: AgeParams = {
+  returnLoadFactor: RETURN_LOAD_FACTOR,
+  stallResetPercent: STALL_RESET_PERCENT,
+  stallWindowDays: STALL_WINDOW_DAYS,
+  stallMinSessions: STALL_MIN_SESSIONS,
+};
+
+export const PARAMS_BY_AGE_BAND: Record<"UNDER_40" | "FROM_40" | "FROM_60", AgeParams> = {
+  UNDER_40: BASE_PARAMS,
+  FROM_40: BASE_PARAMS,
+  FROM_60: BASE_PARAMS,
+};
+
+export function paramsFor(band: "UNDER_40" | "FROM_40" | "FROM_60" | undefined): AgeParams {
+  return band === undefined ? BASE_PARAMS : PARAMS_BY_AGE_BAND[band];
+}

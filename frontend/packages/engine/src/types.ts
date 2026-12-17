@@ -33,11 +33,20 @@ export type WarmupSet = { weight: number; reps: number };
 
 export type BodyPhase = "CUT" | "MAINTAIN" | "BULK";
 
+/** Banda de edad (REQ-AGE): hoy todos los parámetros valen lo mismo que el valor base. */
+export type AgeBand = "UNDER_40" | "FROM_40" | "FROM_60";
+
+/** Chequeo opcional de un toque antes de entrenar (REQ-ENG-9). */
+export type Fatigue = "GOOD" | "NORMAL" | "TIRED";
+
 export type TargetContext = {
   /** LocalDate del usuario. */
   today: string;
   phase: BodyPhase | null;
   isDeload: boolean;
+  ageBand?: AgeBand;
+  /** Con TIRED no se sugiere subir ese día. */
+  fatigue?: Fatigue;
   /** Se está cerrando el ejercicio: solo entonces se avisa de series que faltaron. */
   closing?: boolean;
 };
@@ -51,10 +60,23 @@ export type TargetReason =
   | "HOLD"
   | "INCREASE"
   | "STALL"
-  | "ADD_LOAD";
+  | "ADD_LOAD"
+  | "ROLLBACK"
+  | "EXTEND_RANGE"
+  | "WORSENING"
+  | "STALL_RESET_SUGGESTED";
 
 /** `sets.length` es `config.sets`, salvo en DELOAD (la mitad, hacia arriba). */
-export type Target = { sets: SetTarget[]; reason: TargetReason };
+export type Target = { sets: SetTarget[]; reason: TargetReason; offer?: TargetOffer };
+
+/**
+ * Propuesta que la persona acepta con un toque. El motor nunca baja un peso por su cuenta: un
+ * reinicio va aquí y no en `sets`.
+ */
+export type TargetOffer =
+  | { kind: "RESET"; sets: SetTarget[] }
+  | { kind: "CHANGE_STIMULUS" }
+  | { kind: "RAISE_TOP_SET_ONLY"; sets: SetTarget[] };
 
 export type AlertCode =
   | "BELOW_RANGE"
@@ -64,7 +86,11 @@ export type AlertCode =
   | "STALL"
   | "STRENGTH_HELD"
   | "FAST_LOSS_WITH_STRENGTH_DROP"
-  | "RETURNING_AFTER_BREAK";
+  | "RETURNING_AFTER_BREAK"
+  | "ROLLBACK"
+  | "EXTEND_RANGE"
+  | "WORSENING"
+  | "STALL_RESET_SUGGESTED";
 
 export type Alert = { code: AlertCode; exerciseId: string; params: Record<string, number | string> };
 

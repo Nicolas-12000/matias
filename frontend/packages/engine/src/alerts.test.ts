@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { evaluateExercise } from "./alerts";
+import { alertsFromTarget, evaluateExercise } from "./alerts";
 import type { RoutineExerciseConfig, SessionResult, SetEntry } from "./types";
 
 const TODAY = "2026-12-17";
@@ -106,5 +106,11 @@ describe("evaluateExercise", () => {
 
   it("gives nothing when nothing was logged yet", () => {
     expect(evaluateExercise(config(), [], [], ctx({ closing: true }))).toEqual([]);
+  });
+
+  it("alertsFromTarget turns the suggestions that need a decision into alerts", () => {
+    const target = { reason: "ROLLBACK" as const, sets: [] };
+    expect(alertsFromTarget("e1", target)).toEqual([{ code: "ROLLBACK", exerciseId: "e1", params: { reason: "ROLLBACK" } }]);
+    expect(alertsFromTarget("e1", { reason: "HOLD", sets: [] })).toEqual([]);
   });
 });

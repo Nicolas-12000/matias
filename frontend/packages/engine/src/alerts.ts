@@ -1,7 +1,7 @@
 import { daysBetween, isHarder, orderedResults, performance, readyToIncrease, allAtCeiling, workWeight } from "./session";
 import { detectStall } from "./suggest";
 import { RETURN_BREAK_DAYS } from "./thresholds";
-import type { Alert, AlertCode, RoutineExerciseConfig, SessionResult, SetEntry, TargetContext } from "./types";
+import type { Alert, AlertCode, RoutineExerciseConfig, SessionResult, SetEntry, Target, TargetContext } from "./types";
 
 /**
  * Avisos de un ejercicio con lo registrado hoy (`current`) y las sesiones previas. Nunca bloquean
@@ -45,7 +45,7 @@ export function evaluateExercise(
     }
   }
 
-  if (detectStall(config, [today, ...history])) {
+  if (detectStall(config, [today, ...history], context.ageBand)) {
     if (context.phase === "CUT") {
       if (heldStrength(config, today, history)) alerts.push(alert("STRENGTH_HELD"));
     } else {
@@ -68,4 +68,17 @@ function heldStrength(config: RoutineExerciseConfig, today: SessionResult, histo
   const before = workWeight(previous);
   if (now === before) return performance(config, today) >= performance(config, previous);
   return isHarder(config, now, before);
+}
+
+const REASON_ALERTS: Partial<Record<Target["reason"], AlertCode>> = {
+  ROLLBACK: "ROLLBACK",
+  EXTEND_RANGE: "EXTEND_RANGE",
+  WORSENING: "WORSENING",
+  STALL_RESET_SUGGESTED: "STALL_RESET_SUGGESTED",
+};
+
+/** Aviso que acompaña a una sugerencia que pide una decisión de la persona (bajar, extender, reiniciar). */
+export function alertsFromTarget(exerciseId: string, target: Target): Alert[] {
+  const code = REASON_ALERTS[target.reason];
+  return code === undefined ? [] : [{ code, exerciseId, params: { reason: target.reason } }];
 }

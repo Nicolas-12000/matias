@@ -37,6 +37,18 @@ spring:
           issuer-uri: ${MATIAS_ISSUER_URI:http://localhost:9000/default}
 
 matias:
+  cors:
+    # Origen de la web (AGENTS.md §10). Vacío si web y API comparten origen.
+    allowed-origin: ${MATIAS_ALLOWED_ORIGIN:}
+  guard:
+    max-in-flight: 8
+    max-body-bytes: 262144
+    # Versión mínima de la web (AGENTS.md §7). Subirla fuerza a las PWA viejas a actualizarse.
+    min-client-version: ${MATIAS_MIN_CLIENT_VERSION:0.0.0}
+    # Un humano nunca llega a esto: el sync agrupa y los botones se bloquean (§10.3).
+    burst-per-ten-seconds: 20
+    burst-per-five-minutes: 300
+    failures-per-minute: 30
   limits:
     # Tope de cuentas de v1.0 (AGENTS.md §10.4). Los tests lo suben.
     max-users: ${MATIAS_MAX_USERS:5}

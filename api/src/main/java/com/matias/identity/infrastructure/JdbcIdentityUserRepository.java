@@ -37,10 +37,23 @@ class JdbcIdentityUserRepository implements IdentityUserRepository {
       WHERE auth_subject = :subject AND deleted_at IS NULL
       """;
 
+  private static final String ACCEPT_CONSENT =
+      """
+      UPDATE identity_users
+      SET consent_version = :version,
+          consent_at = CASE WHEN consent_version = :version THEN consent_at ELSE now() END
+      WHERE auth_subject = :subject AND deleted_at IS NULL
+      """;
+
   private final JdbcClient jdbc;
 
   JdbcIdentityUserRepository(JdbcClient jdbc) {
     this.jdbc = jdbc;
+  }
+
+  @Override
+  public void acceptConsent(String authSubject, String version) {
+    jdbc.sql(ACCEPT_CONSENT).param("subject", authSubject).param("version", version).update();
   }
 
   @Override

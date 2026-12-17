@@ -55,7 +55,13 @@ function pushWeight(headers, day) {
 // Una sesión de gym: abrir la app y registrar varias veces con unos segundos entre cada una.
 export function session(tokens) {
   const headers = { "Content-Type": "application/json", Authorization: `Bearer ${tokens[`load-${exec.scenario.iterationInTest + 1}`]}` };
-  check(http.get(`${API}/v1/me`, { headers }), { "me 200": (r) => r.status === 200 });
+  const me = http.get(`${API}/v1/me`, { headers });
+  check(me, { "me 200": (r) => r.status === 200 });
+  // Primera vez: la persona acepta la política vigente (REQ-CONSENT).
+  const consent = me.json("consent");
+  if (consent && !consent.accepted) {
+    http.put(`${API}/v1/me/consent`, JSON.stringify({ version: consent.requiredVersion }), { headers });
+  }
   for (let i = 0; i < 10; i++) {
     const day = `2026-11-${String(i + 1).padStart(2, "0")}`;
     check(pushWeight(headers, day), { "push 200": (r) => r.status === 200 });

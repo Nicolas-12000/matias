@@ -8,12 +8,17 @@ import com.matias.identity.application.AccountDeletionOrchestrator;
 import com.matias.identity.application.AccountExportOrchestrator;
 import com.matias.identity.application.IdentityUsers;
 import com.matias.identity.domain.IdentityUser;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -21,7 +26,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/v1/me")
 class MeController {
 
-  record Consent(boolean accepted, String version) {}
+  record Consent(boolean accepted, String version, String requiredVersion) {}
+
+  record AcceptConsent(@NotBlank @Size(max = 40) String version) {}
 
   record Me(UUID id, String displayName, String timeZone, Role role, Consent consent) {}
 
@@ -43,6 +50,13 @@ class MeController {
     return export.execute(authentication.getName());
   }
 
+  @PutMapping("/consent")
+  ResponseEntity<Void> acceptConsent(
+      Authentication authentication, @Valid @RequestBody AcceptConsent body) {
+    users.acceptConsent(authentication.getName(), body.version());
+    return ResponseEntity.noContent().build();
+  }
+
   @DeleteMapping
   ResponseEntity<Void> deleteAccount(Authentication authentication) {
     deletion.execute(authentication.getName());
@@ -61,6 +75,6 @@ class MeController {
         user.displayName(),
         user.timeZone(),
         role,
-        new Consent(user.consentAccepted(), user.consentVersion()));
+        new Consent(users.hasAccepted(user), user.consentVersion(), users.requiredVersion()));
   }
 }

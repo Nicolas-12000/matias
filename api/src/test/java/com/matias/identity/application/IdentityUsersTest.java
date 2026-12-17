@@ -20,12 +20,13 @@ class IdentityUsersTest {
   private static final class Fake implements IdentityUserRepository {
     final Map<String, UUID> rows = new HashMap<>();
     int finds;
+    final Map<String, String> consents = new HashMap<>();
 
     @Override
     public Optional<IdentityUser> findByAuthSubject(String sub) {
       finds++;
       return Optional.ofNullable(rows.get(sub))
-          .map(id -> new IdentityUser(id, sub, null, "America/Bogota", null, null));
+          .map(id -> new IdentityUser(id, sub, null, "America/Bogota", consents.get(sub), null));
     }
 
     @Override
@@ -36,6 +37,11 @@ class IdentityUsersTest {
     @Override
     public void markDeleted(String sub) {
       rows.remove(sub);
+    }
+
+    @Override
+    public void acceptConsent(String sub, String version) {
+      consents.put(sub, version);
     }
 
     @Override
@@ -65,5 +71,39 @@ class IdentityUsersTest {
 
     assertThat(users.idFor("u")).isEqualTo(first);
     assertThat(repo.finds).isEqualTo(readsAfterFirst);
+  }
+
+  @Test
+  void consentIsCheckedOnceAndThenServedFromMemory() {
+    var repo = new Fake();
+    var users = new IdentityUsers(repo, 5, "v2");
+    users.idFor("a");
+    users.acceptConsent("a", "v2");
+    int before = repo.finds;
+
+    users.requireConsent("a");
+    users.requireConsent("a");
+
+    assertThat(repo.finds).isEqualTo(before);
+  }
+
+  @Test
+  void withoutTheRequiredVersionTheRequestIsRefused() {
+    var repo = new Fake();
+    var users = new IdentityUsers(repo, 5, "v2");
+    repo.consents.put("old", "v1");
+    repo.rows.put("old", UUID.randomUUID());
+
+    assertThatThrownBy(() -> users.requireConsent("old"))
+        .isInstanceOf(RuleViolationException.class);
+    assertThatThrownBy(() -> users.acceptConsent("old", "v1"))
+        .isInstanceOf(RuleViolationException.class);
+  }
+
+  @Test
+  void anEmptyRequiredVersionTurnsTheCheckOff() {
+    var users = new IdentityUsers(new Fake(), 5);
+
+    users.requireConsent("anyone");
   }
 }

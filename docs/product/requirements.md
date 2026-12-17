@@ -69,6 +69,15 @@ Status: v1.0. Story: US-11. Architecture decision: [ADR-015](../adr/ADR-015-web-
 - REQ-PUSH-3: a subscription is only accepted for an allow-listed push-service host over HTTPS (protection against SSRF). A `404` or `410` on send deletes it.
 - REQ-PUSH-4: without VAPID keys configured the API only logs; it never fails to start.
 
+## Data policy consent (REQ-CONSENT)
+
+Status: v1.0. Story: US-12 (Ley 1581 de 2012).
+- REQ-CONSENT-1: the person accepts the current data policy once, from the app, right after the first sign-in. `GET /v1/me` says whether they accepted and which version is required (`consent.requiredVersion`).
+- REQ-CONSENT-2: `PUT /v1/me/consent` with `{"version": "<required version>"}` stores the version and the time. It is idempotent: repeating it leaves the same result. A version other than the required one is `422 VALIDATION_FAILED`.
+- REQ-CONSENT-3: until the person accepts the required version, every `/v1/**` route except health, `GET /v1/me` and `/v1/me/**` answers `403 CONSENT_REQUIRED`. Export and account deletion never depend on consent.
+- REQ-CONSENT-4: publishing a new policy means changing the required version (`MATIAS_CONSENT_VERSION`); everyone is asked again. An empty value turns the check off (tests only).
+- REQ-CONSENT-5: the acceptance is cached in memory per instance, like the user id, so the check costs no database query after the first request.
+
 ## Coach (REQ-COACH)
 
 Status: after v1.0. Story: US-30. Architecture decision: [ADR-012](../adr/ADR-012-coach-relationship.md).

@@ -15,6 +15,9 @@ public interface IdentityUserRepository {
   /** Inserta solo si no existe: dos primeras peticiones simultáneas no deben chocar. */
   void insertIfAbsent(UUID id, String authSubject);
 
+  /** Guarda la versión de la política aceptada y la hora. Repetirlo deja el mismo resultado. */
+  void acceptConsent(String authSubject, String version);
+
   long countActive();
 
   /** Marca la cuenta como borrada y limpia sus datos personales. */

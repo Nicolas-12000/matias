@@ -46,6 +46,29 @@ paths:
           $ref: "#/components/responses/Problem"
         "503":
           $ref: "#/components/responses/Problem"
+  /v1/me/consent:
+    put:
+      operationId: acceptConsent
+      summary: Accept the current data policy (Law 1581). Idempotent. Until accepted, every other route except health and /v1/me answers CONSENT_REQUIRED.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version]
+              additionalProperties: false
+              properties:
+                version:
+                  type: string
+                  maxLength: 40
+      responses:
+        "204":
+          description: Accepted (or already accepted).
+        "401":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
   /v1/me/export:
     get:
       operationId: exportMe
@@ -882,6 +905,9 @@ components:
               type: boolean
             version:
               type: [string, "null"]
+            requiredVersion:
+              type: [string, "null"]
+              description: Policy version the person must accept. Null when the check is off.
     ErrorCode:
       type: string
       enum:

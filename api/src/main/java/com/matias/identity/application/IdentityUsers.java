@@ -6,8 +6,10 @@ package com.matias.identity.application;
 import com.matias.identity.domain.IdentityUser;
 import com.matias.shared.error.ErrorCode;
 import com.matias.shared.error.RuleViolationException;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -22,10 +24,56 @@ public class IdentityUsers {
   // shortcut: la caché no se invalida; borrar cuenta (DELETE /v1/me) debe llamar a forget().
   private final ConcurrentHashMap<String, UUID> ids = new ConcurrentHashMap<>();
 
+  /** Política vigente; vacía = sin exigir consentimiento (solo pruebas). */
+  private final String requiredVersion;
+
+  // Quién ya aceptó la versión vigente: sin consulta a la base en las peticiones siguientes.
+  private final Set<String> consented = ConcurrentHashMap.newKeySet();
+
+  @Autowired
   IdentityUsers(
-      IdentityUserRepository repository, @Value("${matias.limits.max-users}") int maxUsers) {
+      IdentityUserRepository repository,
+      @Value("${matias.limits.max-users}") int maxUsers,
+      @Value("${matias.consent.current-version:}") String requiredVersion) {
     this.repository = repository;
     this.maxUsers = maxUsers;
+    this.requiredVersion = requiredVersion;
+  }
+
+  IdentityUsers(IdentityUserRepository repository, int maxUsers) {
+    this(repository, maxUsers, "");
+  }
+
+  /** Versión que la persona debe aceptar, o null si no se exige. */
+  public String requiredVersion() {
+    return requiredVersion.isEmpty() ? null : requiredVersion;
+  }
+
+  public boolean hasAccepted(IdentityUser user) {
+    return requiredVersion.isEmpty()
+        ? user.consentAccepted()
+        : requiredVersion.equals(user.consentVersion());
+  }
+
+  /** REQ-CONSENT-3: sin la política vigente aceptada, las rutas de datos responden 403. */
+  public void requireConsent(String authSubject) {
+    if (requiredVersion.isEmpty() || consented.contains(authSubject)) {
+      return;
+    }
+    if (!hasAccepted(findOrCreate(authSubject))) {
+      throw new RuleViolationException(ErrorCode.CONSENT_REQUIRED, "Data policy not accepted");
+    }
+    consented.add(authSubject);
+  }
+
+  /** REQ-CONSENT-2: idempotente; solo se acepta la versión vigente. */
+  public void acceptConsent(String authSubject, String version) {
+    if (!requiredVersion.isEmpty() && !requiredVersion.equals(version)) {
+      throw new RuleViolationException(ErrorCode.VALIDATION_FAILED, "Unknown policy version");
+    }
+    findOrCreate(authSubject);
+    repository.acceptConsent(authSubject, version);
+    consented.add(authSubject);
   }
 
   /** Id del dueño para el `sub` del token. Camino caliente: casi siempre sale de memoria. */
@@ -35,6 +83,7 @@ public class IdentityUsers {
 
   public void forget(String authSubject) {
     ids.remove(authSubject);
+    consented.remove(authSubject);
   }
 
   /** Busca el usuario del `sub` del token y lo crea en el primer acceso. */

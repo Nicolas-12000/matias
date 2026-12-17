@@ -2,10 +2,15 @@ name: Frontend
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main]
     paths: ["frontend/**", "contracts/**"]
   pull_request:
     paths: ["frontend/**", "contracts/**"]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Solo se cancela lo viejo de un PR; las ejecuciones de main nunca se cancelan.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -13,6 +18,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: frontend
@@ -36,7 +42,7 @@ jobs:
   # Pruebas de mutación del motor: el score mínimo (80 %) vive en packages/engine/stryker.config.json.
   mutation:
     runs-on: ubuntu-latest
-    needs: check
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: frontend
@@ -51,11 +57,17 @@ jobs:
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      # Stryker incremental: reutiliza el resultado anterior y solo vuelve a probar lo que cambió.
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: frontend/packages/engine/.stryker-incremental.json
+          key: stryker-${{ github.sha }}
+          restore-keys: stryker-
       - run: pnpm --filter @matias/engine mutation
 
   lighthouse:
     runs-on: ubuntu-latest
-    needs: check
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4

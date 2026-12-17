@@ -14,9 +14,11 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@RequestMapping("/v1/me")
 class MeController {
 
   record Consent(boolean accepted, String version) {}
@@ -36,18 +38,18 @@ class MeController {
     this.deletion = deletion;
   }
 
-  @GetMapping("/v1/me/export")
+  @GetMapping("/export")
   AccountExportOrchestrator.Export exportAccount(Authentication authentication) {
     return export.execute(authentication.getName());
   }
 
-  @DeleteMapping("/v1/me")
+  @DeleteMapping
   ResponseEntity<Void> deleteAccount(Authentication authentication) {
     deletion.execute(authentication.getName());
     return ResponseEntity.noContent().build();
   }
 
-  @GetMapping("/v1/me")
+  @GetMapping
   Me me(Authentication authentication) {
     // El `sub` y el rol salen siempre del token, nunca de la petición.
     IdentityUser user = users.findOrCreate(authentication.getName());

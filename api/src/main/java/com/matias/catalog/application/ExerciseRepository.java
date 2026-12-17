@@ -3,6 +3,7 @@
 
 package com.matias.catalog.application;
 
+import com.matias.catalog.api.ExerciseLookup;
 import com.matias.catalog.domain.Exercise;
 import com.matias.catalog.domain.ExerciseDraft;
 import java.util.Collection;
@@ -26,4 +27,6 @@ public interface ExerciseRepository {
 
   /** Clona los ejercicios PERSONAL de la lista al nuevo dueño. Devuelve id original -> id clon. */
   Map<UUID, UUID> clonePersonal(UUID newOwnerId, Collection<UUID> exerciseIds);
+
+  ExerciseLookup.Usage usageFor(UUID ownerId, UUID exerciseId);
 }

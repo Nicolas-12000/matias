@@ -4,6 +4,7 @@
 package com.matias.catalog.infrastructure;
 
 import com.matias.catalog.api.EquipmentType;
+import com.matias.catalog.api.ExerciseLookup;
 import com.matias.catalog.api.ExerciseScope;
 import com.matias.catalog.api.Laterality;
 import com.matias.catalog.api.LoadDirection;
@@ -94,6 +95,12 @@ class JdbcExerciseRepository implements ExerciseRepository {
       FROM catalog_exercise_muscles em
       JOIN unnest(CAST(:oldIds AS uuid[]), CAST(:newIds AS uuid[])) AS m(old_id, new_id)
         ON m.old_id = em.exercise_id
+      """;
+
+  static final String USAGE =
+      """
+      SELECT archived_at IS NOT NULL AS archived FROM catalog_exercises
+      WHERE id = :id AND deleted_at IS NULL AND (scope = 'GLOBAL' OR owner_id = :owner)
       """;
 
   private final JdbcClient jdbc;
@@ -225,5 +232,16 @@ class JdbcExerciseRepository implements ExerciseRepository {
 
   private static String[] toTextArray(Collection<UUID> ids) {
     return ids.stream().map(UUID::toString).toArray(String[]::new);
+  }
+
+  @Override
+  public ExerciseLookup.Usage usageFor(UUID ownerId, UUID exerciseId) {
+    return jdbc.sql(USAGE)
+        .param("id", exerciseId)
+        .param("owner", ownerId)
+        .query((rs, row) -> rs.getBoolean("archived"))
+        .optional()
+        .map(archived -> archived ? ExerciseLookup.Usage.ARCHIVED : ExerciseLookup.Usage.USABLE)
+        .orElse(ExerciseLookup.Usage.UNAVAILABLE);
   }
 }

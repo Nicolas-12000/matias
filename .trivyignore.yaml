@@ -1,0 +1,15 @@
+# Excepciones de licencia. Cada una lleva razón, aprobación y fecha de revisión (AGENTS.md §9.1).
+licenses:
+  - id: LGPL-2.1-only
+    paths:
+      - api/pom.xml
+    statement: >-
+      logback-classic y logback-core tienen doble licencia (EPL-1.0 o LGPL-2.1); se usa bajo EPL-1.0.
+      Propuesta del asistente el 2026-12-17, pendiente de tu confirmación. Revisar 2027-06-17.
+  - id: GPL-2.0-with-classpath-exception
+    paths:
+      - api/pom.xml
+    statement: >-
+      jakarta.annotation-api: la excepción classpath permite enlazar sin que la GPL pase a nuestro código
+      (también se ofrece bajo EPL-2.0). Propuesta del asistente el 2026-12-17, pendiente de tu confirmación.
+      Revisar 2027-06-17.

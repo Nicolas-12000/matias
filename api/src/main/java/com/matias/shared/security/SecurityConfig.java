@@ -24,6 +24,9 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @EnableConfigurationProperties(GuardSettings.class)
 class SecurityConfig {
 
+  static final String CONTENT_SECURITY_POLICY = "default-src 'none'; frame-ancestors 'none'";
+  static final String PERMISSIONS_POLICY = "geolocation=(), camera=(), microphone=()";
+
   @Bean
   BurstGuard burstGuard(GuardSettings settings, BurstGuard.BlockStore store) {
     return new BurstGuard(
@@ -54,9 +57,8 @@ class SecurityConfig {
     http.csrf(AbstractHttpConfigurer::disable)
         .cors(c -> c.configurationSource(cors))
         .headers(h ->
-            h.contentSecurityPolicy(
-                    c -> c.policyDirectives("default-src 'none'; frame-ancestors 'none'"))
-                .permissionsPolicyHeader(p -> p.policy("geolocation=(), camera=(), microphone=()")))
+            h.contentSecurityPolicy(c -> c.policyDirectives(CONTENT_SECURITY_POLICY))
+                .permissionsPolicyHeader(p -> p.policy(PERMISSIONS_POLICY)))
         .addFilterBefore(new ServerTimingFilter(), DisableEncodeUrlFilter.class)
         .addFilterBefore(new RequestGuardFilter(burst, settings), DisableEncodeUrlFilter.class)
         .addFilterAfter(new SubjectGuardFilter(burst), BearerTokenAuthenticationFilter.class)

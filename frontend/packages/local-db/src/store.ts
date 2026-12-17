@@ -1,0 +1,66 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
+// Copyright (c) 2026 Nicolás Alejandro García Pasmiño
+
+import type { EntityRow, MatiasDatabase, OutboxOperation } from "./db";
+import { tableName } from "./db";
+import { dataSchemas, type WritableEntity } from "./schemas";
+
+export type WriteInput = {
+  opId: string; // nace al tocar el botón: un reintento reusa la misma llave
+  entity: WritableEntity;
+  entityId: string;
+  data: Record<string, unknown>;
+  now: string;
+};
+
+export function naturalKeyOf(entity: WritableEntity, data: Record<string, unknown>): string | undefined {
+  if (entity === "setEntry") {
+    return [data.sessionId, data.exerciseId, data.setNumber, data.side ?? "-"].join("|");
+  }
+  if (entity === "bodyWeightEntry") return String(data.localDate);
+  return undefined;
+}
+
+// Escribe la fila y encola la operación en UNA transacción: nunca queda una sin la otra.
+export async function writeEntity(db: MatiasDatabase, input: WriteInput): Promise<void> {
+  const data = dataSchemas[input.entity].parse(input.data) as Record<string, unknown>;
+  const table = db.table<EntityRow, string>(tableName(input.entity));
+  const naturalKey = naturalKeyOf(input.entity, data);
+
+  await db.transaction("rw", table, db.outbox, async () => {
+    const existing = naturalKey ? await table.where("naturalKey").equals(naturalKey).first() : undefined;
+    const entityId = existing?.id ?? input.entityId;
+    await table.put({ ...data, id: entityId, clientUpdatedAt: input.now, ...(naturalKey && { naturalKey }) });
+    if (db.queueOperations) {
+      await db.outbox.add({
+        opId: input.opId, entity: input.entity, action: "UPSERT", entityId, clientUpdatedAt: input.now, payload: data,
+      });
+    }
+  });
+}
+
+export async function deleteEntity(
+  db: MatiasDatabase,
+  input: Pick<WriteInput, "opId" | "entity" | "entityId" | "now">,
+): Promise<void> {
+  const table = db.table<EntityRow, string>(tableName(input.entity));
+  await db.transaction("rw", table, db.outbox, async () => {
+    await table.delete(input.entityId);
+    if (db.queueOperations) {
+      await db.outbox.add({
+        opId: input.opId, entity: input.entity, action: "DELETE", entityId: input.entityId,
+        clientUpdatedAt: input.now, payload: null,
+      });
+    }
+  });
+}
+
+export const pendingCount = (db: MatiasDatabase): Promise<number> => db.outbox.count();
+
+// Orden de llegada: una rutina siempre sale antes que sus días.
+export const takeBatch = (db: MatiasDatabase, limit: number): Promise<OutboxOperation[]> =>
+  db.outbox.orderBy("seq").limit(limit).toArray();
+
+export async function removeApplied(db: MatiasDatabase, opIds: string[]): Promise<void> {
+  await db.outbox.where("opId").anyOf(opIds).delete();
+}

@@ -14,7 +14,9 @@ const ADOPTION_ORDER: readonly WritableEntity[] = [
   "bodyWeightEntry", "weightGoal", "bodyPhase",
 ];
 
-const withoutLocalFields = ({ id: _id, clientUpdatedAt: _at, naturalKey: _key, ...data }: EntityRow) => data;
+const LOCAL_FIELDS = new Set(["id", "clientUpdatedAt", "naturalKey"]);
+const withoutLocalFields = (row: EntityRow): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(row).filter(([key]) => !LOCAL_FIELDS.has(key)));
 
 // Pasa los datos de la demo a la cuenta. Mezcla, no reemplaza: si la cuenta ya tiene la misma fila
 // (mismo id o misma llave natural) gana la más reciente por `clientUpdatedAt`, igual que el servidor.

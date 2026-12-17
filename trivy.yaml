@@ -1,0 +1,38 @@
+# Política de licencias de AGENTS.md §9.1: prohibidas GPL y AGPL en lo que se distribuye.
+# LGPL y las GPL con excepción de enlace (classpath) no obligan a liberar nuestro código,
+# así que pasan de "restricted" (por defecto de Trivy) a "reciprocal" (copyleft débil).
+license:
+  forbidden:
+    - GPL-1.0
+    - GPL-2.0
+    - GPL-3.0
+    - AGPL-1.0
+    - AGPL-3.0
+  reciprocal:
+    - LGPL-2.0
+    - LGPL-2.1
+    - LGPL-3.0
+    - GPL-2.0-with-classpath-exception
+    - GPL-3.0-with-classpath-exception
+  # Lista por defecto de Trivy sin GPL y LGPL (movidas arriba).
+  restricted:
+    - BCL
+    - CC-BY-ND-1.0
+    - CC-BY-ND-2.0
+    - CC-BY-ND-2.5
+    - CC-BY-ND-3.0
+    - CC-BY-ND-4.0
+    - CC-BY-SA-1.0
+    - CC-BY-SA-2.0
+    - CC-BY-SA-2.5
+    - CC-BY-SA-3.0
+    - CC-BY-SA-4.0
+    - NPL-1.0
+    - NPL-1.1
+    - OSL-1.0
+    - OSL-1.1
+    - OSL-2.0
+    - OSL-2.1
+    - OSL-3.0
+    - QPL-1.0
+    - Sleepycat

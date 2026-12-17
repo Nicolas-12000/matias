@@ -1,4 +1,7 @@
 spring:
+  config:
+    # Desarrollo local: carga ../.env si existe; en compose y en AWS las variables ya vienen del entorno
+    import: optional:file:../.env[.properties]
   application:
     name: api
   datasource:

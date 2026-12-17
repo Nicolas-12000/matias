@@ -41,3 +41,4 @@ nbproject/private/
 # Cachés de herramientas locales
 /.schemathesis/
 /.hypothesis/
+node_modules/

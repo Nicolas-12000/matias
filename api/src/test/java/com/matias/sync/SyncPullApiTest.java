@@ -138,8 +138,7 @@ class SyncPullApiTest {
 
   @Test
   void emptyCursorIsValidationFailed() throws Exception {
-    mvc.perform(
-            get("/v1/sync/pull").param("cursor", "").with(user("c-" + UUID.randomUUID())))
+    mvc.perform(get("/v1/sync/pull").param("cursor", "").with(user("c-" + UUID.randomUUID())))
         .andExpect(status().isUnprocessableContent());
   }
 

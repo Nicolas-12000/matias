@@ -53,6 +53,10 @@ class SecurityConfig {
     ProblemSecurityHandlers problems = new ProblemSecurityHandlers();
     http.csrf(AbstractHttpConfigurer::disable)
         .cors(c -> c.configurationSource(cors))
+        .headers(h ->
+            h.contentSecurityPolicy(
+                    c -> c.policyDirectives("default-src 'none'; frame-ancestors 'none'"))
+                .permissionsPolicyHeader(p -> p.policy("geolocation=(), camera=(), microphone=()")))
         .addFilterBefore(new ServerTimingFilter(), DisableEncodeUrlFilter.class)
         .addFilterBefore(new RequestGuardFilter(burst, settings), DisableEncodeUrlFilter.class)
         .addFilterAfter(new SubjectGuardFilter(burst), BearerTokenAuthenticationFilter.class)

@@ -57,6 +57,16 @@ class RequestGuardApiTest {
   }
 
   @Test
+  void responsesCarryRestrictiveSecurityHeaders() throws Exception {
+    // También en las rechazadas sin token: una API JSON no necesita cargar nada ni ser embebida.
+    mvc.perform(get("/v1/me"))
+        .andExpect(
+            header()
+                .string("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'"))
+        .andExpect(header().exists("Permissions-Policy"));
+  }
+
+  @Test
   void bodyOverTheLimitIsRefusedWith413() throws Exception {
     mvc.perform(
             post("/v1/sync/push")

@@ -1,4 +1,4 @@
-# ADR-007: Security model: identity, authorization, input, SQL and burst protection
+# ADR-006: Security model: identity, authorization, input, SQL and burst protection
 
 - **Status:** accepted
 - **Date:** 2026-12-17
@@ -33,7 +33,7 @@ Health-related personal data (body weight, history) under Colombian Law 1581 of 
 **Other**
 - Every `/v1/*` response is `Cache-Control: no-store`. Generated URLs come from configuration, never from `Host`. The API is never a proxy (no SSRF).
 - Secrets only in SSM, never in the repo (Gitleaks in pre-commit and CI). Actions pinned by SHA.
-- Strict CSP on the web, no third-party scripts (ADR-009).
+- Strict CSP on the web, no third-party scripts (ADR-007).
 
 ## Alternatives considered
 

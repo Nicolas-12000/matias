@@ -16,7 +16,7 @@ public interface PushSender {
   }
 
   /**
-   * Despierta al navegador sin carga útil: la web arma el texto con sus datos locales (ADR-015).
+   * Despierta al navegador sin carga útil: la web arma el texto con sus datos locales (ADR-008).
    */
   Result send(PushSubscription subscription);
 }

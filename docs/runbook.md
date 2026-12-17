@@ -30,7 +30,7 @@ What exists today is the local environment. The AWS side (Terraform, Lambda, gua
 
 ## Web Push keys
 
-Generate a VAPID pair once with `java infra/scripts/GenerateVapidKeys.java` and set `MATIAS_VAPID_PUBLIC_KEY`, `MATIAS_VAPID_PRIVATE_KEY` and `MATIAS_VAPID_SUBJECT` (a `mailto:` address you own) in the environment. The private key never goes in the repository. The web gets the public key through its build variables. Without a private key the API only logs the reminder (ADR-015).
+Generate a VAPID pair once with `java infra/scripts/GenerateVapidKeys.java` and set `MATIAS_VAPID_PUBLIC_KEY`, `MATIAS_VAPID_PRIVATE_KEY` and `MATIAS_VAPID_SUBJECT` (a `mailto:` address you own) in the environment. The private key never goes in the repository. The web gets the public key through its build variables. Without a private key the API only logs the reminder (ADR-008).
 
 ## Quality and security gates
 

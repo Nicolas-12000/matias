@@ -55,7 +55,7 @@ matias:
     failures-per-minute: 30
   push:
     vapid:
-      # Sin llave privada el aviso solo se escribe en el log (ADR-015). Genera el par con
+      # Sin llave privada el aviso solo se escribe en el log (ADR-008). Genera el par con
       # infra/scripts/GenerateVapidKeys.java; la privada nunca va al repositorio.
       public-key: ${MATIAS_VAPID_PUBLIC_KEY:}
       private-key: ${MATIAS_VAPID_PRIVATE_KEY:}

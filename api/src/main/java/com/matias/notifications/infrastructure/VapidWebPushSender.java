@@ -32,7 +32,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.stereotype.Component;
 
 /**
- * Web Push con VAPID (RFC 8292) usando solo el JDK y sin carga útil (ADR-015). Firma un JWT ES256
+ * Web Push con VAPID (RFC 8292) usando solo el JDK y sin carga útil (ADR-008). Firma un JWT ES256
  * por petición y trata 404 y 410 como suscripción muerta. Solo se activa con llave privada
  * configurada; sin ella queda el emisor que escribe en el log.
  */

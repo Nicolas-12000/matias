@@ -13,12 +13,12 @@ Goal: a bill of USD 0.00 every month for at least 6 months, with up to 5 registe
 - Use only services with an always-free tier that fits the estimated use (about 1 % of Lambda requests, 2.5 % of Lambda compute and 10 % of DSQL DPU for 5 intensive users): Lambda, Aurora DSQL, Cognito Essentials, EventBridge Scheduler, SSM Parameter Store, SNS (owner alerts), CloudWatch within free limits, Amplify Hosting Basic for static files.
 - Forbidden: VPC, NAT Gateway, public IPv4, RDS, EC2, always-on containers, Secrets Manager, customer KMS keys, Lambda Insights, Cognito Plus, multi-region DSQL, `GetMetricData`.
 - Open the account directly on the Paid plan (the Free plan closes the account at 6 months and cannot use CloudFront flat-rate). Nothing is created before the budget, the burst alarm and the emergency shutdown exist.
-- Safety nets, in order: well-behaved client (batching, ADR-001), request guard chain and burst block (ADR-007), reserved concurrency of 5, burst alarm (CloudWatch alarm on `Invocations` at 2,000 per minute shuts the API down), hourly guardian that shuts the API down at 80 % of any free tier, AWS Budgets at USD 0.01 as the last net.
+- Safety nets, in order: well-behaved client (batching, ADR-001), request guard chain and burst block (ADR-006), reserved concurrency of 5, burst alarm (CloudWatch alarm on `Invocations` at 2,000 per minute shuts the API down), hourly guardian that shuts the API down at 80 % of any free tier, AWS Budgets at USD 0.01 as the last net.
 - "Shut down" means setting reserved concurrency of `matias-api` to 0. The app keeps working offline.
 - Everything is created with Terraform and tagged `project = matias`; `infra/scripts/destroy.sh` removes it all.
 - Code-level cost rules: fewer queries per request (user id cached in memory), one query per module in `pull`, response compression, no polling.
 - Account cap: at most 5 accounts (`matias.limits.max-users`, second lock behind Cognito sign-up being off).
-- There is **no per-user usage limit**: people are never throttled. Only machine-like bursts are cut (ADR-007).
+- There is **no per-user usage limit**: people are never throttled. Only machine-like bursts are cut (ADR-006).
 
 ## Alternatives considered
 

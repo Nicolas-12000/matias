@@ -1,4 +1,4 @@
-# ADR-015: Web Push with the JDK only and no payload
+# ADR-008: Web Push with the JDK only and no payload
 
 - **Status:** accepted
 - **Author:** Nicolás Alejandro García Pasmiño

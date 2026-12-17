@@ -22,7 +22,7 @@ import org.springframework.stereotype.Service;
  * Aviso diario ("hoy toca…" u "hoy descansas"). Corre cada hora y avisa solo a quien tiene esa hora
  * local: unas 720 ejecuciones al mes, dentro de la capa gratuita. Todo en tres consultas, sin
  * consultar persona por persona. El aviso viaja sin carga útil: el texto lo arma la web con sus
- * datos locales y su catálogo de mensajes (ADR-015).
+ * datos locales y su catálogo de mensajes (ADR-008).
  */
 @Service
 public class SendDailyNotifications implements ScheduledJob {

@@ -4,7 +4,7 @@ Rules and limits the system respects. Stories: [user-stories.md](user-stories.md
 
 ## Daily reminder (REQ-PUSH)
 
-Story: US-11. Architecture decision: [ADR-015](../adr/ADR-015-web-push-without-library.md).
+Story: US-11. Architecture decision: [ADR-008](../adr/ADR-008-web-push-without-library.md).
 - REQ-PUSH-1: the job runs every hour and wakes only people whose chosen local hour matches and who have a plan for today.
 - REQ-PUSH-2: the push carries no payload. The service worker builds the Spanish text ("Hoy toca …" or "Hoy descansas") from local data and the i18n catalog, and shows a generic text if local data is missing.
 - REQ-PUSH-3: a subscription is only accepted for an allow-listed push-service host over HTTPS (protection against SSRF). A `404` or `410` on send deletes it.

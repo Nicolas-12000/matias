@@ -25,7 +25,7 @@ The app is used in a gym, often with poor or no signal. Logging a set must never
 
 - The client is the larger part of the work: engine, outbox and sync client.
 - Conflicts are possible and resolved by rule (see Sync protocol below).
-- Local data is sensitive: per-user database, wipe on logout, never cache API responses in the browser (ADR-009).
+- Local data is sensitive: per-user database, wipe on logout, never cache API responses in the browser (ADR-007).
 
 ## Sync protocol: outbox push, cursor pull, idempotency by category
 

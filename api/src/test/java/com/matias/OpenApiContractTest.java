@@ -36,7 +36,6 @@ class OpenApiContractTest {
 
   @Autowired RequestMappingHandlerMapping mappings;
 
-  @SuppressWarnings("unchecked")
   private Map<String, Object> contract() throws IOException {
     try (Reader reader = Files.newBufferedReader(CONTRACT)) {
       return new Yaml().load(reader);

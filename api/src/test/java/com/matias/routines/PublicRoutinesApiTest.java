@@ -128,10 +128,10 @@ class PublicRoutinesApiTest {
   @Test
   void rejectsBadLimitAndBadCursor() throws Exception {
     mvc.perform(get("/v1/routines/public").param("limit", "0").with(user("reader")))
-        .andExpect(status().isUnprocessableEntity())
+        .andExpect(status().isUnprocessableContent())
         .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
     mvc.perform(get("/v1/routines/public").param("cursor", "garbage").with(user("reader")))
-        .andExpect(status().isUnprocessableEntity());
+        .andExpect(status().isUnprocessableContent());
   }
 
   @Test
@@ -239,14 +239,14 @@ class PublicRoutinesApiTest {
             post("/v1/routines/" + b + "/copy")
                 .header("Idempotency-Key", key)
                 .with(user("copier2")))
-        .andExpect(status().isUnprocessableEntity())
+        .andExpect(status().isUnprocessableContent())
         .andExpect(jsonPath("$.code").value("IDEMPOTENCY_KEY_REUSED"));
   }
 
   @Test
   void copyWithoutKeyIsRejected() throws Exception {
     mvc.perform(post("/v1/routines/" + UUID.randomUUID() + "/copy").with(user("copier3")))
-        .andExpect(status().isUnprocessableEntity())
+        .andExpect(status().isUnprocessableContent())
         .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
   }
 }

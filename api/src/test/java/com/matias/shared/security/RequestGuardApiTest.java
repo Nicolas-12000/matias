@@ -43,6 +43,20 @@ class RequestGuardApiTest {
   }
 
   @Test
+  void everyResponseCarriesServerTiming() throws Exception {
+    mvc.perform(get("/v1/health"))
+        .andExpect(
+            header()
+                .string(
+                    "Server-Timing",
+                    org.hamcrest.Matchers.matchesPattern("total;dur=\\d+(\\.\\d+)?")));
+    // También las rechazadas por los filtros (sin token).
+    mvc.perform(get("/v1/me"))
+        .andExpect(status().isUnauthorized())
+        .andExpect(header().exists("Server-Timing"));
+  }
+
+  @Test
   void bodyOverTheLimitIsRefusedWith413() throws Exception {
     mvc.perform(
             post("/v1/sync/push")

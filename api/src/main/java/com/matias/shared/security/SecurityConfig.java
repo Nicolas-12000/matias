@@ -53,6 +53,7 @@ class SecurityConfig {
     ProblemSecurityHandlers problems = new ProblemSecurityHandlers();
     http.csrf(AbstractHttpConfigurer::disable)
         .cors(c -> c.configurationSource(cors))
+        .addFilterBefore(new ServerTimingFilter(), DisableEncodeUrlFilter.class)
         .addFilterBefore(new RequestGuardFilter(burst, settings), DisableEncodeUrlFilter.class)
         .addFilterAfter(new SubjectGuardFilter(burst), BearerTokenAuthenticationFilter.class)
         .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

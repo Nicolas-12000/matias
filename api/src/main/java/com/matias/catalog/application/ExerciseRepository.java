@@ -6,6 +6,7 @@ package com.matias.catalog.application;
 import com.matias.catalog.api.ExerciseLookup;
 import com.matias.catalog.domain.Exercise;
 import com.matias.catalog.domain.ExerciseDraft;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
@@ -29,4 +30,9 @@ public interface ExerciseRepository {
   Map<UUID, UUID> clonePersonal(UUID newOwnerId, Collection<UUID> exerciseIds);
 
   ExerciseLookup.Usage usageFor(UUID ownerId, UUID exerciseId);
+
+  /** Crea o actualiza un ejercicio PERSONAL del dueño. Gana el clientUpdatedAt más reciente. */
+  void upsertPersonal(UUID ownerId, UUID id, Instant clientUpdatedAt, ExerciseDraft draft);
+
+  void deletePersonal(UUID ownerId, UUID id, Instant clientUpdatedAt);
 }

@@ -25,17 +25,29 @@ public record ExerciseDraft(
     BigDecimal defaultIncrement,
     List<ExerciseMuscle> muscles) {
 
+  private static final BigDecimal MAX_FACTOR = new BigDecimal("2");
+  private static final BigDecimal MAX_INCREMENT = new BigDecimal("1000");
+
   public void validate() {
     if (name == null || name.isBlank() || name.length() > 200) {
       reject("Exercise name must have 1 to 200 characters");
     }
-    if (bodyweightFactor != null && bodyweightFactor.signum() <= 0) {
-      reject("bodyweightFactor must be positive");
+    if (equipmentType == null || measure == null || loadDirection == null || laterality == null) {
+      reject("equipmentType, measure, loadDirection and laterality are required");
     }
-    if (defaultIncrement != null && defaultIncrement.signum() <= 0) {
-      reject("defaultIncrement must be positive");
+    if (bodyweightFactor != null
+        && (bodyweightFactor.signum() <= 0 || bodyweightFactor.compareTo(MAX_FACTOR) > 0)) {
+      reject("bodyweightFactor must be between 0 and 2");
     }
-    if (muscles == null || muscles.stream().noneMatch(m -> m.role() == MuscleRole.PRIMARY)) {
+    if (defaultIncrement != null
+        && (defaultIncrement.signum() <= 0 || defaultIncrement.compareTo(MAX_INCREMENT) > 0)) {
+      reject("defaultIncrement must be between 0 and 1000");
+    }
+    if (muscles == null
+        || muscles.stream().anyMatch(m -> m == null || m.muscle() == null || m.role() == null)) {
+      reject("Every muscle needs a muscle and a role");
+    }
+    if (muscles.stream().noneMatch(m -> m.role() == MuscleRole.PRIMARY)) {
       reject("An exercise needs at least one primary muscle");
     }
     if (new HashSet<>(muscles.stream().map(ExerciseMuscle::muscle).toList()).size()

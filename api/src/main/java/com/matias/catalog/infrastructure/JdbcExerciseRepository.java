@@ -15,8 +15,11 @@ import com.matias.catalog.application.ExerciseRepository;
 import com.matias.catalog.domain.Exercise;
 import com.matias.catalog.domain.ExerciseDraft;
 import com.matias.catalog.domain.ExerciseMuscle;
+import com.matias.shared.persistence.OwnedRows;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -103,10 +106,42 @@ class JdbcExerciseRepository implements ExerciseRepository {
       WHERE id = :id AND deleted_at IS NULL AND (scope = 'GLOBAL' OR owner_id = :owner)
       """;
 
+  static final String PERSONAL_UPDATE =
+      """
+      UPDATE catalog_exercises
+      SET name = :name, equipment_type = :equipment, measure = :measure, load_direction = :direction,
+          laterality = :laterality, bodyweight_factor = :factor, default_increment = :increment,
+          deleted_at = NULL, client_updated_at = :clientAt, updated_at = now()
+      WHERE id = :id AND owner_id = :owner AND scope = 'PERSONAL' AND client_updated_at <= :clientAt
+      """;
+
+  // Un ejercicio GLOBAL no tiene dueño: se responde con un id imposible para que cuente como ajeno.
+  static final String PERSONAL_OWNER =
+      "SELECT COALESCE(owner_id, CAST('00000000-0000-0000-0000-000000000000' AS uuid))"
+          + " FROM catalog_exercises WHERE id = :id";
+
+  static final String PERSONAL_INSERT =
+      """
+      INSERT INTO catalog_exercises (id, owner_id, scope, name, equipment_type, measure, load_direction,
+          laterality, bodyweight_factor, default_increment, client_updated_at)
+      VALUES (:id, :owner, 'PERSONAL', :name, :equipment, :measure, :direction, :laterality, :factor,
+          :increment, :clientAt)
+      """;
+
+  static final String PERSONAL_DELETE =
+      """
+      UPDATE catalog_exercises SET deleted_at = now(), updated_at = now(), client_updated_at = :clientAt
+      WHERE id = :id AND owner_id = :owner AND scope = 'PERSONAL' AND client_updated_at <= :clientAt
+        AND deleted_at IS NULL
+      """;
+
+  private final OwnedRows rows;
+
   private final JdbcClient jdbc;
 
-  JdbcExerciseRepository(JdbcClient jdbc) {
+  JdbcExerciseRepository(JdbcClient jdbc, OwnedRows rows) {
     this.jdbc = jdbc;
+    this.rows = rows;
   }
 
   @Override
@@ -243,5 +278,29 @@ class JdbcExerciseRepository implements ExerciseRepository {
         .optional()
         .map(archived -> archived ? ExerciseLookup.Usage.ARCHIVED : ExerciseLookup.Usage.USABLE)
         .orElse(ExerciseLookup.Usage.UNAVAILABLE);
+  }
+
+  @Override
+  public void upsertPersonal(UUID ownerId, UUID id, Instant clientUpdatedAt, ExerciseDraft d) {
+    Map<String, Object> fields = new HashMap<>();
+    fields.put("name", d.name());
+    fields.put("equipment", d.equipmentType().name());
+    fields.put("measure", d.measure().name());
+    fields.put("direction", d.loadDirection().name());
+    fields.put("laterality", d.laterality().name());
+    fields.put("factor", d.bodyweightFactor());
+    fields.put("increment", d.defaultIncrement());
+    var outcome =
+        rows.upsert(
+            PERSONAL_UPDATE, PERSONAL_OWNER, PERSONAL_INSERT, ownerId, id, clientUpdatedAt, fields);
+    if (outcome == OwnedRows.Outcome.WRITTEN) {
+      jdbc.sql(DELETE_MUSCLES).param("id", id).update();
+      insertMuscles(id, d.muscles());
+    }
+  }
+
+  @Override
+  public void deletePersonal(UUID ownerId, UUID id, Instant clientUpdatedAt) {
+    rows.tombstone(PERSONAL_DELETE, ownerId, id, clientUpdatedAt);
   }
 }

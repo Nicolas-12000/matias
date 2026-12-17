@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
+// Copyright (c) 2026 Nicolás Alejandro García Pasmiño
+
+import { beforeEach, describe, expect, it } from "vitest";
+import { adoptDemoData } from "./adopt";
+import { openDatabase, type MatiasDatabase } from "./db";
+import { newId } from "./ids";
+import { applyPullPage } from "./pull";
+import { takeBatch, writeEntity } from "./store";
+
+const T1 = "2026-12-01T10:00:00.000Z";
+const T2 = "2026-12-10T10:00:00.000Z";
+
+let demo: MatiasDatabase;
+let user: MatiasDatabase;
+beforeEach(() => {
+  demo = openDatabase(`demo-${newId()}`, { queueOperations: false });
+  user = openDatabase(`user-${newId()}`);
+});
+
+const routine = (name: string) => ({ name, visibility: "PRIVATE", copiedFromId: null, isActive: true });
+const day = (routineId: string) => ({ routineId, dayOfWeek: 1, kind: "WORKOUT", title: "Upper" });
+const weight = (localDate: string, weightKg: number) => ({ localDate, weightKg });
+
+describe("adoptDemoData", () => {
+  it("moves every demo row into the account and queues it, parents before children", async () => {
+    const r = newId();
+    const d = newId();
+    await writeEntity(demo, { opId: newId(), entity: "workoutSession", entityId: newId(), now: T1,
+      data: { routineDayId: d, localDate: "2026-12-01", startedAt: T1, finishedAt: null } });
+    await writeEntity(demo, { opId: newId(), entity: "routineDay", entityId: d, data: day(r), now: T1 });
+    await writeEntity(demo, { opId: newId(), entity: "routine", entityId: r, data: routine("Mi rutina"), now: T1 });
+
+    const adopted = await adoptDemoData(demo, user, newId);
+    const queued = await takeBatch(user, 100);
+
+    expect(adopted).toBe(3);
+    expect(queued.map((op) => op.entity)).toEqual(["routine", "routineDay", "workoutSession"]);
+    expect(await user.table("routine").get(r)).toMatchObject({ name: "Mi rutina" });
+  });
+
+  it("keeps the original timestamp so the server resolves conflicts by when it really happened", async () => {
+    const id = newId();
+    await writeEntity(demo, { opId: newId(), entity: "weightGoal", entityId: id, data: { targetKg: 70 }, now: T1 });
+    await adoptDemoData(demo, user, newId);
+    expect((await takeBatch(user, 100))[0]?.clientUpdatedAt).toBe(T1);
+  });
+
+  it("merge: the same day weighed in both places keeps the most recent value and one row", async () => {
+    await applyPullPage(user, { changes: [{ entity: "bodyWeightEntry", id: newId(), updatedAt: T2, deleted: false, data: weight("2026-12-05", 79) }], nextCursor: "c", hasMore: false });
+    await writeEntity(demo, { opId: newId(), entity: "bodyWeightEntry", entityId: newId(), data: weight("2026-12-05", 81), now: T1 });
+
+    await adoptDemoData(demo, user, newId);
+
+    const rows = await user.table("bodyWeightEntry").toArray();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ weightKg: 79 });
+    expect(await takeBatch(user, 100)).toHaveLength(0);
+  });
+
+  it("merge: a newer demo value wins over an older account value", async () => {
+    await applyPullPage(user, { changes: [{ entity: "bodyWeightEntry", id: newId(), updatedAt: T1, deleted: false, data: weight("2026-12-05", 79) }], nextCursor: "c", hasMore: false });
+    await writeEntity(demo, { opId: newId(), entity: "bodyWeightEntry", entityId: newId(), data: weight("2026-12-05", 81), now: T2 });
+
+    await adoptDemoData(demo, user, newId);
+
+    expect((await user.table("bodyWeightEntry").toArray())[0]).toMatchObject({ weightKg: 81 });
+    expect(await takeBatch(user, 100)).toHaveLength(1);
+  });
+
+  it("merge: two different routines coexist", async () => {
+    await applyPullPage(user, { changes: [{ entity: "routine", id: newId(), updatedAt: T1, deleted: false, data: routine("Del servidor") }], nextCursor: "c", hasMore: false });
+    await writeEntity(demo, { opId: newId(), entity: "routine", entityId: newId(), data: routine("De la demo"), now: T1 });
+
+    await adoptDemoData(demo, user, newId);
+
+    expect(await user.table("routine").count()).toBe(2);
+  });
+
+  it("running it twice does not duplicate anything", async () => {
+    await writeEntity(demo, { opId: newId(), entity: "routine", entityId: newId(), data: routine("Una"), now: T1 });
+    await adoptDemoData(demo, user, newId);
+    await adoptDemoData(demo, user, newId);
+    expect(await user.table("routine").count()).toBe(1);
+  });
+
+  it("skips the global catalog: it comes from the server, never from the demo", async () => {
+    await demo.table("exercise").put({ id: newId(), clientUpdatedAt: T1, scope: "GLOBAL", name: "Press" });
+    expect(await adoptDemoData(demo, user, newId)).toBe(0);
+  });
+});
+
+describe("push payloads", () => {
+  it("omit the fields the server rejects as unknown", async () => {
+    await writeEntity(user, { opId: newId(), entity: "routine", entityId: newId(), data: routine("R"), now: T1 });
+    await writeEntity(user, { opId: newId(), entity: "personalExercise", entityId: newId(), now: T1, data: {
+      scope: "PERSONAL", name: "Mi ejercicio", equipmentType: "MACHINE", measure: "REPS", loadDirection: "ADDED",
+      laterality: "BILATERAL", bodyweightFactor: null, defaultIncrement: null, archivedAt: null, muscles: [] } });
+    const [routineOp, exerciseOp] = await takeBatch(user, 100);
+    expect(routineOp?.payload).not.toHaveProperty("copiedFromId");
+    expect(exerciseOp?.payload).not.toHaveProperty("scope");
+    expect(exerciseOp?.payload).not.toHaveProperty("archivedAt");
+    expect(exerciseOp?.payload).toHaveProperty("name", "Mi ejercicio");
+  });
+});

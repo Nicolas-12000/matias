@@ -13,6 +13,17 @@ export type WriteInput = {
   now: string;
 };
 
+// El servidor rechaza campos desconocidos: estos campos llegan en el pull pero no se envían.
+const PUSH_OMIT: Partial<Record<WritableEntity, readonly string[]>> = {
+  routine: ["copiedFromId"],
+  personalExercise: ["scope", "archivedAt"],
+};
+
+export function toPushPayload(entity: WritableEntity, data: Record<string, unknown>): Record<string, unknown> {
+  const omit = new Set(PUSH_OMIT[entity] ?? []);
+  return Object.fromEntries(Object.entries(data).filter(([key]) => !omit.has(key)));
+}
+
 export function naturalKeyOf(entity: WritableEntity, data: Record<string, unknown>): string | undefined {
   if (entity === "setEntry") {
     return [data.sessionId, data.exerciseId, data.setNumber, data.side ?? "-"].join("|");
@@ -33,7 +44,7 @@ export async function writeEntity(db: MatiasDatabase, input: WriteInput): Promis
     await table.put({ ...data, id: entityId, clientUpdatedAt: input.now, ...(naturalKey && { naturalKey }) });
     if (db.queueOperations) {
       await db.outbox.add({
-        opId: input.opId, entity: input.entity, action: "UPSERT", entityId, clientUpdatedAt: input.now, payload: data,
+        opId: input.opId, entity: input.entity, action: "UPSERT", entityId, clientUpdatedAt: input.now, payload: toPushPayload(input.entity, data),
       });
     }
   });

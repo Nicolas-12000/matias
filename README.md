@@ -72,7 +72,8 @@ matias/
 │   └── packages/   engine, api-client, design-tokens, i18n
 ├── contracts/      OpenAPI contract
 ├── infra/          Scripts and local environment
-└── docs/           ADRs, error catalog and runbook (see docs/README.md)
+├── tests/load/     k6 load test (5 users plus an abusive client)
+└── docs/           User stories, requirements, ADRs, error catalog and runbook (see docs/README.md)
 ```
 
 API modules: `identity`, `catalog`, `routines`, `training`, `body`, `sync`, `notifications`. Each one exposes only its `api` package to the others and follows the same layers: `api`, `domain`, `application`, `infrastructure`.

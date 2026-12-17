@@ -1,7 +1,6 @@
 import { computeBackoffWeight, nextLadderStep, previousLadderStep, roundDownToLadder } from "./ladder";
 import {
   allAtCeiling,
-  countable,
   daysBetween,
   isHarder,
   orderedResults,
@@ -142,6 +141,18 @@ function sameGoals(config: RoutineExerciseConfig, last: SessionResult): number[]
 
 
 
+/** Sesiones recientes que se miran para saltos fallidos, empeoramientos y reinicios. */
+const RECENT_SESSIONS = 40;
+
+/** Las últimas sesiones que cuentan (sin descargas ni vueltas de pausa), sin recorrer todo el historial. */
+function recentCounted(history: SessionResult[]): SessionResult[] {
+  const recent: SessionResult[] = [];
+  for (let i = 0; i < history.length && recent.length < RECENT_SESSIONS; i += 1) {
+    if (!history[i]!.excluded) recent.push(history[i]!);
+  }
+  return recent;
+}
+
 /** Sesiones con la mitad o más de las series registradas bajo el mínimo del rango. */
 function mostlyUnderMinimum(config: RoutineExerciseConfig, session: SessionResult): boolean {
   const under = orderedResults(session).filter((r) => r.reps < config.repRange.min).length;
@@ -256,8 +267,8 @@ export function suggestNextTarget(
     return { reason: "FIRST_TIME", sets: build(Array(config.sets).fill(null), Array(config.sets).fill(min)) };
   }
 
-  const counted = history.filter((s) => !s.excluded);
-  const last = countable(history)[0]!;
+  const counted = recentCounted(history);
+  const last = counted[0] ?? latest;
   const lastWork = workWeight(last);
   const atMin = (count: number): number[] => Array(count).fill(min);
 

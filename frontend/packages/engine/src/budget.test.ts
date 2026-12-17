@@ -15,14 +15,17 @@ function medianMs(run: () => unknown, rounds = 21): number {
     run();
     return performance.now() - start;
   }).sort((a, b) => a - b);
-  return times[Math.floor(rounds / 2)]!;
+  const median = times[Math.floor(rounds / 2)]!;
+  console.info(`median ${median.toFixed(3)} ms`);
+  return median;
 }
 
 const history = syntheticHistory();
 const ladder = buildWeightLadder(history, 2.5);
 const context = { today: SYNTHETIC_TODAY, phase: null, isDeload: false } as const;
 
-describe("performance budgets over five years of history", () => {
+// Stryker instrumenta el código y corre en paralelo: sus tiempos no miden nada útil.
+describe.skipIf(Boolean(process.env.STRYKER_MUTATOR_WORKER))("performance budgets over five years of history", () => {
   it("the history is as large as the budget assumes", () => {
     expect(history.reduce((n, s) => n + s.sets.length, 0)).toBeGreaterThanOrEqual(40_000);
   });

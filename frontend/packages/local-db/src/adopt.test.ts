@@ -77,6 +77,25 @@ describe("adoptDemoData", () => {
     expect(await user.table("routine").count()).toBe(2);
   });
 
+  it("an adopted routine arrives inactive when the account already has an active one", async () => {
+    await applyPullPage(user, { changes: [{ entity: "routine", id: newId(), updatedAt: T1, deleted: false, data: routine("Activa") }], nextCursor: "c", hasMore: false });
+    const demoId = newId();
+    await writeEntity(demo, { opId: newId(), entity: "routine", entityId: demoId, data: routine("De la demo"), now: T1 });
+
+    await adoptDemoData(demo, user, newId);
+
+    expect(await user.table("routine").get(demoId)).toMatchObject({ isActive: false });
+    const [op] = await takeBatch(user, 100);
+    expect(op?.payload).toMatchObject({ isActive: false });
+  });
+
+  it("an adopted routine stays active when the account has none", async () => {
+    const demoId = newId();
+    await writeEntity(demo, { opId: newId(), entity: "routine", entityId: demoId, data: routine("De la demo"), now: T1 });
+    await adoptDemoData(demo, user, newId);
+    expect(await user.table("routine").get(demoId)).toMatchObject({ isActive: true });
+  });
+
   it("running it twice does not duplicate anything", async () => {
     await writeEntity(demo, { opId: newId(), entity: "routine", entityId: newId(), data: routine("Una"), now: T1 });
     await adoptDemoData(demo, user, newId);

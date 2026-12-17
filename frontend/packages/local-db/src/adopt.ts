@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
+import type { Table } from "dexie";
 import type { EntityRow, MatiasDatabase } from "./db";
 import { tableName } from "./db";
 import type { WritableEntity } from "./schemas";
@@ -18,6 +19,10 @@ const LOCAL_FIELDS = new Set(["id", "clientUpdatedAt", "naturalKey"]);
 const withoutLocalFields = (row: EntityRow): Record<string, unknown> =>
   Object.fromEntries(Object.entries(row).filter(([key]) => !LOCAL_FIELDS.has(key)));
 
+async function hasOtherActiveRoutine(table: Table<EntityRow, string>, adoptingId: string): Promise<boolean> {
+  return (await table.filter((r) => r.isActive === true && r.id !== adoptingId).count()) > 0;
+}
+
 // Pasa los datos de la demo a la cuenta. Mezcla, no reemplaza: si la cuenta ya tiene la misma fila
 // (mismo id o misma llave natural) gana la más reciente por `clientUpdatedAt`, igual que el servidor.
 // Devuelve cuántas filas se encolaron. Repetirla no duplica nada.
@@ -30,7 +35,9 @@ export async function adoptDemoData(demo: MatiasDatabase, user: MatiasDatabase, 
     for (const row of rows) {
       // El catálogo global viene del servidor; en la tabla de ejercicios solo se adoptan los personales.
       if (entity === "personalExercise" && row.scope !== "PERSONAL") continue;
-      const data = withoutLocalFields(row);
+      let data = withoutLocalFields(row);
+      // Una rutina que llega no desplaza a la que la cuenta ya usa: entra inactiva y la persona decide.
+      if (entity === "routine" && (await hasOtherActiveRoutine(userTable, row.id))) data = { ...data, isActive: false };
       const key = naturalKeyOf(entity, data);
       const existing = (await userTable.get(row.id)) ?? (key ? await userTable.where("naturalKey").equals(key).first() : undefined);
       if (existing && existing.clientUpdatedAt >= row.clientUpdatedAt) continue;

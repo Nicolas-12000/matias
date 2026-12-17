@@ -54,6 +54,10 @@ class BodyWeightSync implements SyncOperationHandler {
   }
 
   private Payload read(SyncOperation op) {
+    if (op.payload() == null || !op.payload().isObject()) {
+      throw new RuleViolationException(
+          ErrorCode.VALIDATION_FAILED, "bodyWeightEntry needs an object payload");
+    }
     try {
       return json.treeToValue(op.payload(), Payload.class);
     } catch (JacksonException | IllegalArgumentException ex) {

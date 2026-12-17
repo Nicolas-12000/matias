@@ -182,4 +182,23 @@ class SyncPushApiTest {
                 .content("{\"operations\":[],\"surprise\":1}"))
         .andExpect(status().isUnprocessableContent());
   }
+
+  @Test
+  void appliedResultsOmitCodeAndNonObjectPayloadsAreRejected() throws Exception {
+    push(
+            "pusher-" + UUID.randomUUID(),
+            weightOp(UUID.randomUUID(), UUID.randomUUID(), "2026-12-07", "75", Instant.now()))
+        .andExpect(jsonPath("$.results[0].code").doesNotExist());
+    mvc.perform(
+            post("/v1/sync/push")
+                .with(user("pusher-" + UUID.randomUUID()))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"operations\":[{\"opId\":\""
+                        + UUID.randomUUID()
+                        + "\",\"entity\":\"setEntry\",\"action\":\"UPSERT\",\"entityId\":\""
+                        + UUID.randomUUID()
+                        + "\",\"clientUpdatedAt\":\"2026-12-01T00:00:00Z\",\"payload\":[1]}]}"))
+        .andExpect(status().isUnprocessableContent());
+  }
 }

@@ -62,6 +62,13 @@ public class SyncPushOrchestrator {
       throw new RuleViolationException(
           ErrorCode.VALIDATION_FAILED, "Every operation needs an opId");
     }
+    // El contrato dice que el payload es un objeto; cualquier otra forma es una petición mal
+    // armada.
+    if (operations.stream()
+        .anyMatch(
+            op -> op.payload() != null && !op.payload().isNull() && !op.payload().isObject())) {
+      throw new RuleViolationException(ErrorCode.VALIDATION_FAILED, "payload must be an object");
+    }
     return withRetry(() -> applyBatch(ownerId, operations));
   }
 

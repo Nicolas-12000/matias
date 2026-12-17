@@ -49,7 +49,7 @@ class AdminExerciseController {
       @NotNull LoadDirection loadDirection,
       @NotNull Laterality laterality,
       @DecimalMin("0.01") @DecimalMax("2.00") BigDecimal bodyweightFactor,
-      @DecimalMin("0.01") BigDecimal defaultIncrement,
+      @DecimalMin("0.01") @DecimalMax("1000") BigDecimal defaultIncrement,
       @NotEmpty List<@Valid MuscleBody> muscles) {
 
     ExerciseDraft toDraft() {
@@ -72,7 +72,7 @@ class AdminExerciseController {
       LoadDirection loadDirection,
       Laterality laterality,
       @DecimalMin("0.01") @DecimalMax("2.00") BigDecimal bodyweightFactor,
-      @DecimalMin("0.01") BigDecimal defaultIncrement,
+      @DecimalMin("0.01") @DecimalMax("1000") BigDecimal defaultIncrement,
       List<@Valid MuscleBody> muscles) {
 
     ExercisePatch toPatch() {

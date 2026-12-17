@@ -3,6 +3,7 @@
 
 package com.matias.sync.infrastructure;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.matias.identity.api.CurrentUserProvider;
 import com.matias.shared.error.ErrorCode;
 import com.matias.sync.api.SyncOperation;
@@ -20,6 +21,7 @@ class SyncController {
 
   record PushRequest(@NotNull List<SyncOperation> operations) {}
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   record ResultBody(String opId, String status, ErrorCode code, String errorId) {}
 
   record PushResponse(List<ResultBody> results) {}

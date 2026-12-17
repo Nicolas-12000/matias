@@ -8,7 +8,15 @@ spring:
     hikari:
       # AGENTS.md §10.8: pool pequeño; en DSQL más conexiones solo aumentan los conflictos.
       maximum-pool-size: 4
+  servlet:
+    multipart:
+      # La API solo recibe JSON: sin esto, un Content-Type multipart mal formado daba 500.
+      enabled: false
   jackson:
+    datatype:
+      enum:
+        # Un número no es un enum: sin esto, role: 0 se aceptaba como PRIMARY.
+        fail-on-numbers-for-enums: true
     deserialization:
       # AGENTS.md §10.3 filtro 6: los campos desconocidos se rechazan (422), no se ignoran.
       fail-on-unknown-properties: true

@@ -265,6 +265,7 @@ components:
         defaultIncrement:
           type: [number, "null"]
           minimum: 0.01
+          maximum: 1000
         muscles:
           type: array
           minItems: 1
@@ -282,16 +283,24 @@ components:
           maxLength: 200
         equipmentType:
           type: string
+          enum: [BARBELL, DUMBBELL, MACHINE, CABLE, BODYWEIGHT, OTHER]
         measure:
           type: string
+          enum: [REPS, SECONDS]
         loadDirection:
           type: string
+          enum: [ADDED, ASSISTED]
         laterality:
           type: string
+          enum: [BILATERAL, UNILATERAL]
         bodyweightFactor:
           type: [number, "null"]
+          minimum: 0.01
+          maximum: 2
         defaultIncrement:
-          type: number
+          type: [number, "null"]
+          minimum: 0.01
+          maximum: 1000
         muscles:
           type: array
           items:

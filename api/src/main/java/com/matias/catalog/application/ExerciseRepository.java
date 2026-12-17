@@ -5,6 +5,8 @@ package com.matias.catalog.application;
 
 import com.matias.catalog.domain.Exercise;
 import com.matias.catalog.domain.ExerciseDraft;
+import java.util.Collection;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -21,4 +23,7 @@ public interface ExerciseRepository {
    * Marca archivado si aún no lo está. Devuelve false si no existe un ejercicio global con ese id.
    */
   boolean archiveGlobal(UUID id);
+
+  /** Clona los ejercicios PERSONAL de la lista al nuevo dueño. Devuelve id original -> id clon. */
+  Map<UUID, UUID> clonePersonal(UUID newOwnerId, Collection<UUID> exerciseIds);
 }

@@ -1,0 +1,127 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
+// Copyright (c) 2026 Nicolás Alejandro García Pasmiño
+
+package com.matias.routines.infrastructure;
+
+import com.matias.identity.api.CurrentUserProvider;
+import com.matias.routines.api.DayKind;
+import com.matias.routines.api.SetScheme;
+import com.matias.routines.api.Visibility;
+import com.matias.routines.application.CopyPublicRoutine;
+import com.matias.routines.application.GetPublicRoutine;
+import com.matias.routines.application.ListPublicRoutines;
+import com.matias.routines.domain.RoutineDetail;
+import com.matias.routines.domain.RoutinePage;
+import com.matias.shared.idempotency.IdempotentResponses;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/v1/routines")
+class PublicRoutinesController {
+
+  record SummaryBody(UUID id, String name, int workoutDays) {}
+
+  record PageBody(List<SummaryBody> items, String nextCursor) {
+    static PageBody from(RoutinePage page) {
+      return new PageBody(
+          page.items().stream()
+              .map(s -> new SummaryBody(s.id(), s.name(), s.workoutDays()))
+              .toList(),
+          page.nextCursor());
+    }
+  }
+
+  record ExerciseBody(
+      UUID exerciseId,
+      int position,
+      int sets,
+      int repMin,
+      int repMax,
+      SetScheme setScheme,
+      int backoffPercent,
+      boolean warmupEnabled) {}
+
+  record DayBody(int dayOfWeek, DayKind kind, String title, List<ExerciseBody> exercises) {}
+
+  record DetailBody(UUID id, String name, Visibility visibility, List<DayBody> days) {
+    static DetailBody from(RoutineDetail r) {
+      return new DetailBody(
+          r.id(),
+          r.name(),
+          r.visibility(),
+          r.days().stream()
+              .map(d ->
+                  new DayBody(
+                      d.dayOfWeek(),
+                      d.kind(),
+                      d.title(),
+                      d.exercises().stream()
+                          .map(e ->
+                              new ExerciseBody(
+                                  e.exerciseId(),
+                                  e.position(),
+                                  e.plan().sets(),
+                                  e.plan().repMin(),
+                                  e.plan().repMax(),
+                                  e.plan().setScheme(),
+                                  e.plan().backoffPercent(),
+                                  e.warmupEnabled()))
+                          .toList()))
+              .toList());
+    }
+  }
+
+  private final ListPublicRoutines listPublic;
+
+  private final GetPublicRoutine getPublic;
+
+  private final CopyPublicRoutine copyPublic;
+
+  private final CurrentUserProvider currentUser;
+
+  private final IdempotentResponses idempotent;
+
+  PublicRoutinesController(
+      ListPublicRoutines listPublic,
+      GetPublicRoutine getPublic,
+      CopyPublicRoutine copyPublic,
+      CurrentUserProvider currentUser,
+      IdempotentResponses idempotent) {
+    this.listPublic = listPublic;
+    this.getPublic = getPublic;
+    this.copyPublic = copyPublic;
+    this.currentUser = currentUser;
+    this.idempotent = idempotent;
+  }
+
+  @GetMapping("/public")
+  PageBody list(
+      @RequestParam(required = false) String cursor,
+      @RequestParam(required = false) Integer limit) {
+    return PageBody.from(listPublic.execute(cursor, limit));
+  }
+
+  @GetMapping("/public/{id}")
+  DetailBody detail(@PathVariable UUID id) {
+    return DetailBody.from(getPublic.execute(id));
+  }
+
+  @PostMapping("/{id}/copy")
+  ResponseEntity<String> copy(
+      @PathVariable UUID id,
+      @RequestHeader(name = "Idempotency-Key", required = false) String key) {
+    UUID owner = currentUser.current().id();
+    // El cuerpo del request es la propia ruta: la misma llave sobre otra rutina es otro cuerpo.
+    return idempotent.run(
+        owner, key, id.toString(), 201, () -> DetailBody.from(copyPublic.execute(owner, id)));
+  }
+}

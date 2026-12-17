@@ -15,7 +15,10 @@ import com.matias.catalog.domain.Exercise;
 import com.matias.catalog.domain.ExerciseDraft;
 import com.matias.catalog.domain.ExerciseMuscle;
 import java.time.OffsetDateTime;
+import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -63,6 +66,34 @@ class JdbcExerciseRepository implements ExerciseRepository {
       SET archived_at = COALESCE(archived_at, now()),
           updated_at = CASE WHEN archived_at IS NULL THEN now() ELSE updated_at END
       WHERE id = :id AND scope = 'GLOBAL' AND deleted_at IS NULL
+      """;
+
+  static final String PERSONAL_IDS =
+      """
+      SELECT id FROM catalog_exercises
+      WHERE id = ANY(CAST(:ids AS uuid[])) AND scope = 'PERSONAL' AND deleted_at IS NULL
+      """;
+
+  // unnest empareja cada id original con su id nuevo en una sola sentencia (sin consultas en
+  // bucle).
+  static final String CLONE =
+      """
+      INSERT INTO catalog_exercises (id, owner_id, scope, name, equipment_type, measure,
+          load_direction, laterality, bodyweight_factor, default_increment)
+      SELECT m.new_id, :owner, 'PERSONAL', e.name, e.equipment_type, e.measure,
+          e.load_direction, e.laterality, e.bodyweight_factor, e.default_increment
+      FROM catalog_exercises e
+      JOIN unnest(CAST(:oldIds AS uuid[]), CAST(:newIds AS uuid[])) AS m(old_id, new_id)
+        ON m.old_id = e.id
+      """;
+
+  static final String CLONE_MUSCLES =
+      """
+      INSERT INTO catalog_exercise_muscles (exercise_id, muscle, role)
+      SELECT m.new_id, em.muscle, em.role
+      FROM catalog_exercise_muscles em
+      JOIN unnest(CAST(:oldIds AS uuid[]), CAST(:newIds AS uuid[])) AS m(old_id, new_id)
+        ON m.old_id = em.exercise_id
       """;
 
   private final JdbcClient jdbc;
@@ -168,5 +199,31 @@ class JdbcExerciseRepository implements ExerciseRepository {
             d.defaultIncrement(),
             muscles),
         e.archivedAt());
+  }
+
+  @Override
+  public Map<UUID, UUID> clonePersonal(UUID newOwnerId, Collection<UUID> exerciseIds) {
+    if (exerciseIds.isEmpty()) {
+      return Map.of();
+    }
+    List<UUID> oldIds =
+        jdbc.sql(PERSONAL_IDS)
+            .param("ids", toTextArray(exerciseIds))
+            .query((rs, row) -> rs.getObject("id", UUID.class))
+            .list();
+    if (oldIds.isEmpty()) {
+      return Map.of();
+    }
+    Map<UUID, UUID> mapping = new LinkedHashMap<>();
+    oldIds.forEach(id -> mapping.put(id, UUID.randomUUID()));
+    String[] olds = toTextArray(mapping.keySet());
+    String[] news = toTextArray(mapping.values());
+    jdbc.sql(CLONE).param("owner", newOwnerId).param("oldIds", olds).param("newIds", news).update();
+    jdbc.sql(CLONE_MUSCLES).param("oldIds", olds).param("newIds", news).update();
+    return mapping;
+  }
+
+  private static String[] toTextArray(Collection<UUID> ids) {
+    return ids.stream().map(UUID::toString).toArray(String[]::new);
   }
 }

@@ -64,7 +64,7 @@ paths:
       operationId: updateGlobalExercise
       summary: Partially update a GLOBAL exercise (ADMIN only). A missing field means no change.
       parameters:
-        - $ref: "#/components/parameters/ExerciseId"
+        - $ref: "#/components/parameters/ResourceId"
       requestBody:
         required: true
         content:
@@ -89,13 +89,74 @@ paths:
       operationId: archiveGlobalExercise
       summary: Archive a GLOBAL exercise (ADMIN only). Repeating it returns the same result.
       parameters:
-        - $ref: "#/components/parameters/ExerciseId"
+        - $ref: "#/components/parameters/ResourceId"
       responses:
         "204":
           description: Archived.
         "403":
           $ref: "#/components/responses/Problem"
         "404":
+          $ref: "#/components/responses/Problem"
+  /v1/routines/public:
+    get:
+      operationId: listPublicRoutines
+      summary: List public routines (summary), newest first. Cursor pagination.
+      parameters:
+        - name: cursor
+          in: query
+          schema:
+            type: string
+          description: Opaque cursor from `nextCursor`.
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        "200":
+          description: A page of public routines.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicRoutinePage"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /v1/routines/public/{id}:
+    get:
+      operationId: getPublicRoutine
+      summary: Detail of a public routine. A private or missing routine is 404.
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+      responses:
+        "200":
+          description: The routine with its days and exercises.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutineDetail"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /v1/routines/{id}/copy:
+    post:
+      operationId: copyPublicRoutine
+      summary: Copy a public routine into the caller's account as an independent private routine. Idempotent by `Idempotency-Key`.
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "201":
+          description: The new routine. Repeating the same key returns the same response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutineDetail"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
           $ref: "#/components/responses/Problem"
 components:
   parameters:
@@ -107,7 +168,7 @@ components:
       schema:
         type: string
         format: uuid
-    ExerciseId:
+    ResourceId:
       name: id
       in: path
       required: true
@@ -224,6 +285,53 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/MuscleEntry"
+    PublicRoutineSummary:
+      type: object
+      required: [id, name, workoutDays]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        workoutDays: { type: integer, description: Days of kind WORKOUT. }
+    PublicRoutinePage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/PublicRoutineSummary" }
+        nextCursor: { type: [string, "null"] }
+    RoutineExercise:
+      type: object
+      required: [exerciseId, position, sets, repMin, repMax, setScheme, backoffPercent, warmupEnabled]
+      properties:
+        exerciseId: { type: string, format: uuid }
+        position: { type: integer }
+        sets: { type: integer, minimum: 1, maximum: 10 }
+        repMin: { type: integer, minimum: 1 }
+        repMax: { type: integer, minimum: 1 }
+        setScheme: { type: string, enum: [STRAIGHT, TOP_SET_BACKOFF] }
+        backoffPercent: { type: integer, minimum: 5, maximum: 30 }
+        warmupEnabled: { type: boolean }
+    RoutineDay:
+      type: object
+      required: [dayOfWeek, kind, exercises]
+      properties:
+        dayOfWeek: { type: integer, minimum: 1, maximum: 7, description: Monday is 1. }
+        kind: { type: string, enum: [WORKOUT, REST] }
+        title: { type: [string, "null"] }
+        exercises:
+          type: array
+          items: { $ref: "#/components/schemas/RoutineExercise" }
+    RoutineDetail:
+      type: object
+      required: [id, name, visibility, days]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        visibility: { type: string, enum: [PRIVATE, PUBLIC] }
+        days:
+          type: array
+          items: { $ref: "#/components/schemas/RoutineDay" }
     Me:
       type: object
       required: [id, timeZone, role, consent]

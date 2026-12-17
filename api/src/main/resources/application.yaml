@@ -14,6 +14,8 @@ spring:
       - classpath:db/migration/identity/postgres
       - classpath:db/migration/catalog/postgres
       - classpath:db/migration/routines/postgres
+      - classpath:db/migration/training/postgres
+      - classpath:db/migration/body/postgres
       - classpath:db/migration/sync/postgres
   security:
     oauth2:

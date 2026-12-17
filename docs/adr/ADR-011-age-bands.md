@@ -22,3 +22,9 @@ Evidence is weak on numbers. Older adults show a smaller muscle growth response 
 - No new risk for users who skip the field.
 - The engine gets one more input (`ageBand`) in `TargetContext`. Tests need one case per band.
 - The numbers per band are conventions of the app, not science. The README and guides must say so.
+
+## Height and body composition
+
+- Height is not collected. No rule uses it: weekly weight change is a percent of body weight and relative strength divides by body weight.
+- The app does not compute BMI. Without body fat, BMI misreads muscular people.
+- A scale cannot tell fat from muscle. Phase alerts therefore need a strength signal too (`FAST_LOSS_WITH_STRENGTH_DROP`). Revisit height only if a rule needs it, with a new ADR.

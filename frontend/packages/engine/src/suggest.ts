@@ -1,4 +1,14 @@
 import { computeBackoffWeight, nextLadderStep, previousLadderStep, roundDownToLadder } from "./ladder";
+import {
+  allAtCeiling,
+  countable,
+  daysBetween,
+  isHarder,
+  performance,
+  readyToIncrease,
+  resultsBySet,
+  workWeight,
+} from "./session";
 import { RETURN_BREAK_DAYS, RETURN_LOAD_FACTOR, SECONDS_STEP, STALL_MIN_SESSIONS } from "./thresholds";
 import type {
   RoutineExerciseConfig,
@@ -9,50 +19,13 @@ import type {
   WeightLadder,
 } from "./types";
 
-/** Resultado de una serie: peso y reps. En unilaterales rinde el lado más débil. */
-type SetResult = { weight: number; reps: number };
 
-const MS_PER_DAY = 86_400_000;
 
-function daysBetween(from: string, to: string): number {
-  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / MS_PER_DAY);
-}
 
-/** Series de una sesión por número de serie; con dos lados, vale el más débil. */
-function resultsBySet(session: SessionResult): Map<number, SetResult> {
-  const bySet = new Map<number, SetResult>();
-  for (const entry of session.sets) {
-    const current = bySet.get(entry.setNumber);
-    bySet.set(entry.setNumber, {
-      weight: entry.weight,
-      reps: current === undefined ? entry.reps : Math.min(current.reps, entry.reps),
-    });
-  }
-  return bySet;
-}
 
-function orderedResults(session: SessionResult): SetResult[] {
-  return [...resultsBySet(session)].sort(([a], [b]) => a - b).map(([, result]) => result);
-}
 
-/** Peso de trabajo: el de la serie 1 (la serie tope en TOP_SET_BACKOFF). */
-function workWeight(session: SessionResult): number {
-  return resultsBySet(session).get(1)?.weight ?? orderedResults(session)[0]?.weight ?? 0;
-}
 
-/** Rendimiento: suma de reps en STRAIGHT; reps de la serie tope en TOP_SET_BACKOFF. */
-function performance(config: RoutineExerciseConfig, session: SessionResult): number {
-  const results = orderedResults(session);
-  return config.setScheme === "TOP_SET_BACKOFF"
-    ? (results[0]?.reps ?? 0)
-    : results.reduce((sum, r) => sum + r.reps, 0);
-}
 
-/** Las sesiones de descarga y de vuelta de pausa no deciden subidas ni estancamientos. */
-function countable(history: SessionResult[]): SessionResult[] {
-  const eligible = history.filter((s) => !s.excluded);
-  return eligible.length > 0 ? eligible : history;
-}
 
 /**
  * Estancamiento: ninguna de las dos últimas sesiones subió el peso ni mejoró a ese peso respecto de
@@ -69,10 +42,6 @@ export function detectStall(config: RoutineExerciseConfig, history: SessionResul
   return !progressed(sessions[0]!, sessions[1]!) && !progressed(sessions[1]!, sessions[2]!);
 }
 
-/** En asistidos, menos peso es más difícil. */
-function isHarder(config: RoutineExerciseConfig, a: number, b: number): boolean {
-  return config.loadDirection === "ASSISTED" ? a < b : a > b;
-}
 
 /** Peso de cada serie: lo que se hizo la última vez; lo que faltó sale del peso de trabajo. */
 function setWeights(
@@ -123,22 +92,7 @@ function sameGoals(config: RoutineExerciseConfig, last: SessionResult): number[]
   return Array.from({ length: config.sets }, (_, i) => clamp(results.get(i + 1)?.reps ?? min, min, max));
 }
 
-/** ¿Toca subir? Cada esquema tiene su condición. */
-function readyToIncrease(config: RoutineExerciseConfig, last: SessionResult): boolean {
-  const { min, max } = config.repRange;
-  const results = resultsBySet(last);
-  if (results.size < config.sets) return false;
-  const list = orderedResults(last);
-  if (config.setScheme === "TOP_SET_BACKOFF") {
-    return list[0]!.reps >= max && list.slice(1).every((r) => r.reps >= min);
-  }
-  return list.every((r) => r.reps >= max);
-}
 
-function allAtCeiling(config: RoutineExerciseConfig, last: SessionResult): boolean {
-  const results = resultsBySet(last);
-  return results.size >= config.sets && orderedResults(last).every((r) => r.reps >= config.repRange.max);
-}
 
 /**
  * Sugerencia de carga para la próxima sesión. Gana la primera regla que aplica:

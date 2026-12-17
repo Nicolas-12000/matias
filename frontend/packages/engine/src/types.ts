@@ -38,6 +38,8 @@ export type TargetContext = {
   today: string;
   phase: BodyPhase | null;
   isDeload: boolean;
+  /** Se está cerrando el ejercicio: solo entonces se avisa de series que faltaron. */
+  closing?: boolean;
 };
 
 export type SetTarget = { weight: number | null; repGoal: number };
@@ -53,3 +55,15 @@ export type TargetReason =
 
 /** `sets.length` es `config.sets`, salvo en DELOAD (la mitad, hacia arriba). */
 export type Target = { sets: SetTarget[]; reason: TargetReason };
+
+export type AlertCode =
+  | "BELOW_RANGE"
+  | "MISSING_SETS"
+  | "READY_TO_INCREASE"
+  | "READY_TO_ADD_LOAD"
+  | "STALL"
+  | "STRENGTH_HELD"
+  | "FAST_LOSS_WITH_STRENGTH_DROP"
+  | "RETURNING_AFTER_BREAK";
+
+export type Alert = { code: AlertCode; exerciseId: string; params: Record<string, number | string> };

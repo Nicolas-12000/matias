@@ -28,6 +28,24 @@ What exists today is the local environment. The AWS side (Terraform, Lambda, gua
 - A blocked client (429 `TEMPORARILY_BLOCKED`) clears by itself; blocks live in `security_blocks`. To lift one early, delete its row.
 - Support: a user reports the support code `MAT-XXXXXX`; search the logs for that `errorId`.
 
+## Data growth
+
+Measured on PostgreSQL 17 with the real migrations (3 tables, indexes included): 5 users x 5 years at the heaviest assumed use (6 sessions a week, 20 sets each) is 156,400 set entries.
+
+| Table | Size | Bytes per row |
+| --- | --- | --- |
+| `training_set_entries` | 54 MB | 364 |
+| `sync_applied_operations` (before retention) | 21 MB | 142 |
+| `training_sessions` | 2.3 MB | 303 |
+
+That is about 3 MB per user-year, so a 1 GiB database holds on the order of 300 user-years. Consequences:
+
+- Set history is never summarised or deleted. The engine reads it set by set (stall window, strength trends), and a summary would change its results.
+- `sync_applied_operations` is a replay cache, not history. The daily `cleanup` job deletes rows older than 90 days (indexed by `applied_at`). A retry after that window is safe because every operation is idempotent on the data itself.
+- Tombstones (`deleted_at`) are kept: a device offline for months must still learn about deletions.
+- A new device pulls its whole history once: about 13 pages of 500 changes per user-year, gzip-compressed, then only deltas.
+- Revisit when a database passes 50 % of the free storage.
+
 ## Web Push keys
 
 Generate a VAPID pair once with `java infra/scripts/GenerateVapidKeys.java` and set `MATIAS_VAPID_PUBLIC_KEY`, `MATIAS_VAPID_PRIVATE_KEY` and `MATIAS_VAPID_SUBJECT` (a `mailto:` address you own) in the environment. The private key never goes in the repository. The web gets the public key through its build variables. Without a private key the API only logs the reminder (ADR-008).

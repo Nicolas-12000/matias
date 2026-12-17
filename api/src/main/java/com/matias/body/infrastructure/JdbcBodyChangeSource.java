@@ -23,17 +23,17 @@ public class JdbcBodyChangeSource implements SyncChangeSource {
   public static final String CHANGES =
       """
       SELECT * FROM (
-          (SELECT 'bodyWeightEntry' AS entity, id AS id, updated_at, deleted_at IS NOT NULL AS deleted, to_jsonb(t) AS data
+          (SELECT 'bodyWeightEntry' AS entity, id AS id, updated_at, deleted_at IS NOT NULL AS deleted, jsonb_build_object('localDate', t.local_date, 'weightKg', t.weight_kg) AS data
            FROM body_entries t
            WHERE owner_id = :owner AND (updated_at, id) > (:ts, :id)
            ORDER BY updated_at, id LIMIT :limit)
           UNION ALL
-          (SELECT 'weightGoal' AS entity, owner_id AS id, updated_at, deleted_at IS NOT NULL AS deleted, to_jsonb(t) AS data
+          (SELECT 'weightGoal' AS entity, owner_id AS id, updated_at, deleted_at IS NOT NULL AS deleted, jsonb_build_object('targetKg', t.target_kg) AS data
            FROM body_goals t
            WHERE owner_id = :owner AND (updated_at, owner_id) > (:ts, :id)
            ORDER BY updated_at, owner_id LIMIT :limit)
           UNION ALL
-          (SELECT 'bodyPhase' AS entity, id AS id, updated_at, deleted_at IS NOT NULL AS deleted, to_jsonb(t) AS data
+          (SELECT 'bodyPhase' AS entity, id AS id, updated_at, deleted_at IS NOT NULL AS deleted, jsonb_build_object('phase', t.phase, 'startedOn', t.started_on, 'endedOn', t.ended_on) AS data
            FROM body_phases t
            WHERE owner_id = :owner AND (updated_at, id) > (:ts, :id)
            ORDER BY updated_at, id LIMIT :limit)

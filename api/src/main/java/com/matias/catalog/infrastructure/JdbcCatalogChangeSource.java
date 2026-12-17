@@ -26,7 +26,7 @@ public class JdbcCatalogChangeSource implements SyncChangeSource {
       """
       SELECT CASE t.scope WHEN 'GLOBAL' THEN 'globalExercise' ELSE 'personalExercise' END AS entity,
              t.id, t.updated_at, t.deleted_at IS NOT NULL AS deleted,
-             to_jsonb(t) || jsonb_build_object('muscles', COALESCE(
+             jsonb_build_object('scope', t.scope, 'name', t.name, 'equipmentType', t.equipment_type, 'measure', t.measure, 'loadDirection', t.load_direction, 'laterality', t.laterality, 'bodyweightFactor', t.bodyweight_factor, 'defaultIncrement', t.default_increment, 'archivedAt', t.archived_at, 'muscles', COALESCE(
                  (SELECT jsonb_agg(jsonb_build_object('muscle', m.muscle, 'role', m.role))
                   FROM catalog_exercise_muscles m WHERE m.exercise_id = t.id), '[]'::jsonb)) AS data
       FROM catalog_exercises t

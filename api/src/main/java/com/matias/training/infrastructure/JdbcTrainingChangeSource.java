@@ -23,27 +23,27 @@ public class JdbcTrainingChangeSource implements SyncChangeSource {
   public static final String CHANGES =
       """
       SELECT * FROM (
-          (SELECT 'workoutSession' AS entity, id AS id, updated_at, deleted_at IS NOT NULL AS deleted, to_jsonb(t) AS data
+          (SELECT 'workoutSession' AS entity, id AS id, updated_at, deleted_at IS NOT NULL AS deleted, jsonb_build_object('routineDayId', t.routine_day_id, 'localDate', t.local_date, 'startedAt', t.started_at, 'finishedAt', t.finished_at) AS data
            FROM training_sessions t
            WHERE owner_id = :owner AND (updated_at, id) > (:ts, :id)
            ORDER BY updated_at, id LIMIT :limit)
           UNION ALL
-          (SELECT 'setEntry' AS entity, id AS id, updated_at, deleted_at IS NOT NULL AS deleted, to_jsonb(t) AS data
+          (SELECT 'setEntry' AS entity, id AS id, updated_at, deleted_at IS NOT NULL AS deleted, jsonb_build_object('sessionId', t.session_id, 'exerciseId', t.exercise_id, 'setNumber', t.set_number, 'side', t.side, 'weight', t.weight, 'reps', t.reps, 'durationSeconds', t.duration_seconds, 'performedAt', t.performed_at) AS data
            FROM training_set_entries t
            WHERE owner_id = :owner AND (updated_at, id) > (:ts, :id)
            ORDER BY updated_at, id LIMIT :limit)
           UNION ALL
-          (SELECT 'deloadPeriod' AS entity, id AS id, updated_at, deleted_at IS NOT NULL AS deleted, to_jsonb(t) AS data
+          (SELECT 'deloadPeriod' AS entity, id AS id, updated_at, deleted_at IS NOT NULL AS deleted, jsonb_build_object('startsOn', t.starts_on, 'endsOn', t.ends_on) AS data
            FROM training_deload_periods t
            WHERE owner_id = :owner AND (updated_at, id) > (:ts, :id)
            ORDER BY updated_at, id LIMIT :limit)
           UNION ALL
-          (SELECT 'pausePeriod' AS entity, id AS id, updated_at, deleted_at IS NOT NULL AS deleted, to_jsonb(t) AS data
+          (SELECT 'pausePeriod' AS entity, id AS id, updated_at, deleted_at IS NOT NULL AS deleted, jsonb_build_object('startsOn', t.starts_on, 'endsOn', t.ends_on, 'reason', t.reason) AS data
            FROM training_pause_periods t
            WHERE owner_id = :owner AND (updated_at, id) > (:ts, :id)
            ORDER BY updated_at, id LIMIT :limit)
           UNION ALL
-          (SELECT 'exerciseSettings' AS entity, id AS id, updated_at, deleted_at IS NOT NULL AS deleted, to_jsonb(t) AS data
+          (SELECT 'exerciseSettings' AS entity, id AS id, updated_at, deleted_at IS NOT NULL AS deleted, jsonb_build_object('exerciseId', t.exercise_id, 'increment', t.increment) AS data
            FROM training_exercise_settings t
            WHERE owner_id = :owner AND (updated_at, id) > (:ts, :id)
            ORDER BY updated_at, id LIMIT :limit)

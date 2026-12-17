@@ -23,17 +23,17 @@ public class JdbcRoutineChangeSource implements SyncChangeSource {
   public static final String CHANGES =
       """
       SELECT * FROM (
-          (SELECT 'routine' AS entity, id AS id, updated_at, deleted_at IS NOT NULL AS deleted, to_jsonb(t) AS data
+          (SELECT 'routine' AS entity, id AS id, updated_at, deleted_at IS NOT NULL AS deleted, jsonb_build_object('name', t.name, 'visibility', t.visibility, 'copiedFromId', t.copied_from_id, 'isActive', t.is_active) AS data
            FROM routines t
            WHERE owner_id = :owner AND (updated_at, id) > (:ts, :id)
            ORDER BY updated_at, id LIMIT :limit)
           UNION ALL
-          (SELECT 'routineDay' AS entity, id AS id, updated_at, deleted_at IS NOT NULL AS deleted, to_jsonb(t) AS data
+          (SELECT 'routineDay' AS entity, id AS id, updated_at, deleted_at IS NOT NULL AS deleted, jsonb_build_object('routineId', t.routine_id, 'dayOfWeek', t.day_of_week, 'kind', t.kind, 'title', t.title) AS data
            FROM routines_days t
            WHERE owner_id = :owner AND (updated_at, id) > (:ts, :id)
            ORDER BY updated_at, id LIMIT :limit)
           UNION ALL
-          (SELECT 'routineExercise' AS entity, id AS id, updated_at, deleted_at IS NOT NULL AS deleted, to_jsonb(t) AS data
+          (SELECT 'routineExercise' AS entity, id AS id, updated_at, deleted_at IS NOT NULL AS deleted, jsonb_build_object('routineDayId', t.routine_day_id, 'exerciseId', t.exercise_id, 'position', t.position, 'sets', t.sets, 'repMin', t.rep_min, 'repMax', t.rep_max, 'setScheme', t.set_scheme, 'backoffPercent', t.backoff_percent, 'warmupEnabled', t.warmup_enabled) AS data
            FROM routines_exercises t
            WHERE owner_id = :owner AND (updated_at, id) > (:ts, :id)
            ORDER BY updated_at, id LIMIT :limit)

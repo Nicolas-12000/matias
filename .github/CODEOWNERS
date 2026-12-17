@@ -1,0 +1,9 @@
+# Legal and authorship files: only the author approves changes (last matching pattern wins).
+/LICENSE                                       @Nicolas-12000
+/TRADEMARK.md                                  @Nicolas-12000
+/COMMERCIAL.md                                 @Nicolas-12000
+/CLA.md                                        @Nicolas-12000
+/NOTICE                                        @Nicolas-12000
+/.github/                                      @Nicolas-12000
+/frontend/src/components/about-credits.tsx     @Nicolas-12000
+/frontend/src/app/app/acerca/                  @Nicolas-12000

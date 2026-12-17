@@ -1,0 +1,8 @@
+HELP.md
+target/
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+# local-only Spring config (may hold credentials)
+application-local.*

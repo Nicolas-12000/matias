@@ -2,5 +2,7 @@ packages:
   - "packages/*"
 
 allowBuilds:
+  # El binario de esbuild llega como dependencia opcional por plataforma; su postinstall no hace falta.
+  esbuild: false
   sharp: false
   unrs-resolver: false

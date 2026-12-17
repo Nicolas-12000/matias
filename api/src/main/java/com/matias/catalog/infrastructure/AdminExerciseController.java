@@ -16,10 +16,7 @@ import com.matias.catalog.domain.ExerciseDraft;
 import com.matias.catalog.domain.ExerciseMuscle;
 import com.matias.catalog.domain.ExercisePatch;
 import com.matias.identity.api.CurrentUserProvider;
-import com.matias.shared.error.ErrorCode;
-import com.matias.shared.error.RuleViolationException;
-import com.matias.shared.idempotency.IdempotencyGate;
-import com.matias.shared.idempotency.StoredResponse;
+import com.matias.shared.idempotency.IdempotentResponses;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -28,13 +25,8 @@ import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -43,7 +35,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import tools.jackson.databind.json.JsonMapper;
 
 @RestController
 @RequestMapping("/v1/admin/catalog/exercises")
@@ -131,39 +122,25 @@ class AdminExerciseController {
 
   private final CurrentUserProvider currentUser;
 
-  private final IdempotencyGate idempotency;
-
-  private final JsonMapper json;
+  private final IdempotentResponses idempotent;
 
   AdminExerciseController(
-      AdminCatalog catalog,
-      CurrentUserProvider currentUser,
-      IdempotencyGate idempotency,
-      JsonMapper json) {
+      AdminCatalog catalog, CurrentUserProvider currentUser, IdempotentResponses idempotent) {
     this.catalog = catalog;
     this.currentUser = currentUser;
-    this.idempotency = idempotency;
-    this.json = json;
+    this.idempotent = idempotent;
   }
 
   @PostMapping
   ResponseEntity<String> create(
       @RequestHeader(name = "Idempotency-Key", required = false) String key,
       @Valid @RequestBody CreateExerciseRequest request) {
-    String idempotencyKey = requireUuid(key);
-    StoredResponse stored =
-        idempotency.run(
-            currentUser.current().id(),
-            idempotencyKey,
-            hash(request),
-            () -> {
-              Exercise created = catalog.create(request.toDraft());
-              return new StoredResponse(
-                  201, json.writeValueAsString(ExerciseResponse.from(created)));
-            });
-    return ResponseEntity.status(stored.status())
-        .contentType(MediaType.APPLICATION_JSON)
-        .body(stored.body());
+    return idempotent.run(
+        currentUser.current().id(),
+        key,
+        request,
+        201,
+        () -> ExerciseResponse.from(catalog.create(request.toDraft())));
   }
 
   @PatchMapping("/{id}")
@@ -180,25 +157,5 @@ class AdminExerciseController {
 
   private static List<ExerciseMuscle> toMuscles(List<MuscleBody> muscles) {
     return muscles.stream().map(m -> new ExerciseMuscle(m.muscle(), m.role())).toList();
-  }
-
-  private static String requireUuid(String key) {
-    try {
-      return UUID.fromString(key).toString();
-    } catch (IllegalArgumentException | NullPointerException ex) {
-      throw new RuleViolationException(
-          ErrorCode.VALIDATION_FAILED, "Idempotency-Key header must be a UUID");
-    }
-  }
-
-  private String hash(Object request) {
-    try {
-      byte[] digest =
-          MessageDigest.getInstance("SHA-256")
-              .digest(json.writeValueAsString(request).getBytes(StandardCharsets.UTF_8));
-      return HexFormat.of().formatHex(digest);
-    } catch (NoSuchAlgorithmException ex) {
-      throw new IllegalStateException(ex);
-    }
   }
 }

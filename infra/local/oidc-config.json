@@ -5,12 +5,72 @@
       "issuerId": "default",
       "tokenExpiry": 3600,
       "requestMappings": [
-        { "requestParam": "client_id", "match": "matias-admin",
-          "claims": { "sub": "admin-local", "cognito:groups": ["admin"] } },
-        { "requestParam": "client_id", "match": "matias-user",
-          "claims": { "sub": "user-local" } },
-        { "requestParam": "client_id", "match": "matias-user-2",
-          "claims": { "sub": "user-local-2" } }
+        {
+          "requestParam": "client_id",
+          "match": "matias-admin",
+          "claims": {
+            "sub": "admin-local",
+            "cognito:groups": [
+              "admin"
+            ]
+          }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "matias-user",
+          "claims": {
+            "sub": "user-local"
+          }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "matias-user-2",
+          "claims": {
+            "sub": "user-local-2"
+          }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "load-1",
+          "claims": {
+            "sub": "load-1"
+          }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "load-2",
+          "claims": {
+            "sub": "load-2"
+          }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "load-3",
+          "claims": {
+            "sub": "load-3"
+          }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "load-4",
+          "claims": {
+            "sub": "load-4"
+          }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "load-5",
+          "claims": {
+            "sub": "load-5"
+          }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "load-abuser",
+          "claims": {
+            "sub": "load-abuser"
+          }
+        }
       ]
     }
   ]

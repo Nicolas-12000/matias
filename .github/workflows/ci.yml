@@ -10,9 +10,13 @@ permissions:
 
 jobs:
   api:
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          fetch-depth: 0 # Sonar necesita el historial completo
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -20,3 +24,9 @@ jobs:
           cache: maven
       # Incluye Spotless, JaCoCo y los tests con Testcontainers (Docker viene en el runner)
       - run: ./mvnw verify
+      # SonarQube Cloud: corre solo si el dueño configuró el secreto SONAR_TOKEN (AGENTS.md §9.1).
+      - name: SonarQube Cloud
+        if: ${{ env.SONAR_TOKEN != '' }}
+        uses: SonarSource/sonarqube-scan-action@fd88b7d7ccbaefd23d8f36f73b59db7a3d246602 # v6.0.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

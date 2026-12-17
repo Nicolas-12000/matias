@@ -206,4 +206,15 @@ class CatalogAdminApiTest {
     mvc.perform(post("/v1/admin/catalog/exercises/" + UUID.randomUUID() + "/archive").with(who))
         .andExpect(status().isNotFound());
   }
+
+  @Test
+  void nullMuscleEntryIsAValidationErrorNotAServerError() throws Exception {
+    mvc.perform(
+            patch("/v1/admin/catalog/exercises/" + UUID.randomUUID())
+                .with(admin())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"muscles\":[null]}"))
+        .andExpect(status().isUnprocessableContent())
+        .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+  }
 }

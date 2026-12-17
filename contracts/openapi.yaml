@@ -394,7 +394,7 @@ components:
         action: { type: string, enum: [UPSERT, DELETE] }
         entityId: { type: string, format: uuid }
         clientUpdatedAt: { type: string, format: date-time }
-        payload: { type: object, description: Fields of the entity. Not needed for DELETE. }
+        payload: { type: [object, "null"], description: Fields of the entity. Not needed for DELETE. }
     SyncPushRequest:
       type: object
       additionalProperties: false

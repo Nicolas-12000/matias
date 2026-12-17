@@ -36,6 +36,8 @@ services:
       MATIAS_DB_USER: matias
       MATIAS_DB_PASSWORD: ${MATIAS_DB_PASSWORD:?copy .env.example to .env}
       MATIAS_ISSUER_URI: http://oidc:9000/default
+      # El tope real es 5 (AGENTS.md §10.4); en local sobran cuentas de prueba (k6 usa 6).
+      MATIAS_MAX_USERS: "20"
     ports:
       - "8080:8080"
     depends_on:

@@ -37,5 +37,8 @@ spring:
           issuer-uri: ${MATIAS_ISSUER_URI:http://localhost:9000/default}
 
 matias:
+  limits:
+    # Tope de cuentas de v1.0 (AGENTS.md §10.4). Los tests lo suben.
+    max-users: ${MATIAS_MAX_USERS:5}
   security:
     roles-claim: "${MATIAS_ROLES_CLAIM:cognito:groups}"

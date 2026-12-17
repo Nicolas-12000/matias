@@ -14,4 +14,6 @@ public interface IdentityUserRepository {
 
   /** Inserta solo si no existe: dos primeras peticiones simultáneas no deben chocar. */
   void insertIfAbsent(UUID id, String authSubject);
+
+  long countActive();
 }

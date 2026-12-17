@@ -27,6 +27,9 @@ class JdbcIdentityUserRepository implements IdentityUserRepository {
       ON CONFLICT (auth_subject) DO NOTHING
       """;
 
+  private static final String COUNT_ACTIVE =
+      "SELECT count(*) FROM identity_users WHERE deleted_at IS NULL";
+
   private final JdbcClient jdbc;
 
   JdbcIdentityUserRepository(JdbcClient jdbc) {
@@ -53,5 +56,10 @@ class JdbcIdentityUserRepository implements IdentityUserRepository {
   @Override
   public void insertIfAbsent(UUID id, String authSubject) {
     jdbc.sql(INSERT_IF_ABSENT).param("id", id).param("subject", authSubject).update();
+  }
+
+  @Override
+  public long countActive() {
+    return jdbc.sql(COUNT_ACTIVE).query(Long.class).single();
   }
 }

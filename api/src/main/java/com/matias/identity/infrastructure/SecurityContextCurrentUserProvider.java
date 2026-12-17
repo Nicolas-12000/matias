@@ -34,6 +34,6 @@ class SecurityContextCurrentUserProvider implements CurrentUserProvider {
     Role role =
         Role.fromAuthorityNames(
             auth.getAuthorities().stream().map(GrantedAuthority::getAuthority).toList());
-    return new CurrentUser(users.findOrCreate(auth.getName()).id(), role);
+    return new CurrentUser(users.idFor(auth.getName()), role);
   }
 }

@@ -15,3 +15,15 @@ export const WARMUP_SHORT = [
   { percent: 50, reps: 8 },
   { percent: 75, reps: 3 },
 ] as const;
+
+/** Días sin hacer un ejercicio para tratarlo como vuelta de pausa. */
+export const RETURN_BREAK_DAYS = 14;
+
+/** Peso sugerido al volver de una pausa. */
+export const RETURN_LOAD_FACTOR = 0.9;
+
+/** Segundos que se suman por serie en ejercicios por tiempo. */
+export const SECONDS_STEP = 5;
+
+/** Sesiones mínimas para hablar de estancamiento. */
+export const STALL_MIN_SESSIONS = 3;

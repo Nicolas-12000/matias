@@ -22,10 +22,34 @@ export type RoutineExerciseConfig = {
 export type SetEntry = { setNumber: number; weight: number; reps: number; side?: "LEFT" | "RIGHT" };
 
 /** Sesiones previas, la más reciente primero. */
-export type SessionResult = { localDate: string; sets: SetEntry[] };
+/** `excluded`: sesión de descarga o de vuelta de pausa, no cuenta para subidas ni estancamientos. */
+export type SessionResult = { localDate: string; sets: SetEntry[]; excluded?: boolean };
 
 /** `steps` ordenados de menor a mayor y sin duplicados. */
 export type WeightLadder = { steps: number[]; increment: number | null };
 
 export type WarmupScheme = "FULL" | "SHORT" | "NONE";
 export type WarmupSet = { weight: number; reps: number };
+
+export type BodyPhase = "CUT" | "MAINTAIN" | "BULK";
+
+export type TargetContext = {
+  /** LocalDate del usuario. */
+  today: string;
+  phase: BodyPhase | null;
+  isDeload: boolean;
+};
+
+export type SetTarget = { weight: number | null; repGoal: number };
+
+export type TargetReason =
+  | "FIRST_TIME"
+  | "RETURN_AFTER_BREAK"
+  | "DELOAD"
+  | "HOLD"
+  | "INCREASE"
+  | "STALL"
+  | "ADD_LOAD";
+
+/** `sets.length` es `config.sets`, salvo en DELOAD (la mitad, hacia arriba). */
+export type Target = { sets: SetTarget[]; reason: TargetReason };

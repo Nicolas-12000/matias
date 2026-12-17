@@ -5,5 +5,6 @@ package com.matias.catalog.api;
 
 /** ADDED: más número es más difícil. ASSISTED: menos número es más difícil. */
 public enum LoadDirection {
-	ADDED, ASSISTED
+  ADDED,
+  ASSISTED
 }

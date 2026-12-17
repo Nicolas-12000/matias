@@ -5,5 +5,10 @@ package com.matias.catalog.api;
 
 /** Tipo de equipo del ejercicio. */
 public enum EquipmentType {
-	BARBELL, DUMBBELL, MACHINE, CABLE, BODYWEIGHT, OTHER
+  BARBELL,
+  DUMBBELL,
+  MACHINE,
+  CABLE,
+  BODYWEIGHT,
+  OTHER
 }

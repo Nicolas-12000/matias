@@ -18,19 +18,22 @@ import org.springframework.stereotype.Component;
 @Component
 class SecurityContextCurrentUserProvider implements CurrentUserProvider {
 
-	private final IdentityUsers users;
+  private final IdentityUsers users;
 
-	SecurityContextCurrentUserProvider(IdentityUsers users) {
-		this.users = users;
-	}
+  SecurityContextCurrentUserProvider(IdentityUsers users) {
+    this.users = users;
+  }
 
-	@Override
-	public CurrentUser current() {
-		Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-		if (auth == null || !auth.isAuthenticated() || auth instanceof AnonymousAuthenticationToken) {
-			throw new RuleViolationException(ErrorCode.AUTH_TOKEN_EXPIRED, "No authenticated user in the security context");
-		}
-		Role role = Role.fromAuthorityNames(auth.getAuthorities().stream().map(GrantedAuthority::getAuthority).toList());
-		return new CurrentUser(users.findOrCreate(auth.getName()).id(), role);
-	}
+  @Override
+  public CurrentUser current() {
+    Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+    if (auth == null || !auth.isAuthenticated() || auth instanceof AnonymousAuthenticationToken) {
+      throw new RuleViolationException(
+          ErrorCode.AUTH_TOKEN_EXPIRED, "No authenticated user in the security context");
+    }
+    Role role =
+        Role.fromAuthorityNames(
+            auth.getAuthorities().stream().map(GrantedAuthority::getAuthority).toList());
+    return new CurrentUser(users.findOrCreate(auth.getName()).id(), role);
+  }
 }

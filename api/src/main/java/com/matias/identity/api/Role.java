@@ -6,10 +6,11 @@ package com.matias.identity.api;
 import java.util.Collection;
 
 public enum Role {
-	USER, ADMIN;
+  USER,
+  ADMIN;
 
-	/** El rol más alto presente en las autoridades del token ("ROLE_ADMIN" gana a "ROLE_USER"). */
-	public static Role fromAuthorityNames(Collection<String> authorities) {
-		return authorities.contains("ROLE_ADMIN") ? ADMIN : USER;
-	}
+  /** El rol más alto presente en las autoridades del token ("ROLE_ADMIN" gana a "ROLE_USER"). */
+  public static Role fromAuthorityNames(Collection<String> authorities) {
+    return authorities.contains("ROLE_ADMIN") ? ADMIN : USER;
+  }
 }

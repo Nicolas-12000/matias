@@ -7,10 +7,15 @@ import java.time.Instant;
 import java.util.UUID;
 
 /** Perfil interno de una cuenta. El rol no se guarda: sale del token. */
-public record IdentityUser(UUID id, String authSubject, String displayName, String timeZone, String consentVersion,
-		Instant consentAt) {
+public record IdentityUser(
+    UUID id,
+    String authSubject,
+    String displayName,
+    String timeZone,
+    String consentVersion,
+    Instant consentAt) {
 
-	public boolean consentAccepted() {
-		return consentVersion != null;
-	}
+  public boolean consentAccepted() {
+    return consentVersion != null;
+  }
 }

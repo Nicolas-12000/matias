@@ -16,35 +16,36 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AdminCatalog {
 
-	private final ExerciseRepository repository;
+  private final ExerciseRepository repository;
 
-	AdminCatalog(ExerciseRepository repository) {
-		this.repository = repository;
-	}
+  AdminCatalog(ExerciseRepository repository) {
+    this.repository = repository;
+  }
 
-	@Transactional
-	public Exercise create(ExerciseDraft draft) {
-		draft.validate();
-		return repository.insertGlobal(UUID.randomUUID(), draft);
-	}
+  @Transactional
+  public Exercise create(ExerciseDraft draft) {
+    draft.validate();
+    return repository.insertGlobal(UUID.randomUUID(), draft);
+  }
 
-	@Transactional
-	public Exercise update(UUID id, ExercisePatch patch) {
-		Exercise current = repository.findGlobal(id).orElseThrow(() -> notFound(id));
-		ExerciseDraft merged = patch.applyTo(current.data());
-		merged.validate();
-		repository.update(id, merged);
-		return repository.findGlobal(id).orElseThrow(() -> notFound(id));
-	}
+  @Transactional
+  public Exercise update(UUID id, ExercisePatch patch) {
+    Exercise current = repository.findGlobal(id).orElseThrow(() -> notFound(id));
+    ExerciseDraft merged = patch.applyTo(current.data());
+    merged.validate();
+    repository.update(id, merged);
+    return repository.findGlobal(id).orElseThrow(() -> notFound(id));
+  }
 
-	@Transactional
-	public void archive(UUID id) {
-		if (!repository.archiveGlobal(id)) {
-			throw notFound(id);
-		}
-	}
+  @Transactional
+  public void archive(UUID id) {
+    if (!repository.archiveGlobal(id)) {
+      throw notFound(id);
+    }
+  }
 
-	private static NotFoundException notFound(UUID id) {
-		return new NotFoundException(ErrorCode.RESOURCE_NOT_FOUND, "Global exercise " + id + " does not exist");
-	}
+  private static NotFoundException notFound(UUID id) {
+    return new NotFoundException(
+        ErrorCode.RESOURCE_NOT_FOUND, "Global exercise " + id + " does not exist");
+  }
 }

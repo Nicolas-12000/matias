@@ -5,5 +5,15 @@ package com.matias.catalog.api;
 
 /** Músculos del catálogo. */
 public enum Muscle {
-	CHEST, BACK, SHOULDERS, BICEPS, TRICEPS, FOREARMS, QUADS, HAMSTRINGS, GLUTES, CALVES, ABS
+  CHEST,
+  BACK,
+  SHOULDERS,
+  BICEPS,
+  TRICEPS,
+  FOREARMS,
+  QUADS,
+  HAMSTRINGS,
+  GLUTES,
+  CALVES,
+  ABS
 }

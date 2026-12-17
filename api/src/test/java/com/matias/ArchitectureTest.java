@@ -15,18 +15,20 @@ import org.springframework.modulith.core.ApplicationModules;
 @AnalyzeClasses(packages = "com.matias", importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTest {
 
-	// Portabilidad (AGENTS.md §11): dominio y casos de uso no conocen SDKs de nube.
-	@ArchTest
-	static final ArchRule domainAndApplicationHaveNoCloudSdk = noClasses().that()
-		.resideInAnyPackage("..domain..", "..application..")
-		.should()
-		.dependOnClassesThat()
-		.resideInAnyPackage("software.amazon..")
-		.allowEmptyShould(true);
+  // Portabilidad (AGENTS.md §11): dominio y casos de uso no conocen SDKs de nube.
+  @ArchTest
+  static final ArchRule domainAndApplicationHaveNoCloudSdk =
+      noClasses()
+          .that()
+          .resideInAnyPackage("..domain..", "..application..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAnyPackage("software.amazon..")
+          .allowEmptyShould(true);
 
-	// Fronteras de módulo: un módulo solo usa el paquete api de otro.
-	@Test
-	void moduleBoundariesHold() {
-		ApplicationModules.of(ApiApplication.class).verify();
-	}
+  // Fronteras de módulo: un módulo solo usa el paquete api de otro.
+  @Test
+  void moduleBoundariesHold() {
+    ApplicationModules.of(ApiApplication.class).verify();
+  }
 }

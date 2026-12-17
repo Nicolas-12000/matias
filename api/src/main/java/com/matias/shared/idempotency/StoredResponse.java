@@ -4,5 +4,4 @@
 package com.matias.shared.idempotency;
 
 /** Respuesta HTTP guardada para repetirla si llega la misma `Idempotency-Key`. */
-public record StoredResponse(int status, String body) {
-}
+public record StoredResponse(int status, String body) {}

@@ -5,5 +5,6 @@ package com.matias.catalog.api;
 
 /** Papel del músculo en el ejercicio. */
 public enum MuscleRole {
-	PRIMARY, SECONDARY
+  PRIMARY,
+  SECONDARY
 }

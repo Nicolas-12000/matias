@@ -10,18 +10,22 @@ import org.springframework.stereotype.Service;
 @Service
 public class IdentityUsers {
 
-	private final IdentityUserRepository repository;
+  private final IdentityUserRepository repository;
 
-	IdentityUsers(IdentityUserRepository repository) {
-		this.repository = repository;
-	}
+  IdentityUsers(IdentityUserRepository repository) {
+    this.repository = repository;
+  }
 
-	/** Busca el usuario del `sub` del token y lo crea en el primer acceso. */
-	public IdentityUser findOrCreate(String authSubject) {
-		return repository.findByAuthSubject(authSubject).orElseGet(() -> {
-			repository.insertIfAbsent(UUID.randomUUID(), authSubject);
-			return repository.findByAuthSubject(authSubject)
-				.orElseThrow(() -> new IllegalStateException("User could not be created for the given subject"));
-		});
-	}
+  /** Busca el usuario del `sub` del token y lo crea en el primer acceso. */
+  public IdentityUser findOrCreate(String authSubject) {
+    return repository
+        .findByAuthSubject(authSubject)
+        .orElseGet(() -> {
+          repository.insertIfAbsent(UUID.randomUUID(), authSubject);
+          return repository
+              .findByAuthSubject(authSubject)
+              .orElseThrow(() ->
+                  new IllegalStateException("User could not be created for the given subject"));
+        });
+  }
 }

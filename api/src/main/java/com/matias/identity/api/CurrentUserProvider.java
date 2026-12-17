@@ -6,5 +6,5 @@ package com.matias.identity.api;
 /** Los demás módulos obtienen el dueño de los datos desde aquí, nunca del cuerpo de la petición. */
 public interface CurrentUserProvider {
 
-	CurrentUser current();
+  CurrentUser current();
 }

@@ -5,5 +5,6 @@ package com.matias.catalog.api;
 
 /** Un lado a la vez o los dos. */
 public enum Laterality {
-	BILATERAL, UNILATERAL
+  BILATERAL,
+  UNILATERAL
 }

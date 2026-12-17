@@ -6,5 +6,4 @@ package com.matias.identity.api;
 import java.util.UUID;
 
 /** Usuario autenticado de la petición actual. `id` es el dueño (`owner_id`) de sus datos. */
-public record CurrentUser(UUID id, Role role) {
-}
+public record CurrentUser(UUID id, Role role) {}

@@ -5,5 +5,6 @@ package com.matias.catalog.api;
 
 /** Con qué se mide una serie. */
 public enum Measure {
-	REPS, SECONDS
+  REPS,
+  SECONDS
 }

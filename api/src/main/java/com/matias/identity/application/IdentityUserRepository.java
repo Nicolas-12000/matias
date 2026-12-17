@@ -10,8 +10,8 @@ import java.util.UUID;
 /** Puerto de persistencia del módulo. */
 public interface IdentityUserRepository {
 
-	Optional<IdentityUser> findByAuthSubject(String authSubject);
+  Optional<IdentityUser> findByAuthSubject(String authSubject);
 
-	/** Inserta solo si no existe: dos primeras peticiones simultáneas no deben chocar. */
-	void insertIfAbsent(UUID id, String authSubject);
+  /** Inserta solo si no existe: dos primeras peticiones simultáneas no deben chocar. */
+  void insertIfAbsent(UUID id, String authSubject);
 }

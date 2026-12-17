@@ -14,35 +14,44 @@ import org.springframework.stereotype.Repository;
 @Repository
 class JdbcIdentityUserRepository implements IdentityUserRepository {
 
-	private static final String FIND_BY_SUBJECT = """
-			SELECT id, auth_subject, display_name, time_zone, consent_version, consent_at
-			FROM identity_users
-			WHERE auth_subject = :subject AND deleted_at IS NULL
-			""";
+  private static final String FIND_BY_SUBJECT =
+      """
+      SELECT id, auth_subject, display_name, time_zone, consent_version, consent_at
+      FROM identity_users
+      WHERE auth_subject = :subject AND deleted_at IS NULL
+      """;
 
-	private static final String INSERT_IF_ABSENT = """
-			INSERT INTO identity_users (id, auth_subject) VALUES (:id, :subject)
-			ON CONFLICT (auth_subject) DO NOTHING
-			""";
+  private static final String INSERT_IF_ABSENT =
+      """
+      INSERT INTO identity_users (id, auth_subject) VALUES (:id, :subject)
+      ON CONFLICT (auth_subject) DO NOTHING
+      """;
 
-	private final JdbcClient jdbc;
+  private final JdbcClient jdbc;
 
-	JdbcIdentityUserRepository(JdbcClient jdbc) {
-		this.jdbc = jdbc;
-	}
+  JdbcIdentityUserRepository(JdbcClient jdbc) {
+    this.jdbc = jdbc;
+  }
 
-	@Override
-	public Optional<IdentityUser> findByAuthSubject(String authSubject) {
-		return jdbc.sql(FIND_BY_SUBJECT).param("subject", authSubject).query((rs, row) -> {
-			OffsetDateTime consentAt = rs.getObject("consent_at", OffsetDateTime.class);
-			return new IdentityUser(rs.getObject("id", UUID.class), rs.getString("auth_subject"),
-					rs.getString("display_name"), rs.getString("time_zone"), rs.getString("consent_version"),
-					consentAt == null ? null : consentAt.toInstant());
-		}).optional();
-	}
+  @Override
+  public Optional<IdentityUser> findByAuthSubject(String authSubject) {
+    return jdbc.sql(FIND_BY_SUBJECT)
+        .param("subject", authSubject)
+        .query((rs, row) -> {
+          OffsetDateTime consentAt = rs.getObject("consent_at", OffsetDateTime.class);
+          return new IdentityUser(
+              rs.getObject("id", UUID.class),
+              rs.getString("auth_subject"),
+              rs.getString("display_name"),
+              rs.getString("time_zone"),
+              rs.getString("consent_version"),
+              consentAt == null ? null : consentAt.toInstant());
+        })
+        .optional();
+  }
 
-	@Override
-	public void insertIfAbsent(UUID id, String authSubject) {
-		jdbc.sql(INSERT_IF_ABSENT).param("id", id).param("subject", authSubject).update();
-	}
+  @Override
+  public void insertIfAbsent(UUID id, String authSubject) {
+    jdbc.sql(INSERT_IF_ABSENT).param("id", id).param("subject", authSubject).update();
+  }
 }

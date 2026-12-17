@@ -6,7 +6,7 @@ package com.matias.shared.error;
 /** Regla de negocio, permiso o validación de dominio incumplida. */
 public final class RuleViolationException extends MatiasException {
 
-	public RuleViolationException(ErrorCode code, String logMessage) {
-		super(code, logMessage);
-	}
+  public RuleViolationException(ErrorCode code, String logMessage) {
+    super(code, logMessage);
+  }
 }

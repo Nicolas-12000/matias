@@ -15,28 +15,36 @@ import java.util.HashSet;
 import java.util.List;
 
 /** Datos de un ejercicio antes de guardarlo. `validate()` aplica las reglas de dominio. */
-public record ExerciseDraft(String name, EquipmentType equipmentType, Measure measure, LoadDirection loadDirection,
-		Laterality laterality, BigDecimal bodyweightFactor, BigDecimal defaultIncrement, List<ExerciseMuscle> muscles) {
+public record ExerciseDraft(
+    String name,
+    EquipmentType equipmentType,
+    Measure measure,
+    LoadDirection loadDirection,
+    Laterality laterality,
+    BigDecimal bodyweightFactor,
+    BigDecimal defaultIncrement,
+    List<ExerciseMuscle> muscles) {
 
-	public void validate() {
-		if (name == null || name.isBlank() || name.length() > 200) {
-			reject("Exercise name must have 1 to 200 characters");
-		}
-		if (bodyweightFactor != null && bodyweightFactor.signum() <= 0) {
-			reject("bodyweightFactor must be positive");
-		}
-		if (defaultIncrement != null && defaultIncrement.signum() <= 0) {
-			reject("defaultIncrement must be positive");
-		}
-		if (muscles == null || muscles.stream().noneMatch(m -> m.role() == MuscleRole.PRIMARY)) {
-			reject("An exercise needs at least one primary muscle");
-		}
-		if (new HashSet<>(muscles.stream().map(ExerciseMuscle::muscle).toList()).size() != muscles.size()) {
-			reject("A muscle can appear only once per exercise");
-		}
-	}
+  public void validate() {
+    if (name == null || name.isBlank() || name.length() > 200) {
+      reject("Exercise name must have 1 to 200 characters");
+    }
+    if (bodyweightFactor != null && bodyweightFactor.signum() <= 0) {
+      reject("bodyweightFactor must be positive");
+    }
+    if (defaultIncrement != null && defaultIncrement.signum() <= 0) {
+      reject("defaultIncrement must be positive");
+    }
+    if (muscles == null || muscles.stream().noneMatch(m -> m.role() == MuscleRole.PRIMARY)) {
+      reject("An exercise needs at least one primary muscle");
+    }
+    if (new HashSet<>(muscles.stream().map(ExerciseMuscle::muscle).toList()).size()
+        != muscles.size()) {
+      reject("A muscle can appear only once per exercise");
+    }
+  }
 
-	private static void reject(String logMessage) {
-		throw new RuleViolationException(ErrorCode.VALIDATION_FAILED, logMessage);
-	}
+  private static void reject(String logMessage) {
+    throw new RuleViolationException(ErrorCode.VALIDATION_FAILED, logMessage);
+  }
 }

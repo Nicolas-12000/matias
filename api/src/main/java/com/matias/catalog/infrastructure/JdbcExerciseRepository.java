@@ -24,114 +24,149 @@ import org.springframework.stereotype.Repository;
 @Repository
 class JdbcExerciseRepository implements ExerciseRepository {
 
-	private static final String INSERT = """
-			INSERT INTO catalog_exercises (id, owner_id, scope, name, equipment_type, measure, load_direction, laterality,
-			                               bodyweight_factor, default_increment)
-			VALUES (:id, NULL, 'GLOBAL', :name, :equipment, :measure, :direction, :laterality, :factor, :increment)
-			""";
+  private static final String INSERT =
+      """
+      INSERT INTO catalog_exercises (id, owner_id, scope, name, equipment_type, measure, load_direction, laterality,
+                                     bodyweight_factor, default_increment)
+      VALUES (:id, NULL, 'GLOBAL', :name, :equipment, :measure, :direction, :laterality, :factor, :increment)
+      """;
 
-	private static final String FIND = """
-			SELECT id, scope, name, equipment_type, measure, load_direction, laterality, bodyweight_factor,
-			       default_increment, archived_at
-			FROM catalog_exercises
-			WHERE id = :id AND scope = 'GLOBAL' AND deleted_at IS NULL
-			""";
+  private static final String FIND =
+      """
+      SELECT id, scope, name, equipment_type, measure, load_direction, laterality, bodyweight_factor,
+             default_increment, archived_at
+      FROM catalog_exercises
+      WHERE id = :id AND scope = 'GLOBAL' AND deleted_at IS NULL
+      """;
 
-	private static final String MUSCLES = "SELECT muscle, role FROM catalog_exercise_muscles WHERE exercise_id = :id ORDER BY muscle";
+  private static final String MUSCLES =
+      "SELECT muscle, role FROM catalog_exercise_muscles WHERE exercise_id = :id ORDER BY muscle";
 
-	private static final String UPDATE = """
-			UPDATE catalog_exercises
-			SET name = :name, equipment_type = :equipment, measure = :measure, load_direction = :direction,
-			    laterality = :laterality, bodyweight_factor = :factor, default_increment = :increment,
-			    updated_at = now(), client_updated_at = now()
-			WHERE id = :id
-			""";
+  private static final String UPDATE =
+      """
+      UPDATE catalog_exercises
+      SET name = :name, equipment_type = :equipment, measure = :measure, load_direction = :direction,
+          laterality = :laterality, bodyweight_factor = :factor, default_increment = :increment,
+          updated_at = now(), client_updated_at = now()
+      WHERE id = :id
+      """;
 
-	private static final String DELETE_MUSCLES = "DELETE FROM catalog_exercise_muscles WHERE exercise_id = :id";
+  private static final String DELETE_MUSCLES =
+      "DELETE FROM catalog_exercise_muscles WHERE exercise_id = :id";
 
-	private static final String INSERT_MUSCLE = "INSERT INTO catalog_exercise_muscles (exercise_id, muscle, role) VALUES (:id, :muscle, :role)";
+  private static final String INSERT_MUSCLE =
+      "INSERT INTO catalog_exercise_muscles (exercise_id, muscle, role) VALUES (:id, :muscle, :role)";
 
-	private static final String ARCHIVE = """
-			UPDATE catalog_exercises
-			SET archived_at = COALESCE(archived_at, now()),
-			    updated_at = CASE WHEN archived_at IS NULL THEN now() ELSE updated_at END
-			WHERE id = :id AND scope = 'GLOBAL' AND deleted_at IS NULL
-			""";
+  private static final String ARCHIVE =
+      """
+      UPDATE catalog_exercises
+      SET archived_at = COALESCE(archived_at, now()),
+          updated_at = CASE WHEN archived_at IS NULL THEN now() ELSE updated_at END
+      WHERE id = :id AND scope = 'GLOBAL' AND deleted_at IS NULL
+      """;
 
-	private final JdbcClient jdbc;
+  private final JdbcClient jdbc;
 
-	JdbcExerciseRepository(JdbcClient jdbc) {
-		this.jdbc = jdbc;
-	}
+  JdbcExerciseRepository(JdbcClient jdbc) {
+    this.jdbc = jdbc;
+  }
 
-	@Override
-	public Exercise insertGlobal(UUID id, ExerciseDraft d) {
-		jdbc.sql(INSERT)
-			.param("id", id)
-			.param("name", d.name())
-			.param("equipment", d.equipmentType().name())
-			.param("measure", d.measure().name())
-			.param("direction", d.loadDirection().name())
-			.param("laterality", d.laterality().name())
-			.param("factor", d.bodyweightFactor())
-			.param("increment", d.defaultIncrement())
-			.update();
-		insertMuscles(id, d.muscles());
-		return findGlobal(id).orElseThrow();
-	}
+  @Override
+  public Exercise insertGlobal(UUID id, ExerciseDraft d) {
+    jdbc.sql(INSERT)
+        .param("id", id)
+        .param("name", d.name())
+        .param("equipment", d.equipmentType().name())
+        .param("measure", d.measure().name())
+        .param("direction", d.loadDirection().name())
+        .param("laterality", d.laterality().name())
+        .param("factor", d.bodyweightFactor())
+        .param("increment", d.defaultIncrement())
+        .update();
+    insertMuscles(id, d.muscles());
+    return findGlobal(id).orElseThrow();
+  }
 
-	@Override
-	public Optional<Exercise> findGlobal(UUID id) {
-		return jdbc.sql(FIND).param("id", id).query((rs, row) -> {
-			OffsetDateTime archivedAt = rs.getObject("archived_at", OffsetDateTime.class);
-			ExerciseDraft data = new ExerciseDraft(rs.getString("name"),
-					EquipmentType.valueOf(rs.getString("equipment_type")), Measure.valueOf(rs.getString("measure")),
-					LoadDirection.valueOf(rs.getString("load_direction")),
-					Laterality.valueOf(rs.getString("laterality")), rs.getBigDecimal("bodyweight_factor"),
-					rs.getBigDecimal("default_increment"), List.of());
-			return new Exercise(rs.getObject("id", UUID.class), ExerciseScope.valueOf(rs.getString("scope")), data,
-					archivedAt == null ? null : archivedAt.toInstant());
-		}).optional().map(e -> withMuscles(e, loadMuscles(id)));
-	}
+  @Override
+  public Optional<Exercise> findGlobal(UUID id) {
+    return jdbc.sql(FIND)
+        .param("id", id)
+        .query((rs, row) -> {
+          OffsetDateTime archivedAt = rs.getObject("archived_at", OffsetDateTime.class);
+          ExerciseDraft data =
+              new ExerciseDraft(
+                  rs.getString("name"),
+                  EquipmentType.valueOf(rs.getString("equipment_type")),
+                  Measure.valueOf(rs.getString("measure")),
+                  LoadDirection.valueOf(rs.getString("load_direction")),
+                  Laterality.valueOf(rs.getString("laterality")),
+                  rs.getBigDecimal("bodyweight_factor"),
+                  rs.getBigDecimal("default_increment"),
+                  List.of());
+          return new Exercise(
+              rs.getObject("id", UUID.class),
+              ExerciseScope.valueOf(rs.getString("scope")),
+              data,
+              archivedAt == null ? null : archivedAt.toInstant());
+        })
+        .optional()
+        .map(e -> withMuscles(e, loadMuscles(id)));
+  }
 
-	@Override
-	public void update(UUID id, ExerciseDraft d) {
-		jdbc.sql(UPDATE)
-			.param("id", id)
-			.param("name", d.name())
-			.param("equipment", d.equipmentType().name())
-			.param("measure", d.measure().name())
-			.param("direction", d.loadDirection().name())
-			.param("laterality", d.laterality().name())
-			.param("factor", d.bodyweightFactor())
-			.param("increment", d.defaultIncrement())
-			.update();
-		jdbc.sql(DELETE_MUSCLES).param("id", id).update();
-		insertMuscles(id, d.muscles());
-	}
+  @Override
+  public void update(UUID id, ExerciseDraft d) {
+    jdbc.sql(UPDATE)
+        .param("id", id)
+        .param("name", d.name())
+        .param("equipment", d.equipmentType().name())
+        .param("measure", d.measure().name())
+        .param("direction", d.loadDirection().name())
+        .param("laterality", d.laterality().name())
+        .param("factor", d.bodyweightFactor())
+        .param("increment", d.defaultIncrement())
+        .update();
+    jdbc.sql(DELETE_MUSCLES).param("id", id).update();
+    insertMuscles(id, d.muscles());
+  }
 
-	@Override
-	public boolean archiveGlobal(UUID id) {
-		return jdbc.sql(ARCHIVE).param("id", id).update() > 0;
-	}
+  @Override
+  public boolean archiveGlobal(UUID id) {
+    return jdbc.sql(ARCHIVE).param("id", id).update() > 0;
+  }
 
-	private void insertMuscles(UUID id, List<ExerciseMuscle> muscles) {
-		for (ExerciseMuscle m : muscles) {
-			jdbc.sql(INSERT_MUSCLE).param("id", id).param("muscle", m.muscle().name()).param("role", m.role().name()).update();
-		}
-	}
+  private void insertMuscles(UUID id, List<ExerciseMuscle> muscles) {
+    for (ExerciseMuscle m : muscles) {
+      jdbc.sql(INSERT_MUSCLE)
+          .param("id", id)
+          .param("muscle", m.muscle().name())
+          .param("role", m.role().name())
+          .update();
+    }
+  }
 
-	private List<ExerciseMuscle> loadMuscles(UUID id) {
-		return jdbc.sql(MUSCLES)
-			.param("id", id)
-			.query((rs, row) -> new ExerciseMuscle(Muscle.valueOf(rs.getString("muscle")),
-					MuscleRole.valueOf(rs.getString("role"))))
-			.list();
-	}
+  private List<ExerciseMuscle> loadMuscles(UUID id) {
+    return jdbc.sql(MUSCLES)
+        .param("id", id)
+        .query((rs, row) ->
+            new ExerciseMuscle(
+                Muscle.valueOf(rs.getString("muscle")), MuscleRole.valueOf(rs.getString("role"))))
+        .list();
+  }
 
-	private static Exercise withMuscles(Exercise e, List<ExerciseMuscle> muscles) {
-		ExerciseDraft d = e.data();
-		return new Exercise(e.id(), e.scope(), new ExerciseDraft(d.name(), d.equipmentType(), d.measure(),
-				d.loadDirection(), d.laterality(), d.bodyweightFactor(), d.defaultIncrement(), muscles), e.archivedAt());
-	}
+  private static Exercise withMuscles(Exercise e, List<ExerciseMuscle> muscles) {
+    ExerciseDraft d = e.data();
+    return new Exercise(
+        e.id(),
+        e.scope(),
+        new ExerciseDraft(
+            d.name(),
+            d.equipmentType(),
+            d.measure(),
+            d.loadDirection(),
+            d.laterality(),
+            d.bodyweightFactor(),
+            d.defaultIncrement(),
+            muscles),
+        e.archivedAt());
+  }
 }

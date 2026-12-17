@@ -11,8 +11,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class HealthController {
 
-	@GetMapping("/v1/health")
-	Map<String, String> health() {
-		return Map.of("status", "UP");
-	}
+  @GetMapping("/v1/health")
+  Map<String, String> health() {
+    return Map.of("status", "UP");
+  }
 }

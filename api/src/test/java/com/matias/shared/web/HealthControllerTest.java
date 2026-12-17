@@ -13,10 +13,12 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 class HealthControllerTest {
 
-	private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new HealthController()).build();
+  private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new HealthController()).build();
 
-	@Test
-	void reportsUpWithoutTouchingTheDatabase() throws Exception {
-		mvc.perform(get("/v1/health")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UP"));
-	}
+  @Test
+  void reportsUpWithoutTouchingTheDatabase() throws Exception {
+    mvc.perform(get("/v1/health"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("UP"));
+  }
 }

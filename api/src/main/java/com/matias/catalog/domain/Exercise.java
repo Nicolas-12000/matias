@@ -9,7 +9,7 @@ import java.util.UUID;
 
 public record Exercise(UUID id, ExerciseScope scope, ExerciseDraft data, Instant archivedAt) {
 
-	public boolean archived() {
-		return archivedAt != null;
-	}
+  public boolean archived() {
+    return archivedAt != null;
+  }
 }

@@ -49,102 +49,156 @@ import tools.jackson.databind.json.JsonMapper;
 @RequestMapping("/v1/admin/catalog/exercises")
 class AdminExerciseController {
 
-	record MuscleBody(@NotNull Muscle muscle, @NotNull MuscleRole role) {
-	}
+  record MuscleBody(@NotNull Muscle muscle, @NotNull MuscleRole role) {}
 
-	record CreateExerciseRequest(@NotBlank @Size(max = 200) String name, @NotNull EquipmentType equipmentType,
-			@NotNull Measure measure, @NotNull LoadDirection loadDirection, @NotNull Laterality laterality,
-			@DecimalMin("0.01") @DecimalMax("2.00") BigDecimal bodyweightFactor,
-			@DecimalMin("0.01") BigDecimal defaultIncrement, @NotEmpty List<@Valid MuscleBody> muscles) {
+  record CreateExerciseRequest(
+      @NotBlank @Size(max = 200) String name,
+      @NotNull EquipmentType equipmentType,
+      @NotNull Measure measure,
+      @NotNull LoadDirection loadDirection,
+      @NotNull Laterality laterality,
+      @DecimalMin("0.01") @DecimalMax("2.00") BigDecimal bodyweightFactor,
+      @DecimalMin("0.01") BigDecimal defaultIncrement,
+      @NotEmpty List<@Valid MuscleBody> muscles) {
 
-		ExerciseDraft toDraft() {
-			return new ExerciseDraft(name, equipmentType, measure, loadDirection, laterality, bodyweightFactor,
-					defaultIncrement, toMuscles(muscles));
-		}
-	}
+    ExerciseDraft toDraft() {
+      return new ExerciseDraft(
+          name,
+          equipmentType,
+          measure,
+          loadDirection,
+          laterality,
+          bodyweightFactor,
+          defaultIncrement,
+          toMuscles(muscles));
+    }
+  }
 
-	record UpdateExerciseRequest(@Size(min = 1, max = 200) String name, EquipmentType equipmentType, Measure measure,
-			LoadDirection loadDirection, Laterality laterality,
-			@DecimalMin("0.01") @DecimalMax("2.00") BigDecimal bodyweightFactor,
-			@DecimalMin("0.01") BigDecimal defaultIncrement, List<@Valid MuscleBody> muscles) {
+  record UpdateExerciseRequest(
+      @Size(min = 1, max = 200) String name,
+      EquipmentType equipmentType,
+      Measure measure,
+      LoadDirection loadDirection,
+      Laterality laterality,
+      @DecimalMin("0.01") @DecimalMax("2.00") BigDecimal bodyweightFactor,
+      @DecimalMin("0.01") BigDecimal defaultIncrement,
+      List<@Valid MuscleBody> muscles) {
 
-		ExercisePatch toPatch() {
-			return new ExercisePatch(name, equipmentType, measure, loadDirection, laterality, bodyweightFactor,
-					defaultIncrement, muscles == null ? null : toMuscles(muscles));
-		}
-	}
+    ExercisePatch toPatch() {
+      return new ExercisePatch(
+          name,
+          equipmentType,
+          measure,
+          loadDirection,
+          laterality,
+          bodyweightFactor,
+          defaultIncrement,
+          muscles == null ? null : toMuscles(muscles));
+    }
+  }
 
-	record ExerciseResponse(UUID id, ExerciseScope scope, String name, EquipmentType equipmentType, Measure measure,
-			LoadDirection loadDirection, Laterality laterality, BigDecimal bodyweightFactor,
-			BigDecimal defaultIncrement, boolean archived, List<MuscleBody> muscles) {
+  record ExerciseResponse(
+      UUID id,
+      ExerciseScope scope,
+      String name,
+      EquipmentType equipmentType,
+      Measure measure,
+      LoadDirection loadDirection,
+      Laterality laterality,
+      BigDecimal bodyweightFactor,
+      BigDecimal defaultIncrement,
+      boolean archived,
+      List<MuscleBody> muscles) {
 
-		static ExerciseResponse from(Exercise e) {
-			ExerciseDraft d = e.data();
-			return new ExerciseResponse(e.id(), e.scope(), d.name(), d.equipmentType(), d.measure(), d.loadDirection(),
-					d.laterality(), d.bodyweightFactor(), d.defaultIncrement(), e.archived(),
-					d.muscles().stream().map(m -> new MuscleBody(m.muscle(), m.role())).toList());
-		}
-	}
+    static ExerciseResponse from(Exercise e) {
+      ExerciseDraft d = e.data();
+      return new ExerciseResponse(
+          e.id(),
+          e.scope(),
+          d.name(),
+          d.equipmentType(),
+          d.measure(),
+          d.loadDirection(),
+          d.laterality(),
+          d.bodyweightFactor(),
+          d.defaultIncrement(),
+          e.archived(),
+          d.muscles().stream().map(m -> new MuscleBody(m.muscle(), m.role())).toList());
+    }
+  }
 
-	private final AdminCatalog catalog;
+  private final AdminCatalog catalog;
 
-	private final CurrentUserProvider currentUser;
+  private final CurrentUserProvider currentUser;
 
-	private final IdempotencyGate idempotency;
+  private final IdempotencyGate idempotency;
 
-	private final JsonMapper json;
+  private final JsonMapper json;
 
-	AdminExerciseController(AdminCatalog catalog, CurrentUserProvider currentUser, IdempotencyGate idempotency,
-			JsonMapper json) {
-		this.catalog = catalog;
-		this.currentUser = currentUser;
-		this.idempotency = idempotency;
-		this.json = json;
-	}
+  AdminExerciseController(
+      AdminCatalog catalog,
+      CurrentUserProvider currentUser,
+      IdempotencyGate idempotency,
+      JsonMapper json) {
+    this.catalog = catalog;
+    this.currentUser = currentUser;
+    this.idempotency = idempotency;
+    this.json = json;
+  }
 
-	@PostMapping
-	ResponseEntity<String> create(@RequestHeader(name = "Idempotency-Key", required = false) String key,
-			@Valid @RequestBody CreateExerciseRequest request) {
-		String idempotencyKey = requireUuid(key);
-		StoredResponse stored = idempotency.run(currentUser.current().id(), idempotencyKey, hash(request), () -> {
-			Exercise created = catalog.create(request.toDraft());
-			return new StoredResponse(201, json.writeValueAsString(ExerciseResponse.from(created)));
-		});
-		return ResponseEntity.status(stored.status()).contentType(MediaType.APPLICATION_JSON).body(stored.body());
-	}
+  @PostMapping
+  ResponseEntity<String> create(
+      @RequestHeader(name = "Idempotency-Key", required = false) String key,
+      @Valid @RequestBody CreateExerciseRequest request) {
+    String idempotencyKey = requireUuid(key);
+    StoredResponse stored =
+        idempotency.run(
+            currentUser.current().id(),
+            idempotencyKey,
+            hash(request),
+            () -> {
+              Exercise created = catalog.create(request.toDraft());
+              return new StoredResponse(
+                  201, json.writeValueAsString(ExerciseResponse.from(created)));
+            });
+    return ResponseEntity.status(stored.status())
+        .contentType(MediaType.APPLICATION_JSON)
+        .body(stored.body());
+  }
 
-	@PatchMapping("/{id}")
-	ExerciseResponse update(@PathVariable UUID id, @Valid @RequestBody UpdateExerciseRequest request) {
-		return ExerciseResponse.from(catalog.update(id, request.toPatch()));
-	}
+  @PatchMapping("/{id}")
+  ExerciseResponse update(
+      @PathVariable UUID id, @Valid @RequestBody UpdateExerciseRequest request) {
+    return ExerciseResponse.from(catalog.update(id, request.toPatch()));
+  }
 
-	@PostMapping("/{id}/archive")
-	ResponseEntity<Void> archive(@PathVariable UUID id) {
-		catalog.archive(id);
-		return ResponseEntity.noContent().build();
-	}
+  @PostMapping("/{id}/archive")
+  ResponseEntity<Void> archive(@PathVariable UUID id) {
+    catalog.archive(id);
+    return ResponseEntity.noContent().build();
+  }
 
-	private static List<ExerciseMuscle> toMuscles(List<MuscleBody> muscles) {
-		return muscles.stream().map(m -> new ExerciseMuscle(m.muscle(), m.role())).toList();
-	}
+  private static List<ExerciseMuscle> toMuscles(List<MuscleBody> muscles) {
+    return muscles.stream().map(m -> new ExerciseMuscle(m.muscle(), m.role())).toList();
+  }
 
-	private static String requireUuid(String key) {
-		try {
-			return UUID.fromString(key).toString();
-		}
-		catch (IllegalArgumentException | NullPointerException ex) {
-			throw new RuleViolationException(ErrorCode.VALIDATION_FAILED, "Idempotency-Key header must be a UUID");
-		}
-	}
+  private static String requireUuid(String key) {
+    try {
+      return UUID.fromString(key).toString();
+    } catch (IllegalArgumentException | NullPointerException ex) {
+      throw new RuleViolationException(
+          ErrorCode.VALIDATION_FAILED, "Idempotency-Key header must be a UUID");
+    }
+  }
 
-	private String hash(Object request) {
-		try {
-			byte[] digest = MessageDigest.getInstance("SHA-256")
-				.digest(json.writeValueAsString(request).getBytes(StandardCharsets.UTF_8));
-			return HexFormat.of().formatHex(digest);
-		}
-		catch (NoSuchAlgorithmException ex) {
-			throw new IllegalStateException(ex);
-		}
-	}
+  private String hash(Object request) {
+    try {
+      byte[] digest =
+          MessageDigest.getInstance("SHA-256")
+              .digest(json.writeValueAsString(request).getBytes(StandardCharsets.UTF_8));
+      return HexFormat.of().formatHex(digest);
+    } catch (NoSuchAlgorithmException ex) {
+      throw new IllegalStateException(ex);
+    }
+  }
 }

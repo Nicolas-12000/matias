@@ -5,5 +5,6 @@ package com.matias.catalog.api;
 
 /** GLOBAL lo mantiene el admin; PERSONAL es de un usuario. */
 public enum ExerciseScope {
-	GLOBAL, PERSONAL
+  GLOBAL,
+  PERSONAL
 }

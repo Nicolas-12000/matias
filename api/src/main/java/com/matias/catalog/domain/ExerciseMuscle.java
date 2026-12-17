@@ -6,5 +6,4 @@ package com.matias.catalog.domain;
 import com.matias.catalog.api.Muscle;
 import com.matias.catalog.api.MuscleRole;
 
-public record ExerciseMuscle(Muscle muscle, MuscleRole role) {
-}
+public record ExerciseMuscle(Muscle muscle, MuscleRole role) {}

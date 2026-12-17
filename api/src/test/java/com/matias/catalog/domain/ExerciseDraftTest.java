@@ -20,44 +20,59 @@ import org.junit.jupiter.api.Test;
 
 class ExerciseDraftTest {
 
-	private static ExerciseDraft draft(String name, List<ExerciseMuscle> muscles, BigDecimal factor, BigDecimal increment) {
-		return new ExerciseDraft(name, EquipmentType.BARBELL, Measure.REPS, LoadDirection.ADDED, Laterality.BILATERAL,
-				factor, increment, muscles);
-	}
+  private static ExerciseDraft draft(
+      String name, List<ExerciseMuscle> muscles, BigDecimal factor, BigDecimal increment) {
+    return new ExerciseDraft(
+        name,
+        EquipmentType.BARBELL,
+        Measure.REPS,
+        LoadDirection.ADDED,
+        Laterality.BILATERAL,
+        factor,
+        increment,
+        muscles);
+  }
 
-	private static final List<ExerciseMuscle> CHEST = List.of(new ExerciseMuscle(Muscle.CHEST, MuscleRole.PRIMARY));
+  private static final List<ExerciseMuscle> CHEST =
+      List.of(new ExerciseMuscle(Muscle.CHEST, MuscleRole.PRIMARY));
 
-	@Test
-	void validDraftPasses() {
-		assertThatCode(() -> draft("Press de banca", CHEST, null, null).validate()).doesNotThrowAnyException();
-	}
+  @Test
+  void validDraftPasses() {
+    assertThatCode(() -> draft("Press de banca", CHEST, null, null).validate())
+        .doesNotThrowAnyException();
+  }
 
-	@Test
-	void blankNameIsRejected() {
-		assertThatThrownBy(() -> draft("  ", CHEST, null, null).validate()).isInstanceOf(MatiasException.class)
-			.extracting(e -> ((MatiasException) e).code())
-			.isEqualTo(ErrorCode.VALIDATION_FAILED);
-	}
+  @Test
+  void blankNameIsRejected() {
+    assertThatThrownBy(() -> draft("  ", CHEST, null, null).validate())
+        .isInstanceOf(MatiasException.class)
+        .extracting(e -> ((MatiasException) e).code())
+        .isEqualTo(ErrorCode.VALIDATION_FAILED);
+  }
 
-	@Test
-	void needsAtLeastOnePrimaryMuscle() {
-		List<ExerciseMuscle> onlySecondary = List.of(new ExerciseMuscle(Muscle.TRICEPS, MuscleRole.SECONDARY));
-		assertThatThrownBy(() -> draft("Fondos", onlySecondary, null, null).validate())
-			.isInstanceOf(MatiasException.class);
-	}
+  @Test
+  void needsAtLeastOnePrimaryMuscle() {
+    List<ExerciseMuscle> onlySecondary =
+        List.of(new ExerciseMuscle(Muscle.TRICEPS, MuscleRole.SECONDARY));
+    assertThatThrownBy(() -> draft("Fondos", onlySecondary, null, null).validate())
+        .isInstanceOf(MatiasException.class);
+  }
 
-	@Test
-	void duplicateMusclesAreRejected() {
-		List<ExerciseMuscle> twice = List.of(new ExerciseMuscle(Muscle.CHEST, MuscleRole.PRIMARY),
-				new ExerciseMuscle(Muscle.CHEST, MuscleRole.SECONDARY));
-		assertThatThrownBy(() -> draft("Press", twice, null, null).validate()).isInstanceOf(MatiasException.class);
-	}
+  @Test
+  void duplicateMusclesAreRejected() {
+    List<ExerciseMuscle> twice =
+        List.of(
+            new ExerciseMuscle(Muscle.CHEST, MuscleRole.PRIMARY),
+            new ExerciseMuscle(Muscle.CHEST, MuscleRole.SECONDARY));
+    assertThatThrownBy(() -> draft("Press", twice, null, null).validate())
+        .isInstanceOf(MatiasException.class);
+  }
 
-	@Test
-	void nonPositiveNumbersAreRejected() {
-		assertThatThrownBy(() -> draft("Press", CHEST, BigDecimal.ZERO, null).validate())
-			.isInstanceOf(MatiasException.class);
-		assertThatThrownBy(() -> draft("Press", CHEST, null, new BigDecimal("-2.5")).validate())
-			.isInstanceOf(MatiasException.class);
-	}
+  @Test
+  void nonPositiveNumbersAreRejected() {
+    assertThatThrownBy(() -> draft("Press", CHEST, BigDecimal.ZERO, null).validate())
+        .isInstanceOf(MatiasException.class);
+    assertThatThrownBy(() -> draft("Press", CHEST, null, new BigDecimal("-2.5")).validate())
+        .isInstanceOf(MatiasException.class);
+  }
 }

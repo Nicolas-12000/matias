@@ -11,12 +11,14 @@ import java.util.UUID;
 /** Puerto de persistencia del catálogo. */
 public interface ExerciseRepository {
 
-	Exercise insertGlobal(UUID id, ExerciseDraft draft);
+  Exercise insertGlobal(UUID id, ExerciseDraft draft);
 
-	Optional<Exercise> findGlobal(UUID id);
+  Optional<Exercise> findGlobal(UUID id);
 
-	void update(UUID id, ExerciseDraft draft);
+  void update(UUID id, ExerciseDraft draft);
 
-	/** Marca archivado si aún no lo está. Devuelve false si no existe un ejercicio global con ese id. */
-	boolean archiveGlobal(UUID id);
+  /**
+   * Marca archivado si aún no lo está. Devuelve false si no existe un ejercicio global con ese id.
+   */
+  boolean archiveGlobal(UUID id);
 }

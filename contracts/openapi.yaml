@@ -272,6 +272,64 @@ paths:
                 $ref: "#/components/schemas/SyncStatsResponse"
         "401":
           $ref: "#/components/responses/Problem"
+  /v1/notifications/preferences:
+    put:
+      operationId: savePreferences
+      summary: Time, time zone and on/off of the daily notice. Repeating it returns the same result.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NotificationPreferences"
+      responses:
+        "204":
+          description: Saved.
+        "401":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /v1/notifications/subscriptions:
+    post:
+      operationId: registerSubscription
+      summary: Register a Web Push subscription. Only https endpoints of known push services are accepted.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PushSubscriptionRequest"
+      responses:
+        "201":
+          description: Registered. Repeating the same key and body returns the same response.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id]
+                properties:
+                  id: { type: string, format: uuid }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /v1/notifications/subscriptions/{id}:
+    delete:
+      operationId: deleteSubscription
+      summary: Delete one of the caller's subscriptions. Another person's subscription is a 404.
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+      responses:
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
 components:
   parameters:
     IdempotencyKey:
@@ -757,6 +815,22 @@ components:
         updatedAt: { type: string, format: date-time }
         deleted: { type: boolean }
         data: { $ref: "#/components/schemas/SyncDataBodyPhase" }
+    NotificationPreferences:
+      type: object
+      additionalProperties: false
+      required: [localTime, timeZone, enabled]
+      properties:
+        localTime: { type: string, pattern: "^[0-2][0-9]:[0-5][0-9]$", maxLength: 5, description: "HH:mm in the person's time zone; only the hour is used." }
+        timeZone: { type: string, maxLength: 64, description: IANA zone id, for example America/Bogota. }
+        enabled: { type: boolean }
+    PushSubscriptionRequest:
+      type: object
+      additionalProperties: false
+      required: [endpoint, p256dh, auth]
+      properties:
+        endpoint: { type: string, maxLength: 2048 }
+        p256dh: { type: string, maxLength: 256 }
+        auth: { type: string, maxLength: 256 }
     AccountExport:
       type: object
       required: [exportedAt, profile, entities]

@@ -3,10 +3,13 @@
 
 package com.matias.routines.application;
 
+import com.matias.routines.api.TodayPlanLookup;
 import com.matias.routines.domain.RoutineCursor;
 import com.matias.routines.domain.RoutineDetail;
 import com.matias.routines.domain.RoutineSummary;
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -23,4 +26,7 @@ public interface RoutineRepository {
 
   /** Pasa la rutina a privada. {@code false} si no existe. Si ya era privada no cambia nada. */
   boolean unpublish(UUID routineId);
+
+  /** Día de hoy de la rutina activa de cada dueño, en una sola consulta. */
+  Map<UUID, TodayPlanLookup.TodayPlan> plansFor(Map<UUID, LocalDate> localDates);
 }

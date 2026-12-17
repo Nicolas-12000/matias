@@ -5,6 +5,7 @@ package com.matias.routines.infrastructure;
 
 import com.matias.routines.api.DayKind;
 import com.matias.routines.api.SetScheme;
+import com.matias.routines.api.TodayPlanLookup;
 import com.matias.routines.api.Visibility;
 import com.matias.routines.application.RoutineRepository;
 import com.matias.routines.domain.RoutineCursor;
@@ -13,6 +14,7 @@ import com.matias.routines.domain.RoutineDetail;
 import com.matias.routines.domain.RoutineExercise;
 import com.matias.routines.domain.RoutineExercisePlan;
 import com.matias.routines.domain.RoutineSummary;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -88,6 +90,15 @@ class JdbcRoutineRepository implements RoutineRepository {
       UPDATE routines
       SET visibility = 'PRIVATE', updated_at = now(), client_updated_at = now()
       WHERE id = :id AND deleted_at IS NULL AND visibility = 'PUBLIC'
+      """;
+
+  // unnest empareja cada dueño con el día de la semana de su fecha local: una sola consulta.
+  static final String PLANS =
+      """
+      SELECT q.owner_id, d.kind, d.title
+      FROM unnest(CAST(:owners AS uuid[]), CAST(:days AS int[])) AS q(owner_id, dow)
+      JOIN routines r ON r.owner_id = q.owner_id AND r.is_active AND r.deleted_at IS NULL
+      JOIN routines_days d ON d.routine_id = r.id AND d.day_of_week = q.dow AND d.deleted_at IS NULL
       """;
 
   static final String EXISTS =
@@ -219,5 +230,25 @@ class JdbcRoutineRepository implements RoutineRepository {
     }
     // Ya era privada (éxito, es idempotente) o no existe.
     return jdbc.sql(EXISTS).param("id", routineId).query(Long.class).single() > 0;
+  }
+
+  @Override
+  public Map<UUID, TodayPlanLookup.TodayPlan> plansFor(Map<UUID, LocalDate> localDates) {
+    UUID[] owners = localDates.keySet().toArray(UUID[]::new);
+    Integer[] days =
+        java.util.Arrays.stream(owners)
+            .map(o -> localDates.get(o).getDayOfWeek().getValue())
+            .toArray(Integer[]::new);
+    Map<UUID, TodayPlanLookup.TodayPlan> plans = new java.util.HashMap<>();
+    jdbc.sql(PLANS)
+        .param("owners", owners)
+        .param("days", days)
+        .query((rs, row) ->
+            plans.put(
+                rs.getObject("owner_id", UUID.class),
+                new TodayPlanLookup.TodayPlan(
+                    DayKind.valueOf(rs.getString("kind")), rs.getString("title"))))
+        .list();
+    return plans;
   }
 }

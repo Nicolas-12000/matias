@@ -32,6 +32,7 @@ nbproject/private/
 
 # Local planning notes
 /docs/backend-plan.md
+/docs/future-requirements.md
 /docs/frontend-plan.md
 
 # Salida del IDE (Spring Boot Tools escribe aquí al analizar Modulith); Maven usa api/target

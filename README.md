@@ -4,8 +4,6 @@
 
 An offline-first strength training app. It logs your sets, suggests how much weight to lift next, calculates your warm-up sets, and warns you when something drifts from the plan.
 
-> **Status:** in development (phase 0, foundations). Nothing here is deployed yet. The sections below describe what is being built and how.
-
 ## Why it exists
 
 Most training apps are either a spreadsheet with a nicer skin or a social network with a logger attached. M.A.T.I.A.S. does one job: **help you progress in the gym, with or without signal.**
@@ -72,8 +70,8 @@ matias/
 ├── api/            Java API (Spring Modulith: one module per business area)
 ├── frontend/       Next.js app and the pnpm workspace
 │   └── packages/   engine, api-client, design-tokens, i18n
-├── contracts/      OpenAPI contract (planned)
-├── infra/          Terraform and scripts (planned)
+├── contracts/      OpenAPI contract
+├── infra/          Scripts and local environment
 └── docs/           ADRs, error catalog and runbook (see docs/README.md)
 ```
 
@@ -94,17 +92,7 @@ pnpm install
 pnpm dev
 ```
 
-A one-command local environment (`docker compose up`: PostgreSQL, API, web and a test OIDC issuer) is planned for phase 0.
-
-## Roadmap
-
-| Phase | Goal |
-| --- | --- |
-| 0. Foundations | Monorepo, CI, local environment, AWS budgets and guards, Terraform |
-| 1. Offline core | Full engine, routines, logging, alerts, warm-ups. All local |
-| 2. Account and sync | Login, API, database, outbox sync, permissions, load tests |
-| 3. Alerts and body | Daily notification, body weight, muscle progress, public routines |
-| 4. Public site | Landing page, guides, SEO, case study with cold-start and cost numbers |
+The whole stack runs locally with `docker compose up` (PostgreSQL, API and a test OIDC issuer), with no cloud account.
 
 ## Licencia
 

@@ -27,8 +27,18 @@ What exists today is the local environment. The AWS side (Terraform, Lambda, gua
 ## Operating notes
 - A blocked client (429 `TEMPORARILY_BLOCKED`) clears by itself; blocks live in `security_blocks`. To lift one early, delete its row.
 - Support: a user reports the support code `MAT-XXXXXX`; search the logs for that `errorId`.
-- Destroying infrastructure, the guardian and the emergency shutdown are described in ADR-002 and will be added here when they exist.
 
 ## Web Push keys
 
 Generate a VAPID pair once with `java infra/scripts/GenerateVapidKeys.java` and set `MATIAS_VAPID_PUBLIC_KEY`, `MATIAS_VAPID_PRIVATE_KEY` and `MATIAS_VAPID_SUBJECT` (a `mailto:` address you own) in the environment. The private key never goes in the repository. The web gets the public key through its build variables. Without a private key the API only logs the reminder (ADR-015).
+
+## Quality and security gates
+
+- TDD: a failing test first, then the minimum code, then refactor. No domain code without its test.
+- Layers: engine (Vitest, fast-check), Java domain (JUnit), architecture (ArchUnit, Spring Modulith), persistence and API (Testcontainers PostgreSQL), permission matrix, OpenAPI contract, E2E (Playwright, offline and double tap), load (k6: 5 users plus an abusive client), nightly sync against real DSQL, and `EXPLAIN` and query-count tests so no query scans a growing table or runs inside a loop.
+- Gates in CI, one tool per question: SonarQube Cloud (quality gate, coverage of new code at least 80 %), mutation testing (PIT and Stryker, 80 % on the engine and 70 % on the Java domain), Semgrep with project rules, Trivy (dependencies, licenses, Terraform and compose), Gitleaks, OWASP ZAP and Schemathesis against the API, Lighthouse and axe on the web, OpenSSF Scorecard, CycloneDX SBOM per release, Dependabot weekly, Spotless, ESLint and Prettier.
+- Dropped as duplicates: OWASP Dependency-Check, CodeQL, Checkov, tfsec, `pnpm audit`.
+- Cognitive complexity at most 15 per Java method, ESLint `complexity` at most 10. Algorithms worse than O(n log n) on growing data are forbidden; no N+1.
+- A finding that cannot be fixed is documented with reason, approver and review date; never silenced silently.
+
+Every PR updates the contract, error codes and docs it touches.

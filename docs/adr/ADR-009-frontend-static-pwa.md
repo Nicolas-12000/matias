@@ -20,11 +20,6 @@ The priorities are, in order: spend as few resources as possible, then security,
 - Colors, sizes and motion come only from `packages/design-tokens`; text only from `packages/i18n`; mobile-first for one-hand use.
 - Public site: routes and folders in English (`/about`, `/guides`, `/changelog`, `/privacy`), JSON-LD, generated sitemap and robots, no third-party analytics. A manual "reserved mode" build replaces the public pages with a minimal sign-in page if the hosting quota nears its limit.
 
-## Open points (need their own ADR before code)
-
-1. Serwist with Next 16 and static export: `@serwist/turbopack` serves the worker from a route handler, which static export does not support, so the build path must be chosen in a spike.
-2. How a session survives an offline restart without storing a refresh token in the browser.
-
 ## Alternatives considered
 
 - Server-side rendering: needs a server, against ADR-002.
@@ -32,5 +27,4 @@ The priorities are, in order: spend as few resources as possible, then security,
 
 ## Consequences
 
-- The frontend is the largest remaining work: the engine and the generated API client are still empty.
 - The host must provide headers (CSP and others); this must be verified for Amplify.

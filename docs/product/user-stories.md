@@ -54,11 +54,6 @@ Format: *As a (who), I want (what), so that (why).* Each story lists acceptance 
 **US-21 Unpublish a routine.** As an admin, I want to hide a public routine, so that I can remove abusive content.
 - I cannot see anyone's sessions, sets or body weight.
 
-## Coach (after v1.0)
-
-**US-30 Coach an athlete.** As a coach, I want to see an athlete's routine and progress and edit their routine, so that I can guide them.
-- Only with a link the athlete accepted; either side can end it at any time. See REQ-COACH.
-
 ## Owner / operator
 
 **US-40 Never pay.** As the owner, I want the bill to be USD 0.00, so that the project costs nothing to keep alive.

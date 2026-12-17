@@ -1,21 +1,16 @@
-# Architecture decision records
+# Architecture decisions
 
-One file per decision: context, decision, alternatives considered, consequences. A new dependency, cloud service or pattern change needs an ADR approved before the code. Status values: `proposed`, `accepted`, `superseded by ADR-NNN`.
+One file per decision: context, decision, alternatives considered, consequences. A new dependency, cloud service or pattern change needs an ADR approved before the code. What is a product rule or a user need goes in [product documentation](../product/README.md), not here.
 
-| ADR | Decision | Status |
-| --- | --- | --- |
-| [001](ADR-001-offline-first.md) | Offline-first: the local database feeds every screen | accepted |
-| [002](ADR-002-zero-cost-aws.md) | Zero-cost architecture on AWS always-free tiers, cost guardrails, account cap | accepted |
-| [003](ADR-003-java-spring-lambda.md) | Java 21, Spring Boot, Modulith, `JdbcClient`, one JAR on Lambda | accepted |
-| [004](ADR-004-aurora-dsql-postgres-sql.md) | Aurora DSQL with PostgreSQL-compatible SQL and per-dialect migrations | accepted, DSQL spike pending |
-| [005](ADR-005-contract-first-and-errors.md) | Contract-first API and the two-faced error model | accepted |
-| [006](ADR-006-sync-protocol.md) | Sync protocol: outbox push, cursor pull, idempotency categories | accepted |
-| [007](ADR-007-security-model.md) | Security model: identity, input, SQL, request guard chain, burst block | accepted |
-| [008](ADR-008-portability.md) | Portability: no cloud SDK in the domain, runs locally without AWS | accepted |
-| [009](ADR-009-frontend-static-pwa.md) | Frontend: static export, PWA, minimal data, safe caching | accepted, two open points |
-| [010](ADR-010-license.md) | Project license (PolyForm Noncommercial plus additional terms) | accepted |
-| [012](ADR-012-coach-relationship.md) | Coach access is a relationship between accounts, not a role | proposed, after v1.0 |
-| [013](ADR-013-quality-and-security-automation.md) | TDD and automated quality and security gates | accepted |
-| [014](ADR-014-password-change.md) | Password change and recovery are delegated to the identity provider | accepted |
+| ADR | Decision |
+| --- | --- |
+| [001](ADR-001-offline-first.md) | Offline-first: the local database feeds every screen; sync protocol and idempotency |
+| [002](ADR-002-zero-cost-aws.md) | Zero-cost architecture on AWS always-free tiers, cost guardrails, account cap |
+| [003](ADR-003-java-spring-lambda.md) | Java 21, Spring Boot, Modulith, `JdbcClient`, one JAR on Lambda |
+| [004](ADR-004-aurora-dsql-postgres-sql.md) | Aurora DSQL with PostgreSQL-compatible SQL; portability without cloud SDKs in the domain |
+| [005](ADR-005-contract-first-and-errors.md) | Contract-first API and the two-faced error model |
+| [007](ADR-007-security-model.md) | Security model: identity, input, SQL, request guard chain, burst block, password delegation |
+| [009](ADR-009-frontend-static-pwa.md) | Frontend: static export, PWA, minimal data, safe caching |
+| [015](ADR-015-web-push-without-library.md) | Web Push with the JDK only and no payload |
 
-Numbers 011, 015, 016 and 017 were product rules, not architecture, and moved to [requirements](../product/requirements.md) (REQ-AGE, REQ-ENG, REQ-SEX, REQ-EXP). What belongs where: see [product documentation](../product/README.md).
+Numbers are never reused, so gaps are decisions that were merged into another ADR or moved out.

@@ -1,6 +1,6 @@
 # Individual Contributor License Agreement
 
-Thank you for contributing to M.A.T.I.A.S. (the "Project"). This agreement is between you (the "Contributor") and Nicolás Alejandro García Pasmiño (the "Licensor"). You sign it by commenting on your pull request, as the CLA bot explains.
+Thank you for contributing to M.A.T.I.A.S. (the "Project"). This agreement is between you (the "Contributor") and Nicolás Alejandro García Pasmiño (the "Licensor"). You accept it by submitting a contribution (see section 7).
 
 ## 1. Definitions
 
@@ -29,6 +29,6 @@ You confirm that:
 
 The Licensor does not have to use or accept your Contribution. You provide it "as is", without warranties of any kind, except those in section 5.
 
-## 7. How to sign
+## 7. How you accept
 
-Comment on your pull request: `I have read the CLA Document and I hereby sign the CLA`.
+You accept this agreement by submitting a pull request, or any other contribution, to the Project. No separate signature is needed. If you do not agree, do not submit a contribution.

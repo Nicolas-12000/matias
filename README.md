@@ -112,4 +112,4 @@ Código disponible, no comercial (no es *open source*). Puedes leerlo, estudiarl
 
 - [LICENSE](LICENSE): PolyForm Noncommercial 1.0.0 con términos adicionales de atribución.
 - [COMMERCIAL.md](COMMERCIAL.md): qué es gratis y qué necesita licencia comercial.
-- [CLA.md](CLA.md): acuerdo que firman quienes aportan código.
+- [CLA.md](CLA.md): acuerdo que aceptan quienes aportan código (basta con abrir el PR).

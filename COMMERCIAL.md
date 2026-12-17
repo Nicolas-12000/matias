@@ -8,7 +8,7 @@ Este archivo es un resumen. Si difiere de [LICENSE](LICENSE), manda LICENSE.
 **Free (noncommercial):**
 - Read and study the code.
 - Personal use.
-- Contribute (you must sign the [CLA](CLA.md)).
+- Contribute (opening a pull request means you accept the [CLA](CLA.md)).
 - Noncommercial forks, as long as you keep the copyright notices and show the attribution line from the LICENSE.
 
 **Needs a commercial license:**
@@ -22,7 +22,7 @@ Este archivo es un resumen. Si difiere de [LICENSE](LICENSE), manda LICENSE.
 **Gratis (no comercial):**
 - Leer y estudiar el código.
 - Uso personal.
-- Aportar (debes firmar el [CLA](CLA.md)).
+- Aportar (al abrir un PR aceptas el [CLA](CLA.md)).
 - Forks no comerciales, conservando los avisos de derechos y mostrando la línea de atribución de la LICENSE.
 
 **Requiere licencia comercial:**

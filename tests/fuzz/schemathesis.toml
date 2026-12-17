@@ -1,0 +1,5 @@
+# Un lote de sync devuelve 200 y marca cada operación inválida como REJECTED (AGENTS.md §7):
+# una operación mala no frena las demás, así que no puede rechazar el lote entero con 422.
+[[operations]]
+include-name = "POST /v1/sync/push"
+checks.negative_data_rejection.enabled = false

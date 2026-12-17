@@ -16,6 +16,8 @@ jobs:
       - name: Start the stack (API, Postgres, mock OIDC)
         run: |
           cp .env.example .env
+          # Escáneres: umbrales altos de ráfaga. Antes de k6 se recrea la API con los reales
+          printf 'MATIAS_BURST_PER_TEN_SECONDS=100000\nMATIAS_BURST_PER_FIVE_MINUTES=1000000\nMATIAS_FAILURES_PER_MINUTE=100000\n' >> .env
           echo "127.0.0.1 oidc" | sudo tee -a /etc/hosts
           docker compose up -d --build
           for i in $(seq 1 60); do curl -fsS localhost:8080/v1/health && break || sleep 2; done
@@ -25,7 +27,7 @@ jobs:
       # Fuzzing del contrato (AGENTS.md §10.3). Los 422 por reglas que el esquema no expresa son esperados.
       - name: Schemathesis
         run: >
-          pipx run schemathesis run contracts/openapi.yaml --url http://localhost:8080
+          pipx run schemathesis --config-file tests/fuzz/schemathesis.toml run contracts/openapi.yaml --url http://localhost:8080
           -H "Authorization: Bearer $TOKEN" --exclude-path /v1/health
           --exclude-checks positive_data_acceptance --max-examples 100
 
@@ -42,6 +44,12 @@ jobs:
             -config replacer.full_list(0).matchtype=REQ_HEADER
             -config replacer.full_list(0).matchstring=Authorization
             -config replacer.full_list(0).replacement='Bearer ${{ env.TOKEN }}'"
+
+      - name: Restore the real burst thresholds
+        run: |
+          sed -i '/^MATIAS_BURST_\|^MATIAS_FAILURES_/d' .env
+          docker compose up -d --force-recreate api
+          for i in $(seq 1 60); do curl -fsS localhost:8080/v1/health && break || sleep 2; done
 
       - uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1
       - name: Load test (5 users + abusive client)

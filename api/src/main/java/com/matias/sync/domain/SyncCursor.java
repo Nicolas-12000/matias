@@ -23,7 +23,7 @@ public record SyncCursor(Instant updatedAt, UUID id) {
   }
 
   public static SyncCursor decode(String cursor) {
-    if (cursor == null || cursor.isEmpty()) {
+    if (cursor == null) {
       return START;
     }
     try {

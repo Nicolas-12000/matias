@@ -17,6 +17,8 @@ Evidence is weak on numbers. Older adults show a smaller muscle growth response 
 - Every value starts equal to today's value. Behavior does not change until a later ADR sets different values from usage data.
 - The app never compares a user with another person or with external tables.
 
+- ADR-015 adds more recovery parameters to the same band table (stall reset size, stall window, fatigue share, deload interval). They also start equal to the base value.
+
 ## Consequences
 
 - No new risk for users who skip the field.

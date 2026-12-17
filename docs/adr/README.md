@@ -18,3 +18,4 @@ One file per decision: context, decision, alternatives considered, consequences.
 | [012](ADR-012-coach-relationship.md) | Coach as a link between accounts, by one-time code | proposed, after v1.0 |
 | [013](ADR-013-quality-and-security-automation.md) | TDD and automated quality and security gates | accepted |
 | [014](ADR-014-password-change.md) | Password change and recovery are delegated to the identity provider | accepted |
+| [015](ADR-015-engine-progression-and-fatigue.md) | Engine: three strength numbers, failed-jump rollback, staged stalls, fatigue signals | proposed, items pending owner choice |

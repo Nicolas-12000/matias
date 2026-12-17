@@ -17,3 +17,4 @@ One file per decision: context, decision, alternatives considered, consequences.
 | [011](ADR-011-age-bands.md) | Age bands for recovery parameters | proposed, after v1.0 |
 | [012](ADR-012-coach-relationship.md) | Coach as a link between accounts, by one-time code | proposed, after v1.0 |
 | [013](ADR-013-quality-and-security-automation.md) | TDD and automated quality and security gates | accepted |
+| [014](ADR-014-password-change.md) | Password change and recovery are delegated to the identity provider | accepted |

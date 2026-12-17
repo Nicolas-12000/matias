@@ -1,3 +1,7 @@
 spring:
   application:
     name: api
+  datasource:
+    url: ${MATIAS_DB_URL:jdbc:postgresql://localhost:5432/matias}
+    username: ${MATIAS_DB_USER:matias}
+    password: ${MATIAS_DB_PASSWORD}

@@ -1,0 +1,82 @@
+openapi: 3.1.0
+info:
+  title: M.A.T.I.A.S. API
+  version: 0.1.0
+  description: Single source of truth for the HTTP contract. Add an endpoint here before writing it.
+servers:
+  - url: http://localhost:8080
+paths:
+  /v1/health:
+    get:
+      operationId: getHealth
+      summary: Liveness check. Does not touch the database.
+      security: []
+      responses:
+        "200":
+          description: The API is running.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [UP]
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ErrorCode:
+      type: string
+      enum:
+        - AUTH_TOKEN_EXPIRED
+        - AUTH_FORBIDDEN
+        - RESOURCE_NOT_FOUND
+        - ROUTINE_NOT_FOUND
+        - CATALOG_EXERCISE_ARCHIVED
+        - VALIDATION_FAILED
+        - SYNC_OPERATION_REJECTED
+        - SYNC_RETRY_LATER
+        - CLIENT_UPDATE_REQUIRED
+        - CONSENT_REQUIRED
+        - IDEMPOTENCY_KEY_REUSED
+        - RATE_LIMITED
+        - TEMPORARILY_BLOCKED
+        - SERVICE_BUSY
+        - SERVICE_UNAVAILABLE
+        - INTERNAL_ERROR
+    FieldError:
+      type: object
+      required: [field, code]
+      properties:
+        field:
+          type: string
+        code:
+          type: string
+    Problem:
+      description: RFC 9457 problem details. Never contains a technical `detail`.
+      type: object
+      required: [type, title, status, code, errorId]
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        code:
+          $ref: "#/components/schemas/ErrorCode"
+        errorId:
+          type: string
+          pattern: "^MAT-[0-9A-HJKMNP-TV-Z]{6}$"
+        fieldErrors:
+          type: array
+          items:
+            $ref: "#/components/schemas/FieldError"
+security:
+  - bearerAuth: []

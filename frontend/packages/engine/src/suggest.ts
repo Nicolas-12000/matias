@@ -49,18 +49,28 @@ function strengthScore(config: RoutineExerciseConfig, session: SessionResult): n
   return Math.max(0, ...results.map((r) => (r.weight === 0 ? r.reps : estimateOneRepMax(r.weight, r.reps))));
 }
 
-/**
- * Estancamiento por tiempo (REQ-ENG-8): al menos `stallMinSessions` sesiones en los últimos
- * `stallWindowDays` días contados desde la última y ninguna pesa más ni supera el puntaje de la
- * primera de la ventana. Las sesiones de descarga y de vuelta de pausa no cuentan.
- * @complexity O(n) en las sesiones de la ventana
- */
-export function detectStall(config: RoutineExerciseConfig, history: SessionResult[], band?: AgeBand): boolean {
+/** Sesiones que cuentan (sin descargas ni vueltas de pausa) dentro de la ventana, desde `start` y antes de `end`. */
+function stallWindow(history: SessionResult[], start: number, end: number, windowDays: number): SessionResult[] {
+  const window: SessionResult[] = [];
+  for (let i = start; i < Math.min(end, history.length); i += 1) {
+    const session = history[i]!;
+    if (session.excluded) continue;
+    if (window.length > 0 && daysBetween(session.localDate, window[0]!.localDate) > windowDays) break;
+    window.push(session);
+  }
+  return window;
+}
+
+/** Estancamiento mirando solo `history[start..end)`; recorre la ventana y no el historial completo. */
+function stalledFrom(
+  config: RoutineExerciseConfig,
+  history: SessionResult[],
+  start: number,
+  end: number,
+  band: AgeBand | undefined,
+): boolean {
   const params = paramsFor(band);
-  const sessions = history.filter((s) => !s.excluded);
-  const newest = sessions[0];
-  if (newest === undefined) return false;
-  const window = sessions.filter((s) => daysBetween(s.localDate, newest.localDate) <= params.stallWindowDays);
+  const window = stallWindow(history, start, end, params.stallWindowDays);
   if (window.length < params.stallMinSessions) return false;
   const first = window[window.length - 1]!;
   const baseline = strengthScore(config, first);
@@ -69,6 +79,16 @@ export function detectStall(config: RoutineExerciseConfig, history: SessionResul
     isHarder(config, workWeight(s), workWeight(first)) ||
     (workWeight(s) === workWeight(first) && strengthScore(config, s) > baseline);
   return !window.slice(0, -1).some(improved);
+}
+
+/**
+ * Estancamiento por tiempo (REQ-ENG-8): al menos `stallMinSessions` sesiones en los últimos
+ * `stallWindowDays` días contados desde la última y ninguna pesa más ni supera el puntaje de la
+ * primera de la ventana. Las sesiones de descarga y de vuelta de pausa no cuentan.
+ * @complexity O(w) en las sesiones de la ventana, no en todo el historial
+ */
+export function detectStall(config: RoutineExerciseConfig, history: SessionResult[], band?: AgeBand): boolean {
+  return stalledFrom(config, history, 0, history.length, band);
 }
 
 /** Peso de cada serie: lo que se hizo la última vez; lo que faltó sale del peso de trabajo. */
@@ -178,10 +198,13 @@ function resetOffer(
   return { kind: "RESET", sets: build(setWeights(config, ladder, last, config.sets, top), Array(config.sets).fill(min)) };
 }
 
-/** Estancamientos seguidos hasta hoy: 1 es el primero, 2 o más es que sigue sin moverse. */
+/** Etapas del estancamiento que importan: ninguno, el primero, o dos o más seguidos. */
+const MAX_STALL_RUN = 2;
+
+/** Estancamientos seguidos hasta hoy, hasta `MAX_STALL_RUN`. */
 function stallRun(config: RoutineExerciseConfig, history: SessionResult[], band: AgeBand | undefined): number {
   let run = 0;
-  while (detectStall(config, history.slice(run), band)) run += 1;
+  while (run < MAX_STALL_RUN && stalledFrom(config, history, run, history.length, band)) run += 1;
   return run;
 }
 
@@ -193,7 +216,7 @@ function lastResetIndex(config: RoutineExerciseConfig, counted: SessionResult[])
   return undefined;
 }
 
-/** Estancamientos seguidos que ocurrieron solo con sesiones posteriores al reinicio. */
+/** Estancamientos seguidos (hasta `MAX_STALL_RUN`) que ocurrieron solo con sesiones posteriores al reinicio. */
 function stallsPastReset(
   config: RoutineExerciseConfig,
   counted: SessionResult[],
@@ -202,7 +225,9 @@ function stallsPastReset(
 ): number {
   const minSessions = paramsFor(band).stallMinSessions;
   let run = 0;
-  while (run + minSessions - 1 <= resetIndex && detectStall(config, counted.slice(run, resetIndex + 1), band)) run += 1;
+  while (run < MAX_STALL_RUN && run + minSessions - 1 <= resetIndex && stalledFrom(config, counted, run, resetIndex + 1, band)) {
+    run += 1;
+  }
   return run;
 }
 

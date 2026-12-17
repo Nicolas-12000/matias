@@ -36,7 +36,84 @@ paths:
                 $ref: "#/components/schemas/Me"
         "401":
           $ref: "#/components/responses/Problem"
+  /v1/admin/catalog/exercises:
+    post:
+      operationId: createGlobalExercise
+      summary: Create a GLOBAL exercise (ADMIN only). Idempotent by `Idempotency-Key`.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateExercise"
+      responses:
+        "201":
+          description: Created. Repeating the same key and body returns the same response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Exercise"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /v1/admin/catalog/exercises/{id}:
+    patch:
+      operationId: updateGlobalExercise
+      summary: Partially update a GLOBAL exercise (ADMIN only). A missing field means no change.
+      parameters:
+        - $ref: "#/components/parameters/ExerciseId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateExercise"
+      responses:
+        "200":
+          description: Updated exercise.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Exercise"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /v1/admin/catalog/exercises/{id}/archive:
+    post:
+      operationId: archiveGlobalExercise
+      summary: Archive a GLOBAL exercise (ADMIN only). Repeating it returns the same result.
+      parameters:
+        - $ref: "#/components/parameters/ExerciseId"
+      responses:
+        "204":
+          description: Archived.
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
 components:
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: UUID created when the user taps the button. A retry reuses the same key.
+      schema:
+        type: string
+        format: uuid
+    ExerciseId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
   responses:
     Problem:
       description: Error in problem+json format.
@@ -50,6 +127,103 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    MuscleEntry:
+      type: object
+      required: [muscle, role]
+      properties:
+        muscle:
+          type: string
+          enum: [CHEST, BACK, SHOULDERS, BICEPS, TRICEPS, FOREARMS, QUADS, HAMSTRINGS, GLUTES, CALVES, ABS]
+        role:
+          type: string
+          enum: [PRIMARY, SECONDARY]
+    CreateExercise:
+      type: object
+      required: [name, equipmentType, measure, loadDirection, laterality, muscles]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        equipmentType:
+          type: string
+          enum: [BARBELL, DUMBBELL, MACHINE, CABLE, BODYWEIGHT, OTHER]
+        measure:
+          type: string
+          enum: [REPS, SECONDS]
+        loadDirection:
+          type: string
+          enum: [ADDED, ASSISTED]
+        laterality:
+          type: string
+          enum: [BILATERAL, UNILATERAL]
+        bodyweightFactor:
+          type: [number, "null"]
+          minimum: 0.01
+          maximum: 2
+        defaultIncrement:
+          type: [number, "null"]
+          minimum: 0.01
+        muscles:
+          type: array
+          minItems: 1
+          description: At least one PRIMARY muscle. A muscle appears once.
+          items:
+            $ref: "#/components/schemas/MuscleEntry"
+    UpdateExercise:
+      type: object
+      description: Same fields as CreateExercise, all optional.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        equipmentType:
+          type: string
+        measure:
+          type: string
+        loadDirection:
+          type: string
+        laterality:
+          type: string
+        bodyweightFactor:
+          type: number
+        defaultIncrement:
+          type: number
+        muscles:
+          type: array
+          items:
+            $ref: "#/components/schemas/MuscleEntry"
+    Exercise:
+      type: object
+      required: [id, scope, name, equipmentType, measure, loadDirection, laterality, archived, muscles]
+      properties:
+        id:
+          type: string
+          format: uuid
+        scope:
+          type: string
+          enum: [GLOBAL, PERSONAL]
+        name:
+          type: string
+        equipmentType:
+          type: string
+        measure:
+          type: string
+        loadDirection:
+          type: string
+        laterality:
+          type: string
+        bodyweightFactor:
+          type: [number, "null"]
+        defaultIncrement:
+          type: [number, "null"]
+        archived:
+          type: boolean
+        muscles:
+          type: array
+          items:
+            $ref: "#/components/schemas/MuscleEntry"
     Me:
       type: object
       required: [id, timeZone, role, consent]

@@ -9,6 +9,8 @@ spring:
     # Una carpeta por módulo y dialecto. Las versiones son únicas entre módulos: identity 1xx, catalog 2xx...
     locations:
       - classpath:db/migration/identity/postgres
+      - classpath:db/migration/catalog/postgres
+      - classpath:db/migration/sync/postgres
   security:
     oauth2:
       resourceserver:

@@ -29,3 +29,6 @@ nbproject/private/
 # Agent instructions (local only, root only; frontend/ files come from Next.js)
 /AGENTS.md
 /DESIGN.md
+
+# Local planning notes
+/docs/backend-plan.md

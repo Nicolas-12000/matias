@@ -22,6 +22,12 @@ What the evidence says:
 - No menstrual cycle tracking or cycle-based adjustment. It is personal health data with weak and mixed evidence, and the app already adapts to each person's results.
 - If a rule ever needs sex (for example a body-fat range), it needs a new ADR, an optional field and a data-protection review.
 
+## Absolute loads and size of the jump
+
+Men usually lift heavier loads, largely because of more muscle mass (higher testosterone is part of the cause). That affects absolute kilograms, not the rules: every target comes from the person's own last session, and the ceiling of the rep range decides when to go up, not a percentage of anything external. Relative gains are similar between sexes (see Context), so the same rule fits everyone.
+
+What does differ with load is the **relative size of a fixed jump**: +2.5 kg is 2.5 % on 100 kg and 6 % on 40 kg. The engine handles it by load, not by sex: the ladder uses the person's own steps, `increment` is set by the user per exercise, and the big-jump check of ADR-015 (item 3) estimates reps at the next step from the 1RM before suggesting it. A lighter lifter therefore gets the same protection with no sex input. Fractional plates (1.25 kg) are a user setting through `increment`.
+
 ## Consequences
 
 - Less personal data, nothing to protect or explain, and no risk of excluding anyone.

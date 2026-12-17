@@ -20,3 +20,4 @@ One file per decision: context, decision, alternatives considered, consequences.
 | [014](ADR-014-password-change.md) | Password change and recovery are delegated to the identity provider | accepted |
 | [015](ADR-015-engine-progression-and-fatigue.md) | Engine: three strength numbers, failed-jump rollback, staged stalls, fatigue signals | proposed, items pending owner choice |
 | [016](ADR-016-no-sex-dependent-calculations.md) | No calculation depends on sex or gender | proposed |
+| [017](ADR-017-training-experience.md) | Training experience and routine age as engine inputs | proposed, after v1.0 |

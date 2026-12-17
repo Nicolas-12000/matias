@@ -38,10 +38,8 @@ services:
       MATIAS_ISSUER_URI: http://oidc:9000/default
       # El tope real es 5 (AGENTS.md §10.4); en local sobran cuentas de prueba (k6 usa 6).
       MATIAS_MAX_USERS: "20"
-      # Los escáneres (Schemathesis, ZAP) disparan ráfagas; solo en esas corridas se suben estos umbrales
-      MATIAS_BURST_PER_TEN_SECONDS: ${MATIAS_BURST_PER_TEN_SECONDS:-20}
-      MATIAS_BURST_PER_FIVE_MINUTES: ${MATIAS_BURST_PER_FIVE_MINUTES:-300}
-      MATIAS_FAILURES_PER_MINUTE: ${MATIAS_FAILURES_PER_MINUTE:-30}
+      # Perfil de Spring: dev (umbrales de ráfaga relajados), scan (escáneres) o prod (los reales, para k6)
+      SPRING_PROFILES_ACTIVE: ${MATIAS_PROFILE:-dev}
       # Logs en JSON por stdout (AGENTS.md §8 y §11): lo mismo que se verá en CloudWatch.
       LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
     ports:

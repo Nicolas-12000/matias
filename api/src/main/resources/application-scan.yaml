@@ -1,0 +1,6 @@
+# Escáneres (Schemathesis, ZAP): disparan ráfagas a propósito, así que casi no hay límite. Nunca en producción.
+matias:
+  guard:
+    burst-per-ten-seconds: 100000
+    burst-per-five-minutes: 1000000
+    failures-per-minute: 100000

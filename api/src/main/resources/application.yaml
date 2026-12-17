@@ -53,9 +53,9 @@ matias:
     # Versión mínima de la web (AGENTS.md §7). Subirla fuerza a las PWA viejas a actualizarse.
     min-client-version: ${MATIAS_MIN_CLIENT_VERSION:0.0.0}
     # Un humano nunca llega a esto: el sync agrupa y los botones se bloquean (§10.3).
-    burst-per-ten-seconds: ${MATIAS_BURST_PER_TEN_SECONDS:20}
-    burst-per-five-minutes: ${MATIAS_BURST_PER_FIVE_MINUTES:300}
-    failures-per-minute: ${MATIAS_FAILURES_PER_MINUTE:30}
+    burst-per-ten-seconds: 20
+    burst-per-five-minutes: 300
+    failures-per-minute: 30
   push:
     vapid:
       # Sin llave privada el aviso solo se escribe en el log (ADR-008). Genera el par con

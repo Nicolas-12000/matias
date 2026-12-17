@@ -1,0 +1,6 @@
+# Desarrollo local: umbrales de ráfaga 10 veces más altos para no frenar el trabajo. Producción usa los de application.yaml.
+matias:
+  guard:
+    burst-per-ten-seconds: 200
+    burst-per-five-minutes: 3000
+    failures-per-minute: 300

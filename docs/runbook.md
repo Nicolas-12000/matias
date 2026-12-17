@@ -12,7 +12,7 @@ What exists today is the local environment. The AWS side (Terraform, Lambda, gua
 - API: `cd api && ./mvnw verify` (needs Docker for Testcontainers). Includes Spotless, architecture rules, contract alignment, query plans and the error-catalog test.
 - Regenerate the error catalog after changing `ErrorCode`: `./mvnw verify -Dcatalog.update=true`.
 - Load test (k6, five users plus an abusive client): `docker run --rm --network host --add-host oidc:127.0.0.1 -e EXPECT_BLOCK=true -v $PWD/tests/load:/s grafana/k6 run /s/five-users.js`.
-- Fuzzing: run Schemathesis against `contracts/openapi.yaml` with `--config-file tests/fuzz/schemathesis.toml`, from a temporary directory so no cache folders land in the repo. Scanners fire bursts, so start the API with `MATIAS_BURST_PER_TEN_SECONDS`, `MATIAS_BURST_PER_FIVE_MINUTES` and `MATIAS_FAILURES_PER_MINUTE` set high; production keeps the defaults.
+- Fuzzing: run Schemathesis against `contracts/openapi.yaml` with `--config-file tests/fuzz/schemathesis.toml`, from a temporary directory so no cache folders land in the repo. Scanners fire bursts, so start the API with `MATIAS_PROFILE=scan`. Compose defaults to `dev` (burst thresholds 10 times higher); production and the k6 run use `prod`, the real thresholds.
 
 ## Configuration (environment variables)
 | Variable | Meaning | Default |

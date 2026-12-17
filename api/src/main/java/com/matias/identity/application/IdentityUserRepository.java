@@ -16,4 +16,7 @@ public interface IdentityUserRepository {
   void insertIfAbsent(UUID id, String authSubject);
 
   long countActive();
+
+  /** Marca la cuenta como borrada y limpia sus datos personales. */
+  void markDeleted(String authSubject);
 }

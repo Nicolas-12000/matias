@@ -36,6 +36,46 @@ paths:
                 $ref: "#/components/schemas/Me"
         "401":
           $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteMe
+      summary: Delete the account, all its data and the user at the identity provider (Law 1581). Irreversible; export first. Data is erased, not tombstoned.
+      responses:
+        "204":
+          description: Deleted. The same token is refused afterwards (401).
+        "401":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+  /v1/me/export:
+    get:
+      operationId: exportMe
+      summary: Every piece of the caller's data (no tombstones, no global catalog), in the same shape as the pull.
+      responses:
+        "200":
+          description: The export.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountExport"
+        "401":
+          $ref: "#/components/responses/Problem"
+  /v1/admin/routines/{id}/unpublish:
+    post:
+      operationId: unpublishRoutine
+      summary: Make a public routine private (ADMIN only). Repeating it returns the same result.
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+      responses:
+        "204":
+          description: The routine is private.
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
   /v1/admin/catalog/exercises:
     post:
       operationId: createGlobalExercise
@@ -717,6 +757,18 @@ components:
         updatedAt: { type: string, format: date-time }
         deleted: { type: boolean }
         data: { $ref: "#/components/schemas/SyncDataBodyPhase" }
+    AccountExport:
+      type: object
+      required: [exportedAt, profile, entities]
+      properties:
+        exportedAt: { type: string, format: date-time }
+        profile:
+          type: object
+          description: Profile fields of the account.
+          additionalProperties: true
+        entities:
+          type: array
+          items: { $ref: "#/components/schemas/SyncChange" }
     SyncPullResponse:
       type: object
       required: [changes, nextCursor, hasMore]

@@ -50,8 +50,15 @@ public class IdentityUsers {
           repository.insertIfAbsent(UUID.randomUUID(), authSubject);
           return repository
               .findByAuthSubject(authSubject)
+              // La cuenta existe pero fue borrada: el token sigue vigente hasta vencer.
               .orElseThrow(() ->
-                  new IllegalStateException("User could not be created for the given subject"));
+                  new RuleViolationException(ErrorCode.AUTH_TOKEN_EXPIRED, "Account was deleted"));
         });
+  }
+
+  /** Borra la huella de la cuenta: queda solo el `sub`, sin datos, para que no se re-cree. */
+  public void markDeleted(String authSubject) {
+    repository.markDeleted(authSubject);
+    forget(authSubject);
   }
 }

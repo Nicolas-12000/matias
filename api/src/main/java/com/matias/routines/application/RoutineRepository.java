@@ -20,4 +20,7 @@ public interface RoutineRepository {
 
   /** Guarda una copia privada e inactiva para el dueño, con ids nuevos. Devuelve lo guardado. */
   RoutineDetail insertCopy(UUID ownerId, UUID copiedFromId, RoutineDetail routine);
+
+  /** Pasa la rutina a privada. {@code false} si no existe. Si ya era privada no cambia nada. */
+  boolean unpublish(UUID routineId);
 }

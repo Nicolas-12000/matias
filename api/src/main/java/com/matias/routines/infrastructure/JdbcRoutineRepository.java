@@ -83,6 +83,16 @@ class JdbcRoutineRepository implements RoutineRepository {
           :backoff, :warmup)
       """;
 
+  static final String UNPUBLISH =
+      """
+      UPDATE routines
+      SET visibility = 'PRIVATE', updated_at = now(), client_updated_at = now()
+      WHERE id = :id AND deleted_at IS NULL AND visibility = 'PUBLIC'
+      """;
+
+  static final String EXISTS =
+      "SELECT count(*) FROM routines WHERE id = :id AND deleted_at IS NULL";
+
   private final JdbcClient jdbc;
 
   private final NamedParameterJdbcTemplate batch;
@@ -200,5 +210,14 @@ class JdbcRoutineRepository implements RoutineRepository {
     batch.batchUpdate(INSERT_DAY, days.toArray(SqlParameterSource[]::new));
     batch.batchUpdate(INSERT_EXERCISE, exercises.toArray(SqlParameterSource[]::new));
     return new RoutineDetail(routineId, routine.name(), Visibility.PRIVATE, routine.days());
+  }
+
+  @Override
+  public boolean unpublish(UUID routineId) {
+    if (jdbc.sql(UNPUBLISH).param("id", routineId).update() > 0) {
+      return true;
+    }
+    // Ya era privada (éxito, es idempotente) o no existe.
+    return jdbc.sql(EXISTS).param("id", routineId).query(Long.class).single() > 0;
   }
 }

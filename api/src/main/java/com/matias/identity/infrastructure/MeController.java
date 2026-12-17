@@ -4,11 +4,15 @@
 package com.matias.identity.infrastructure;
 
 import com.matias.identity.api.Role;
+import com.matias.identity.application.AccountDeletionOrchestrator;
+import com.matias.identity.application.AccountExportOrchestrator;
 import com.matias.identity.application.IdentityUsers;
 import com.matias.identity.domain.IdentityUser;
 import java.util.UUID;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -21,8 +25,26 @@ class MeController {
 
   private final IdentityUsers users;
 
-  MeController(IdentityUsers users) {
+  private final AccountExportOrchestrator export;
+
+  private final AccountDeletionOrchestrator deletion;
+
+  MeController(
+      IdentityUsers users, AccountExportOrchestrator export, AccountDeletionOrchestrator deletion) {
     this.users = users;
+    this.export = export;
+    this.deletion = deletion;
+  }
+
+  @GetMapping("/v1/me/export")
+  AccountExportOrchestrator.Export exportAccount(Authentication authentication) {
+    return export.execute(authentication.getName());
+  }
+
+  @DeleteMapping("/v1/me")
+  ResponseEntity<Void> deleteAccount(Authentication authentication) {
+    deletion.execute(authentication.getName());
+    return ResponseEntity.noContent().build();
   }
 
   @GetMapping("/v1/me")

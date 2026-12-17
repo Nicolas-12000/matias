@@ -30,6 +30,13 @@ class JdbcIdentityUserRepository implements IdentityUserRepository {
   private static final String COUNT_ACTIVE =
       "SELECT count(*) FROM identity_users WHERE deleted_at IS NULL";
 
+  private static final String MARK_DELETED =
+      """
+      UPDATE identity_users
+      SET deleted_at = now(), display_name = NULL, consent_version = NULL, consent_at = NULL
+      WHERE auth_subject = :subject AND deleted_at IS NULL
+      """;
+
   private final JdbcClient jdbc;
 
   JdbcIdentityUserRepository(JdbcClient jdbc) {
@@ -61,5 +68,10 @@ class JdbcIdentityUserRepository implements IdentityUserRepository {
   @Override
   public long countActive() {
     return jdbc.sql(COUNT_ACTIVE).query(Long.class).single();
+  }
+
+  @Override
+  public void markDeleted(String authSubject) {
+    jdbc.sql(MARK_DELETED).param("subject", authSubject).update();
   }
 }

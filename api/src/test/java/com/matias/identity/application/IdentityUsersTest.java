@@ -34,6 +34,11 @@ class IdentityUsersTest {
     }
 
     @Override
+    public void markDeleted(String sub) {
+      rows.remove(sub);
+    }
+
+    @Override
     public long countActive() {
       return rows.size();
     }

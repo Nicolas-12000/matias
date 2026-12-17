@@ -1,0 +1,19 @@
+rules:
+  - id: matias-sql-not-constant
+    message: JdbcClient.sql() must receive a constant (AGENTS.md 10.6). Never build SQL from text.
+    severity: ERROR
+    languages: [java]
+    pattern-either:
+      - pattern: $C.sql($A + $B)
+      - pattern: $C.sql(String.format(...))
+      - pattern: $C.sql($S.formatted(...))
+  - id: matias-no-x-forwarded-for
+    message: Never read X-Forwarded-For; use requestContext.http.sourceIp (AGENTS.md 10.6).
+    severity: ERROR
+    languages: [java]
+    pattern-regex: (?i)x-forwarded-for
+  - id: matias-no-get-metric-data
+    message: GetMetricData is forbidden (cost). Use GetMetricStatistics (AGENTS.md 10.4).
+    severity: ERROR
+    languages: [java]
+    pattern-regex: GetMetricData

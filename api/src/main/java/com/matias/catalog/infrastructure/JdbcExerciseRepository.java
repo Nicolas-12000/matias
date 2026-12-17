@@ -31,7 +31,7 @@ class JdbcExerciseRepository implements ExerciseRepository {
       VALUES (:id, NULL, 'GLOBAL', :name, :equipment, :measure, :direction, :laterality, :factor, :increment)
       """;
 
-  private static final String FIND =
+  static final String FIND =
       """
       SELECT id, scope, name, equipment_type, measure, load_direction, laterality, bodyweight_factor,
              default_increment, archived_at
@@ -39,10 +39,10 @@ class JdbcExerciseRepository implements ExerciseRepository {
       WHERE id = :id AND scope = 'GLOBAL' AND deleted_at IS NULL
       """;
 
-  private static final String MUSCLES =
+  static final String MUSCLES =
       "SELECT muscle, role FROM catalog_exercise_muscles WHERE exercise_id = :id ORDER BY muscle";
 
-  private static final String UPDATE =
+  static final String UPDATE =
       """
       UPDATE catalog_exercises
       SET name = :name, equipment_type = :equipment, measure = :measure, load_direction = :direction,
@@ -57,7 +57,7 @@ class JdbcExerciseRepository implements ExerciseRepository {
   private static final String INSERT_MUSCLE =
       "INSERT INTO catalog_exercise_muscles (exercise_id, muscle, role) VALUES (:id, :muscle, :role)";
 
-  private static final String ARCHIVE =
+  static final String ARCHIVE =
       """
       UPDATE catalog_exercises
       SET archived_at = COALESCE(archived_at, now()),

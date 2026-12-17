@@ -172,4 +172,14 @@ class SyncPushApiTest {
     java.util.Arrays.fill(many, op);
     push("pusher-" + UUID.randomUUID(), many).andExpect(status().isUnprocessableContent());
   }
+
+  @Test
+  void unknownFieldsAreRejected() throws Exception {
+    mvc.perform(
+            post("/v1/sync/push")
+                .with(user("pusher-" + UUID.randomUUID()))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"operations\":[],\"surprise\":1}"))
+        .andExpect(status().isUnprocessableContent());
+  }
 }

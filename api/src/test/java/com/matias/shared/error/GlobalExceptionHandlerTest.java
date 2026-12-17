@@ -57,6 +57,11 @@ class GlobalExceptionHandlerTest {
       throw new BadCredentialsException("bad token");
     }
 
+    @GetMapping("/bad-query")
+    void badQuery() {
+      throw new org.apache.tomcat.util.http.InvalidParameterException("bad chunk");
+    }
+
     @GetMapping("/boom")
     void boom() {
       throw new IllegalStateException("SELECT * FROM secret_table failed");
@@ -139,5 +144,12 @@ class GlobalExceptionHandlerTest {
     mvc.perform(get("/unauthenticated"))
         .andExpect(status().isUnauthorized())
         .andExpect(jsonPath("$.code").value("AUTH_TOKEN_EXPIRED"));
+  }
+
+  @Test
+  void malformedQueryStringIsAValidationError() throws Exception {
+    mvc.perform(get("/bad-query"))
+        .andExpect(status().isUnprocessableContent())
+        .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
   }
 }

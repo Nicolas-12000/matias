@@ -59,6 +59,8 @@ paths:
           $ref: "#/components/responses/Problem"
         "422":
           $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
   /v1/admin/catalog/exercises/{id}:
     patch:
       operationId: updateGlobalExercise
@@ -84,6 +86,8 @@ paths:
           $ref: "#/components/responses/Problem"
         "422":
           $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
   /v1/admin/catalog/exercises/{id}/archive:
     post:
       operationId: archiveGlobalExercise
@@ -97,6 +101,10 @@ paths:
           $ref: "#/components/responses/Problem"
         "404":
           $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
   /v1/routines/public:
     get:
       operationId: listPublicRoutines
@@ -106,6 +114,7 @@ paths:
           in: query
           schema:
             type: string
+            minLength: 1
           description: Opaque cursor from `nextCursor`.
         - name: limit
           in: query
@@ -140,6 +149,10 @@ paths:
                 $ref: "#/components/schemas/RoutineDetail"
         "404":
           $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
   /v1/routines/{id}/copy:
     post:
       operationId: copyPublicRoutine
@@ -157,6 +170,8 @@ paths:
         "404":
           $ref: "#/components/responses/Problem"
         "422":
+          $ref: "#/components/responses/Problem"
+        "401":
           $ref: "#/components/responses/Problem"
   /v1/sync/push:
     post:
@@ -213,6 +228,7 @@ components:
   schemas:
     MuscleEntry:
       type: object
+      additionalProperties: false
       required: [muscle, role]
       properties:
         muscle:
@@ -223,6 +239,7 @@ components:
           enum: [PRIMARY, SECONDARY]
     CreateExercise:
       type: object
+      additionalProperties: false
       required: [name, equipmentType, measure, loadDirection, laterality, muscles]
       properties:
         name:
@@ -256,6 +273,7 @@ components:
             $ref: "#/components/schemas/MuscleEntry"
     UpdateExercise:
       type: object
+      additionalProperties: false
       description: Same fields as CreateExercise, all optional.
       properties:
         name:
@@ -271,7 +289,7 @@ components:
         laterality:
           type: string
         bodyweightFactor:
-          type: number
+          type: [number, "null"]
         defaultIncrement:
           type: number
         muscles:
@@ -357,6 +375,7 @@ components:
           items: { $ref: "#/components/schemas/RoutineDay" }
     SyncOperation:
       type: object
+      additionalProperties: false
       required: [opId, entity, action, entityId, clientUpdatedAt]
       properties:
         opId: { type: string, format: uuid }
@@ -369,6 +388,7 @@ components:
         payload: { type: object, description: Fields of the entity. Not needed for DELETE. }
     SyncPushRequest:
       type: object
+      additionalProperties: false
       required: [operations]
       properties:
         operations:

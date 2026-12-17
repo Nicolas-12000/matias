@@ -56,6 +56,18 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         HttpHeaders.EMPTY);
   }
 
+  // Tomcat lanza esto al leer un query string mal formado (por ejemplo "?=x"); no es un error del
+  // servidor.
+  @ExceptionHandler(org.apache.tomcat.util.http.InvalidParameterException.class)
+  ResponseEntity<Object> handleBadQuery(Exception ex) {
+    return respond(
+        ErrorCode.VALIDATION_FAILED,
+        ErrorCode.VALIDATION_FAILED.status(),
+        List.of(),
+        ex,
+        HttpHeaders.EMPTY);
+  }
+
   @ExceptionHandler(Exception.class)
   ResponseEntity<Object> handleUnexpected(Exception ex) {
     return respond(

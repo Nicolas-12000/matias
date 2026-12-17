@@ -8,6 +8,10 @@ spring:
     hikari:
       # AGENTS.md §10.8: pool pequeño; en DSQL más conexiones solo aumentan los conflictos.
       maximum-pool-size: 4
+  jackson:
+    deserialization:
+      # AGENTS.md §10.3 filtro 6: los campos desconocidos se rechazan (422), no se ignoran.
+      fail-on-unknown-properties: true
   flyway:
     # Una carpeta por módulo y dialecto. Las versiones son únicas entre módulos: identity 1xx, catalog 2xx...
     locations:

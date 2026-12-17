@@ -74,7 +74,7 @@ matias/
 │   └── packages/   engine, api-client, design-tokens, i18n
 ├── contracts/      OpenAPI contract (planned)
 ├── infra/          Terraform and scripts (planned)
-└── docs/           ADRs and audits (planned)
+└── docs/           ADRs, error catalog and runbook (see docs/README.md)
 ```
 
 API modules: `identity`, `catalog`, `routines`, `training`, `body`, `sync`, `notifications`. Each one exposes only its `api` package to the others and follows the same layers: `api`, `domain`, `application`, `infrastructure`.

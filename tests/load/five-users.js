@@ -4,15 +4,17 @@
 // Prueba de carga de AGENTS.md §10.1: 5 usuarios haciendo una sesión al mismo tiempo, más un cliente
 // abusivo. Uso: k6 run tests/load/five-users.js  (con `docker compose up`).
 // Variables: API_URL (http://localhost:8080), OIDC_URL (http://oidc:9000/default),
-//            EXPECT_RATE_LIMIT=true cuando exista la expulsión por ráfaga (fase B6).
+//            EXPECT_BLOCK=true exige que el cliente abusivo sea expulsado (429).
 import http from "k6/http";
 import { check, sleep } from "k6";
+import { Counter } from "k6/metrics";
 import exec from "k6/execution";
 import { uuidv4 } from "https://jslib.k6.io/k6-utils/1.4.0/index.js";
 
 const API = __ENV.API_URL || "http://localhost:8080";
 const OIDC = __ENV.OIDC_URL || "http://oidc:9000/default";
-const EXPECT_RATE_LIMIT = __ENV.EXPECT_RATE_LIMIT === "true";
+const EXPECT_BLOCK = __ENV.EXPECT_BLOCK === "true";
+const abuserBlocked = new Counter("abuser_blocked");
 
 export const options = {
   scenarios: {
@@ -24,6 +26,7 @@ export const options = {
     "http_req_failed{scenario:sessions}": ["rate==0"],
     "http_req_duration{scenario:sessions}": ["p(95)<300"],
     "checks{scenario:sessions}": ["rate==1"],
+    ...(EXPECT_BLOCK ? { abuser_blocked: ["count>0"] } : {}),
   },
 };
 
@@ -63,5 +66,5 @@ export function session(tokens) {
 export function abuse(tokens) {
   const headers = { "Content-Type": "application/json", Authorization: `Bearer ${tokens["load-abuser"]}` };
   const res = pushWeight(headers, "2026-10-01");
-  if (EXPECT_RATE_LIMIT) check(res, { "abuser eventually limited": (r) => r.status === 200 || r.status === 429 });
+  if (res.status === 429) abuserBlocked.add(1);
 }

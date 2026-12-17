@@ -1,0 +1,1077 @@
+openapi: 3.1.0
+info:
+  title: M.A.T.I.A.S. API
+  version: 0.1.0
+  description: Single source of truth for the HTTP contract. Add an endpoint here before writing it.
+servers:
+  - url: http://localhost:8080
+paths:
+  /v1/health:
+    get:
+      operationId: getHealth
+      summary: Liveness check. Does not touch the database.
+      security: []
+      responses:
+        "200":
+          description: The API is running.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [UP]
+        "429":
+          $ref: "#/components/responses/Problem"
+  /v1/me:
+    get:
+      operationId: getMe
+      summary: Profile and role of the caller. Creates the profile on first access.
+      responses:
+        "200":
+          description: The caller's profile. The role comes from the token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteMe
+      summary: Delete the account, all its data and the user at the identity provider (Law 1581). Irreversible; export first. Data is erased, not tombstoned.
+      responses:
+        "204":
+          description: Deleted. The same token is refused afterwards (401).
+        "401":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+  /v1/me/consent:
+    put:
+      operationId: acceptConsent
+      summary: Accept the current data policy (Law 1581). Idempotent. Until accepted, every other route except health and /v1/me answers CONSENT_REQUIRED.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version]
+              additionalProperties: false
+              properties:
+                version:
+                  type: string
+                  maxLength: 40
+      responses:
+        "204":
+          description: Accepted (or already accepted).
+        "401":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /v1/me/export:
+    get:
+      operationId: exportMe
+      summary: Every piece of the caller's data (no tombstones, no global catalog), in the same shape as the pull.
+      responses:
+        "200":
+          description: The export.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountExport"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+  /v1/admin/routines/{id}/unpublish:
+    post:
+      operationId: unpublishRoutine
+      summary: Make a public routine private (ADMIN only). Repeating it returns the same result.
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+      responses:
+        "204":
+          description: The routine is private.
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /v1/admin/catalog/exercises:
+    post:
+      operationId: createGlobalExercise
+      summary: Create a GLOBAL exercise (ADMIN only). Idempotent by `Idempotency-Key`.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateExercise"
+      responses:
+        "201":
+          description: Created. Repeating the same key and body returns the same response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Exercise"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+  /v1/admin/catalog/exercises/{id}:
+    patch:
+      operationId: updateGlobalExercise
+      summary: Partially update a GLOBAL exercise (ADMIN only). A missing field means no change.
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateExercise"
+      responses:
+        "200":
+          description: Updated exercise.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Exercise"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+  /v1/admin/catalog/exercises/{id}/archive:
+    post:
+      operationId: archiveGlobalExercise
+      summary: Archive a GLOBAL exercise (ADMIN only). Repeating it returns the same result.
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+      responses:
+        "204":
+          description: Archived.
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /v1/routines/public:
+    get:
+      operationId: listPublicRoutines
+      summary: List public routines (summary), newest first. Cursor pagination.
+      parameters:
+        - name: cursor
+          in: query
+          schema:
+            type: string
+            minLength: 1
+          description: Opaque cursor from `nextCursor`.
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        "200":
+          description: A page of public routines.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicRoutinePage"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /v1/routines/public/{id}:
+    get:
+      operationId: getPublicRoutine
+      summary: Detail of a public routine. A private or missing routine is 404.
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+      responses:
+        "200":
+          description: The routine with its days and exercises.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutineDetail"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /v1/routines/{id}/copy:
+    post:
+      operationId: copyPublicRoutine
+      summary: Copy a public routine into the caller's account as an independent private routine. Idempotent by `Idempotency-Key`.
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "201":
+          description: The new routine. Repeating the same key returns the same response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutineDetail"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+  /v1/sync/push:
+    post:
+      operationId: pushSync
+      summary: Apply operations from the client outbox. Idempotent by `opId`. One rejected operation does not stop the others.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SyncPushRequest"
+      responses:
+        "200":
+          description: One result per operation, in the same order.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncPushResponse"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+  /v1/sync/pull:
+    get:
+      operationId: pullSync
+      summary: Changes (own data and the global catalog, tombstones included) after the cursor, in pages of up to 500, ordered by (updatedAt, id).
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          description: Opaque cursor from `nextCursor`. Omit it on the first pull.
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        "200":
+          description: A page of changes. Keep pulling while `hasMore` is true.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncPullResponse"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /v1/sync/stats:
+    get:
+      operationId: getSyncStats
+      summary: Live rows per entity, to compare with the local counts (diagnostics screen).
+      responses:
+        "200":
+          description: Counts by entity name.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncStatsResponse"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+  /v1/notifications/preferences:
+    put:
+      operationId: savePreferences
+      summary: Time, time zone and on/off of the daily notice. Repeating it returns the same result.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NotificationPreferences"
+      responses:
+        "204":
+          description: Saved.
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /v1/notifications/subscriptions:
+    post:
+      operationId: registerSubscription
+      summary: Register a Web Push subscription. Only https endpoints of known push services are accepted.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PushSubscriptionRequest"
+      responses:
+        "201":
+          description: Registered. Repeating the same key and body returns the same response.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id]
+                properties:
+                  id: { type: string, format: uuid }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /v1/notifications/subscriptions/{id}:
+    delete:
+      operationId: deleteSubscription
+      summary: Delete one of the caller's subscriptions. Another person's subscription is a 404.
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+      responses:
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+components:
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: UUID created when the user taps the button. A retry reuses the same key.
+      schema:
+        type: string
+        format: uuid
+    ResourceId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  responses:
+    Problem:
+      description: Error in problem+json format.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    MuscleEntry:
+      type: object
+      additionalProperties: false
+      required: [muscle, role]
+      properties:
+        muscle:
+          type: string
+          enum: [CHEST, BACK, SHOULDERS, BICEPS, TRICEPS, FOREARMS, QUADS, HAMSTRINGS, GLUTES, CALVES, ABS]
+        role:
+          type: string
+          enum: [PRIMARY, SECONDARY]
+    CreateExercise:
+      type: object
+      additionalProperties: false
+      required: [name, equipmentType, measure, loadDirection, laterality, muscles]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        equipmentType:
+          type: string
+          enum: [BARBELL, DUMBBELL, MACHINE, CABLE, BODYWEIGHT, OTHER]
+        measure:
+          type: string
+          enum: [REPS, SECONDS]
+        loadDirection:
+          type: string
+          enum: [ADDED, ASSISTED]
+        laterality:
+          type: string
+          enum: [BILATERAL, UNILATERAL]
+        bodyweightFactor:
+          type: [number, "null"]
+          minimum: 0.01
+          maximum: 2
+        defaultIncrement:
+          type: [number, "null"]
+          minimum: 0.01
+          maximum: 1000
+        muscles:
+          type: array
+          minItems: 1
+          description: At least one PRIMARY muscle. A muscle appears once.
+          items:
+            $ref: "#/components/schemas/MuscleEntry"
+    UpdateExercise:
+      type: object
+      additionalProperties: false
+      description: Same fields as CreateExercise, all optional.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        equipmentType:
+          type: string
+          enum: [BARBELL, DUMBBELL, MACHINE, CABLE, BODYWEIGHT, OTHER]
+        measure:
+          type: string
+          enum: [REPS, SECONDS]
+        loadDirection:
+          type: string
+          enum: [ADDED, ASSISTED]
+        laterality:
+          type: string
+          enum: [BILATERAL, UNILATERAL]
+        bodyweightFactor:
+          type: [number, "null"]
+          minimum: 0.01
+          maximum: 2
+        defaultIncrement:
+          type: [number, "null"]
+          minimum: 0.01
+          maximum: 1000
+        muscles:
+          type: array
+          items:
+            $ref: "#/components/schemas/MuscleEntry"
+    Exercise:
+      type: object
+      required: [id, scope, name, equipmentType, measure, loadDirection, laterality, archived, muscles]
+      properties:
+        id:
+          type: string
+          format: uuid
+        scope:
+          type: string
+          enum: [GLOBAL, PERSONAL]
+        name:
+          type: string
+        equipmentType:
+          type: string
+        measure:
+          type: string
+        loadDirection:
+          type: string
+        laterality:
+          type: string
+        bodyweightFactor:
+          type: [number, "null"]
+        defaultIncrement:
+          type: [number, "null"]
+        archived:
+          type: boolean
+        muscles:
+          type: array
+          items:
+            $ref: "#/components/schemas/MuscleEntry"
+    PublicRoutineSummary:
+      type: object
+      required: [id, name, workoutDays]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        workoutDays: { type: integer, description: Days of kind WORKOUT. }
+    PublicRoutinePage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/PublicRoutineSummary" }
+        nextCursor: { type: [string, "null"] }
+    RoutineExercise:
+      type: object
+      required: [exerciseId, position, sets, repMin, repMax, setScheme, backoffPercent, warmupEnabled]
+      properties:
+        exerciseId: { type: string, format: uuid }
+        position: { type: integer }
+        sets: { type: integer, minimum: 1, maximum: 10 }
+        repMin: { type: integer, minimum: 1 }
+        repMax: { type: integer, minimum: 1 }
+        setScheme: { type: string, enum: [STRAIGHT, TOP_SET_BACKOFF] }
+        backoffPercent: { type: integer, minimum: 5, maximum: 30 }
+        warmupEnabled: { type: boolean }
+    RoutineDay:
+      type: object
+      required: [dayOfWeek, kind, exercises]
+      properties:
+        dayOfWeek: { type: integer, minimum: 1, maximum: 7, description: Monday is 1. }
+        kind: { type: string, enum: [WORKOUT, REST] }
+        title: { type: [string, "null"] }
+        exercises:
+          type: array
+          items: { $ref: "#/components/schemas/RoutineExercise" }
+    RoutineDetail:
+      type: object
+      required: [id, name, visibility, days]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        visibility: { type: string, enum: [PRIVATE, PUBLIC] }
+        days:
+          type: array
+          items: { $ref: "#/components/schemas/RoutineDay" }
+    SyncOperation:
+      type: object
+      additionalProperties: false
+      required: [opId, entity, action, entityId, clientUpdatedAt]
+      properties:
+        opId: { type: string, format: uuid }
+        entity:
+          type: string
+          enum: [routine, routineDay, routineExercise, personalExercise, workoutSession, setEntry, deloadPeriod, pausePeriod, bodyWeightEntry, weightGoal, bodyPhase, exerciseSettings]
+        action: { type: string, enum: [UPSERT, DELETE] }
+        entityId: { type: string, format: uuid }
+        clientUpdatedAt: { type: string, format: date-time }
+        payload: { type: [object, "null"], description: Fields of the entity. Not needed for DELETE. }
+    SyncPushRequest:
+      type: object
+      additionalProperties: false
+      required: [operations]
+      properties:
+        operations:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: { $ref: "#/components/schemas/SyncOperation" }
+    SyncResult:
+      type: object
+      required: [opId, status]
+      properties:
+        opId: { type: string, format: uuid }
+        status: { type: string, enum: [APPLIED, REJECTED] }
+        code: { $ref: "#/components/schemas/ErrorCode" }
+        errorId: { type: string, example: MAT-7F3K2Q }
+    SyncPushResponse:
+      type: object
+      required: [results]
+      properties:
+        results:
+          type: array
+          items: { $ref: "#/components/schemas/SyncResult" }
+    SyncDataRoutine:
+      type: object
+      additionalProperties: false
+      required: [name, visibility, copiedFromId, isActive]
+      properties:
+        name: { type: string }
+        visibility: { type: string, enum: [PRIVATE, PUBLIC] }
+        copiedFromId: { type: [string, "null"], format: uuid }
+        isActive: { type: boolean }
+    SyncDataRoutineDay:
+      type: object
+      additionalProperties: false
+      required: [routineId, dayOfWeek, kind, title]
+      properties:
+        routineId: { type: string, format: uuid }
+        dayOfWeek: { type: integer }
+        kind: { type: string, enum: [WORKOUT, REST] }
+        title: { type: [string, "null"] }
+    SyncDataRoutineExercise:
+      type: object
+      additionalProperties: false
+      required: [routineDayId, exerciseId, position, sets, repMin, repMax, setScheme, backoffPercent, warmupEnabled]
+      properties:
+        routineDayId: { type: string, format: uuid }
+        exerciseId: { type: string, format: uuid }
+        position: { type: integer }
+        sets: { type: integer }
+        repMin: { type: integer }
+        repMax: { type: integer }
+        setScheme: { type: string, enum: [STRAIGHT, TOP_SET_BACKOFF] }
+        backoffPercent: { type: integer }
+        warmupEnabled: { type: boolean }
+    SyncDataExercise:
+      type: object
+      additionalProperties: false
+      required: [scope, name, equipmentType, measure, loadDirection, laterality, bodyweightFactor, defaultIncrement, archivedAt, muscles]
+      properties:
+        scope: { type: string, enum: [GLOBAL, PERSONAL] }
+        name: { type: string }
+        equipmentType: { type: string, enum: [BARBELL, DUMBBELL, MACHINE, CABLE, BODYWEIGHT, OTHER] }
+        measure: { type: string, enum: [REPS, SECONDS] }
+        loadDirection: { type: string, enum: [ADDED, ASSISTED] }
+        laterality: { type: string, enum: [BILATERAL, UNILATERAL] }
+        bodyweightFactor: { type: [number, "null"] }
+        defaultIncrement: { type: [number, "null"] }
+        archivedAt: { type: [string, "null"], format: date-time }
+        muscles: { type: array, items: { $ref: "#/components/schemas/MuscleEntry" } }
+    SyncDataWorkoutSession:
+      type: object
+      additionalProperties: false
+      required: [routineDayId, localDate, startedAt, finishedAt]
+      properties:
+        routineDayId: { type: [string, "null"], format: uuid }
+        localDate: { type: string, format: date }
+        startedAt: { type: string, format: date-time }
+        finishedAt: { type: [string, "null"], format: date-time }
+    SyncDataSetEntry:
+      type: object
+      additionalProperties: false
+      required: [sessionId, exerciseId, setNumber, side, weight, reps, durationSeconds, performedAt]
+      properties:
+        sessionId: { type: string, format: uuid }
+        exerciseId: { type: string, format: uuid }
+        setNumber: { type: integer }
+        side: { type: [string, "null"], enum: [LEFT, RIGHT, null] }
+        weight: { type: number }
+        reps: { type: [integer, "null"] }
+        durationSeconds: { type: [integer, "null"] }
+        performedAt: { type: string, format: date-time }
+    SyncDataDeloadPeriod:
+      type: object
+      additionalProperties: false
+      required: [startsOn, endsOn]
+      properties:
+        startsOn: { type: string, format: date }
+        endsOn: { type: string, format: date }
+    SyncDataPausePeriod:
+      type: object
+      additionalProperties: false
+      required: [startsOn, endsOn, reason]
+      properties:
+        startsOn: { type: string, format: date }
+        endsOn: { type: string, format: date }
+        reason: { type: string, enum: [TRAVEL, ILLNESS, OTHER] }
+    SyncDataExerciseSettings:
+      type: object
+      additionalProperties: false
+      required: [exerciseId, increment]
+      properties:
+        exerciseId: { type: string, format: uuid }
+        increment: { type: number }
+    SyncDataBodyWeightEntry:
+      type: object
+      additionalProperties: false
+      required: [localDate, weightKg]
+      properties:
+        localDate: { type: string, format: date }
+        weightKg: { type: number }
+    SyncDataWeightGoal:
+      type: object
+      additionalProperties: false
+      required: [targetKg]
+      properties:
+        targetKg: { type: number }
+    SyncDataBodyPhase:
+      type: object
+      additionalProperties: false
+      required: [phase, startedOn, endedOn]
+      properties:
+        phase: { type: string, enum: [CUT, MAINTAIN, BULK] }
+        startedOn: { type: string, format: date }
+        endedOn: { type: [string, "null"], format: date }
+    SyncChange:
+      description: One changed row. `entity` says which data schema applies. `globalExercise` is pull-only and read-only.
+      oneOf:
+        - $ref: "#/components/schemas/SyncChangeRoutine"
+        - $ref: "#/components/schemas/SyncChangeRoutineDay"
+        - $ref: "#/components/schemas/SyncChangeRoutineExercise"
+        - $ref: "#/components/schemas/SyncChangePersonalExercise"
+        - $ref: "#/components/schemas/SyncChangeGlobalExercise"
+        - $ref: "#/components/schemas/SyncChangeWorkoutSession"
+        - $ref: "#/components/schemas/SyncChangeSetEntry"
+        - $ref: "#/components/schemas/SyncChangeDeloadPeriod"
+        - $ref: "#/components/schemas/SyncChangePausePeriod"
+        - $ref: "#/components/schemas/SyncChangeExerciseSettings"
+        - $ref: "#/components/schemas/SyncChangeBodyWeightEntry"
+        - $ref: "#/components/schemas/SyncChangeWeightGoal"
+        - $ref: "#/components/schemas/SyncChangeBodyPhase"
+      discriminator:
+        propertyName: entity
+        mapping:
+          routine: "#/components/schemas/SyncChangeRoutine"
+          routineDay: "#/components/schemas/SyncChangeRoutineDay"
+          routineExercise: "#/components/schemas/SyncChangeRoutineExercise"
+          personalExercise: "#/components/schemas/SyncChangePersonalExercise"
+          globalExercise: "#/components/schemas/SyncChangeGlobalExercise"
+          workoutSession: "#/components/schemas/SyncChangeWorkoutSession"
+          setEntry: "#/components/schemas/SyncChangeSetEntry"
+          deloadPeriod: "#/components/schemas/SyncChangeDeloadPeriod"
+          pausePeriod: "#/components/schemas/SyncChangePausePeriod"
+          exerciseSettings: "#/components/schemas/SyncChangeExerciseSettings"
+          bodyWeightEntry: "#/components/schemas/SyncChangeBodyWeightEntry"
+          weightGoal: "#/components/schemas/SyncChangeWeightGoal"
+          bodyPhase: "#/components/schemas/SyncChangeBodyPhase"
+    SyncChangeRoutine:
+      type: object
+      required: [entity, id, updatedAt, deleted, data]
+      properties:
+        entity: { type: string, enum: [routine] }
+        id: { type: string, format: uuid }
+        updatedAt: { type: string, format: date-time }
+        deleted: { type: boolean }
+        data: { $ref: "#/components/schemas/SyncDataRoutine" }
+    SyncChangeRoutineDay:
+      type: object
+      required: [entity, id, updatedAt, deleted, data]
+      properties:
+        entity: { type: string, enum: [routineDay] }
+        id: { type: string, format: uuid }
+        updatedAt: { type: string, format: date-time }
+        deleted: { type: boolean }
+        data: { $ref: "#/components/schemas/SyncDataRoutineDay" }
+    SyncChangeRoutineExercise:
+      type: object
+      required: [entity, id, updatedAt, deleted, data]
+      properties:
+        entity: { type: string, enum: [routineExercise] }
+        id: { type: string, format: uuid }
+        updatedAt: { type: string, format: date-time }
+        deleted: { type: boolean }
+        data: { $ref: "#/components/schemas/SyncDataRoutineExercise" }
+    SyncChangePersonalExercise:
+      type: object
+      required: [entity, id, updatedAt, deleted, data]
+      properties:
+        entity: { type: string, enum: [personalExercise] }
+        id: { type: string, format: uuid }
+        updatedAt: { type: string, format: date-time }
+        deleted: { type: boolean }
+        data: { $ref: "#/components/schemas/SyncDataExercise" }
+    SyncChangeGlobalExercise:
+      type: object
+      required: [entity, id, updatedAt, deleted, data]
+      properties:
+        entity: { type: string, enum: [globalExercise] }
+        id: { type: string, format: uuid }
+        updatedAt: { type: string, format: date-time }
+        deleted: { type: boolean }
+        data: { $ref: "#/components/schemas/SyncDataExercise" }
+    SyncChangeWorkoutSession:
+      type: object
+      required: [entity, id, updatedAt, deleted, data]
+      properties:
+        entity: { type: string, enum: [workoutSession] }
+        id: { type: string, format: uuid }
+        updatedAt: { type: string, format: date-time }
+        deleted: { type: boolean }
+        data: { $ref: "#/components/schemas/SyncDataWorkoutSession" }
+    SyncChangeSetEntry:
+      type: object
+      required: [entity, id, updatedAt, deleted, data]
+      properties:
+        entity: { type: string, enum: [setEntry] }
+        id: { type: string, format: uuid }
+        updatedAt: { type: string, format: date-time }
+        deleted: { type: boolean }
+        data: { $ref: "#/components/schemas/SyncDataSetEntry" }
+    SyncChangeDeloadPeriod:
+      type: object
+      required: [entity, id, updatedAt, deleted, data]
+      properties:
+        entity: { type: string, enum: [deloadPeriod] }
+        id: { type: string, format: uuid }
+        updatedAt: { type: string, format: date-time }
+        deleted: { type: boolean }
+        data: { $ref: "#/components/schemas/SyncDataDeloadPeriod" }
+    SyncChangePausePeriod:
+      type: object
+      required: [entity, id, updatedAt, deleted, data]
+      properties:
+        entity: { type: string, enum: [pausePeriod] }
+        id: { type: string, format: uuid }
+        updatedAt: { type: string, format: date-time }
+        deleted: { type: boolean }
+        data: { $ref: "#/components/schemas/SyncDataPausePeriod" }
+    SyncChangeExerciseSettings:
+      type: object
+      required: [entity, id, updatedAt, deleted, data]
+      properties:
+        entity: { type: string, enum: [exerciseSettings] }
+        id: { type: string, format: uuid }
+        updatedAt: { type: string, format: date-time }
+        deleted: { type: boolean }
+        data: { $ref: "#/components/schemas/SyncDataExerciseSettings" }
+    SyncChangeBodyWeightEntry:
+      type: object
+      required: [entity, id, updatedAt, deleted, data]
+      properties:
+        entity: { type: string, enum: [bodyWeightEntry] }
+        id: { type: string, format: uuid }
+        updatedAt: { type: string, format: date-time }
+        deleted: { type: boolean }
+        data: { $ref: "#/components/schemas/SyncDataBodyWeightEntry" }
+    SyncChangeWeightGoal:
+      type: object
+      required: [entity, id, updatedAt, deleted, data]
+      properties:
+        entity: { type: string, enum: [weightGoal] }
+        id: { type: string, format: uuid }
+        updatedAt: { type: string, format: date-time }
+        deleted: { type: boolean }
+        data: { $ref: "#/components/schemas/SyncDataWeightGoal" }
+    SyncChangeBodyPhase:
+      type: object
+      required: [entity, id, updatedAt, deleted, data]
+      properties:
+        entity: { type: string, enum: [bodyPhase] }
+        id: { type: string, format: uuid }
+        updatedAt: { type: string, format: date-time }
+        deleted: { type: boolean }
+        data: { $ref: "#/components/schemas/SyncDataBodyPhase" }
+    NotificationPreferences:
+      type: object
+      additionalProperties: false
+      required: [localTime, timeZone, enabled]
+      properties:
+        localTime: { type: string, pattern: "^[0-2][0-9]:[0-5][0-9]$", maxLength: 5, description: "HH:mm in the person's time zone; only the hour is used." }
+        timeZone: { type: string, maxLength: 64, description: IANA zone id, for example America/Bogota. }
+        enabled: { type: boolean }
+    PushSubscriptionRequest:
+      type: object
+      additionalProperties: false
+      required: [endpoint, p256dh, auth]
+      properties:
+        endpoint: { type: string, maxLength: 2048 }
+        p256dh: { type: string, maxLength: 256 }
+        auth: { type: string, maxLength: 256 }
+    AccountExport:
+      type: object
+      required: [exportedAt, profile, entities]
+      properties:
+        exportedAt: { type: string, format: date-time }
+        profile:
+          type: object
+          description: Profile fields of the account.
+          additionalProperties: true
+        entities:
+          type: array
+          items: { $ref: "#/components/schemas/SyncChange" }
+    SyncPullResponse:
+      type: object
+      required: [changes, nextCursor, hasMore]
+      properties:
+        changes:
+          type: array
+          maxItems: 500
+          items: { $ref: "#/components/schemas/SyncChange" }
+        nextCursor: { type: string }
+        hasMore: { type: boolean }
+    SyncStatsResponse:
+      type: object
+      required: [counts]
+      properties:
+        counts:
+          type: object
+          additionalProperties: { type: integer, format: int64 }
+    Me:
+      type: object
+      required: [id, timeZone, role, consent]
+      properties:
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: [string, "null"]
+        timeZone:
+          type: string
+        role:
+          type: string
+          enum: [USER, ADMIN]
+        consent:
+          type: object
+          required: [accepted]
+          properties:
+            accepted:
+              type: boolean
+            version:
+              type: [string, "null"]
+            requiredVersion:
+              type: [string, "null"]
+              description: Policy version the person must accept. Null when the check is off.
+    ErrorCode:
+      type: string
+      enum:
+        - AUTH_TOKEN_EXPIRED
+        - AUTH_FORBIDDEN
+        - RESOURCE_NOT_FOUND
+        - ROUTINE_NOT_FOUND
+        - CATALOG_EXERCISE_ARCHIVED
+        - VALIDATION_FAILED
+        - SYNC_OPERATION_REJECTED
+        - SYNC_RETRY_LATER
+        - CLIENT_UPDATE_REQUIRED
+        - CONSENT_REQUIRED
+        - IDEMPOTENCY_KEY_REUSED
+        - TEMPORARILY_BLOCKED
+        - SERVICE_BUSY
+        - SERVICE_UNAVAILABLE
+        - INTERNAL_ERROR
+    FieldError:
+      type: object
+      required: [field, code]
+      properties:
+        field:
+          type: string
+        code:
+          type: string
+    Problem:
+      description: RFC 9457 problem details. Never contains a technical `detail`.
+      type: object
+      required: [type, title, status, code, errorId]
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        code:
+          $ref: "#/components/schemas/ErrorCode"
+        errorId:
+          type: string
+          pattern: "^MAT-[0-9A-HJKMNP-TV-Z]{6}$"
+        fieldErrors:
+          type: array
+          items:
+            $ref: "#/components/schemas/FieldError"
+security:
+  - bearerAuth: []

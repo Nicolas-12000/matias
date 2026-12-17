@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
+// Copyright (c) 2026 Nicolás Alejandro García Pasmiño
+
+export { databaseName, openDatabase, STORES_BY_VERSION } from "./db";
+export type { EntityRow, MatiasDatabase, OutboxOperation } from "./db";
+export { newId } from "./ids";
+export { adoptDemoData } from "./adopt";
+export { applyPullPage } from "./pull";
+export { dataSchemas, pullResponseSchema, syncChangeSchema } from "./schemas";
+export type { EntityName, WritableEntity } from "./schemas";
+export { deleteEntity, pendingCount, removeApplied, takeBatch, writeEntity } from "./store";

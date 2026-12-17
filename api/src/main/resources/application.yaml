@@ -1,3 +1,80 @@
 spring:
+  config:
+    # Desarrollo local: carga ../.env si existe; en compose y en AWS las variables ya vienen del entorno
+    import: optional:file:../.env[.properties]
   application:
     name: api
+  datasource:
+    url: ${MATIAS_DB_URL:jdbc:postgresql://localhost:5432/matias}
+    username: ${MATIAS_DB_USER:matias}
+    password: ${MATIAS_DB_PASSWORD}
+    hikari:
+      # AGENTS.md §10.8: pool pequeño; en DSQL más conexiones solo aumentan los conflictos.
+      maximum-pool-size: 4
+  servlet:
+    multipart:
+      # La API solo recibe JSON: sin esto, un Content-Type multipart mal formado daba 500.
+      enabled: false
+  jackson:
+    datatype:
+      enum:
+        # Un número no es un enum: sin esto, role: 0 se aceptaba como PRIMARY.
+        fail-on-numbers-for-enums: true
+    deserialization:
+      # AGENTS.md §10.3 filtro 6: los campos desconocidos se rechazan (422), no se ignoran.
+      fail-on-unknown-properties: true
+  flyway:
+    # Los módulos numeran sus migraciones por rango; una migración nueva de un módulo puede tener
+    # un número menor que otra ya aplicada de otro módulo.
+    out-of-order: true
+    # Una carpeta por módulo y dialecto. Las versiones son únicas entre módulos: identity 1xx, catalog 2xx...
+    locations:
+      - classpath:db/migration/identity/postgres
+      - classpath:db/migration/catalog/postgres
+      - classpath:db/migration/routines/postgres
+      - classpath:db/migration/training/postgres
+      - classpath:db/migration/body/postgres
+      - classpath:db/migration/sync/postgres
+      - classpath:db/migration/notifications/postgres
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Se consulta de forma perezosa, así que la app arranca aunque el emisor no esté disponible.
+          issuer-uri: ${MATIAS_ISSUER_URI:http://localhost:9000/default}
+
+matias:
+  cors:
+    # Origen de la web (AGENTS.md §10). Vacío si web y API comparten origen.
+    allowed-origin: ${MATIAS_ALLOWED_ORIGIN:}
+  guard:
+    max-in-flight: 8
+    max-body-bytes: 262144
+    # Versión mínima de la web (AGENTS.md §7). Subirla fuerza a las PWA viejas a actualizarse.
+    min-client-version: ${MATIAS_MIN_CLIENT_VERSION:0.0.0}
+    # Un humano nunca llega a esto: el sync agrupa y los botones se bloquean (§10.3).
+    burst-per-ten-seconds: 20
+    burst-per-five-minutes: 300
+    failures-per-minute: 30
+  push:
+    vapid:
+      # Sin llave privada el aviso solo se escribe en el log (ADR-008). Genera el par con
+      # infra/scripts/GenerateVapidKeys.java; la privada nunca va al repositorio.
+      public-key: ${MATIAS_VAPID_PUBLIC_KEY:}
+      private-key: ${MATIAS_VAPID_PRIVATE_KEY:}
+      subject: ${MATIAS_VAPID_SUBJECT:mailto:admin@localhost}
+  consent:
+    # Versión vigente de la política de datos (REQ-CONSENT). Cambiarla vuelve a pedir aceptación.
+    current-version: ${MATIAS_CONSENT_VERSION:2026-12}
+  limits:
+    # Tope de cuentas de v1.0 (AGENTS.md §10.4). Los tests lo suben.
+    max-users: ${MATIAS_MAX_USERS:5}
+  security:
+    roles-claim: "${MATIAS_ROLES_CLAIM:cognito:groups}"
+
+server:
+  # Los pull grandes (JSON repetitivo) bajan ~80 %: menos transferencia y menos tiempo de respuesta.
+  compression:
+    enabled: true
+    mime-types: application/json,application/problem+json
+    min-response-size: 1KB

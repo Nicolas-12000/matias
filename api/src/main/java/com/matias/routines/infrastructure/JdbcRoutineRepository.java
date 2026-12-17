@@ -1,0 +1,254 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
+// Copyright (c) 2026 Nicolás Alejandro García Pasmiño
+
+package com.matias.routines.infrastructure;
+
+import com.matias.routines.api.DayKind;
+import com.matias.routines.api.SetScheme;
+import com.matias.routines.api.TodayPlanLookup;
+import com.matias.routines.api.Visibility;
+import com.matias.routines.application.RoutineRepository;
+import com.matias.routines.domain.RoutineCursor;
+import com.matias.routines.domain.RoutineDay;
+import com.matias.routines.domain.RoutineDetail;
+import com.matias.routines.domain.RoutineExercise;
+import com.matias.routines.domain.RoutineExercisePlan;
+import com.matias.routines.domain.RoutineSummary;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.TreeMap;
+import java.util.UUID;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.jdbc.core.namedparam.SqlParameterSource;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+@Repository
+class JdbcRoutineRepository implements RoutineRepository {
+
+  static final String PUBLIC_PAGE =
+      """
+      SELECT r.id, r.name, r.updated_at,
+          (SELECT count(*) FROM routines_days d
+           WHERE d.routine_id = r.id AND d.kind = 'WORKOUT' AND d.deleted_at IS NULL) AS workout_days
+      FROM routines r
+      WHERE r.visibility = 'PUBLIC' AND r.deleted_at IS NULL
+        AND (CAST(:afterAt AS timestamptz) IS NULL
+             OR (r.updated_at, r.id) < (CAST(:afterAt AS timestamptz), CAST(:afterId AS uuid)))
+      ORDER BY r.updated_at DESC, r.id DESC
+      LIMIT :limit
+      """;
+
+  static final String FIND_PUBLIC =
+      "SELECT id, name, visibility FROM routines"
+          + " WHERE id = :id AND visibility = 'PUBLIC' AND deleted_at IS NULL";
+
+  static final String DAYS =
+      """
+      SELECT id, day_of_week, kind, title FROM routines_days
+      WHERE routine_id = :routineId AND deleted_at IS NULL
+      ORDER BY day_of_week
+      """;
+
+  static final String EXERCISES =
+      """
+      SELECT e.routine_day_id, e.exercise_id, e.position, e.sets, e.rep_min, e.rep_max,
+             e.set_scheme, e.backoff_percent, e.warmup_enabled
+      FROM routines_exercises e
+      JOIN routines_days d ON d.id = e.routine_day_id
+      WHERE d.routine_id = :routineId AND d.deleted_at IS NULL AND e.deleted_at IS NULL
+      ORDER BY d.day_of_week, e.position
+      """;
+
+  private static final String INSERT_ROUTINE =
+      """
+      INSERT INTO routines (id, owner_id, name, visibility, copied_from_id, is_active)
+      VALUES (:id, :owner, :name, 'PRIVATE', :copiedFrom, false)
+      """;
+
+  private static final String INSERT_DAY =
+      """
+      INSERT INTO routines_days (id, owner_id, routine_id, day_of_week, kind, title)
+      VALUES (:id, :owner, :routineId, :dayOfWeek, :kind, :title)
+      """;
+
+  private static final String INSERT_EXERCISE =
+      """
+      INSERT INTO routines_exercises (id, owner_id, routine_day_id, exercise_id, position, sets,
+          rep_min, rep_max, set_scheme, backoff_percent, warmup_enabled)
+      VALUES (:id, :owner, :dayId, :exerciseId, :position, :sets, :repMin, :repMax, :scheme,
+          :backoff, :warmup)
+      """;
+
+  static final String UNPUBLISH =
+      """
+      UPDATE routines
+      SET visibility = 'PRIVATE', updated_at = now(), client_updated_at = now()
+      WHERE id = :id AND deleted_at IS NULL AND visibility = 'PUBLIC'
+      """;
+
+  // unnest empareja cada dueño con el día de la semana de su fecha local: una sola consulta.
+  static final String PLANS =
+      """
+      SELECT q.owner_id, d.kind, d.title
+      FROM unnest(CAST(:owners AS uuid[]), CAST(:days AS int[])) AS q(owner_id, dow)
+      JOIN routines r ON r.owner_id = q.owner_id AND r.is_active AND r.deleted_at IS NULL
+      JOIN routines_days d ON d.routine_id = r.id AND d.day_of_week = q.dow AND d.deleted_at IS NULL
+      """;
+
+  static final String EXISTS =
+      "SELECT count(*) FROM routines WHERE id = :id AND deleted_at IS NULL";
+
+  private final JdbcClient jdbc;
+
+  private final NamedParameterJdbcTemplate batch;
+
+  JdbcRoutineRepository(JdbcClient jdbc, NamedParameterJdbcTemplate batch) {
+    this.jdbc = jdbc;
+    this.batch = batch;
+  }
+
+  @Override
+  public List<RoutineSummary> findPublicPage(RoutineCursor after, int limit) {
+    return jdbc.sql(PUBLIC_PAGE)
+        .param(
+            "afterAt",
+            after == null
+                ? null
+                : OffsetDateTime.ofInstant(after.updatedAt(), java.time.ZoneOffset.UTC))
+        .param("afterId", after == null ? null : after.id().toString())
+        .param("limit", limit)
+        .query((rs, row) ->
+            new RoutineSummary(
+                rs.getObject("id", UUID.class),
+                rs.getString("name"),
+                rs.getInt("workout_days"),
+                rs.getObject("updated_at", OffsetDateTime.class).toInstant()))
+        .list();
+  }
+
+  @Override
+  public Optional<RoutineDetail> findPublic(UUID id) {
+    return jdbc.sql(FIND_PUBLIC)
+        .param("id", id)
+        .query((rs, row) ->
+            new RoutineDetail(
+                id,
+                rs.getString("name"),
+                Visibility.valueOf(rs.getString("visibility")),
+                List.of()))
+        .optional()
+        .map(head -> new RoutineDetail(head.id(), head.name(), head.visibility(), loadDays(id)));
+  }
+
+  // Dos consultas (días y ejercicios) y se unen en memoria: sin una consulta por día.
+  private List<RoutineDay> loadDays(UUID routineId) {
+    Map<UUID, List<RoutineExercise>> byDay = new TreeMap<>();
+    jdbc.sql(EXERCISES)
+        .param("routineId", routineId)
+        .query((rs, row) -> {
+          var plan =
+              new RoutineExercisePlan(
+                  rs.getInt("sets"),
+                  rs.getInt("rep_min"),
+                  rs.getInt("rep_max"),
+                  SetScheme.valueOf(rs.getString("set_scheme")),
+                  rs.getInt("backoff_percent"));
+          byDay
+              .computeIfAbsent(rs.getObject("routine_day_id", UUID.class), k -> new ArrayList<>())
+              .add(
+                  new RoutineExercise(
+                      rs.getObject("exercise_id", UUID.class),
+                      rs.getInt("position"),
+                      plan,
+                      rs.getBoolean("warmup_enabled")));
+          return null;
+        })
+        .list();
+    return jdbc.sql(DAYS)
+        .param("routineId", routineId)
+        .query((rs, row) ->
+            new RoutineDay(
+                rs.getInt("day_of_week"),
+                DayKind.valueOf(rs.getString("kind")),
+                rs.getString("title"),
+                byDay.getOrDefault(rs.getObject("id", UUID.class), List.of())))
+        .list();
+  }
+
+  @Override
+  public RoutineDetail insertCopy(UUID ownerId, UUID copiedFromId, RoutineDetail routine) {
+    UUID routineId = UUID.randomUUID();
+    jdbc.sql(INSERT_ROUTINE)
+        .param("id", routineId)
+        .param("owner", ownerId)
+        .param("name", routine.name())
+        .param("copiedFrom", copiedFromId)
+        .update();
+    List<SqlParameterSource> days = new ArrayList<>();
+    List<SqlParameterSource> exercises = new ArrayList<>();
+    for (RoutineDay day : routine.days()) {
+      UUID dayId = UUID.randomUUID();
+      days.add(
+          new MapSqlParameterSource()
+              .addValue("id", dayId)
+              .addValue("owner", ownerId)
+              .addValue("routineId", routineId)
+              .addValue("dayOfWeek", day.dayOfWeek())
+              .addValue("kind", day.kind().name())
+              .addValue("title", day.title()));
+      for (RoutineExercise e : day.exercises()) {
+        exercises.add(
+            new MapSqlParameterSource()
+                .addValue("id", UUID.randomUUID())
+                .addValue("owner", ownerId)
+                .addValue("dayId", dayId)
+                .addValue("exerciseId", e.exerciseId())
+                .addValue("position", e.position())
+                .addValue("sets", e.plan().sets())
+                .addValue("repMin", e.plan().repMin())
+                .addValue("repMax", e.plan().repMax())
+                .addValue("scheme", e.plan().setScheme().name())
+                .addValue("backoff", e.plan().backoffPercent())
+                .addValue("warmup", e.warmupEnabled()));
+      }
+    }
+    batch.batchUpdate(INSERT_DAY, days.toArray(SqlParameterSource[]::new));
+    batch.batchUpdate(INSERT_EXERCISE, exercises.toArray(SqlParameterSource[]::new));
+    return new RoutineDetail(routineId, routine.name(), Visibility.PRIVATE, routine.days());
+  }
+
+  @Override
+  public boolean unpublish(UUID routineId) {
+    if (jdbc.sql(UNPUBLISH).param("id", routineId).update() > 0) {
+      return true;
+    }
+    // Ya era privada (éxito, es idempotente) o no existe.
+    return jdbc.sql(EXISTS).param("id", routineId).query(Long.class).single() > 0;
+  }
+
+  @Override
+  public Map<UUID, TodayPlanLookup.TodayPlan> plansFor(Map<UUID, LocalDate> localDates) {
+    UUID[] owners = localDates.keySet().toArray(UUID[]::new);
+    Integer[] days =
+        java.util.Arrays.stream(owners)
+            .map(o -> localDates.get(o).getDayOfWeek().getValue())
+            .toArray(Integer[]::new);
+    Map<UUID, TodayPlanLookup.TodayPlan> plans = new java.util.HashMap<>();
+    jdbc.sql(PLANS)
+        .param("owners", owners)
+        .param("days", days)
+        .query((rs, row) ->
+            plans.put(
+                rs.getObject("owner_id", UUID.class),
+                new TodayPlanLookup.TodayPlan(
+                    DayKind.valueOf(rs.getString("kind")), rs.getString("title"))))
+        .list();
+    return plans;
+  }
+}

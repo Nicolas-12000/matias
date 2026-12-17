@@ -29,3 +29,16 @@ nbproject/private/
 # Agent instructions (local only, root only; frontend/ files come from Next.js)
 /AGENTS.md
 /DESIGN.md
+
+# Local planning notes
+/docs/backend-plan.md
+/docs/future-requirements.md
+/docs/frontend-plan.md
+
+# Salida del IDE (Spring Boot Tools escribe aquí al analizar Modulith); Maven usa api/target
+/build/
+
+# Cachés de herramientas locales
+/.schemathesis/
+/.hypothesis/
+node_modules/

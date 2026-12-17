@@ -1,0 +1,13 @@
+# Configuración de Gitleaks: las reglas por defecto más una excepción estrecha.
+[extend]
+useDefault = true
+
+# sonar.projectKey es el identificador público del proyecto en SonarQube Cloud (aparece en la URL del
+# panel); no da acceso a nada. El token real vive en los secretos de GitHub, nunca en el repositorio.
+# Se exceptúa solo esa regla, en ese archivo y en esa línea; cualquier otro hallazgo sigue rompiendo CI.
+[[allowlists]]
+description = "SonarQube project key is a public identifier, not a secret"
+condition = "AND"
+regexTarget = "line"
+paths = ['''^sonar-project\.properties$''']
+regexes = ['''sonar\.projectKey=''']

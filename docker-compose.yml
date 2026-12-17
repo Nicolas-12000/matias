@@ -1,0 +1,54 @@
+# Entorno local sin AWS: PostgreSQL, emisor OIDC de prueba y la API. La web se suma con el frontend.
+# Para pedir tokens desde tu máquina agrega `127.0.0.1 oidc` a /etc/hosts (el emisor debe llamarse igual
+# dentro y fuera de Docker). Tokens: infra/local/token.sh matias-user|matias-admin.
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: matias
+      POSTGRES_USER: matias
+      POSTGRES_PASSWORD: ${MATIAS_DB_PASSWORD:?copy .env.example to .env}
+    ports:
+      - "5432:5432"
+    volumes:
+      - matias-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U matias -d matias"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  oidc:
+    image: ghcr.io/navikt/mock-oauth2-server:3.0.1
+    hostname: oidc
+    environment:
+      SERVER_PORT: "9000"
+      JSON_CONFIG_PATH: /config/oidc-config.json
+    ports:
+      - "9000:9000"
+    volumes:
+      - ./infra/local/oidc-config.json:/config/oidc-config.json:ro
+
+  api:
+    build: ./api
+    environment:
+      MATIAS_DB_URL: jdbc:postgresql://postgres:5432/matias
+      MATIAS_DB_USER: matias
+      MATIAS_DB_PASSWORD: ${MATIAS_DB_PASSWORD:?copy .env.example to .env}
+      MATIAS_ISSUER_URI: http://oidc:9000/default
+      # El tope real es 5 (AGENTS.md §10.4); en local sobran cuentas de prueba (k6 usa 6).
+      MATIAS_MAX_USERS: "20"
+      # Perfil de Spring: dev (umbrales de ráfaga relajados), scan (escáneres) o prod (los reales, para k6)
+      SPRING_PROFILES_ACTIVE: ${MATIAS_PROFILE:-dev}
+      # Logs en JSON por stdout (AGENTS.md §8 y §11): lo mismo que se verá en CloudWatch.
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      oidc:
+        condition: service_started
+
+volumes:
+  matias-pgdata:

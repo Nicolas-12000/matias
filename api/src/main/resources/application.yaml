@@ -42,3 +42,10 @@ matias:
     max-users: ${MATIAS_MAX_USERS:5}
   security:
     roles-claim: "${MATIAS_ROLES_CLAIM:cognito:groups}"
+
+server:
+  # Los pull grandes (JSON repetitivo) bajan ~80 %: menos transferencia y menos tiempo de respuesta.
+  compression:
+    enabled: true
+    mime-types: application/json,application/problem+json
+    min-response-size: 1KB

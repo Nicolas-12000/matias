@@ -14,10 +14,8 @@ One file per decision: context, decision, alternatives considered, consequences.
 | [008](ADR-008-portability.md) | Portability: no cloud SDK in the domain, runs locally without AWS | accepted |
 | [009](ADR-009-frontend-static-pwa.md) | Frontend: static export, PWA, minimal data, safe caching | accepted, two open points |
 | [010](ADR-010-license.md) | Project license (PolyForm Noncommercial plus additional terms) | accepted |
-| [011](ADR-011-age-bands.md) | Age bands for recovery parameters | proposed, after v1.0 |
-| [012](ADR-012-coach-relationship.md) | Coach as a link between accounts, by one-time code | proposed, after v1.0 |
+| [012](ADR-012-coach-relationship.md) | Coach access is a relationship between accounts, not a role | proposed, after v1.0 |
 | [013](ADR-013-quality-and-security-automation.md) | TDD and automated quality and security gates | accepted |
 | [014](ADR-014-password-change.md) | Password change and recovery are delegated to the identity provider | accepted |
-| [015](ADR-015-engine-progression-and-fatigue.md) | Engine: three strength numbers, failed-jump rollback, staged stalls, fatigue signals | proposed, items pending owner choice |
-| [016](ADR-016-no-sex-dependent-calculations.md) | No calculation depends on sex or gender | proposed |
-| [017](ADR-017-training-experience.md) | Training experience and routine age as engine inputs | proposed, after v1.0 |
+
+Numbers 011, 015, 016 and 017 were product rules, not architecture, and moved to [requirements](../product/requirements.md) (REQ-AGE, REQ-ENG, REQ-SEX, REQ-EXP). What belongs where: see [product documentation](../product/README.md).

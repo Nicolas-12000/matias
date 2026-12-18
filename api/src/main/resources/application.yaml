@@ -36,6 +36,8 @@ spring:
       - classpath:db/migration/body/postgres
       - classpath:db/migration/sync/postgres
       - classpath:db/migration/notifications/postgres
+      # Tablas del módulo compartido (shared): hoy security_blocks (V101, movida desde identity sin cambios).
+      - classpath:db/migration/shared/postgres
   security:
     oauth2:
       resourceserver:

@@ -17,7 +17,6 @@ Goal: a bill of USD 0.00 every month for at least 6 months, with up to 5 registe
 - "Shut down" means setting reserved concurrency of `matias-api` to 0. The app keeps working offline.
 - Everything is created with Terraform and tagged `project = matias`; `infra/scripts/destroy.sh` removes it all.
 - Code-level cost rules: fewer queries per request (user id cached in memory), one query per module in `pull`, response compression, no polling.
-- Account cap: at most 5 accounts (`matias.limits.max-users`, second lock behind Cognito sign-up being off).
 - There is **no per-user usage limit**: people are never throttled. Only machine-like bursts are cut (ADR-006).
 
 ## Alternatives considered

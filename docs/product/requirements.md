@@ -4,16 +4,18 @@ Rules and limits the system respects. Stories: [user-stories.md](user-stories.md
 
 ## Engine progression rules (REQ-ENG)
 
-Principles: everything comes from the person's own history; the engine never lowers a weight unless the user accepts it (resets are a one-tap suggestion); no RIR or RPE; the app never claims muscle gain or fat loss. The numbers below are conventions of the app, not research results, unless a source is cited. Stories: US-03, US-05, US-06.
+Principles: everything comes from the person's own history; the engine never lowers a weight unless the user accepts it (resets, failed jumps and the general deload are one-tap suggestions; the only automatic drops are returning after a break, first-session calibration and a deload the user activated); no RIR or RPE; the app never claims muscle gain or fat loss. The numbers below are conventions of the app, not research results, unless a source is cited. Stories: US-03, US-05, US-06.
 
 | ID | Requirement | New codes |
 | --- | --- | --- |
 | REQ-ENG-1 | Show three strength numbers: absolute (estimated 1RM), simple relative (1RM ÷ body weight) and adjusted relative (1RM ÷ body weight^`ALLOMETRIC_EXPONENT`, 0.67). Verdict by phase: `CUT` looks at the adjusted one, `BULK` flags body weight rising while absolute strength does not, `MAINTAIN` or no phase looks at absolute | none |
-| REQ-ENG-2 | Failed jump: after an `INCREASE`, if half or more of the sets fall under the range minimum in two sessions in a row, suggest the previous ladder step | `ROLLBACK` |
-| REQ-ENG-3 | Big jumps: before an `INCREASE`, estimate reps at the next step from the 1RM; if below the minimum, suggest working 1 or 2 reps past the ceiling, or raise only the top set | `EXTEND_RANGE` |
+| REQ-ENG-2 | Failed jump: a set that moved to a higher weight falls under the range minimum in two sessions in a row; suggest (confirmable) going back to the previous weight with the range maximum as target, once per step suggest a smaller jump, and retry with a staged increase after two sessions back at the maximum. A second failure at the same step suggests another range or a variation | `FAILED_JUMP` |
+| REQ-ENG-3 | Viable jumps: before an increase, estimate reps at the next available weight from the 1RM. At or above the minimum: normal increase. Below it: staged increase, one more set moves each session; `TOP_SET_BACKOFF` raises only the top set | `STAGED_INCREASE` |
 | REQ-ENG-4 | Worsening is not stalling: performance dropping two sessions in a row at the same weight is acted on sooner than a stall | `WORSENING` |
-| REQ-ENG-5 | Staged stall handling: hold; then suggest a reset of one ladder step (`STALL_RESET_PERCENT`, 10 %); after two stalls past a reset, suggest another rep range or a variation | `STALL_RESET_SUGGESTED` |
-| REQ-ENG-8 | Stall by time: best estimated 1RM of the last `STALL_WINDOW_DAYS` (21) without improving, with at least `STALL_MIN_SESSIONS` (3) sessions in the window | none |
+| REQ-ENG-5 | Staged stall handling: hold; then a confirmable reset of one step (about 5–10 %, `STALL_RESET_PERCENT`); after two resets in the same context, suggest another rep range or a variation | `RESET_SUGGESTED`, `CHANGE_RANGE_OR_VARIANT` |
+| REQ-ENG-6 | General fatigue: `FATIGUE_STALLED_SHARE` (0.35) or more of the week's contexts stalled or worsening suggests a full deload week | `DELOAD_SUGGESTED` |
+| REQ-ENG-7 | Drop inside the session: reps falling more than `DROP_EXCESS_POINTS` (15) over the person's own average of the last 6 sessions, or a session 1RM more than 5 % under the median of the last 5, suggests holding the weight today | `HOLD_TODAY` |
+| REQ-ENG-8 | Stall by time: the best estimated 1RM of the last `STALL_WINDOW_DAYS` (21) does not beat the previous 21 days, with at least `STALL_MIN_SESSIONS` (3) sessions of the context | none |
 | REQ-ENG-9 | Optional one-tap pre-workout check "Bien / Normal / Cansado" (not RIR or RPE, ignorable, local, off by default); "Cansado" means no increase is suggested that day | none |
 
 Worked example for ENG-1: body weight 100 → 70 kg, bench 70 → 60 kg: absolute −14 %, simple relative +22 %, adjusted +9 %.
@@ -22,7 +24,49 @@ Evidence and its limits:
 - The exponent 0.67 comes from geometric similarity ([Vanderburgh](https://hrcak.srce.hr/file/43521)). World records give about 0.64 to 0.65 ([PubMed](https://pubmed.ncbi.nlm.nih.gov/18172672/)); other samples give lower or higher values by lift and population ([SCU](https://researchportal.scu.edu.au/esploro/outputs/journalArticle/A-comparison-of-ratio-and-allometric/991012821098802368), [NSCA](https://www.nsca.com/education/articles/kinetic-select/normalizing-fitness-data/), [Penn State](https://pure.psu.edu/en/publications/methodological-report-the-appropriate-scaling-of-weightlifting-pe/)). It is only compared within one exercise over time.
 - Reset size (ENG-5) is a coaching convention: a practitioner source resets 5 % under 40 and 10 % over 40 after a long layoff ([Starting Strength](https://mail.startingstrength.com/article/the-reset-why-and-how)) and warns that repeated resets failing at the same place need a different change ([Lifetime Novice](https://deepsquatsshallowthoughts.substack.com/p/rethinking-the-re-set)).
 
-Tests first: one case per rule; properties: a rollback never goes below the lowest step; no suggestion lowers weight except `RETURN_AFTER_BREAK`, `ROLLBACK` or a confirmed reset; `suggestNextTarget` stays under 2 ms.
+Discarded alternatives:
+- Strength tables by body weight, sex or age: beginners vary widely and machine numbers are not real kilograms.
+- Raising every set at once for any jump: it asks for +20 % jumps that fail the rep range. Staging (ENG-3) keeps every goal inside the routine range; extending the range above the ceiling was rejected for the same reason.
+- Staging the back-off sets before the top set: more rules for little gain; only the top set rises.
+- Converting machine weights between units or gyms: the numbers are not kilograms.
+- Recording RIR or RPE to detect fatigue: out of scope; fatigue comes from reps, weights and dates.
+- A server job to auto-close sessions: it would add scheduled invocations for something the client decides when it opens.
+
+Tests first: one case per rule; properties: a failed-jump or reset suggestion never goes below the lowest step; no suggestion lowers weight except `RETURN_AFTER_BREAK`, `CALIBRATING`, `FAILED_JUMP` or `RESET` (the last two confirmed by the user); every rep target stays inside the routine range; no suggested weight is outside the equipment profile; `suggestNextTarget` stays under 2 ms. The reset and fatigue thresholds are conventions of common training practice, not values from a study: they live in one thresholds file and are reviewed against sources before they change.
+
+## Equipment profile and gyms (REQ-GYM)
+
+Stories: US-03, US-14. Architecture decision: [ADR-001](../adr/ADR-001-offline-first.md) and [ADR-004](../adr/ADR-004-aurora-dsql-postgres-sql.md).
+- REQ-GYM-1: each gym has a profile per equipment type, asked once ("Mi gimnasio" screen, skippable with typical values). Barbell: bar weight and plates (typical kg: 1.25, 2.5, 5, 10, 15, 20, 25; lb: 2.5, 5, 10, 25, 35, 45, 100). Dumbbells: the rack, per dumbbell. Machines and cables: nothing, learned from what is logged.
+- REQ-GYM-2: custom values are allowed: plates 0.25–100, bar 0–50, dumbbells by list or fixed step, with friendly validation that never blocks the rest of the screen.
+- REQ-GYM-3: logging convention: barbell total including the bar; dumbbell per dumbbell; machine as the machine shows it. Each profile has a unit (`KG`, `LB`, `MACHINE_UNITS`); statistics convert to kg, machines are never converted.
+- REQ-GYM-4: the profile gives the possible weights, the smallest jump and a plate calculator (plates per side, heaviest first).
+- REQ-GYM-5: progression context is exercise, set scheme and rep range, plus gym for machines and cables. Suggestions, stalls and jumps use one context; statistics and records use the whole exercise history (machines per gym).
+- REQ-GYM-6: in a new gym, barbells and dumbbells keep progressing (rounded to the new gym's weights, converted if the unit changes); a machine with the same unit gets a reference of 0.85 × the last working weight (`NEW_GYM_REFERENCE`); a machine in another unit or in machine units gets no number, only a grey hint (`FIRST_TIME`).
+- REQ-GYM-7: first-session calibration: after each set the engine suggests the next weight that would give the middle of the range; in sessions 2 and 3 it may move more than one step when the range was clearly exceeded.
+- REQ-GYM-8: warm-ups are optional, never below the empty bar, rounded to buildable weights, stored apart from working sets when ticked and never counted for progression, records or effective sets.
+
+## Workout session states (REQ-SESSION)
+
+Story: US-15. Architecture decision: [ADR-001](../adr/ADR-001-offline-first.md) and [ADR-004](../adr/ADR-004-aurora-dsql-postgres-sql.md).
+- REQ-SESSION-1: states `IN_PROGRESS`, `COMPLETED`, `INCOMPLETE`, `AUTO_CLOSED`, `DISCARDED`. One `IN_PROGRESS` session per user across devices; starting another routine with one open offers Continue, Finish or Discard (only without sets).
+- REQ-SESSION-2: finishing with parts unlogged is always allowed, after a warning, and leaves `INCOMPLETE`. An optional reason ("Sin tiempo", "Cansancio", "Otro") is kept; "Cansancio" feeds fatigue signals. No question about pain or injuries.
+- REQ-SESSION-3: after 2 hours without new sets an open session becomes `AUTO_CLOSED` (ended at its last set); with no sets, `DISCARDED`. The client applies it.
+- REQ-SESSION-4: `AUTO_CLOSED` and `INCOMPLETE` sessions can be reopened for 72 hours from the last set while no other session started; the session keeps its original date.
+- REQ-SESSION-5: if two devices sync an open session each, the server closes the older one at its last set; no set is lost.
+- REQ-SESSION-6: `INCOMPLETE` and `AUTO_CLOSED` count for progression only in exercises with all their sets, for records with the sets logged, and always for weekly consistency. `DISCARDED` counts for nothing.
+
+## Accounts and closed sign-up (REQ-ACCOUNT)
+
+Stories: US-12, US-13, US-16, US-22. Architecture decision: [ADR-006](../adr/ADR-006-security-model.md).
+- REQ-ACCOUNT-1: nobody creates their own account. The app has "Iniciar sesión" and no sign-up route, screen or link. Accounts are created by an admin.
+- REQ-ACCOUNT-2: an admin invites a person with email, display name and role from the admin users screen. The identity provider emails a temporary password with its default sender. Inviting is idempotent (`Idempotency-Key`).
+- REQ-ACCOUNT-3: on first sign-in the person must replace the temporary password, then accept the data policy (REQ-CONSENT). Without consent the app cannot be used. An admin never gives consent for someone else.
+- REQ-ACCOUNT-4: an admin can resend an invitation (only while the person has not signed in), disable, re-enable, change the role of and delete an account. An admin never sees or sets a final password, and cannot change their own role, disable or delete themselves, or remove the last admin.
+- REQ-ACCOUNT-5: disabling closes the person's sessions and rejects any still-valid token (`USER_DISABLED`); data is kept and re-enabling restores access. Deleting an account deletes its data like `DELETE /v1/me`, after a two-step confirmation.
+- REQ-ACCOUNT-6: every admin action on accounts is audited: who, what, to whom (account id, never the email), when and `errorId`. No health or training data.
+- REQ-ACCOUNT-7: any person can change their display name, units, gym profile and reminders; change their password; recover it with an emailed code (also while sign-up is closed); change their email with verification sent to the new address (the old one keeps working until verified); and delete their account and data. Nobody can change their own role.
+- REQ-ACCOUNT-8: account creation lives behind one port (`AccountProvisioning`) with a single implementation, and `MATIAS_SIGNUP_MODE=ADMIN_ONLY` is the only valid value; the user pool allows admin creation only. The web hides every sign-up element from that setting. Only the identity module's infrastructure may call the provider's administration APIs.
 
 ## Daily reminder (REQ-PUSH)
 

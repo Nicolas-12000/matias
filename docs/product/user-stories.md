@@ -15,10 +15,11 @@ Format: *As a (who), I want (what), so that (why).* Each story lists acceptance 
 
 **US-03 Know what to lift.** As a lifter, I want a suggested weight and reps for every set, so that I progress without keeping a spreadsheet.
 - The suggestion comes from my own last session (double progression).
-- It never suggests lowering the weight, except coming back from a break of 14 days or more, or a deload.
+- It never lowers the weight on its own, except coming back from a break of 14 days or more, calibrating a new exercise, or a deload I activated; any other drop (reset, failed jump) is a suggestion I confirm with one tap.
+- A big jump is staged one set at a time instead of failing the rep range.
 
 **US-04 Warm up right.** As a lifter, I want automatic warm-up sets, so that I do not calculate percentages between sets.
-- They are computed from the working weight and my own weight steps, and never saved.
+- They are computed from the working weight and my equipment profile, are always optional, and never count for progression or records (ticked ones are stored apart).
 
 **US-05 Get warned, not blocked.** As a lifter, I want on-screen alerts when something leaves the plan (reps under range, missing sets, stall), so that I notice early.
 - Alerts never block logging. Texts are friendly and in Spanish.
@@ -46,6 +47,15 @@ Format: *As a (who), I want (what), so that (why).* Each story lists acceptance 
 **US-13 Change or recover my password.** As a lifter, I want to change my password and to recover it if I forget it, so that I never get locked out.
 - The API never sees a password (identity provider handles it). Recovery gives the same message whether or not the account exists.
 
+**US-14 Use more than one gym.** As a lifter, I want to set my plates, bar and dumbbells once and train in another gym, so that suggestions use weights that exist and machines of another gym do not pollute my history.
+- Barbell and dumbbell progress carries across gyms; machines have their own history per gym.
+
+**US-15 Never lose a half-logged workout.** As a lifter, I want an open workout to survive and to be finishable or reopenable, so that forgetting to tap "finish" does not break my progress.
+- One open workout at a time; auto-closed after 2 hours idle; reopen for 72 hours; incomplete workouts count for my streak.
+
+**US-16 Get in by invitation.** As a person invited to the app, I want to sign in with the temporary password I received, choose my own and accept the data policy, so that my account is mine from the first minute.
+- There is no sign-up button; I can change my name, email and password, and recover my password by code, whenever I need to.
+
 ## Admin
 
 **US-20 Maintain the catalog.** As an admin, I want to create, edit and archive global exercises, so that everyone starts from a good catalog.
@@ -53,6 +63,9 @@ Format: *As a (who), I want (what), so that (why).* Each story lists acceptance 
 
 **US-21 Unpublish a routine.** As an admin, I want to hide a public routine, so that I can remove abusive content.
 - I cannot see anyone's sessions, sets or body weight.
+
+**US-22 Manage accounts.** As an admin, I want to invite, resend, disable, re-enable, change the role of and delete accounts, so that only the people I choose can use the app.
+- I never see or set anyone's password, I cannot give consent for them, and I cannot see their sessions, sets or body weight.
 
 ## Owner / operator
 

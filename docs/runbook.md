@@ -22,7 +22,6 @@ What exists today is the local environment. The AWS side (Terraform, Lambda, gua
 | `MATIAS_ROLES_CLAIM` | Claim with the roles | `cognito:groups` |
 | `MATIAS_ALLOWED_ORIGIN` | Web origin for CORS (empty = no CORS) | empty |
 | `MATIAS_MIN_CLIENT_VERSION` | Oldest web version accepted (older gets 426) | `0.0.0` |
-| `MATIAS_MAX_USERS` | Account cap | `5` |
 
 ## Operating notes
 - A blocked client (429 `TEMPORARILY_BLOCKED`) clears by itself; blocks live in `security_blocks`. To lift one early, delete its row.

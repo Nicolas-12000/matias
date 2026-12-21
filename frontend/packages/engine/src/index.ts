@@ -8,4 +8,5 @@ export * from "./strength";
 export * from "./suggest";
 export * from "./thresholds";
 export * from "./types";
+export * from "./units";
 export * from "./warmup";

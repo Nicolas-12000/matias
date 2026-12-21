@@ -58,28 +58,31 @@ export type SetTarget = { weight: number | null; repGoal: number };
 
 export type TargetReason =
   | "FIRST_TIME"
+  | "CALIBRATING"
+  | "NEW_CONTEXT"
+  | "NEW_GYM_REFERENCE"
   | "RETURN_AFTER_BREAK"
   | "DELOAD"
   | "HOLD"
   | "INCREASE"
+  | "STAGED_INCREASE"
+  | "FAILED_JUMP"
   | "STALL"
-  | "ADD_LOAD"
-  | "ROLLBACK"
-  | "EXTEND_RANGE"
-  | "WORSENING"
-  | "STALL_RESET_SUGGESTED";
+  | "RESET"
+  | "ADD_LOAD";
 
 /** `sets.length` es `config.sets`, salvo en DELOAD (la mitad, hacia arriba). */
 export type Target = { sets: SetTarget[]; reason: TargetReason; offer?: TargetOffer };
 
 /**
- * Propuesta que la persona acepta con un toque. El motor nunca baja un peso por su cuenta: un
- * reinicio va aquí y no en `sets`.
+ * Propuesta que la persona acepta con un toque. Fuera de la vuelta de pausa, la calibración y la
+ * descarga que la persona activó, el motor nunca baja un peso por su cuenta: la bajada va aquí y
+ * no en `sets`, que conserva el peso.
  */
 export type TargetOffer =
-  | { kind: "RESET"; sets: SetTarget[] }
-  | { kind: "CHANGE_STIMULUS" }
-  | { kind: "RAISE_TOP_SET_ONLY"; sets: SetTarget[] };
+  | { kind: "RESET"; sets: SetTarget[]; because: "STALL" | "WORSENING" }
+  | { kind: "FAILED_JUMP"; sets: SetTarget[] }
+  | { kind: "CHANGE_STIMULUS" };
 
 export type AlertCode =
   | "BELOW_RANGE"
@@ -90,10 +93,10 @@ export type AlertCode =
   | "STRENGTH_HELD"
   | "FAST_LOSS_WITH_STRENGTH_DROP"
   | "RETURNING_AFTER_BREAK"
-  | "ROLLBACK"
-  | "EXTEND_RANGE"
+  | "FAILED_JUMP"
   | "WORSENING"
-  | "STALL_RESET_SUGGESTED";
+  | "RESET_SUGGESTED"
+  | "CHANGE_RANGE_OR_VARIANT";
 
 export type Alert = { code: AlertCode; exerciseId: string; params: Record<string, number | string> };
 
@@ -125,3 +128,12 @@ export type BodyWeightTrend = {
 };
 
 export type WeekAdherence = { done: number; planned: number; met: boolean };
+
+export type WeightUnit = "KG" | "LB";
+
+/** Equipo de un gimnasio (AGENTS §6, «Perfil de equipo»); los pesos viven en la unidad del perfil. */
+export type EquipmentProfile =
+  | { equipment: "BARBELL"; unit: WeightUnit; barWeight: number; plates: number[] }
+  | { equipment: "DUMBBELL"; unit: WeightUnit; rack: number[] }
+  | { equipment: "MACHINE" | "CABLE"; unit: WeightUnit | "MACHINE_UNITS" }
+  | { equipment: "BODYWEIGHT"; unit: WeightUnit; addedLoads: number[] };

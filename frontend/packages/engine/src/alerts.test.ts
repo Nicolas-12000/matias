@@ -112,8 +112,8 @@ describe("evaluateExercise", () => {
   });
 
   it("alertsFromTarget turns the suggestions that need a decision into alerts", () => {
-    const target = { reason: "ROLLBACK" as const, sets: [] };
-    expect(alertsFromTarget("e1", target)).toEqual([{ code: "ROLLBACK", exerciseId: "e1", params: { reason: "ROLLBACK" } }]);
+    const target = { reason: "FAILED_JUMP" as const, sets: [], offer: { kind: "FAILED_JUMP" as const, sets: [] } };
+    expect(alertsFromTarget("e1", target)).toEqual([{ code: "FAILED_JUMP", exerciseId: "e1", params: { reason: "FAILED_JUMP" } }]);
     expect(alertsFromTarget("e1", { reason: "HOLD", sets: [] })).toEqual([]);
   });
 });

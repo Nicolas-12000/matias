@@ -42,38 +42,38 @@ const goals = (t: { sets: { repGoal: number }[] }) => t.sets.map((s) => s.repGoa
 
 describe("suggestNextTarget: first time, increase and hold (cases 1 to 5)", () => {
   it("case 1: no history asks for the first weight", () => {
-    const t = suggestNextTarget(config(), [], ladder([]), ctx());
+    const t = suggestNextTarget(config(), [], ladder([]), null, ctx());
     expect(t.reason).toBe("FIRST_TIME");
     expect(weights(t)).toEqual([null, null, null]);
     expect(goals(t)).toEqual([8, 8, 8]);
   });
 
   it("case 2: all sets at the ceiling move to the next ladder step", () => {
-    const t = suggestNextTarget(config(), [session("2026-12-15", 80, [12, 12, 12])], ladder([75, 80, 85]), ctx());
+    const t = suggestNextTarget(config(), [session("2026-12-15", 80, [12, 12, 12])], ladder([75, 80, 85]), null, ctx());
     expect(t.reason).toBe("INCREASE");
     expect(weights(t)).toEqual([85, 85, 85]);
     expect(goals(t)).toEqual([8, 8, 8]);
   });
 
   it("case 3: the increment opens a step above the ladder", () => {
-    const t = suggestNextTarget(config(), [session("2026-12-15", 80, [12, 12, 12])], ladder([80], 2.5), ctx());
+    const t = suggestNextTarget(config(), [session("2026-12-15", 80, [12, 12, 12])], ladder([80], 2.5), null, ctx());
     expect(weights(t)).toEqual([82.5, 82.5, 82.5]);
   });
 
   it("case 4: without a next step it holds and the UI asks for the jump", () => {
-    const t = suggestNextTarget(config(), [session("2026-12-15", 80, [12, 12, 12])], ladder([80]), ctx());
+    const t = suggestNextTarget(config(), [session("2026-12-15", 80, [12, 12, 12])], ladder([80]), null, ctx());
     expect(t.reason).toBe("HOLD");
     expect(weights(t)).toEqual([80, 80, 80]);
   });
 
   it("case 5: fatigue is normal, each set aims one rep above its own last result", () => {
-    const t = suggestNextTarget(config(), [session("2026-12-15", 80, [12, 10, 9])], ladder([80]), ctx());
+    const t = suggestNextTarget(config(), [session("2026-12-15", 80, [12, 10, 9])], ladder([80]), null, ctx());
     expect(t.reason).toBe("HOLD");
     expect(goals(t)).toEqual([12, 11, 10]);
   });
 
   it("a set missed last time aims at the minimum", () => {
-    const t = suggestNextTarget(config(), [session("2026-12-15", 80, [10, 10])], ladder([80]), ctx());
+    const t = suggestNextTarget(config(), [session("2026-12-15", 80, [10, 10])], ladder([80]), null, ctx());
     expect(goals(t)).toEqual([11, 11, 8]);
   });
 });
@@ -83,14 +83,14 @@ describe("suggestNextTarget: top set and backoff (cases 7 to 9)", () => {
 
   it("case 7: with only the top set logged, the backoffs come from the percentage", () => {
     const history: SessionResult[] = [{ localDate: "2026-12-15", sets: [{ setNumber: 1, weight: 100, reps: 8 }] }];
-    const t = suggestNextTarget(cfg, history, ladder([100]), ctx());
+    const t = suggestNextTarget(cfg, history, ladder([100]), null, ctx());
     expect(t.reason).toBe("HOLD");
     expect(weights(t)).toEqual([100, 90, 90]);
   });
 
   it("case 8: top set at the ceiling and backoffs at the minimum raise the load", () => {
     const history = [backoffSession("2026-12-15", 100, 90, [8, 8, 7])];
-    const t = suggestNextTarget(cfg, history, ladder([90, 100, 105]), ctx());
+    const t = suggestNextTarget(cfg, history, ladder([90, 100, 105]), null, ctx());
     expect(t.reason).toBe("INCREASE");
     expect(weights(t)).toEqual([105, 90, 90]);
     expect(goals(t)).toEqual([6, 6, 6]);
@@ -98,7 +98,7 @@ describe("suggestNextTarget: top set and backoff (cases 7 to 9)", () => {
 
   it("case 9: a backoff set under the minimum blocks the increase", () => {
     const history = [backoffSession("2026-12-15", 100, 90, [8, 5, 5])];
-    const t = suggestNextTarget(cfg, history, ladder([90, 100, 105]), ctx());
+    const t = suggestNextTarget(cfg, history, ladder([90, 100, 105]), null, ctx());
     expect(t.reason).toBe("HOLD");
     expect(weights(t)[0]).toBe(100);
   });
@@ -113,14 +113,14 @@ function backoffSession(localDate: string, top: number, backoff: number, reps: n
 
 describe("suggestNextTarget: breaks, deload, bodyweight, assisted, timed (cases 11, 16 to 19)", () => {
   it("case 16: coming back after 20 days drops to 90 % on the ladder", () => {
-    const t = suggestNextTarget(config(), [session("2026-11-27", 80, [10, 10, 10])], ladder([70, 75, 80]), ctx());
+    const t = suggestNextTarget(config(), [session("2026-11-27", 80, [10, 10, 10])], ladder([70, 75, 80]), null, ctx());
     expect(t.reason).toBe("RETURN_AFTER_BREAK");
     expect(weights(t)).toEqual([70, 70, 70]);
     expect(goals(t)).toEqual([8, 8, 8]);
   });
 
   it("case 17: a deload week keeps the weight with half the sets at the minimum", () => {
-    const t = suggestNextTarget(config(), [session("2026-12-15", 80, [10, 9, 8])], ladder([80]), ctx({ isDeload: true }));
+    const t = suggestNextTarget(config(), [session("2026-12-15", 80, [10, 9, 8])], ladder([80]), null, ctx({ isDeload: true }));
     expect(t.reason).toBe("DELOAD");
     expect(weights(t)).toEqual([80, 80]);
     expect(goals(t)).toEqual([8, 8]);
@@ -128,7 +128,7 @@ describe("suggestNextTarget: breaks, deload, bodyweight, assisted, timed (cases 
 
   it("case 11: bodyweight at the ceiling asks for added load", () => {
     const cfg = config({ equipmentType: "BODYWEIGHT", repRange: { min: 6, max: 10 } });
-    const t = suggestNextTarget(cfg, [session("2026-12-15", 0, [10, 10, 10])], ladder([0]), ctx());
+    const t = suggestNextTarget(cfg, [session("2026-12-15", 0, [10, 10, 10])], ladder([0]), null, ctx());
     expect(t.reason).toBe("ADD_LOAD");
     expect(weights(t)).toEqual([0, 0, 0]);
     expect(goals(t)).toEqual([10, 10, 10]);
@@ -136,21 +136,21 @@ describe("suggestNextTarget: breaks, deload, bodyweight, assisted, timed (cases 
 
   it("bodyweight below the ceiling holds by reps", () => {
     const cfg = config({ equipmentType: "BODYWEIGHT", repRange: { min: 6, max: 10 } });
-    const t = suggestNextTarget(cfg, [session("2026-12-15", 0, [9, 8, 7])], ladder([0]), ctx());
+    const t = suggestNextTarget(cfg, [session("2026-12-15", 0, [9, 8, 7])], ladder([0]), null, ctx());
     expect(t.reason).toBe("HOLD");
     expect(goals(t)).toEqual([10, 9, 8]);
   });
 
   it("case 18: assisted progress is less assistance", () => {
     const cfg = config({ loadDirection: "ASSISTED", repRange: { min: 6, max: 10 }, equipmentType: "MACHINE" });
-    const t = suggestNextTarget(cfg, [session("2026-12-15", 40, [10, 10, 10])], ladder([30, 35, 40]), ctx());
+    const t = suggestNextTarget(cfg, [session("2026-12-15", 40, [10, 10, 10])], ladder([30, 35, 40]), null, ctx());
     expect(t.reason).toBe("INCREASE");
     expect(weights(t)).toEqual([35, 35, 35]);
   });
 
   it("case 19: timed sets add 5 seconds up to the ceiling", () => {
     const cfg = config({ measure: "SECONDS", repRange: { min: 30, max: 60 }, equipmentType: "BODYWEIGHT" });
-    const t = suggestNextTarget(cfg, [session("2026-12-15", 0, [40, 35, 30])], ladder([0]), ctx());
+    const t = suggestNextTarget(cfg, [session("2026-12-15", 0, [40, 35, 30])], ladder([0]), null, ctx());
     expect(t.reason).toBe("HOLD");
     expect(goals(t)).toEqual([45, 40, 35]);
   });
@@ -163,7 +163,7 @@ describe("unilateral exercises (case 20)", () => {
       { setNumber: 1, weight: 20, reps: 10, side: "LEFT" },
       { setNumber: 1, weight: 20, reps: 8, side: "RIGHT" },
     ];
-    const t = suggestNextTarget(cfg, [{ localDate: "2026-12-15", sets }], ladder([20]), ctx());
+    const t = suggestNextTarget(cfg, [{ localDate: "2026-12-15", sets }], ladder([20]), null, ctx());
     expect(goals(t)[0]).toBe(9);
   });
 });
@@ -178,7 +178,7 @@ describe("detectStall (case 6)", () => {
       session("2026-12-01", 80, [10, 9, 8]),
     ];
     expect(detectStall(cfg, history)).toBe(true);
-    expect(suggestNextTarget(cfg, history, ladder([80]), ctx()).reason).toBe("STALL");
+    expect(suggestNextTarget(cfg, history, ladder([80]), null, ctx()).reason).toBe("STALL");
   });
 
   it("needs three sessions", () => {

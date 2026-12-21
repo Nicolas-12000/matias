@@ -68,11 +68,8 @@ export const STALL_RESET_PERCENT = 10;
 /** Ventana, en días, del estancamiento por tiempo. */
 export const STALL_WINDOW_DAYS = 21;
 
-/** Sesiones seguidas con la mitad o más de las series bajo el mínimo para sugerir bajar un escalón. */
-export const ROLLBACK_SESSIONS = 2;
-
-/** Repeticiones por encima del techo que se piden como máximo cuando el salto es muy grande. */
-export const EXTEND_MAX_OVERSHOOT = 2;
+/** Sesiones seguidas con la serie que subió bajo el mínimo para sugerir volver al peso anterior. */
+export const FAILED_JUMP_SESSIONS = 2;
 
 /** Parámetros que dependen de la banda de edad (REQ-AGE). Todas las bandas valen lo mismo que la base. */
 export type AgeParams = {
@@ -98,3 +95,10 @@ export const PARAMS_BY_AGE_BAND: Record<"UNDER_40" | "FROM_40" | "FROM_60", AgeP
 export function paramsFor(band: "UNDER_40" | "FROM_40" | "FROM_60" | undefined): AgeParams {
   return band === undefined ? BASE_PARAMS : PARAMS_BY_AGE_BAND[band];
 }
+
+/** Rango de un disco propio («+ Otro»), en la unidad del gimnasio. */
+export const MIN_PLATE_WEIGHT = 0.25;
+export const MAX_PLATE_WEIGHT = 100;
+
+/** Peso máximo de una barra propia; 0 sirve para máquinas guiadas que se registran sin barra. */
+export const MAX_BAR_WEIGHT = 50;

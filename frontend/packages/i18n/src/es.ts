@@ -44,21 +44,21 @@ export const es = {
       "Hace un tiempo no haces este ejercicio. Hoy arranca un poco más liviano.",
       "Volviste después de una pausa. Empieza suave y recupera el ritmo.",
     ],
-    ROLLBACK: [
-      "El último salto de peso se sintió grande. Volver un escalón es una buena jugada.",
-      "Subir costó más de lo esperado. Regresa al peso anterior y vuelve a intentarlo con calma.",
-    ],
-    EXTEND_RANGE: [
-      "El siguiente salto es grande. Prueba sumar una o dos reps más antes de subir.",
-      "Antes de subir de peso, estira un poco el rango de reps y llega más fuerte.",
+    FAILED_JUMP: [
+      "El último salto se sintió grande. Puedes volver al peso anterior; si prefieres, sigue con el actual.",
+      "Subir costó más de lo esperado. Vuelve al peso anterior y, si puedes, busca un salto más chico (un disco fraccionado o una mancuerna intermedia).",
     ],
     WORSENING: [
-      "Tu rendimiento bajó dos sesiones seguidas. Quizá toca descansar más o reiniciar un escalón.",
+      "Tu rendimiento bajó dos sesiones seguidas. Quizá toca descansar más o bajar un escalón.",
       "Vienes bajando un poco. Una pausa o un paso atrás ayuda a retomar con fuerza.",
     ],
-    STALL_RESET_SUGGESTED: [
-      "Llevas varias sesiones sin avanzar. Reiniciar un escalón y volver a subir suele funcionar.",
+    RESET_SUGGESTED: [
+      "Llevas varias sesiones sin avanzar. Bajar un escalón y volver a subir suele funcionar.",
       "Es momento de un reinicio corto: baja un escalón y vuelve a construir.",
+    ],
+    CHANGE_RANGE_OR_VARIANT: [
+      "Ya reiniciaste dos veces y sigues igual. Prueba otro rango de repeticiones o una variante del ejercicio.",
+      "Este estímulo ya no te mueve. Cambiar el rango o la variante suele destrabarlo.",
     ],
   },
   // Mensajes de ánimo y de logro (se muestran en estadísticas y al terminar la sesión).
@@ -91,6 +91,12 @@ export const es = {
     CLIENT_UPDATE_REQUIRED:
       "Hay una versión nueva de la app. Actualízala para seguir sincronizando; tus registros están a salvo.",
     CONSENT_REQUIRED: "Para seguir, acepta la política de tratamiento de datos.",
+    USER_ALREADY_EXISTS: "Ya existe una cuenta con ese correo.",
+    USER_NOT_FOUND: "No encontramos esa cuenta.",
+    USER_DISABLED: "Tu cuenta está desactivada. Habla con quien administra la app.",
+    ADMIN_SELF_ACTION_FORBIDDEN: "No puedes hacer esto con tu propia cuenta ni quitar al último administrador.",
+    INVITATION_NOT_RESENDABLE: "Esa persona ya entró; no hace falta reenviar la invitación.",
+    INVITATION_DELIVERY_FAILED: "No pudimos enviar el correo de invitación. Inténtalo más tarde.",
     IDEMPOTENCY_KEY_REUSED: "Algo no cuadró al guardar. Vuelve a intentarlo.",
     TEMPORARILY_BLOCKED:
       "Detectamos demasiadas peticiones desde tu sesión. Tus datos están guardados; inténtalo en unos minutos.",

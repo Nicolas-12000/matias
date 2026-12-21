@@ -13,7 +13,7 @@ const ladder = buildWeightLadder(history, 2.5);
 describe("engine over five years of history", () => {
   test("suggestNextTarget", async ({ bench }) => {
     await bench("suggestNextTarget", () => {
-      suggestNextTarget(SYNTHETIC_CONFIG, history, ladder, { today: SYNTHETIC_TODAY, phase: null, isDeload: false });
+      suggestNextTarget(SYNTHETIC_CONFIG, history, ladder, null, { today: SYNTHETIC_TODAY, phase: null, isDeload: false });
     }).run();
   });
   test("computeWarmupSets", async ({ bench }) => {

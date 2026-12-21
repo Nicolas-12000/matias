@@ -34,7 +34,7 @@ describe.skipIf(Boolean(process.env.STRYKER_MUTATOR_WORKER))("performance budget
   });
 
   it("suggestNextTarget < 2 ms", () => {
-    expect(medianMs(() => suggestNextTarget(SYNTHETIC_CONFIG, history, ladder, context))).toBeLessThan(2 * TOLERANCE);
+    expect(medianMs(() => suggestNextTarget(SYNTHETIC_CONFIG, history, ladder, null, context))).toBeLessThan(2 * TOLERANCE);
   });
 
   it("detectStall < 2 ms", () => {

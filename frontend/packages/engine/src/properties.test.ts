@@ -57,13 +57,14 @@ function build({ sessions, scheme, sets, gapDays, deload, fatigue, ageBand }: Ca
   }));
   const ladder = buildWeightLadder(history, 2.5);
   const context = { today: day(gapDays), phase: null, isDeload: deload, fatigue, ageBand };
-  return { config, history, ladder, target: suggestNextTarget(config, history, ladder, context) };
+  return { config, history, ladder, target: suggestNextTarget(config, history, ladder, null, context) };
 }
 
-const WEIGHT_MAY_DROP = new Set(["RETURN_AFTER_BREAK", "ROLLBACK"]);
+/** Con una vuelta de pausa el motor baja solo; todas las demás bajadas son ofertas que la persona confirma. */
+const WEIGHT_MAY_DROP = new Set(["RETURN_AFTER_BREAK"]);
 
 describe("properties of suggestNextTarget (AGENTS.md §6)", () => {
-  it("only a break or a failed jump lowers the working weight, and a rollback stays on the ladder", () => {
+  it("only a break lowers the working weight by itself; a failed jump goes back to a weight already used", () => {
     fc.assert(
       fc.property(caseArb, (c) => {
         const { config, history, ladder, target } = build(c);
@@ -72,20 +73,24 @@ describe("properties of suggestNextTarget (AGENTS.md §6)", () => {
         const lastWork = last.sets.find((s) => s.setNumber === 1)?.weight ?? last.sets[0]!.weight;
         const top = target.sets[0]!.weight!;
         if (!WEIGHT_MAY_DROP.has(target.reason)) expect(top).toBeGreaterThanOrEqual(lastWork);
-        if (target.reason === "ROLLBACK") expect(ladder.steps).toContain(top);
+        if (target.offer?.kind === "FAILED_JUMP") expect(ladder.steps).toContain(target.offer.sets[0]!.weight!);
         expect(config.sets).toBeGreaterThan(0);
       }),
     );
   });
 
-  it("the length matches and goals stay in the range, except an extended range", () => {
+  it("the length matches and goals stay in the range, with any reason", () => {
     fc.assert(
       fc.property(caseArb, (c) => {
         const { config, target } = build(c);
         expect(target.sets.length).toBe(target.reason === "DELOAD" ? Math.ceil(config.sets / 2) : config.sets);
         for (const s of target.sets) {
           expect(s.repGoal).toBeGreaterThanOrEqual(8);
-          expect(s.repGoal).toBeLessThanOrEqual(target.reason === "EXTEND_RANGE" ? 14 : 12);
+          expect(s.repGoal).toBeLessThanOrEqual(12);
+        }
+        for (const s of target.offer?.kind === "CHANGE_STIMULUS" ? [] : (target.offer?.sets ?? [])) {
+          expect(s.repGoal).toBeGreaterThanOrEqual(8);
+          expect(s.repGoal).toBeLessThanOrEqual(12);
         }
       }),
     );
@@ -112,11 +117,14 @@ describe("properties of suggestNextTarget (AGENTS.md §6)", () => {
     );
   });
 
-  it("a tired day never suggests going up", () => {
+  it("a tired day never raises the working weight", () => {
     fc.assert(
       fc.property(caseArb, (c) => {
-        const { target } = build({ ...c, fatigue: "TIRED" });
-        expect(["INCREASE", "EXTEND_RANGE"]).not.toContain(target.reason);
+        const { history, target } = build({ ...c, fatigue: "TIRED" });
+        const counted = history.filter((s) => !s.excluded);
+        const last = (counted.length > 0 ? counted : history)[0]!;
+        const lastWork = last.sets.find((s) => s.setNumber === 1)?.weight ?? last.sets[0]!.weight;
+        expect(target.sets[0]!.weight!).toBeLessThanOrEqual(lastWork);
       }),
     );
   });

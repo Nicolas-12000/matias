@@ -73,15 +73,19 @@ function heldStrength(config: RoutineExerciseConfig, today: SessionResult, histo
   return isHarder(config, now, before);
 }
 
-const REASON_ALERTS: Partial<Record<Target["reason"], AlertCode>> = {
-  ROLLBACK: "ROLLBACK",
-  EXTEND_RANGE: "EXTEND_RANGE",
-  WORSENING: "WORSENING",
-  STALL_RESET_SUGGESTED: "STALL_RESET_SUGGESTED",
-};
+function offerAlert(offer: NonNullable<Target["offer"]>): AlertCode {
+  switch (offer.kind) {
+    case "FAILED_JUMP":
+      return "FAILED_JUMP";
+    case "RESET":
+      return offer.because === "WORSENING" ? "WORSENING" : "RESET_SUGGESTED";
+    case "CHANGE_STIMULUS":
+      return "CHANGE_RANGE_OR_VARIANT";
+  }
+}
 
-/** Aviso que acompaña a una sugerencia que pide una decisión de la persona (bajar, extender, reiniciar). */
+/** Aviso que acompaña a una sugerencia que pide una decisión de la persona (volver, reiniciar o cambiar). */
 export function alertsFromTarget(exerciseId: string, target: Target): Alert[] {
-  const code = REASON_ALERTS[target.reason];
-  return code === undefined ? [] : [{ code, exerciseId, params: { reason: target.reason } }];
+  if (target.offer === undefined) return [];
+  return [{ code: offerAlert(target.offer), exerciseId, params: { reason: target.reason } }];
 }

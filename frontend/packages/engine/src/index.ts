@@ -3,6 +3,7 @@
 
 export * from "./alerts";
 export * from "./ladder";
+export * from "./profile";
 export * from "./strength";
 export * from "./suggest";
 export * from "./thresholds";

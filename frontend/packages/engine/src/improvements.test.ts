@@ -30,84 +30,17 @@ const session = (localDate: string, weight: number, reps: number[]): SessionResu
   sets: reps.map((r, i) => ({ setNumber: i + 1, weight, reps: r })),
 });
 const weights = (t: { sets: { weight: number | null }[] }) => t.sets.map((s) => s.weight);
-const goals = (t: { sets: { repGoal: number }[] }) => t.sets.map((s) => s.repGoal);
-
-describe("REQ-ENG-2 rollback after a failed jump", () => {
-  const history = [
-    session("2026-12-15", 85, [7, 6, 5]),
-    session("2026-12-11", 85, [7, 7, 6]),
-    session("2026-12-08", 80, [12, 12, 12]),
-  ];
-
-  it("suggests the previous ladder step when half or more of the sets fall under the minimum twice in a row", () => {
-    const t = suggestNextTarget(config(), history, ladder([75, 80, 85]), ctx());
-    expect(t.reason).toBe("ROLLBACK");
-    expect(weights(t)).toEqual([80, 80, 80]);
-    expect(goals(t)).toEqual([8, 8, 8]);
-  });
-
-  it("does nothing after a single bad session", () => {
-    const one = [session("2026-12-15", 85, [7, 6, 5]), session("2026-12-11", 85, [10, 9, 8]), session("2026-12-08", 80, [12, 12, 12])];
-    expect(suggestNextTarget(config(), one, ladder([75, 80, 85]), ctx()).reason).not.toBe("ROLLBACK");
-  });
-
-  it("never goes below the lowest step", () => {
-    expect(suggestNextTarget(config(), history, ladder([85]), ctx()).reason).not.toBe("ROLLBACK");
-  });
-
-  it("in assisted exercises a rollback means more assistance", () => {
-    const assisted = config({ loadDirection: "ASSISTED", repRange: { min: 6, max: 10 } });
-    const h = [session("2026-12-15", 35, [5, 4, 3]), session("2026-12-11", 35, [5, 5, 4]), session("2026-12-08", 40, [10, 10, 10])];
-    const t = suggestNextTarget(assisted, h, ladder([30, 35, 40]), ctx());
-    expect(t.reason).toBe("ROLLBACK");
-    expect(weights(t)).toEqual([40, 40, 40]);
-  });
-});
-
-describe("REQ-ENG-3 big jumps", () => {
-  it("asks for reps past the ceiling when the next step would not reach the minimum", () => {
-    const t = suggestNextTarget(config(), [session("2026-12-15", 100, [12, 12, 12])], ladder([100, 120]), ctx());
-    expect(t.reason).toBe("EXTEND_RANGE");
-    expect(weights(t)).toEqual([100, 100, 100]);
-    expect(goals(t)).toEqual([14, 14, 14]);
-  });
-
-  it("offers raising only the top set in top set and backoff", () => {
-    const c = config({ setScheme: "TOP_SET_BACKOFF", repRange: { min: 6, max: 8 } });
-    const last: SessionResult = {
-      localDate: "2026-12-15",
-      sets: [
-        { setNumber: 1, weight: 100, reps: 8 },
-        { setNumber: 2, weight: 90, reps: 6 },
-        { setNumber: 3, weight: 90, reps: 6 },
-      ],
-    };
-    const t = suggestNextTarget(c, [last], ladder([90, 100, 125]), ctx());
-    expect(t.reason).toBe("EXTEND_RANGE");
-    expect(t.offer).toEqual({
-      kind: "RAISE_TOP_SET_ONLY",
-      sets: [
-        { weight: 125, repGoal: 6 },
-        { weight: 90, repGoal: 6 },
-        { weight: 90, repGoal: 6 },
-      ],
-    });
-  });
-
-  it("a normal jump is still INCREASE", () => {
-    expect(suggestNextTarget(config(), [session("2026-12-15", 80, [12, 12, 12])], ladder([75, 80, 85]), ctx()).reason).toBe("INCREASE");
-  });
-});
 
 describe("REQ-ENG-4 worsening", () => {
   const history = [session("2026-12-14", 80, [9, 8, 8]), session("2026-12-10", 80, [10, 9, 9]), session("2026-12-06", 80, [10, 10, 10])];
 
   it("two drops in a row at the same weight: keeps the load and offers a reset", () => {
-    const t = suggestNextTarget(config(), history, ladder([70, 75, 80]), ctx());
-    expect(t.reason).toBe("WORSENING");
+    const t = suggestNextTarget(config(), history, ladder([70, 75, 80]), null, ctx());
+    expect(t.reason).toBe("RESET");
     expect(weights(t)).toEqual([80, 80, 80]);
     expect(t.offer).toEqual({
       kind: "RESET",
+      because: "WORSENING",
       sets: [
         { weight: 70, repGoal: 8 },
         { weight: 70, repGoal: 8 },
@@ -118,7 +51,7 @@ describe("REQ-ENG-4 worsening", () => {
 
   it("one drop is not worsening", () => {
     const h = [session("2026-12-14", 80, [9, 8, 8]), session("2026-12-10", 80, [10, 9, 9]), session("2026-12-06", 80, [10, 9, 9])];
-    expect(suggestNextTarget(config(), h, ladder([70, 75, 80]), ctx()).reason).not.toBe("WORSENING");
+    expect(suggestNextTarget(config(), h, ladder([70, 75, 80]), null, ctx()).offer).toBeUndefined();
   });
 });
 
@@ -126,22 +59,22 @@ describe("REQ-ENG-5 staged stall handling", () => {
   const stalled = (dates: string[]) => dates.map((d) => session(d, 80, [10, 9, 8]));
 
   it("first stall: hold", () => {
-    const t = suggestNextTarget(config(), stalled(["2026-12-14", "2026-12-10", "2026-12-06"]), ladder([70, 75, 80]), ctx());
+    const t = suggestNextTarget(config(), stalled(["2026-12-14", "2026-12-10", "2026-12-06"]), ladder([70, 75, 80]), null, ctx());
     expect(t.reason).toBe("STALL");
     expect(t.offer).toBeUndefined();
   });
 
   it("second consecutive stall: keeps the load and offers a reset of one step", () => {
-    const t = suggestNextTarget(config(), stalled(["2026-12-15", "2026-12-12", "2026-12-09", "2026-12-06"]), ladder([70, 75, 80]), ctx());
-    expect(t.reason).toBe("STALL_RESET_SUGGESTED");
+    const t = suggestNextTarget(config(), stalled(["2026-12-15", "2026-12-12", "2026-12-09", "2026-12-06"]), ladder([70, 75, 80]), null, ctx());
+    expect(t.reason).toBe("RESET");
     expect(weights(t)).toEqual([80, 80, 80]);
-    expect(t.offer?.kind).toBe("RESET");
+    expect(t.offer).toMatchObject({ kind: "RESET", because: "STALL" });
   });
 
   it("two stalls past a reset: offers another range or a variation", () => {
     const after = ["2026-12-16", "2026-12-13", "2026-12-10", "2026-12-07", "2026-12-04"].map((d) => session(d, 70, [10, 9, 8]));
-    const t = suggestNextTarget(config(), [...after, session("2026-12-01", 80, [10, 9, 8])], ladder([70, 75, 80]), ctx());
-    expect(t.reason).toBe("STALL_RESET_SUGGESTED");
+    const t = suggestNextTarget(config(), [...after, session("2026-12-01", 80, [10, 9, 8])], ladder([70, 75, 80]), null, ctx());
+    expect(t.reason).toBe("STALL");
     expect(t.offer).toEqual({ kind: "CHANGE_STIMULUS" });
   });
 });
@@ -172,7 +105,7 @@ describe("REQ-ENG-8 stall by time", () => {
 describe("REQ-ENG-9 one-tap check", () => {
   it("tired means no increase that day", () => {
     const h = [session("2026-12-15", 80, [12, 12, 12])];
-    const t = suggestNextTarget(config(), h, ladder([75, 80, 85]), ctx({ fatigue: "TIRED" }));
+    const t = suggestNextTarget(config(), h, ladder([75, 80, 85]), null, ctx({ fatigue: "TIRED" }));
     expect(t.reason).toBe("HOLD");
     expect(weights(t)).toEqual([80, 80, 80]);
   });
@@ -180,7 +113,7 @@ describe("REQ-ENG-9 one-tap check", () => {
   it("good and normal change nothing", () => {
     const h = [session("2026-12-15", 80, [12, 12, 12])];
     for (const fatigue of ["GOOD", "NORMAL"]) {
-      expect(suggestNextTarget(config(), h, ladder([75, 80, 85]), ctx({ fatigue })).reason).toBe("INCREASE");
+      expect(suggestNextTarget(config(), h, ladder([75, 80, 85]), null, ctx({ fatigue })).reason).toBe("INCREASE");
     }
   });
 });
@@ -195,9 +128,9 @@ describe("REQ-AGE table starts equal to the base", () => {
 
   it("the suggestion does not depend on the band yet", () => {
     const h = [session("2026-12-14", 80, [10, 9, 8]), session("2026-12-10", 80, [10, 9, 8]), session("2026-12-06", 80, [10, 9, 8])];
-    const base = suggestNextTarget(config(), h, ladder([75, 80, 85]), ctx());
+    const base = suggestNextTarget(config(), h, ladder([75, 80, 85]), null, ctx());
     for (const ageBand of ["UNDER_40", "FROM_40", "FROM_60"]) {
-      expect(suggestNextTarget(config(), h, ladder([75, 80, 85]), ctx({ ageBand }))).toEqual(base);
+      expect(suggestNextTarget(config(), h, ladder([75, 80, 85]), null, ctx({ ageBand }))).toEqual(base);
     }
   });
 });

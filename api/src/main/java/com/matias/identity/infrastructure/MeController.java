@@ -17,6 +17,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -31,6 +32,9 @@ class MeController {
   record AcceptConsent(@NotBlank @Size(max = 40) String version) {}
 
   record Me(UUID id, String displayName, String timeZone, Role role, Consent consent) {}
+
+  /** Solo el nombre visible y la zona horaria; nunca el rol ni el correo. */
+  record UpdateMe(@Size(min = 1, max = 60) String displayName, @Size(max = 60) String timeZone) {}
 
   private final IdentityUsers users;
 
@@ -61,6 +65,12 @@ class MeController {
   ResponseEntity<Void> deleteAccount(Authentication authentication) {
     deletion.execute(authentication.getName());
     return ResponseEntity.noContent().build();
+  }
+
+  @PatchMapping
+  Me updateMe(Authentication authentication, @Valid @RequestBody UpdateMe body) {
+    users.updateProfile(authentication.getName(), body.displayName(), body.timeZone());
+    return me(authentication);
   }
 
   @GetMapping

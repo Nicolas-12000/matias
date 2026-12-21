@@ -77,7 +77,45 @@ public class IdentityUsers {
     return ids.computeIfAbsent(authSubject, sub -> findOrCreate(sub).id());
   }
 
+  /** Cada cuánto se vuelve a consultar si una cuenta sigue activa (filtro 2, §10.3). */
+  private static final long DISABLED_CHECK_MILLIS = 30_000;
+
+  private record DisabledCheck(boolean disabled, long checkedAtMillis) {}
+
+  private final ConcurrentHashMap<String, DisabledCheck> disabledChecks = new ConcurrentHashMap<>();
+
+  /** Una cuenta desactivada por el admin no usa ni un token vigente (USER_DISABLED). */
+  public void requireActive(String authSubject) {
+    long now = System.currentTimeMillis();
+    DisabledCheck check = disabledChecks.get(authSubject);
+    if (check == null || now - check.checkedAtMillis() > DISABLED_CHECK_MILLIS) {
+      check = new DisabledCheck(repository.isDisabled(authSubject), now);
+      disabledChecks.put(authSubject, check);
+    }
+    if (check.disabled()) {
+      throw new RuleViolationException(ErrorCode.USER_DISABLED, "Account is disabled");
+    }
+  }
+
+  /** Marca o desmarca la cuenta como desactivada; surte efecto aquí al instante. */
+  public void setDisabled(String authSubject, boolean disabled) {
+    findOrCreate(authSubject);
+    repository.setDisabled(authSubject, disabled);
+    disabledChecks.put(authSubject, new DisabledCheck(disabled, System.currentTimeMillis()));
+  }
+
+  /** Nombre visible y zona horaria propios; los campos nulos no se tocan. */
+  public IdentityUser updateProfile(String authSubject, String displayName, String timeZone) {
+    findOrCreate(authSubject);
+    if (timeZone != null && !java.time.ZoneId.getAvailableZoneIds().contains(timeZone)) {
+      throw new RuleViolationException(ErrorCode.VALIDATION_FAILED, "Unknown time zone");
+    }
+    repository.updateProfile(authSubject, displayName, timeZone);
+    return findOrCreate(authSubject);
+  }
+
   public void forget(String authSubject) {
+    disabledChecks.remove(authSubject);
     ids.remove(authSubject);
     consented.remove(authSubject);
   }

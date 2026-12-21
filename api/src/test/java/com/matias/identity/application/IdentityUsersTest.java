@@ -21,6 +21,26 @@ class IdentityUsersTest {
     final Map<String, UUID> rows = new HashMap<>();
     int finds;
     final Map<String, String> consents = new HashMap<>();
+    final java.util.Set<String> disabled = new java.util.HashSet<>();
+    int disabledReads;
+
+    @Override
+    public boolean isDisabled(String sub) {
+      disabledReads++;
+      return disabled.contains(sub);
+    }
+
+    @Override
+    public void setDisabled(String sub, boolean value) {
+      if (value) {
+        disabled.add(sub);
+      } else {
+        disabled.remove(sub);
+      }
+    }
+
+    @Override
+    public void updateProfile(String sub, String displayName, String timeZone) {}
 
     @Override
     public Optional<IdentityUser> findByAuthSubject(String sub) {
@@ -88,5 +108,20 @@ class IdentityUsersTest {
     var users = new IdentityUsers(new Fake());
 
     users.requireConsent("anyone");
+  }
+
+  @Test
+  void aDisabledAccountIsRefusedAndTheAnswerIsCachedBetweenChecks() {
+    var repo = new Fake();
+    var users = new IdentityUsers(repo);
+    users.requireActive("u");
+    users.requireActive("u");
+    assertThat(repo.disabledReads).isEqualTo(1);
+
+    users.setDisabled("u", true);
+    org.assertj.core.api.Assertions.assertThatThrownBy(() -> users.requireActive("u"))
+        .hasMessageContaining("disabled");
+    users.setDisabled("u", false);
+    users.requireActive("u");
   }
 }

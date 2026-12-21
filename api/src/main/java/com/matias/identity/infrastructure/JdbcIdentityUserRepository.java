@@ -42,10 +42,45 @@ class JdbcIdentityUserRepository implements IdentityUserRepository {
       WHERE auth_subject = :subject AND deleted_at IS NULL
       """;
 
+  private static final String IS_DISABLED =
+      "SELECT count(*) FROM identity_users WHERE auth_subject = :subject AND disabled_at IS NOT NULL AND deleted_at IS NULL";
+
+  private static final String SET_DISABLED =
+      """
+      UPDATE identity_users SET disabled_at = CASE WHEN :disabled THEN COALESCE(disabled_at, now()) END
+      WHERE auth_subject = :subject AND deleted_at IS NULL
+      """;
+
+  private static final String UPDATE_PROFILE =
+      """
+      UPDATE identity_users
+      SET display_name = COALESCE(:displayName, display_name), time_zone = COALESCE(:timeZone, time_zone)
+      WHERE auth_subject = :subject AND deleted_at IS NULL
+      """;
+
   private final JdbcClient jdbc;
 
   JdbcIdentityUserRepository(JdbcClient jdbc) {
     this.jdbc = jdbc;
+  }
+
+  @Override
+  public boolean isDisabled(String authSubject) {
+    return jdbc.sql(IS_DISABLED).param("subject", authSubject).query(Long.class).single() > 0;
+  }
+
+  @Override
+  public void setDisabled(String authSubject, boolean disabled) {
+    jdbc.sql(SET_DISABLED).param("subject", authSubject).param("disabled", disabled).update();
+  }
+
+  @Override
+  public void updateProfile(String authSubject, String displayName, String timeZone) {
+    jdbc.sql(UPDATE_PROFILE)
+        .param("subject", authSubject)
+        .param("displayName", displayName)
+        .param("timeZone", timeZone)
+        .update();
   }
 
   @Override

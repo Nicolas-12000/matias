@@ -44,6 +44,32 @@ paths:
           $ref: "#/components/responses/Problem"
         "503":
           $ref: "#/components/responses/Problem"
+    patch:
+      operationId: updateMe
+      summary: Change your display name or time zone. Never the role or the email.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMe"
+      responses:
+        "200":
+          description: The updated profile.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
     delete:
       operationId: deleteMe
       summary: Delete the account, all its data and the user at the identity provider (Law 1581). Irreversible; export first. Data is erased, not tombstoned.
@@ -129,10 +155,223 @@ paths:
           $ref: "#/components/responses/Problem"
         "422":
           $ref: "#/components/responses/Problem"
+  /v1/admin/users:
+    get:
+      operationId: listAccounts
+      summary: "List the accounts (ADMIN only): name, email, role, status. Never training data."
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountPage"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: inviteAccount
+      summary: "Invite an account (ADMIN only); sign-up is closed. Idempotent by `Idempotency-Key`."
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InviteAccount"
+      responses:
+        "201":
+          description: Invited. Repeating the same key and body returns the same response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+  /v1/admin/users/{id}/resend-invitation:
+    post:
+      operationId: resendInvitation
+      summary: "Resend the invitation; only while the account is INVITED. Idempotent by `Idempotency-Key`."
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - name: id
+          in: path
+          required: true
+          description: "The account `sub`."
+          schema: { type: string }
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+  /v1/admin/users/{id}/disable:
+    post:
+      operationId: disableAccount
+      summary: Disable the account and close its sessions (ADMIN only).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: "The account `sub`."
+          schema: { type: string }
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+  /v1/admin/users/{id}/enable:
+    post:
+      operationId: enableAccount
+      summary: Enable the account again (ADMIN only).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: "The account `sub`."
+          schema: { type: string }
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+  /v1/admin/users/{id}/role:
+    put:
+      operationId: changeAccountRole
+      summary: Change the role (ADMIN only). Never your own.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: "The account `sub`."
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangeRole"
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+  /v1/admin/users/{id}:
+    delete:
+      operationId: deleteAccount
+      summary: Delete the account and its data, as DELETE /v1/me does (ADMIN only). Irreversible.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: "The account `sub`."
+          schema: { type: string }
+      responses:
+        "204":
+          description: Deleted.
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
   /v1/admin/catalog/exercises:
     post:
       operationId: createGlobalExercise
-      summary: Create a GLOBAL exercise (ADMIN only). Idempotent by `Idempotency-Key`.
+      summary: "Create a GLOBAL exercise (ADMIN only). Idempotent by `Idempotency-Key`."
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
@@ -226,7 +465,7 @@ paths:
           schema:
             type: string
             minLength: 1
-          description: Opaque cursor from `nextCursor`.
+          description: "Opaque cursor from `nextCursor`."
         - name: limit
           in: query
           schema:
@@ -283,7 +522,7 @@ paths:
   /v1/routines/{id}/copy:
     post:
       operationId: copyPublicRoutine
-      summary: Copy a public routine into the caller's account as an independent private routine. Idempotent by `Idempotency-Key`.
+      summary: "Copy a public routine into the caller's account as an independent private routine. Idempotent by `Idempotency-Key`."
       parameters:
         - $ref: "#/components/parameters/ResourceId"
         - $ref: "#/components/parameters/IdempotencyKey"
@@ -311,7 +550,7 @@ paths:
   /v1/sync/push:
     post:
       operationId: pushSync
-      summary: Apply operations from the client outbox. Idempotent by `opId`. One rejected operation does not stop the others.
+      summary: "Apply operations from the client outbox. Idempotent by `opId`. One rejected operation does not stop the others."
       requestBody:
         required: true
         content:
@@ -345,13 +584,13 @@ paths:
         - name: cursor
           in: query
           required: false
-          description: Opaque cursor from `nextCursor`. Omit it on the first pull.
+          description: "Opaque cursor from `nextCursor`. Omit it on the first pull."
           schema:
             type: string
             minLength: 1
       responses:
         "200":
-          description: A page of changes. Keep pulling while `hasMore` is true.
+          description: "A page of changes. Keep pulling while `hasMore` is true."
           content:
             application/json:
               schema:
@@ -501,6 +740,49 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    UpdateMe:
+      type: object
+      additionalProperties: false
+      properties:
+        displayName: { type: string, minLength: 1, maxLength: 60 }
+        timeZone: { type: string, description: IANA zone, for example America/Bogota. }
+    AccountStatus:
+      type: string
+      enum: [INVITED, ACTIVE, DISABLED]
+    InviteAccount:
+      type: object
+      additionalProperties: false
+      required: [email, displayName, role]
+      properties:
+        email: { type: string, format: email, maxLength: 200 }
+        displayName: { type: string, minLength: 1, maxLength: 60 }
+        role: { type: string, enum: [USER, ADMIN] }
+    ChangeRole:
+      type: object
+      additionalProperties: false
+      required: [role]
+      properties:
+        role: { type: string, enum: [USER, ADMIN] }
+    Account:
+      type: object
+      additionalProperties: false
+      required: [id, email, displayName, role, status, createdAt]
+      properties:
+        id: { type: string, description: The identity provider `sub`. }
+        email: { type: string }
+        displayName: { type: string }
+        role: { type: string, enum: [USER, ADMIN] }
+        status: { $ref: "#/components/schemas/AccountStatus" }
+        createdAt: { type: string, format: date-time }
+    AccountPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Account" }
+        nextCursor: { type: [string, "null"] }
     MuscleEntry:
       type: object
       additionalProperties: false

@@ -36,6 +36,7 @@ class ErrorCodeTest {
             ErrorCode.TEMPORARILY_BLOCKED,
             ErrorCode.SERVICE_BUSY,
             ErrorCode.SERVICE_UNAVAILABLE,
+            ErrorCode.INVITATION_DELIVERY_FAILED,
             ErrorCode.INTERNAL_ERROR);
   }
 

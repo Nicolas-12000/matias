@@ -18,8 +18,6 @@ public interface IdentityUserRepository {
   /** Guarda la versión de la política aceptada y la hora. Repetirlo deja el mismo resultado. */
   void acceptConsent(String authSubject, String version);
 
-  long countActive();
-
   /** Marca la cuenta como borrada y limpia sus datos personales. */
   void markDeleted(String authSubject);
 }

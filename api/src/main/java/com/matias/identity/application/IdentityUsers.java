@@ -18,8 +18,6 @@ public class IdentityUsers {
 
   private final IdentityUserRepository repository;
 
-  private final int maxUsers;
-
   // El sub de un usuario nunca cambia de id: se evita una consulta a la base por petición.
   // shortcut: la caché no se invalida; borrar cuenta (DELETE /v1/me) debe llamar a forget().
   private final ConcurrentHashMap<String, UUID> ids = new ConcurrentHashMap<>();
@@ -33,15 +31,13 @@ public class IdentityUsers {
   @Autowired
   IdentityUsers(
       IdentityUserRepository repository,
-      @Value("${matias.limits.max-users}") int maxUsers,
       @Value("${matias.consent.current-version:}") String requiredVersion) {
     this.repository = repository;
-    this.maxUsers = maxUsers;
     this.requiredVersion = requiredVersion;
   }
 
-  IdentityUsers(IdentityUserRepository repository, int maxUsers) {
-    this(repository, maxUsers, "");
+  IdentityUsers(IdentityUserRepository repository) {
+    this(repository, "");
   }
 
   /** Versión que la persona debe aceptar, o null si no se exige. */
@@ -91,11 +87,6 @@ public class IdentityUsers {
     return repository
         .findByAuthSubject(authSubject)
         .orElseGet(() -> {
-          // Tope de cuentas (AGENTS.md §10.4): el registro lo cierra Cognito; esto es la segunda
-          // llave.
-          if (repository.countActive() >= maxUsers) {
-            throw new RuleViolationException(ErrorCode.AUTH_FORBIDDEN, "User limit reached");
-          }
           repository.insertIfAbsent(UUID.randomUUID(), authSubject);
           return repository
               .findByAuthSubject(authSubject)

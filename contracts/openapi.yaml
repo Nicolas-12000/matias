@@ -665,7 +665,7 @@ components:
         opId: { type: string, format: uuid }
         entity:
           type: string
-          enum: [routine, routineDay, routineExercise, personalExercise, workoutSession, setEntry, deloadPeriod, pausePeriod, bodyWeightEntry, weightGoal, bodyPhase, exerciseSettings]
+          enum: [routine, routineDay, routineExercise, personalExercise, workoutSession, setEntry, deloadPeriod, pausePeriod, bodyWeightEntry, weightGoal, bodyPhase, exerciseSettings, gym, equipmentProfile]
         action: { type: string, enum: [UPSERT, DELETE] }
         entityId: { type: string, format: uuid }
         clientUpdatedAt: { type: string, format: date-time }
@@ -745,16 +745,19 @@ components:
     SyncDataWorkoutSession:
       type: object
       additionalProperties: false
-      required: [routineDayId, localDate, startedAt, finishedAt]
+      required: [routineDayId, localDate, startedAt, finishedAt, gymId, status, incompleteReason]
       properties:
         routineDayId: { type: [string, "null"], format: uuid }
         localDate: { type: string, format: date }
         startedAt: { type: string, format: date-time }
         finishedAt: { type: [string, "null"], format: date-time }
+        gymId: { type: [string, "null"], format: uuid, description: Null means the default gym ("Mi gimnasio"). }
+        status: { type: string, enum: [IN_PROGRESS, COMPLETED, INCOMPLETE, AUTO_CLOSED, DISCARDED] }
+        incompleteReason: { type: [string, "null"], enum: [NO_TIME, FATIGUE, OTHER, null], description: Only for INCOMPLETE sessions. }
     SyncDataSetEntry:
       type: object
       additionalProperties: false
-      required: [sessionId, exerciseId, setNumber, side, weight, reps, durationSeconds, performedAt]
+      required: [sessionId, exerciseId, setNumber, side, weight, reps, durationSeconds, performedAt, isWarmup]
       properties:
         sessionId: { type: string, format: uuid }
         exerciseId: { type: string, format: uuid }
@@ -764,6 +767,27 @@ components:
         reps: { type: [integer, "null"] }
         durationSeconds: { type: [integer, "null"] }
         performedAt: { type: string, format: date-time }
+        isWarmup: { type: boolean, description: A ticked warm-up set; kept apart from working sets. }
+    SyncDataGym:
+      type: object
+      additionalProperties: false
+      required: [name, unit, isDefault]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+        unit: { type: string, enum: [KG, LB] }
+        isDefault: { type: boolean }
+    SyncDataEquipmentProfile:
+      type: object
+      additionalProperties: false
+      required: [gymId, equipmentType, unit, barWeight, plates, rack, addedLoads]
+      properties:
+        gymId: { type: string, format: uuid }
+        equipmentType: { type: string, enum: [BARBELL, DUMBBELL, MACHINE, CABLE, BODYWEIGHT] }
+        unit: { type: string, enum: [KG, LB, MACHINE_UNITS] }
+        barWeight: { type: [number, "null"], minimum: 0, maximum: 50, description: Only for BARBELL. }
+        plates: { type: array, maxItems: 40, items: { type: number, minimum: 0.25, maximum: 100 }, description: Only for BARBELL; at most two decimals, no duplicates. }
+        rack: { type: array, maxItems: 40, items: { type: number, exclusiveMinimum: 0, maximum: 1000 }, description: Only for DUMBBELL; weight per dumbbell. }
+        addedLoads: { type: array, maxItems: 40, items: { type: number, exclusiveMinimum: 0, maximum: 1000 }, description: Only for BODYWEIGHT. }
     SyncDataDeloadPeriod:
       type: object
       additionalProperties: false
@@ -823,6 +847,8 @@ components:
         - $ref: "#/components/schemas/SyncChangeBodyWeightEntry"
         - $ref: "#/components/schemas/SyncChangeWeightGoal"
         - $ref: "#/components/schemas/SyncChangeBodyPhase"
+        - $ref: "#/components/schemas/SyncChangeGym"
+        - $ref: "#/components/schemas/SyncChangeEquipmentProfile"
       discriminator:
         propertyName: entity
         mapping:
@@ -839,6 +865,8 @@ components:
           bodyWeightEntry: "#/components/schemas/SyncChangeBodyWeightEntry"
           weightGoal: "#/components/schemas/SyncChangeWeightGoal"
           bodyPhase: "#/components/schemas/SyncChangeBodyPhase"
+          gym: "#/components/schemas/SyncChangeGym"
+          equipmentProfile: "#/components/schemas/SyncChangeEquipmentProfile"
     SyncChangeRoutine:
       type: object
       required: [entity, id, updatedAt, deleted, data]
@@ -929,6 +957,24 @@ components:
         updatedAt: { type: string, format: date-time }
         deleted: { type: boolean }
         data: { $ref: "#/components/schemas/SyncDataExerciseSettings" }
+    SyncChangeGym:
+      type: object
+      required: [entity, id, updatedAt, deleted, data]
+      properties:
+        entity: { type: string, enum: [gym] }
+        id: { type: string, format: uuid }
+        updatedAt: { type: string, format: date-time }
+        deleted: { type: boolean }
+        data: { $ref: "#/components/schemas/SyncDataGym" }
+    SyncChangeEquipmentProfile:
+      type: object
+      required: [entity, id, updatedAt, deleted, data]
+      properties:
+        entity: { type: string, enum: [equipmentProfile] }
+        id: { type: string, format: uuid }
+        updatedAt: { type: string, format: date-time }
+        deleted: { type: boolean }
+        data: { $ref: "#/components/schemas/SyncDataEquipmentProfile" }
     SyncChangeBodyWeightEntry:
       type: object
       required: [entity, id, updatedAt, deleted, data]
@@ -1039,6 +1085,12 @@ components:
         - SYNC_RETRY_LATER
         - CLIENT_UPDATE_REQUIRED
         - CONSENT_REQUIRED
+        - USER_ALREADY_EXISTS
+        - USER_NOT_FOUND
+        - USER_DISABLED
+        - ADMIN_SELF_ACTION_FORBIDDEN
+        - INVITATION_NOT_RESENDABLE
+        - INVITATION_DELIVERY_FAILED
         - IDEMPOTENCY_KEY_REUSED
         - TEMPORARILY_BLOCKED
         - SERVICE_BUSY

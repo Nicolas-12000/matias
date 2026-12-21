@@ -22,6 +22,13 @@ public enum ErrorCode {
   SYNC_RETRY_LATER(HttpStatus.SERVICE_UNAVAILABLE, true, "Sync conflict, retry later"),
   CLIENT_UPDATE_REQUIRED(HttpStatus.UPGRADE_REQUIRED, true, "Client update required"),
   CONSENT_REQUIRED(HttpStatus.FORBIDDEN, false, "Data policy consent required"),
+  USER_ALREADY_EXISTS(HttpStatus.CONFLICT, false, "An account with this email already exists"),
+  USER_NOT_FOUND(HttpStatus.NOT_FOUND, false, "Account not found"),
+  USER_DISABLED(HttpStatus.FORBIDDEN, false, "Account is disabled"),
+  ADMIN_SELF_ACTION_FORBIDDEN(
+      HttpStatus.CONFLICT, false, "An admin cannot do this to their own account or the last admin"),
+  INVITATION_NOT_RESENDABLE(HttpStatus.CONFLICT, false, "Invitation cannot be resent"),
+  INVITATION_DELIVERY_FAILED(HttpStatus.SERVICE_UNAVAILABLE, true, "Invitation email not sent"),
   IDEMPOTENCY_KEY_REUSED(
       HttpStatus.UNPROCESSABLE_CONTENT, true, "Idempotency key reused with a different body"),
   TEMPORARILY_BLOCKED(HttpStatus.TOO_MANY_REQUESTS, true, "Temporarily blocked"),

@@ -43,29 +43,12 @@ class IdentityUsersTest {
     public void acceptConsent(String sub, String version) {
       consents.put(sub, version);
     }
-
-    @Override
-    public long countActive() {
-      return rows.size();
-    }
-  }
-
-  @Test
-  void refusesTheSixthAccountButKeepsServingTheFirstFive() {
-    var repo = new Fake();
-    var users = new IdentityUsers(repo, 5);
-    for (int i = 0; i < 5; i++) {
-      users.idFor("u" + i);
-    }
-
-    assertThatThrownBy(() -> users.idFor("u5")).isInstanceOf(RuleViolationException.class);
-    assertThat(users.idFor("u0")).isNotNull();
   }
 
   @Test
   void knownUserIsServedFromMemoryAfterTheFirstRequest() {
     var repo = new Fake();
-    var users = new IdentityUsers(repo, 5);
+    var users = new IdentityUsers(repo);
     UUID first = users.idFor("u");
     int readsAfterFirst = repo.finds;
 
@@ -76,7 +59,7 @@ class IdentityUsersTest {
   @Test
   void consentIsCheckedOnceAndThenServedFromMemory() {
     var repo = new Fake();
-    var users = new IdentityUsers(repo, 5, "v2");
+    var users = new IdentityUsers(repo, "v2");
     users.idFor("a");
     users.acceptConsent("a", "v2");
     int before = repo.finds;
@@ -90,7 +73,7 @@ class IdentityUsersTest {
   @Test
   void withoutTheRequiredVersionTheRequestIsRefused() {
     var repo = new Fake();
-    var users = new IdentityUsers(repo, 5, "v2");
+    var users = new IdentityUsers(repo, "v2");
     repo.consents.put("old", "v1");
     repo.rows.put("old", UUID.randomUUID());
 
@@ -102,7 +85,7 @@ class IdentityUsersTest {
 
   @Test
   void anEmptyRequiredVersionTurnsTheCheckOff() {
-    var users = new IdentityUsers(new Fake(), 5);
+    var users = new IdentityUsers(new Fake());
 
     users.requireConsent("anyone");
   }

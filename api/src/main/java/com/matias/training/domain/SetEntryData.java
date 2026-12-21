@@ -21,7 +21,15 @@ public record SetEntryData(
     BigDecimal weight,
     Integer reps,
     Integer durationSeconds,
-    Instant performedAt) {
+    Instant performedAt,
+    Boolean isWarmup) {
+
+  /**
+   * Aproximación marcada ✓: se guarda aparte de las series de trabajo. Ausente = serie de trabajo.
+   */
+  public boolean warmup() {
+    return Boolean.TRUE.equals(isWarmup);
+  }
 
   private static final BigDecimal MAX_WEIGHT = new BigDecimal("1000");
   private static final int MAX_SECONDS = 36_000;

@@ -25,7 +25,7 @@ import org.yaml.snakeyaml.Yaml;
 class SyncPullContractTest {
 
   private static final Pattern BRANCH =
-      Pattern.compile("'(\\w+)' AS entity.*?jsonb_build_object\\(([^)]*)\\)", Pattern.DOTALL);
+      Pattern.compile("'(\\w+)' AS entity.*?jsonb_build_object\\((.*?)\\) AS data", Pattern.DOTALL);
 
   private static final Pattern KEY = Pattern.compile("'(\\w+)',");
 
@@ -70,7 +70,7 @@ class SyncPullContractTest {
       Set<String> declared = new TreeSet<>(((Map<String, Object>) data.get("properties")).keySet());
       assertThat(entry.getValue()).as("fields of " + name).isEqualTo(declared);
     }
-    assertThat(sent).hasSize(13);
+    assertThat(sent).hasSize(15);
   }
 
   private static String firstBuildObject(String sql) {

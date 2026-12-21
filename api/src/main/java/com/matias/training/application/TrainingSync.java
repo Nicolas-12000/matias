@@ -120,6 +120,9 @@ class TrainingSync implements SyncOperationHandler {
           ExerciseSettingsData data = payloads.read(op, ExerciseSettingsData.class);
           data.validate();
           requireExercise(owner, data.exerciseId());
+          if (data.gymId() != null) {
+            requireOwnGym(owner, data.gymId());
+          }
           store.upsertSettings(owner, id, op.clientUpdatedAt(), data);
         }
       }

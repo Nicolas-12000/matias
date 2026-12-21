@@ -355,4 +355,128 @@ class GymsAndSessionStatusSyncTest {
                 .single())
         .isTrue();
   }
+
+  private UUID sessionFor(String sub, Instant t0) throws Exception {
+    UUID session = UUID.randomUUID();
+    push(sub, op("workoutSession", session, t0, session(t0, "IN_PROGRESS", "")));
+    return session;
+  }
+
+  private String setWith(
+      UUID session, String exercise, String unitJson, String weight, Instant at) {
+    return "{\"sessionId\":\"%s\",\"exerciseId\":\"%s\",\"setNumber\":1,%s\"weight\":%s,\"reps\":8,\"performedAt\":\"%s\"}"
+        .formatted(session, exercise, unitJson, weight, at);
+  }
+
+  private String weightKgOf(UUID set) {
+    return jdbc.sql(
+            "SELECT CAST(round(weight_kg, 1) AS text) FROM training_set_entries WHERE id = :id")
+        .param("id", set)
+        .query(String.class)
+        .single();
+  }
+
+  @Test
+  void aSetKeepsItsOriginalUnitAndDerivesKilograms() throws Exception {
+    String sub = "unit-" + UUID.randomUUID();
+    Instant t0 = Instant.now().minusSeconds(60);
+    UUID session = sessionFor(sub, t0);
+    UUID lb = UUID.randomUUID();
+    UUID kg = UUID.randomUUID();
+    String exercise = exercise();
+    push(
+            sub,
+            op("setEntry", lb, t0, setWith(session, exercise, "\"unit\":\"LB\",", "135", t0)),
+            op(
+                "setEntry",
+                kg,
+                t0,
+                setWith(session, exercise, "", "60", t0.plusSeconds(1))
+                    .replace("\"setNumber\":1", "\"setNumber\":2")))
+        .andExpect(jsonPath("$.results[0].status").value("APPLIED"))
+        .andExpect(jsonPath("$.results[1].status").value("APPLIED"));
+    assertThat(weightKgOf(lb)).isEqualTo("61.2");
+    assertThat(weightKgOf(kg)).isEqualTo("60.0");
+    assertThat(
+            jdbc.sql("SELECT unit FROM training_set_entries WHERE id = :id")
+                .param("id", lb)
+                .query(String.class)
+                .single())
+        .isEqualTo("LB");
+  }
+
+  @Test
+  void aSetWithAnUnknownUnitIsRejected() throws Exception {
+    String sub = "unit-" + UUID.randomUUID();
+    Instant t0 = Instant.now().minusSeconds(60);
+    UUID session = sessionFor(sub, t0);
+    push(
+            sub,
+            op(
+                "setEntry",
+                UUID.randomUUID(),
+                t0,
+                setWith(session, exercise(), "\"unit\":\"STONE\",", "10", t0)))
+        .andExpect(jsonPath("$.results[0].status").value("REJECTED"));
+  }
+
+  @Test
+  void anExerciseUnitIsStoredPerGymAndNeedsNoIncrement() throws Exception {
+    String sub = "unit-" + UUID.randomUUID();
+    UUID gym = UUID.randomUUID();
+    Instant t0 = Instant.now().minusSeconds(60);
+    String exercise = exercise();
+    UUID perGym = UUID.randomUUID();
+    UUID standard = UUID.randomUUID();
+    push(
+            sub,
+            op("gym", gym, t0, gym("Viaje", false)),
+            op(
+                "exerciseSettings",
+                perGym,
+                t0,
+                "{\"exerciseId\":\"%s\",\"gymId\":\"%s\",\"unit\":\"LB\"}"
+                    .formatted(exercise, gym)),
+            op(
+                "exerciseSettings",
+                standard,
+                t0,
+                "{\"exerciseId\":\"%s\",\"increment\":2.5}".formatted(exercise)))
+        .andExpect(jsonPath("$.results[1].status").value("APPLIED"))
+        .andExpect(jsonPath("$.results[2].status").value("APPLIED"));
+    assertThat(
+            jdbc.sql("SELECT unit FROM training_exercise_settings WHERE id = :id")
+                .param("id", perGym)
+                .query(String.class)
+                .single())
+        .isEqualTo("LB");
+    assertThat(
+            jdbc.sql("SELECT unit FROM training_exercise_settings WHERE id = :id")
+                .param("id", standard)
+                .query(String.class)
+                .single())
+        .isEqualTo("KG");
+  }
+
+  @Test
+  void aGymKeepsABarbellProfileInEachUnit() throws Exception {
+    String sub = "unit-" + UUID.randomUUID();
+    UUID gym = UUID.randomUUID();
+    Instant t0 = Instant.now().minusSeconds(60);
+    UUID inKg = UUID.randomUUID();
+    UUID inLb = UUID.randomUUID();
+    push(
+            sub,
+            op("gym", gym, t0, gym("Mi gimnasio", true)),
+            op("equipmentProfile", inKg, t0, barbell(gym, "20", "[2.5, 5]")),
+            op(
+                "equipmentProfile",
+                inLb,
+                t0,
+                barbell(gym, "45", "[2.5, 5, 10]").replace("\"KG\"", "\"LB\"")))
+        .andExpect(jsonPath("$.results[1].status").value("APPLIED"))
+        .andExpect(jsonPath("$.results[2].status").value("APPLIED"));
+    assertThat(plates(inKg)).containsExactly("2.50", "5.00");
+    assertThat(plates(inLb)).containsExactly("2.50", "5.00", "10.00");
+  }
 }

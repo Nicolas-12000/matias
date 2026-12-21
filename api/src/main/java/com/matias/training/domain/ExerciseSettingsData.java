@@ -8,17 +8,25 @@ import com.matias.shared.error.RuleViolationException;
 import java.math.BigDecimal;
 import java.util.UUID;
 
-/** Salto de carga que define el usuario para un ejercicio. */
-public record ExerciseSettingsData(UUID exerciseId, BigDecimal increment) {
+/**
+ * Ajustes de un ejercicio por gimnasio ({@code gymId} null = "Mi gimnasio"): unidad (KG por
+ * defecto) y salto de carga opcional definido por el usuario.
+ */
+public record ExerciseSettingsData(UUID exerciseId, UUID gymId, String unit, BigDecimal increment) {
+
+  public String effectiveUnit() {
+    return unit == null ? "KG" : unit;
+  }
 
   public void validate() {
-    if (exerciseId == null
-        || increment == null
-        || increment.signum() <= 0
-        || increment.compareTo(new BigDecimal("1000")) > 0) {
+    boolean unitOk = "KG".equals(effectiveUnit()) || "LB".equals(effectiveUnit());
+    boolean incrementOk =
+        increment == null
+            || (increment.signum() > 0 && increment.compareTo(new BigDecimal("1000")) <= 0);
+    if (exerciseId == null || !unitOk || !incrementOk) {
       throw new RuleViolationException(
           ErrorCode.VALIDATION_FAILED,
-          "exerciseId and an increment between 0 and 1000 are required");
+          "exerciseId, a KG or LB unit and an optional increment between 0 and 1000 are required");
     }
   }
 }

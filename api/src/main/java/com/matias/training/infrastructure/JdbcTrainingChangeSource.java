@@ -28,7 +28,7 @@ public class JdbcTrainingChangeSource implements SyncChangeSource {
            WHERE owner_id = :owner AND (updated_at, id) > (:ts, :id)
            ORDER BY updated_at, id LIMIT :limit)
           UNION ALL
-          (SELECT 'setEntry' AS entity, id AS id, updated_at, deleted_at IS NOT NULL AS deleted, jsonb_build_object('sessionId', t.session_id, 'exerciseId', t.exercise_id, 'setNumber', t.set_number, 'side', t.side, 'weight', t.weight, 'reps', t.reps, 'durationSeconds', t.duration_seconds, 'performedAt', t.performed_at, 'isWarmup', t.is_warmup) AS data
+          (SELECT 'setEntry' AS entity, id AS id, updated_at, deleted_at IS NOT NULL AS deleted, jsonb_build_object('sessionId', t.session_id, 'exerciseId', t.exercise_id, 'setNumber', t.set_number, 'side', t.side, 'weight', t.weight, 'unit', t.unit, 'reps', t.reps, 'durationSeconds', t.duration_seconds, 'performedAt', t.performed_at, 'isWarmup', t.is_warmup) AS data
            FROM training_set_entries t
            WHERE owner_id = :owner AND (updated_at, id) > (:ts, :id)
            ORDER BY updated_at, id LIMIT :limit)
@@ -43,7 +43,7 @@ public class JdbcTrainingChangeSource implements SyncChangeSource {
            WHERE owner_id = :owner AND (updated_at, id) > (:ts, :id)
            ORDER BY updated_at, id LIMIT :limit)
           UNION ALL
-          (SELECT 'exerciseSettings' AS entity, id AS id, updated_at, deleted_at IS NOT NULL AS deleted, jsonb_build_object('exerciseId', t.exercise_id, 'increment', t.increment) AS data
+          (SELECT 'exerciseSettings' AS entity, id AS id, updated_at, deleted_at IS NOT NULL AS deleted, jsonb_build_object('exerciseId', t.exercise_id, 'gymId', t.gym_id, 'unit', t.unit, 'increment', t.increment) AS data
            FROM training_exercise_settings t
            WHERE owner_id = :owner AND (updated_at, id) > (:ts, :id)
            ORDER BY updated_at, id LIMIT :limit)

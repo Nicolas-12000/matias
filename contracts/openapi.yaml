@@ -757,13 +757,14 @@ components:
     SyncDataSetEntry:
       type: object
       additionalProperties: false
-      required: [sessionId, exerciseId, setNumber, side, weight, reps, durationSeconds, performedAt, isWarmup]
+      required: [sessionId, exerciseId, setNumber, side, weight, unit, reps, durationSeconds, performedAt, isWarmup]
       properties:
         sessionId: { type: string, format: uuid }
         exerciseId: { type: string, format: uuid }
         setNumber: { type: integer }
         side: { type: [string, "null"], enum: [LEFT, RIGHT, null] }
-        weight: { type: number }
+        weight: { type: number, description: As logged, in `unit`; never rewritten. }
+        unit: { type: string, enum: [KG, LB], description: Unit the weight was logged in. }
         reps: { type: [integer, "null"] }
         durationSeconds: { type: [integer, "null"] }
         performedAt: { type: string, format: date-time }
@@ -806,10 +807,12 @@ components:
     SyncDataExerciseSettings:
       type: object
       additionalProperties: false
-      required: [exerciseId, increment]
+      required: [exerciseId, gymId, unit, increment]
       properties:
         exerciseId: { type: string, format: uuid }
-        increment: { type: number }
+        gymId: { type: [string, "null"], format: uuid, description: Null means the default gym. }
+        unit: { type: string, enum: [KG, LB] }
+        increment: { type: [number, "null"] }
     SyncDataBodyWeightEntry:
       type: object
       additionalProperties: false

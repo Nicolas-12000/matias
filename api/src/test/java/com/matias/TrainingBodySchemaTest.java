@@ -42,8 +42,8 @@ class TrainingBodySchemaTest {
       Integer seconds) {
     jdbc.sql(
             "INSERT INTO training_set_entries (id, owner_id, session_id, exercise_id, set_number,"
-                + " side, weight, reps, duration_seconds, performed_at)"
-                + " VALUES (:id, :o, :s, :e, :n, :side, 80, :reps, :sec, now())")
+                + " side, weight, weight_kg, reps, duration_seconds, performed_at)"
+                + " VALUES (:id, :o, :s, :e, :n, :side, 80, 80, :reps, :sec, now())")
         .param("id", UUID.randomUUID())
         .param("o", owner)
         .param("s", session)

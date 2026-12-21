@@ -71,6 +71,21 @@ export const STALL_WINDOW_DAYS = 21;
 /** Sesiones seguidas con la serie que subió bajo el mínimo para sugerir volver al peso anterior. */
 export const FAILED_JUMP_SESSIONS = 2;
 
+/** Sesiones de un ejercicio en que la calibración puede subir más de un escalón. */
+export const CALIBRATION_SESSIONS = 3;
+
+/** Fracción del último peso de trabajo que se sugiere en una máquina de otro gimnasio. */
+export const NEW_GYM_MACHINE_FACTOR = 0.85;
+
+/** Convenciones de fatiga (no vienen de un estudio; REQ-ENG, ver docs/product/requirements.md). */
+export const DROP_EXCESS_POINTS = 15;
+export const DROP_BASELINE_SESSIONS = 6;
+export const LOW_PERFORMANCE_PERCENT = 5;
+export const LOW_PERFORMANCE_BASELINE_SESSIONS = 5;
+export const FATIGUE_STALLED_SHARE = 0.35;
+/** Contextos mínimos de la semana para hablar de fatiga general: con menos, una proporción no dice nada. */
+export const FATIGUE_MIN_CONTEXTS = 3;
+
 /** Parámetros que dependen de la banda de edad (REQ-AGE). Todas las bandas valen lo mismo que la base. */
 export type AgeParams = {
   returnLoadFactor: number;

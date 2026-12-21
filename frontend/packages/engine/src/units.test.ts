@@ -1,5 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { relativeStrengthAdjusted } from "./strength";
 import { convertWorkingWeight, toKg } from "./units";
 import type { EquipmentProfile } from "./types";
 
@@ -37,6 +38,16 @@ describe("convertWorkingWeight", () => {
       fc.property(fc.integer({ min: 20, max: 300 }), (kg) => {
         const lb = convertWorkingWeight(kg, "KG", "LB", barLb);
         return toKg(lb, "LB") <= kg + 1e-9;
+      }),
+    );
+  });
+});
+
+describe("relativeStrengthAdjusted", () => {
+  it("with exponent 1 it equals the simple relative strength", () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 20, max: 400 }), fc.integer({ min: 40, max: 160 }), (oneRepMax, bw) => {
+        return Math.abs(relativeStrengthAdjusted(oneRepMax, bw, 1) - oneRepMax / bw) < 1e-9;
       }),
     );
   });

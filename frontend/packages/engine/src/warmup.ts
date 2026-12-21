@@ -2,8 +2,9 @@
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
 import { roundDownToLadder } from "./ladder";
+import { possibleWeights } from "./profile";
 import { WARMUP_FULL, WARMUP_SHORT } from "./thresholds";
-import type { RoutineExerciseConfig, WarmupScheme, WarmupSet, WeightLadder } from "./types";
+import type { EquipmentProfile, RoutineExerciseConfig, WarmupScheme, WarmupSet, WeightLadder } from "./types";
 
 /** 1RM estimado (Epley), redondeado a 0,1. Sin repeticiones vale 0. */
 export function estimateOneRepMax(weight: number, reps: number): number {
@@ -23,17 +24,35 @@ export function chooseWarmupScheme(
 }
 
 /**
- * Aproximaciones sobre el peso de trabajo, en la escalera, sin duplicados y siempre por debajo.
- * @complexity O(k n) con k fijo (máximo 4 aproximaciones) y n escalones
+ * Redondeo de una aproximación a lo que se puede armar: con perfil, el mayor peso posible que no
+ * pase el valor (con barra, nunca menos que la barra vacía); sin perfil, la escalera.
  */
-export function computeWarmupSets(workWeight: number, scheme: WarmupScheme, ladder: WeightLadder): WarmupSet[] {
+function roundWarmup(value: number, ladder: WeightLadder, profile: EquipmentProfile | null): number | null {
+  if (profile === null || profile.equipment === "MACHINE" || profile.equipment === "CABLE") {
+    return roundDownToLadder(ladder, value);
+  }
+  const best = possibleWeights(profile, value).at(-1);
+  if (best !== undefined) return best;
+  return profile.equipment === "BARBELL" ? profile.barWeight : null;
+}
+
+/**
+ * Aproximaciones sobre el peso de trabajo, en lo que el equipo permite, sin duplicados y siempre por debajo.
+ * @complexity O(k · p · n) con k fijo (máximo 4 aproximaciones), p discos y n peso total
+ */
+export function computeWarmupSets(
+  workWeight: number,
+  scheme: WarmupScheme,
+  ladder: WeightLadder,
+  profile: EquipmentProfile | null = null,
+): WarmupSet[] {
   if (scheme === "NONE") return [];
   const plan = scheme === "FULL" ? WARMUP_FULL : WARMUP_SHORT;
   const result: WarmupSet[] = [];
   for (const { percent, reps } of plan) {
-    const weight = roundDownToLadder(ladder, (workWeight * percent) / 100);
+    const weight = roundWarmup((workWeight * percent) / 100, ladder, profile);
     const last = result[result.length - 1];
-    if (weight < workWeight && (last === undefined || weight > last.weight)) {
+    if (weight !== null && weight < workWeight && (last === undefined || weight > last.weight)) {
       result.push({ weight, reps });
     }
   }

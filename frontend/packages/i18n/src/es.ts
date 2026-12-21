@@ -60,6 +60,14 @@ export const es = {
       "Ya reiniciaste dos veces y sigues igual. Prueba otro rango de repeticiones o una variante del ejercicio.",
       "Este estímulo ya no te mueve. Cambiar el rango o la variante suele destrabarlo.",
     ],
+    HOLD_TODAY: [
+      "Hoy rindes por debajo de tu nivel. Mantén el peso y deja que la próxima sesión suba.",
+      "Hoy el cuerpo pide calma: repite el peso de siempre.",
+    ],
+    DELOAD_SUGGESTED: [
+      "Varios ejercicios llevan días sin avanzar. Una semana de descarga puede ayudarte a recuperar.",
+      "Tu cuerpo manda señales de cansancio general. Considera una semana de descarga.",
+    ],
   },
   // Mensajes de ánimo y de logro (se muestran en estadísticas y al terminar la sesión).
   motivation: {

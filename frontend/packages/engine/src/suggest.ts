@@ -13,7 +13,14 @@ import {
   resultsBySet,
   workWeight,
 } from "./session";
-import { FAILED_JUMP_SESSIONS, paramsFor, RETURN_BREAK_DAYS, SECONDS_STEP } from "./thresholds";
+import {
+  CALIBRATION_SESSIONS,
+  FAILED_JUMP_SESSIONS,
+  NEW_GYM_MACHINE_FACTOR,
+  paramsFor,
+  RETURN_BREAK_DAYS,
+  SECONDS_STEP,
+} from "./thresholds";
 import { estimateOneRepMax } from "./warmup";
 import type {
   AgeBand,
@@ -182,7 +189,7 @@ function failedJumpBack(config: RoutineExerciseConfig, counted: SessionResult[])
 }
 
 /** Peor rendimiento dos sesiones seguidas al mismo peso. */
-function worsening(config: RoutineExerciseConfig, counted: SessionResult[]): boolean {
+export function worsening(config: RoutineExerciseConfig, counted: SessionResult[]): boolean {
   const [a, b, c] = counted;
   if (a === undefined || b === undefined || c === undefined) return false;
   const weight = workWeight(a);
@@ -331,6 +338,63 @@ function planIncrease(
     : "INCREASE";
 }
 
+const FIRST_TIME_STEP = 5;
+
+/** Pesos entre los que se elige en un contexto nuevo: los del perfil o, sin perfil, la escalera aprendida. */
+function candidateWeights(ladder: WeightLadder, profile: EquipmentProfile | null, upTo: number): number[] {
+  const fromProfile = profile === null ? [] : possibleWeights(profile, upTo);
+  return fromProfile.length > 0 ? fromProfile : ladder.steps.filter((w) => w <= upTo);
+}
+
+/** Contexto sin historial propio: contexto nuevo, referencia de otro gimnasio, o primera vez. */
+function firstInContext(
+  config: RoutineExerciseConfig,
+  ladder: WeightLadder,
+  profile: EquipmentProfile | null,
+  context: TargetContext,
+): Target {
+  const { min } = config.repRange;
+  const sameGoals = Array(config.sets).fill(min);
+  const previous = context.fallbackHistory?.find((s) => s.sets.length > 0);
+  if (previous !== undefined) {
+    const oneRepMax = bestOneRepMax(previous);
+    const weights = candidateWeights(ladder, profile, oneRepMax);
+    const fitting = weights.filter((w) => estimateRepsAtWeight(oneRepMax, w) >= min);
+    const weight = fitting.at(-1) ?? weights[0] ?? workWeight(previous);
+    return { reason: "NEW_CONTEXT", sets: build(Array(config.sets).fill(weight), sameGoals) };
+  }
+  const ref = context.gymReference;
+  const machine = config.equipmentType === "MACHINE" || config.equipmentType === "CABLE";
+  if (machine && ref != null && ref.unit !== "MACHINE_UNITS" && (profile === null || profile.unit === ref.unit)) {
+    const raw = ref.lastWorkWeight * NEW_GYM_MACHINE_FACTOR;
+    const weight =
+      ladder.steps.length > 0 ? roundDownToLadder(ladder, raw) : Math.floor(raw / FIRST_TIME_STEP) * FIRST_TIME_STEP;
+    return { reason: "NEW_GYM_REFERENCE", sets: build(Array(config.sets).fill(weight), sameGoals) };
+  }
+  return { reason: "FIRST_TIME", sets: build(Array(config.sets).fill(null), sameGoals) };
+}
+
+/**
+ * En las sesiones 2 y 3 del ejercicio, si se superó el máximo, se sube al mayor peso disponible con el
+ * que el 1RM estimado aún da el mínimo del rango (puede ser más de un escalón). Devuelve null si no aplica.
+ */
+function calibrationJump(
+  config: RoutineExerciseConfig,
+  history: SessionResult[],
+  last: SessionResult,
+  profile: EquipmentProfile | null,
+  next: number,
+): number | null {
+  const comparable = config.setScheme === "STRAIGHT" && config.measure === "REPS" && config.loadDirection === "ADDED";
+  const overshoot = orderedResults(last).some((r) => r.reps > config.repRange.max);
+  if (!comparable || !overshoot || profile === null || history.length >= CALIBRATION_SESSIONS) return null;
+  const oneRepMax = bestOneRepMax(last);
+  const fitting = possibleWeights(profile, workWeight(last) * 2).filter(
+    (w) => w >= next && estimateRepsAtWeight(oneRepMax, w) >= config.repRange.min,
+  );
+  return fitting.at(-1) ?? null;
+}
+
 /**
  * Sugerencia de carga para la próxima sesión. Gana la primera regla que aplica: primera vez, vuelta de
  * pausa, descarga, salto fallido, empeoramiento, peso corporal o tiempo, subida (con salto grande),
@@ -348,7 +412,7 @@ export function suggestNextTarget(
   const params = paramsFor(context.ageBand);
   const latest = history[0];
   if (latest === undefined || latest.sets.length === 0) {
-    return { reason: "FIRST_TIME", sets: build(Array(config.sets).fill(null), Array(config.sets).fill(min)) };
+    return firstInContext(config, ladder, profile, context);
   }
 
   const counted = recentCounted(history);
@@ -414,7 +478,8 @@ export function suggestNextTarget(
         );
         return { reason: "STAGED_INCREASE", sets };
       }
-      return { reason: "INCREASE", sets: build(setWeights(config, ladder, last, config.sets, next), atMin(config.sets)) };
+      const jump = calibrationJump(config, history, last, profile, next) ?? next;
+      return { reason: "INCREASE", sets: build(setWeights(config, ladder, last, config.sets, jump), atMin(config.sets)) };
     }
   }
 

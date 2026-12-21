@@ -58,6 +58,11 @@ export function relativeStrength(oneRepMax: number, bodyWeightAvgKg: number): nu
   return round(oneRepMax / bodyWeightAvgKg, 2);
 }
 
+/** 1RM ÷ peso^exponente. Con exponente 1 es igual a la fuerza relativa simple. */
+export function relativeStrengthAdjusted(oneRepMax: number, bodyWeightAvgKg: number, exponent: number): number {
+  return oneRepMax / bodyWeightAvgKg ** exponent;
+}
+
 /** Los tres números de fuerza: absoluta, relativa simple y relativa ajustada (REQ-ENG-1). */
 export type StrengthNumbers = { absolute: number; simple: number; adjusted: number };
 
@@ -65,7 +70,7 @@ export function strengthNumbers(oneRepMax: number, bodyWeightKg: number): Streng
   return {
     absolute: oneRepMax,
     simple: oneRepMax / bodyWeightKg,
-    adjusted: oneRepMax / bodyWeightKg ** ALLOMETRIC_EXPONENT,
+    adjusted: relativeStrengthAdjusted(oneRepMax, bodyWeightKg, ALLOMETRIC_EXPONENT),
   };
 }
 

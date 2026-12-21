@@ -26,7 +26,13 @@ export type SetEntry = { setNumber: number; weight: number; reps: number; side?:
 
 /** Sesiones previas, la más reciente primero. */
 /** `excluded`: sesión de descarga o de vuelta de pausa, no cuenta para subidas ni estancamientos. */
-export type SessionResult = { localDate: string; sets: SetEntry[]; excluded?: boolean };
+export type SessionResult = {
+  localDate: string;
+  sets: SetEntry[];
+  excluded?: boolean;
+  /** La sesión se cerró incompleta por cansancio. */
+  declaredFatigue?: boolean;
+};
 
 /** `steps` ordenados de menor a mayor y sin duplicados. */
 export type WeightLadder = { steps: number[]; increment: number | null };
@@ -42,6 +48,9 @@ export type AgeBand = "UNDER_40" | "FROM_40" | "FROM_60";
 /** Chequeo opcional de un toque antes de entrenar (REQ-ENG-9). */
 export type Fatigue = "GOOD" | "NORMAL" | "TIRED";
 
+/** Último peso de trabajo de una máquina en otro gimnasio (solo MACHINE y CABLE). */
+export type GymReference = { lastWorkWeight: number; unit: WeightUnit | "MACHINE_UNITS"; gymName: string };
+
 export type TargetContext = {
   /** LocalDate del usuario. */
   today: string;
@@ -52,6 +61,9 @@ export type TargetContext = {
   fatigue?: Fatigue;
   /** Se está cerrando el ejercicio: solo entonces se avisa de series que faltaron. */
   closing?: boolean;
+  /** Historial del ejercicio en otros contextos: la primera sugerencia del contexto nuevo sale de aquí. */
+  fallbackHistory?: SessionResult[];
+  gymReference?: GymReference | null;
 };
 
 export type SetTarget = { weight: number | null; repGoal: number };
@@ -96,7 +108,9 @@ export type AlertCode =
   | "FAILED_JUMP"
   | "WORSENING"
   | "RESET_SUGGESTED"
-  | "CHANGE_RANGE_OR_VARIANT";
+  | "CHANGE_RANGE_OR_VARIANT"
+  | "HOLD_TODAY"
+  | "DELOAD_SUGGESTED";
 
 export type Alert = { code: AlertCode; exerciseId: string; params: Record<string, number | string> };
 

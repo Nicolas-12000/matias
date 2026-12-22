@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
 import { account } from "./account";
-import { notFound, profile, progress } from "./insights";
+import { notFound, profile, progress, push } from "./insights";
 import { guides } from "./guides";
 import { app, coaching, exercises, gym, people, routines, today } from "./screens";
 import { site } from "./site";
@@ -22,6 +22,7 @@ export const es = {
   progress,
   profile,
   notFound,
+  push,
   about: {
     title: "Acerca de",
     story: "Matías me acompañó dieciséis años, y cuando me tocó despedirlo quise que siguiera entrenando conmigo. Así nació esta app, que lleva su nombre y su collar trenzado en el emblema, con un disco de pesas colgando. Esa trenza también te acompaña a ti, y crece un poco con cada serie que registras.",

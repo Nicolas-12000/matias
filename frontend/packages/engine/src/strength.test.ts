@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
 import { describe, expect, it } from "vitest";
+import fc from "fast-check";
 import {
   bodyWeightLookup,
   bodyWeightTrend,
@@ -14,7 +15,7 @@ import {
   strengthChangeSince,
   strengthNumbers,
   strengthVerdict,
-  weeklyEffectiveSets, expectedBodyWeight, reviewedExpectedWeight } from "./strength";
+  weeklyEffectiveSets, expectedBodyWeight, reviewedExpectedWeight, phaseWeightPace, weeklyRange } from "./strength";
 import { estimateOneRepMax } from "./warmup";
 import type { RoutineExerciseConfig, SessionResult } from "./types";
 
@@ -231,7 +232,7 @@ describe("expectedBodyWeight (REQ-WEIGH-7)", () => {
   it("follows the middle of the phase rate, with a band", () => {
     expect(expectedBodyWeight(start, "CUT", "2026-10-29", null)).toEqual({ kg: 77.6, minKg: 76, maxKg: 79.2 });
     expect(expectedBodyWeight(start, "BULK", "2026-10-29", null).kg).toBe(81.2);
-    expect(expectedBodyWeight(start, "MAINTAIN", "2026-12-01", null)).toEqual({ kg: 80, minKg: 79.2, maxKg: 80.8 });
+    expect(expectedBodyWeight(start, "MAINTAIN", "2026-12-01", null).kg).toBe(80);
   });
 
   it("stops at the goal", () => {
@@ -256,5 +257,68 @@ describe("reviewedExpectedWeight (REQ-WEIGH-7)", () => {
   it("does not review ahead of today", () => {
     expect(at("2027-01-15").since).toBe("2026-10-29");
     expect(reviewedExpectedWeight([], "2026-10-01", "CUT", "2026-10-22", "2026-11-10", null)).toBeNull();
+  });
+});
+
+describe("phaseWeightPace (REQ-WEIGH-8)", () => {
+  const START = "2026-11-01";
+  const day = (i: number) => new Date(Date.UTC(2026, 10, 1 + i)).toISOString().slice(0, 10);
+  /** Un pesaje diario desde que empezó la fase, subiendo `kgPerWeek`. */
+  const line = (days: number, kgPerWeek = 0) => Array.from({ length: days }, (_, i) => ({ localDate: day(i), weightKg: 70 + (kgPerWeek * i) / 7 }));
+  const pace = (entries: Array<{ localDate: string; weightKg: number }>, phase: "BULK" | "CUT" | "MAINTAIN", startedOn = START) =>
+    phaseWeightPace(entries, phase, startedOn, "INTERMEDIATE", entries.at(-1)!.localDate);
+
+  it.each([["BULK", 0.175, 0.35], ["CUT", -0.7, -0.35], ["MAINTAIN", -0.175, 0.175]] as const)("%s at 70 kg", (phase, from, to) => {
+    const range = weeklyRange(phase, "INTERMEDIATE");
+    expect([(range.from * 70) / 100, (range.to * 70) / 100].map((kg) => Math.round(kg * 1000) / 1000)).toEqual([from, to]);
+  });
+
+  it("an advanced level only narrows the bulk", () => {
+    expect(weeklyRange("BULK", "ADVANCED")).toEqual({ from: 0.1, to: 0.25 });
+    expect(weeklyRange("CUT", "ADVANCED")).toEqual(weeklyRange("CUT", "BEGINNER"));
+  });
+
+  it("projects 4 weeks as a range", () => {
+    expect(pace(line(22), "BULK")).toMatchObject({ state: "BELOW", averageKg: 70, projection: { minKg: 70.7, maxKg: 71.4 } });
+  });
+
+  it.each([
+    ["BULK", 0.26, "IN_RANGE"], ["BULK", 0.1, "BELOW"], ["BULK", 0.6, "ABOVE"], ["BULK", -0.2, "LOSING"],
+    ["CUT", -0.5, "IN_RANGE"], ["CUT", -0.2, "SLOW"], ["CUT", -1, "FAST"], ["CUT", 0.2, "GAINING"],
+    ["MAINTAIN", 0, "IN_RANGE"], ["MAINTAIN", 0.4, "GAINING"], ["MAINTAIN", -0.4, "LOSING"],
+  ] as const)("%s at %s kg a week is %s", (phase, kgPerWeek, state) => {
+    expect(pace(line(22, kgPerWeek), phase).state).toBe(state);
+  });
+
+  it("10 days of data are never enough", () => {
+    expect(pace(line(10, 0.26), "BULK").state).toBe("INSUFFICIENT");
+  });
+
+  it("5 weigh-ins are not enough, even across 3 weeks", () => {
+    expect(pace(line(22).filter((_, i) => i % 5 === 1), "BULK").state).toBe("INSUFFICIENT");
+  });
+
+  it("one weigh-in 2 kg off, any day, does not change the state", () => {
+    fc.assert(fc.property(fc.integer({ min: 0, max: 21 }), (odd) => {
+      const entries = line(22, 0.26).map((e, i) => (i === odd ? { ...e, weightKg: e.weightKg + 2 } : e));
+      expect(pace(entries, "BULK").state).toBe("IN_RANGE");
+    }));
+  });
+
+  it("changing phase starts the window again", () => {
+    const entries = line(40, 0.26);
+    expect(pace(entries.slice(0, 34), "CUT", day(20)).state).toBe("INSUFFICIENT");
+    expect(pace(entries.slice(0, 35), "CUT", day(20)).state).toBe("GAINING");
+  });
+
+  it("the projection never has its minimum above its maximum", () => {
+    fc.assert(fc.property(
+      fc.array(fc.double({ min: 40, max: 200, noNaN: true }), { minLength: 15, maxLength: 40 }),
+      fc.constantFrom("BULK", "CUT", "MAINTAIN"), fc.constantFrom("BEGINNER", "INTERMEDIATE", "ADVANCED"),
+      (weights, phase, level) => {
+        const found = phaseWeightPace(weights.map((weightKg, i) => ({ localDate: day(i), weightKg })), phase, START, level, day(weights.length - 1));
+        if (found.state !== "INSUFFICIENT") expect(found.projection.minKg).toBeLessThanOrEqual(found.projection.maxKg);
+      },
+    ));
   });
 });

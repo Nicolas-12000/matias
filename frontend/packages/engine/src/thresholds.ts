@@ -27,12 +27,25 @@ export const WARMUP_HEAVY_REPS = 5;
 /** Cuanto más cerca del peso de trabajo, menos repeticiones: por encima de `over` (fracción), como mucho `reps`. */
 export const WARMUP_REP_CAPS = [{ over: 0.75, reps: 3 }, { over: 0.6, reps: 5 }] as const;
 
-/** Cambio semanal esperado del peso por fase, en % del peso al empezarla (REQ-WEIGH-7). */
-export const EXPECTED_WEEKLY_PERCENT = {
+/** Ritmo semanal objetivo del peso por fase, en % del peso (REQ-WEIGH-7 y 8). */
+export const PHASE_WEEKLY_PERCENT = {
+  // Helms, Aragon y Fitschen (2014), JISSN 11:20.
   CUT: { from: -1, to: -0.5 },
-  MAINTAIN: { from: 0, to: 0 },
+  // Convención de la app.
+  MAINTAIN: { from: -0.25, to: 0.25 },
+  // Iraki, Fitschen, Espinar y Helms (2019), Sports 7(7):154. Principiante e intermedio.
   BULK: { from: 0.25, to: 0.5 },
 } as const;
+
+/** Convención de la app: la fuente (Iraki 2019) solo dice que un avanzado sea "más conservador". */
+export const ADVANCED_BULK_WEEKLY_PERCENT = { from: 0.1, to: 0.25 } as const;
+
+/** Días como máximo para el ritmo de la fase, y lo mínimo desde que empezó para opinar (REQ-WEIGH-8). */
+export const PACE_WINDOW_DAYS = 21;
+export const PACE_MIN_ENTRIES = 6;
+export const PACE_MIN_SPAN_DAYS = 14;
+/** Semanas que mira la proyección. */
+export const PACE_PROJECTION_WEEKS = 4;
 
 /** Cada cuántos días lo esperado vuelve a partir del peso real; lo ya pasado no se reescribe. */
 export const EXPECTED_REVIEW_DAYS = 28;

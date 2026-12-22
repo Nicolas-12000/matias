@@ -8,7 +8,7 @@ export const progress = {
   ranges: { "4w": "4 sem", "12w": "12 sem", "6m": "6 meses", all: "Todo" },
   empty: { title: "Aquí vas a ver tu avance", body: "Guarda tu primer entreno y esta pantalla empieza a llenarse: constancia, fuerza y peso corporal.", action: "Ir a entrenar" },
   tiles: { label: "Resumen", week: "Esta semana", weeks: "Semanas cumplidas", of: "{done} de {planned}", sessions: "Entrenos", sets: "Series" },
-  chart: { expectedUnit: "{unit} esperados", expectedAt: "esperado {kg} kg", data: "Ver los datos", back: "Ver la gráfica", date: "Fecha", value: "Valor", average: "Promedio de 7 días", window: "Periodo visible de {name}", windowHint: "Arrastra la ventana para recorrer tu historia, o sus bordes para acercarte.", from: "Del {from} al {to}" },
+  chart: { expectedUnit: "{unit} esperados", expectedAt: "esperado {kg} kg", data: "Ver los datos", back: "Ver la gráfica", date: "Fecha", value: "Valor", average: "Promedio de 7 días" },
   consistency: {
     title: "Constancia",
     streak: "{n} semanas cumpliendo tu plan",
@@ -37,8 +37,11 @@ export const progress = {
     subject: "Tu fuerza",
     change: "Cambio de tu 1RM estimado, mediana de los ejercicios",
     changeHow: "Compara cada ejercicio con su primera vez del periodo. Nunca sumamos kilos de ejercicios distintos.",
-    start: "Tu punto de partida",
-    startOf: "{name}: tu punto de partida",
+    soFar: "Llevas {n}",
+    soFarOf: "{name}: llevas {n}",
+    setsSoFar: "Series que llevas en el periodo",
+    nSets: "{n} series",
+    oneSet: "1 serie",
     startHow: "Cuando repitas un ejercicio otro día, aquí verás la línea de cuánto cambió tu fuerza.",
     noTrend: "Sin comparación todavía",
     noMark: "Falta tu peso corporal",
@@ -52,11 +55,7 @@ export const progress = {
     pick: "Ejercicio",
     marks: { KG: "1RM estimado", SECONDS: "Tiempo más largo", REPS: "Más repeticiones en una serie" },
     units: { KG: "kg", SECONDS: "seg", REPS: "reps" },
-    setsBy: "Series por parte del cuerpo",
-    setsByMuscle: "Series por músculo",
-    setsByExercise: "Series por ejercicio",
     noneInPart: "No hiciste ejercicios de esta parte en este periodo.",
-    setsPerDay: "Series por día, semana del {date}",
     sets: "series",
     how: "Es el peso que podrías mover una sola vez, calculado con tu mejor serie de cada sesión.",
     needsMore: "Necesitamos un par de sesiones más para ver tu tendencia.",
@@ -78,16 +77,29 @@ export const progress = {
     needsMore: "Con un pesaje por semana, a la tercera verás tu ritmo y hacia dónde vas.",
     yours: "Tu peso",
     expected: "Lo esperado",
-    status: {
-      within: "Vas dentro de lo esperado para {phase}: hoy, cerca de {kg} kg.",
-      above: "Vas por encima de lo esperado para {phase}: hoy sería cerca de {kg} kg.",
-      below: "Vas por debajo de lo esperado para {phase}: hoy sería cerca de {kg} kg.",
+    phasePace: {
+      insufficient: "Todavía no hay suficientes pesajes para saber tu ritmo. Sigue registrando y en unos días te contamos cómo vas.",
+      projection: "Si mantienes el ritmo recomendado, en 4 semanas estarías entre {min} y {max} kg.",
+      rate: "Tu ritmo es de {percent} % de tu peso por semana, unos {kg} kg.",
+      BULK: {
+        IN_RANGE: "Vas a buen ritmo. Tu promedio de esta semana es {avg} kg y subes unos {rate} kg por semana, justo lo esperado en volumen.",
+        BELOW: "Estás subiendo más lento de lo esperado en volumen, unos {rate} kg por semana. Si quieres ganar más, puede ayudar comer un poco más.",
+        ABOVE: "Estás subiendo más rápido de lo esperado, unos {rate} kg por semana. A ese ritmo es probable que una parte sea grasa.",
+        LOSING: "En volumen se espera subir de peso, pero esta semana vas bajando, unos {rate} kg por semana.",
+      },
+      CUT: {
+        IN_RANGE: "Vas a buen ritmo. Tu promedio de esta semana es {avg} kg y bajas unos {rate} kg por semana, lo esperado en definición.",
+        SLOW: "Estás bajando más lento de lo esperado en definición, unos {rate} kg por semana. Dale unas semanas antes de cambiar algo.",
+        FAST: "Estás bajando más rápido de lo recomendado, unos {rate} kg por semana. Bajar más despacio ayuda a conservar músculo y fuerza.",
+        GAINING: "En definición se espera bajar de peso, pero esta semana vas subiendo, unos {rate} kg por semana.",
+      },
+      MAINTAIN: {
+        IN_RANGE: "Tu peso se mantiene estable, en unos {avg} kg, que es lo que se busca en recomposición. El progreso se ve en tu fuerza.",
+        GAINING: "En recomposición se busca mantener el peso, y vas subiendo unos {rate} kg por semana.",
+        LOSING: "En recomposición se busca mantener el peso, y vas bajando unos {rate} kg por semana.",
+      },
     },
-    pace: {
-      CUT: "En definición lo normal es bajar entre {from} y {to} kg por semana: en 4 semanas, cerca de {kg} kg.",
-      BULK: "En volumen lo normal es subir entre {from} y {to} kg por semana: en 4 semanas, cerca de {kg} kg.",
-      MAINTAIN: "En mantenimiento lo normal es quedarte cerca de {kg} kg.",
-    },
+    detail: "Ver detalle",
     needsPhase: "Elige tu fase en el perfil para ver el peso esperado junto al tuyo.",
     none: "Registra tu peso cuando quieras. Con varios días verás el promedio, que dice más que un solo número.",
     noneInRange: "No te pesaste en este periodo.",
@@ -119,6 +131,7 @@ export const profile = {
   training: "Tu entrenamiento",
   body: "Tu cuerpo",
   weight: { title: "Peso actual", none: "Sin registrar", log: "Registrar", on: "{kg} kg, el {date}", remind: "Recordarme pesarme", remindDetail: "Una vez por semana, en Hoy" },
+  level: { title: "Tu nivel", options: { BEGINNER: "Principiante", INTERMEDIATE: "Intermedio", ADVANCED: "Avanzado" }, help: "Cambia cuánto se espera que subas en volumen." },
   phase: { title: "¿En qué fase estás?", options: { NONE: "Ninguna", CUT: "Definición", MAINTAIN: "Mantener", BULK: "Volumen" },
     help: { NONE: "Elige una y leemos tu progreso según lo que buscas.", CUT: "Mientras bajas de peso, mantener las cargas ya es progreso.", MAINTAIN: "Buscamos que tu fuerza suba con el peso estable.", BULK: "Buscamos que tu fuerza suba junto con tu peso." } },
   goal: { title: "Peso meta", none: "Sin meta", left: "{kg} kg, te faltan {left}", there: "{kg} kg, ya estás ahí", set: "Definir", edit: "Cambiar", remove: "Quitar meta" },
@@ -136,6 +149,16 @@ export const profile = {
     body: "Se borran tus rutinas, tus entrenos y tu peso de este navegador. No hay copia en otro lugar.",
     first: "Quiero borrar todo", confirm: "Sí, borrar para siempre", keep: "Conservar mis datos",
   },
+} as const;
+
+export const push = {
+  title: "Aviso diario", detail: "Qué te toca hoy, en este dispositivo", time: "Hora del aviso",
+  unsupported: "Este navegador no recibe avisos. En iPhone, agrega primero la app a tu pantalla de inicio.",
+  denied: "Los avisos están bloqueados. Actívalos para esta página en los ajustes de tu navegador.",
+  workout: "Hoy toca {title}", untitled: "Hoy toca entrenar", workoutBody: "Tu entreno está listo.",
+  rest: "Hoy descansas", restBody: "Descansar también es parte del plan.",
+  weighIn: "También toca pesarte, basta una vez por semana.",
+  generic: "¿Qué toca hoy?", genericBody: "Abre la app y míralo.",
 } as const;
 
 export const notFound = { title: "Por aquí no era", body: "Esta página no existe o cambió de lugar. Matías tampoco la encontró.", home: "Ir al inicio", app: "Abrir la app" } as const;

@@ -44,12 +44,11 @@ export const site = {
   },
   progress: {
     title: "Mira si de verdad avanzas",
-    body: "Tu fuerza estimada, tu peso corporal y tu constancia, cada uno en su gráfico y con la conclusión escrita arriba. Desliza sobre la línea para ver cada día.",
+    body: "Tu fuerza estimada y tu peso corporal, tal como se ven en la app. Desliza sobre la línea para ver cada día.",
     pick: "Qué mirar",
     views: { strength: "Fuerza", weight: "Peso corporal" },
     sample: "Datos de ejemplo",
-    titles: { strength: "Press de banca subió 20 % en 11 semanas", weight: "Bajas 0,3 kg por semana" },
-    expectedNote: "Junto a tu peso va lo esperado para tu fase. Se revisa cada cuatro semanas desde lo que de verdad pesas.",
+    exercises: { CHEST: ["Press de banca con barra", "Press inclinado con mancuernas"], LEGS: ["Sentadilla", "Prensa de piernas"], SHOULDERS: ["Press militar", "Elevaciones laterales"], BACK: ["Remo con barra", "Jalón al pecho"] },
   },
   more: {
     title: "Y además",

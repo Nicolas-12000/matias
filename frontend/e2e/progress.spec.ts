@@ -131,15 +131,15 @@ test("strength starts from today's marks and opens an exercise, without a flat 0
   await saveFirstSet(page);
   await page.goto("/app/progress");
   const panel = page.getByRole("region", { name: "Fuerza" });
-  await expect(panel.getByRole("heading", { name: "Tu punto de partida" })).toBeVisible();
+  await expect(panel.getByRole("heading", { name: "Llevas 1 serie" })).toBeVisible();
   await expect(panel.getByText("0 %")).toHaveCount(0);
   await panel.getByRole("button", { name: "Pecho", exact: true }).click();
-  await expect(panel.getByRole("heading", { name: "Pecho: tu punto de partida" })).toBeVisible();
+  await expect(panel.getByRole("heading", { name: "Pecho: llevas 1 serie" })).toBeVisible();
   await panel.getByRole("group", { name: "Por dentro" }).getByRole("button", { name: /^Press de banca con barra/ }).click();
   await expect(page).toHaveURL(/exercise=/);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await panel.getByRole("button", { name: "Todo el cuerpo" }).click();
-  await expect(panel.getByRole("heading", { name: "Tu punto de partida" })).toBeVisible();
+  await expect(panel.getByRole("heading", { name: "Llevas 1 serie" })).toBeVisible();
 });
 
 test("the weekly weigh-in is asked in Hoy, shows in profile and can be turned off", async ({ page }) => {

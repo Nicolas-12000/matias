@@ -4,7 +4,7 @@
 "use client";
 
 import { CaretRight } from "@phosphor-icons/react/dist/ssr/CaretRight";
-import type { BodyPhase } from "@matias/engine";
+import type { BodyPhase, TrainingLevel } from "@matias/engine";
 import { es, formatNumber, interpolate } from "@matias/i18n";
 import { Link } from "@/components/ui/link";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
@@ -21,11 +21,13 @@ import { loadConsistency, type Consistency } from "@/lib/progress-data";
 import { useSyncState } from "@/lib/sync-state";
 import { readTheme, saveTheme, subscribeTheme, type Theme } from "@/lib/theme";
 import { useBusy } from "@/lib/use-busy";
+import { setTrainingLevel, trainingLevel } from "@/lib/training-level";
 import { setWeighInReminder, weighInReminder } from "@/lib/weigh-in";
 import { formatDate, localDate } from "@/lib/workout-text";
 import { EraseSheet, GoalSheet, PeriodSheet } from "./profile-sheets";
 
 const t = es.profile;
+const LEVELS = (Object.keys(t.level.options) as TrainingLevel[]).map((value) => ({ value, label: t.level.options[value] }));
 type PhaseChoice = keyof typeof t.phase.options;
 const PHASES = (Object.keys(t.phase.options) as PhaseChoice[]).map((value) => ({ value, label: t.phase.options[value] }));
 const THEMES = (Object.keys(t.theme.options) as Theme[]).map((value) => ({ value, label: t.theme.options[value] }));
@@ -42,8 +44,8 @@ async function download() {
 export function ProfileScreen() {
   const today = localDate();
   const profile = useLive(async (db) => {
-    const [own, consistency, reminds] = await Promise.all([loadProfile(db, today), loadConsistency(db, today), weighInReminder(db)]);
-    return { ...own, consistency, reminds };
+    const [own, consistency, reminds, level] = await Promise.all([loadProfile(db, today), loadConsistency(db, today), weighInReminder(db), trainingLevel(db)]);
+    return { ...own, consistency, reminds, level };
   }, [today]);
   const theme = useSyncExternalStore(subscribeTheme, readTheme, () => null);
   const [sheet, setSheet] = useState<OpenSheet>(null);
@@ -77,6 +79,11 @@ export function ProfileScreen() {
             <h3 id="phase">{t.phase.title}</h3>
             <div className="@container"><Segmented label={t.phase.title} options={PHASES} value={phase} onChange={setPhaseChoice} pairs /></div>
             <p className="text-label font-normal text-text-muted">{t.phase.help[phase]}</p>
+          </div>
+          <div className="flex flex-col gap-12 border-t border-border pt-16 pb-12">
+            <h3>{t.level.title}</h3>
+            <div className="@container"><Segmented label={t.level.title} options={LEVELS} value={profile.level} onChange={(level) => void getDb().then((db) => setTrainingLevel(db, level as TrainingLevel))} pairs /></div>
+            <p className="text-label font-normal text-text-muted">{t.level.help}</p>
           </div>
         </Group>
         <Group title={t.training}>

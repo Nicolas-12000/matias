@@ -51,7 +51,11 @@ export default function Home() {
           </section>
           <Feature copy={<Copy title={t.warmup.title} body={t.warmup.body} />}><WarmupDemo /></Feature>
           <Feature flip copy={<Copy title={t.week.title} body={t.week.body} />}><WeekGrid /></Feature>
-          <Feature copy={<Copy title={t.progress.title} body={t.progress.body} />}><ProgressDemo /></Feature>
+          {/* A lo ancho: así la tarjeta se reparte igual que en la app. */}
+          <section className="flex flex-col gap-32">
+            <Copy centered title={t.progress.title} body={t.progress.body} />
+            <ProgressDemo />
+          </section>
 
           <section className="flex flex-col gap-32">
             <h2 className="text-title-1 expanded:text-center expanded:text-display">{t.more.title}</h2>

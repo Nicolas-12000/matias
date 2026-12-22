@@ -15,7 +15,12 @@ import {
   STRENGTH_STEADY_PERCENT,
   EXPECTED_TOLERANCE_PERCENT,
   EXPECTED_REVIEW_DAYS,
-  EXPECTED_WEEKLY_PERCENT,
+  ADVANCED_BULK_WEEKLY_PERCENT,
+  PACE_MIN_ENTRIES,
+  PACE_MIN_SPAN_DAYS,
+  PACE_PROJECTION_WEEKS,
+  PACE_WINDOW_DAYS,
+  PHASE_WEEKLY_PERCENT,
 } from "./thresholds";
 import type {
   Alert,
@@ -303,15 +308,68 @@ export function muscleProgress(
   return result;
 }
 
+export type TrainingLevel = "BEGINNER" | "INTERMEDIATE" | "ADVANCED";
+
+export function weeklyRange(phase: BodyPhase, level: TrainingLevel): { from: number; to: number } {
+  return phase === "BULK" && level === "ADVANCED" ? ADVANCED_BULK_WEEKLY_PERCENT : PHASE_WEEKLY_PERCENT[phase];
+}
+
+export type PaceState = "IN_RANGE" | "BELOW" | "ABOVE" | "LOSING" | "SLOW" | "FAST" | "GAINING";
+export type WeightPace =
+  | { state: "INSUFFICIENT" }
+  | { state: PaceState; averageKg: number; rateKg: number; ratePercent: number; projection: { minKg: number; maxKg: number } };
+
+const spanDays = (entries: BodyEntry[]) => (entries.length < 2 ? 0 : daysBetween(entries[0]!.localDate, entries.at(-1)!.localDate));
+
+/**
+ * Regresión lineal de Theil-Sen: la mediana de las pendientes entre cada par de pesajes, en kg por día.
+ * Así un pesaje atípico no mueve el ritmo. @complexity O(n² log n) con n ≤ PACE_WINDOW_DAYS + 1
+ */
+function robustSlope(entries: BodyEntry[]): number {
+  const slopes = entries.flatMap((a, i) => entries.slice(i + 1).map((b) => (b.weightKg - a.weightKg) / daysBetween(a.localDate, b.localDate)));
+  return median(slopes)!;
+}
+
+function paceState(phase: BodyPhase, percent: number, { from, to }: { from: number; to: number }): PaceState {
+  if (phase === "CUT") return percent > 0 ? "GAINING" : percent > to ? "SLOW" : percent < from ? "FAST" : "IN_RANGE";
+  if (phase === "MAINTAIN") return percent > to ? "GAINING" : percent < from ? "LOSING" : "IN_RANGE";
+  return percent < 0 ? "LOSING" : percent < from ? "BELOW" : percent > to ? "ABOVE" : "IN_RANGE";
+}
+
+/**
+ * Ritmo del peso desde que empezó la fase frente a su rango, y a dónde llevaría ese rango en 4 semanas
+ * (REQ-WEIGH-8). Solo mira pesajes de la fase: al cambiarla, vuelve a empezar.
+ * @complexity O(n) en los pesajes, más la pendiente de la ventana
+ */
+export function phaseWeightPace(entries: BodyEntry[], phase: BodyPhase, startedOn: string, level: TrainingLevel, today: string): WeightPace {
+  const own = entries.filter((e) => e.localDate >= startedOn && e.localDate <= today).sort((a, b) => (a.localDate < b.localDate ? -1 : 1));
+  const from = addDays(today, -PACE_WINDOW_DAYS);
+  const window = own.filter((e) => e.localDate >= from);
+  if (own.length < PACE_MIN_ENTRIES || spanDays(window) < PACE_MIN_SPAN_DAYS) return { state: "INSUFFICIENT" };
+  const averageKg = averageAt(own, own.at(-1)!.localDate)!;
+  const rateKg = robustSlope(window) * 7;
+  const ratePercent = (rateKg / averageKg) * 100;
+  const range = weeklyRange(phase, level);
+  const ahead = (percent: number) => round(averageKg * (1 + (percent / 100) * PACE_PROJECTION_WEEKS), 1);
+  return {
+    // Redondeado: un borde exacto del rango no puede caer fuera por la coma flotante.
+    state: paceState(phase, round(ratePercent, 3), range),
+    averageKg: round(averageKg, 1),
+    rateKg: round(rateKg, 2),
+    ratePercent: round(ratePercent, 2),
+    projection: { minKg: ahead(range.from), maxKg: ahead(range.to) },
+  };
+}
+
 export type ExpectedWeight = { kg: number; minKg: number; maxKg: number };
 
 /**
  * Peso que cabría esperar en `date` si la fase va como se recomienda, con su franja. Con meta, ninguno
  * de los tres la sobrepasa. @complexity O(1)
  */
-export function expectedBodyWeight(start: { date: string; kg: number }, phase: BodyPhase, date: string, goalKg: number | null): ExpectedWeight {
+export function expectedBodyWeight(start: { date: string; kg: number }, phase: BodyPhase, date: string, goalKg: number | null, level: TrainingLevel = "INTERMEDIATE"): ExpectedWeight {
   const weeks = Math.max(0, daysBetween(start.date, date)) / 7;
-  const { from, to } = EXPECTED_WEEKLY_PERCENT[phase];
+  const { from, to } = weeklyRange(phase, level);
   const at = (percent: number) => {
     const kg = start.kg * (1 + (percent / 100) * weeks);
     if (goalKg !== null && phase === "CUT") return Math.max(kg, Math.min(goalKg, start.kg));
@@ -331,7 +389,7 @@ export type ReviewedWeight = ExpectedWeight & { since: string };
  * existen todavía. @complexity O(r · n) con r revisiones y n pesajes
  */
 export function reviewedExpectedWeight(
-  entries: BodyEntry[], startedOn: string, phase: BodyPhase, date: string, today: string, goalKg: number | null,
+  entries: BodyEntry[], startedOn: string, phase: BodyPhase, date: string, today: string, goalKg: number | null, level: TrainingLevel = "INTERMEDIATE",
 ): ReviewedWeight | null {
   const first = entries.filter((e) => e.localDate >= startedOn).sort((a, b) => (a.localDate < b.localDate ? -1 : 1))[0];
   const initial = averageAt(entries, startedOn);
@@ -340,7 +398,7 @@ export function reviewedExpectedWeight(
   const last = date < today ? date : today;
   for (let at = addDays(startedOn, EXPECTED_REVIEW_DAYS); at <= last; at = addDays(at, EXPECTED_REVIEW_DAYS)) {
     if (at <= anchor.date) continue;
-    anchor = { date: at, kg: averageAt(entries, at) ?? expectedBodyWeight(anchor, phase, at, goalKg).kg };
+    anchor = { date: at, kg: averageAt(entries, at) ?? expectedBodyWeight(anchor, phase, at, goalKg, level).kg };
   }
-  return { ...expectedBodyWeight(anchor, phase, date, goalKg), since: anchor.date };
+  return { ...expectedBodyWeight(anchor, phase, date, goalKg, level), since: anchor.date };
 }

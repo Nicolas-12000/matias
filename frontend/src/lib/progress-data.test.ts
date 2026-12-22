@@ -4,7 +4,7 @@
 import { correctSet, logSet, newId, openDatabase, writeEntity, type MatiasDatabase, type WritableEntity } from "@matias/local-db";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { endPeriod, exportData, loadProfile, savePeriod, setGoal, setPhase } from "./profile-data";
-import { generalTrend, loadBody, loadConsistency, loadHistory, loadMuscles, loadOverview, loadSession, loadStrength, loadTotals, metWeeks, projectionEnd, weeklyChange } from "./progress-data";
+import { generalTrend, loadBody, loadConsistency, loadHistory, loadMuscles, loadOverview, loadSession, loadStrength, loadTotals, metWeeks, projectionEnd, setsSoFar, weeklyChange } from "./progress-data";
 
 const TODAY = "2026-12-23"; // miércoles
 const bench = newId();
@@ -68,6 +68,14 @@ describe("from general to specific", () => {
     // Dominadas solo tiene una semana: todavía no cuenta.
     expect(generalTrend(rows)).toEqual([{ date: "2026-11-30", value: 0 }, { date: "2026-12-07", value: 10 }]);
     expect(generalTrend([])).toEqual([]);
+  });
+
+  it("adds up the sets day by day, starting from zero at least a week ago", () => {
+    const first = setsSoFar([{ days: [{ date: "2026-12-23", value: 3 }] }, { days: [{ date: "2026-12-23", value: 2 }] }], "2026-12-23");
+    expect(first).toHaveLength(8);
+    expect([first[0], first.at(-2)!.value, first.at(-1)]).toEqual([{ date: "2026-12-16", value: 0 }, 0, { date: "2026-12-23", value: 5 }]);
+    const later = setsSoFar([{ days: [{ date: "2026-12-01", value: 3 }, { date: "2026-12-10", value: 4 }] }], "2026-12-23");
+    expect([later[0], later[1]!.value, later.at(-1)!.value]).toEqual([{ date: "2026-11-30", value: 0 }, 3, 7]);
   });
 
   it("claims no change until an exercise is repeated, and goes day by day during the first week", () => {

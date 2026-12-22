@@ -2,12 +2,13 @@
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
 import {
-  bodyWeightLookup, bodyWeightTrend, computeLongestStreak, computeStreak, computeWeeklyAdherence, effectiveLoad, EXPECTED_REVIEW_DAYS, estimateOneRepMax, medianChangeByWeek, relativeStrength, toKg, weeklyEffectiveSets,
-  type BodyPhase, type BodyWeightTrend, type Muscle, type WeekAdherence, type WeightUnit,
+  bodyWeightLookup, bodyWeightTrend, computeLongestStreak, computeStreak, computeWeeklyAdherence, effectiveLoad, EXPECTED_REVIEW_DAYS, estimateOneRepMax, evaluateBodyPhase, phaseWeightPace, relativeStrengthAdjusted, ALLOMETRIC_EXPONENT, STRENGTH_WINDOW_DAYS, medianChangeByWeek, relativeStrength, toKg, weeklyEffectiveSets,
+  type BodyPhase, type BodyWeightTrend, type Muscle, type WeekAdherence, type WeightPace, type WeightUnit,
 } from "@matias/engine";
 import type { ExerciseRow, MatiasDatabase, SessionRow } from "@matias/local-db";
 import Dexie from "dexie";
-import { expectedFrom, type Expected } from "@/lib/expected";
+import { expectedFrom } from "@/lib/expected";
+import { trainingLevel } from "./training-level";
 import { groupOf, primaryOf, type Group } from "./exercise-data";
 import { shiftDate, weekStart } from "./workout-text";
 
@@ -22,8 +23,7 @@ type SetRow = {
 type BodyRow = { localDate: string; weightKg: number };
 type PhaseRow = { phase: BodyPhase; startedOn: string; endedOn: string | null };
 type Period = { startsOn: string; endsOn: string };
-/** `restart` corta la línea: empieza un tramo nuevo sin unirlo con el anterior. */
-export type Point = { date: string; value: number; restart?: boolean };
+export type Point = { date: string; value: number };
 export type Band = { from: string; to: string; kind: BodyPhase | "DELOAD" | "PAUSE" };
 
 const COUNTS = new Set(["COMPLETED", "INCOMPLETE", "AUTO_CLOSED"]);
@@ -217,26 +217,63 @@ export function generalTrend(rows: Array<Pick<OverviewRow, "points">>): Point[] 
   return medianChangeByWeek(table).flatMap((value, i) => (value === null || (step === 1 && !trained.has(slots[i]!)) ? [] : [{ date: slots[i]!, value: Math.round(value * 10) / 10 }]));
 }
 
-export type Body = { daily: Point[]; average: Point[]; goal: number | null; trend: BodyWeightTrend; latest: BodyRow | null; bands: Band[]; expected: Expected | null };
+/** Series acumuladas día a día hasta hoy. Empieza en cero, al menos una semana atrás: el primer día ya es una línea. */
+export function setsSoFar(rows: Array<Pick<OverviewRow, "days">>, today: string): Point[] {
+  const byDay = new Map<string, number>();
+  for (const { date, value } of rows.flatMap((r) => r.days)) byDay.set(date, (byDay.get(date) ?? 0) + value);
+  const before = shiftDate([...byDay.keys()].sort()[0] ?? today, -1);
+  const weekAgo = shiftDate(today, -7);
+  const points: Point[] = [];
+  let value = 0;
+  for (let date = before < weekAgo ? before : weekAgo; date <= today; date = shiftDate(date, 1)) points.push({ date, value: value += byDay.get(date) ?? 0 });
+  return points;
+}
+
+export type Body = { daily: Point[]; average: Point[]; goal: number | null; trend: BodyWeightTrend; latest: BodyRow | null; bands: Band[]; expected: Point[] | null; pace: Pace | null };
+/** `strengthAlert`: en definición, bajar rápido con la fuerza cayendo manda sobre el mensaje del ritmo. */
+export type Pace = WeightPace & { phase: BodyPhase; strengthAlert: boolean };
 
 export async function loadBody(db: MatiasDatabase, { today, range }: { today: string; range: Range }): Promise<Body> {
-  const [entries, goal, phases] = await Promise.all([
+  const [entries, goal, phases, level] = await Promise.all([
     db.table<BodyRow>("bodyWeightEntry").toArray(),
     db.table<{ targetKg: number }>("weightGoal").toCollection().first(),
     db.table<PhaseRow>("bodyPhase").orderBy("startedOn").toArray(),
+    trainingLevel(db),
   ]);
   entries.sort(byDate);
   const from = since(range, today);
   const shown = entries.filter((e) => e.localDate >= from);
+  const open = phases.find((ph) => ph.endedOn === null);
+  const trend = bodyWeightTrend(entries, goal?.targetKg ?? null, today);
+  let pace: Pace | null = null;
+  if (open) {
+    const own = phaseWeightPace(entries, open.phase, open.startedOn, level, today);
+    const strengthAlert = own.state === "FAST" && evaluateBodyPhase("CUT", trend, await adjustedChanges(db, entries, today)).length > 0;
+    pace = { ...own, phase: open.phase, strengthAlert };
+  }
   return {
     daily: shown.map((e) => ({ date: e.localDate, value: e.weightKg })),
     average: shown.map((e) => ({ date: e.localDate, value: Math.round(averageOn(entries, e.localDate, 7)! * 10) / 10 })),
     goal: goal?.targetKg ?? null,
-    trend: bodyWeightTrend(entries, goal?.targetKg ?? null, today),
+    trend,
     latest: entries.at(-1) ?? null,
-    expected: expectedFrom(entries, phases.find((ph) => ph.endedOn === null), goal?.targetKg ?? null, from, today),
+    expected: expectedFrom(entries, open, goal?.targetKg ?? null, from, today, level),
+    pace,
     bands: phases.map((p) => ({ from: p.startedOn, to: p.endedOn ?? shiftDate(today, EXPECTED_REVIEW_DAYS), kind: p.phase })),
   };
+}
+
+/** % de cambio de la fuerza relativa ajustada de cada ejercicio en las últimas dos semanas. */
+async function adjustedChanges(db: MatiasDatabase, entries: BodyRow[], today: string): Promise<number[]> {
+  const bodyWeightAt = bodyWeightLookup(entries);
+  const from = shiftDate(today, -STRENGTH_WINDOW_DAYS);
+  return (await loadOverview(db, { today, range: "4w" })).flatMap(({ unit, points }) => {
+    const [first, ...rest] = points.filter((p) => p.date >= from);
+    const last = rest.at(-1);
+    if (unit !== "KG" || !first || !last) return [];
+    const adjusted = (p: Point) => relativeStrengthAdjusted(p.value, bodyWeightAt(p.date)!, ALLOMETRIC_EXPONENT);
+    return [(adjusted(last) / adjusted(first) - 1) * 100];
+  });
 }
 
 /** Series efectivas de esta semana por músculo, de más a menos. */

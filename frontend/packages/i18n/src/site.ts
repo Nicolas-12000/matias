@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
+// Copyright (c) 2026 Nicolás Alejandro García Pasmiño
+
+// Textos del sitio público (DESIGN.md §6.5). Solo se promete lo que ya funciona.
+export const site = {
+  skip: "Saltar al contenido",
+  nav: { label: "Sitio", how: "Cómo funciona", questions: "Preguntas", about: "Matías", open: "Abrir la app", home: "Inicio" },
+  start: "Probar sin cuenta",
+  invite: "Por ahora las cuentas son por invitación. Para probarla no hace falta ninguna.",
+  hero: {
+    title: "Entrena con datos, no con memoria.",
+    body: "Anota cada serie con un toque y llega al siguiente entreno sabiendo qué peso toca.",
+    demo: "Demostración: tres series de press de banca que se guardan una por una con un toque.",
+    pause: "Pausar demostración",
+    play: "Reproducir demostración",
+    day: "Tren superior",
+  },
+  progression: {
+    title: "Sabe cuándo subir",
+    body: "Cuando llegas al tope del rango en todas las series, sube. Si no, buscas una repetición más. Cambia lo que hiciste y mira qué te sugeriría.",
+    did: "Hoy hiciste {weight} {unit}",
+    set: "Serie {n}",
+    next: "La próxima vez",
+    up: "Llegaste a {max} en todas las series: subes y vuelves a empezar desde {min}.",
+    hold: "Te quedas en el mismo peso y buscas una repetición más en las series que no llegaron al tope.",
+  },
+  warmup: {
+    title: "Las aproximaciones ya están calculadas",
+    body: "Salen de tu peso de trabajo y de los discos que hay en tu gimnasio. También te dice qué poner en cada lado de la barra.",
+    work: "Peso de trabajo",
+    pick: "Aproximaciones para {weight} {unit}",
+  },
+  week: {
+    title: "Descansar cuenta como plan",
+    body: "La constancia se mide en semanas cumplidas, no en días seguidos. Si te saltas el martes y entrenas el jueves, la semana vale igual.",
+    label: "Cuatro semanas de ejemplo: todas cumplidas, con el entreno en días distintos.",
+    result: "4 semanas cumpliendo tu plan",
+    done: "Entreno",
+    rest: "Descanso",
+  },
+  offline: {
+    title: "El gimnasio sin señal no es problema",
+    points: [
+      { title: "Guarda al instante", body: "Cada serie queda en tu celular en el momento. No espera a la red." },
+      { title: "Tu entreno sigue ahí", body: "Cierra la app o reinicia el celular: al volver está donde lo dejaste." },
+      { title: "Sin anuncios ni rastreadores", body: "Sin cuenta, lo que registras no sale de tu navegador." },
+    ],
+  },
+  matias: { title: "Se llama como Matías", link: "Conoce el proyecto" },
+  faq: {
+    title: "Preguntas frecuentes",
+    items: [
+      { q: "¿Es gratis?", a: "Sí. No tiene anuncios ni planes de pago." },
+      { q: "¿Funciona sin internet?", a: "Sí. Ábrela una vez con conexión y desde ahí puedes registrar entrenos completos sin señal." },
+      { q: "¿Qué es la doble progresión?", a: "Primero sumas repeticiones con el mismo peso hasta llegar al tope del rango, por ejemplo 12. Entonces subes el peso y vuelves a empezar desde el mínimo, por ejemplo 8." },
+      { q: "¿Y si no llego a las repeticiones?", a: "Se guarda igual. La app te avisa, nunca te bloquea, y si un peso nuevo no sale dos sesiones seguidas te propone volver al anterior." },
+      { q: "¿Sirve si entreno en libras o en varios gimnasios?", a: "Sí. Cada ejercicio puede ir en kilos o en libras, y cada gimnasio guarda sus propios discos, barra y mancuernas." },
+      { q: "¿Dónde quedan mis datos si no tengo cuenta?", a: "Solo en el navegador donde la usas. Si borras los datos del navegador, se borran también." },
+    ],
+  },
+  closing: { title: "Arma tu primera rutina en un minuto" },
+  about: { description: "Por qué la app se llama M.A.T.I.A.S. y quién la hizo.", name: "Qué significa el nombre", acronym: "Monitor de Avance para Tu Intensidad, Aproximaciones y Series", made: "Quién la hizo" },
+} as const;

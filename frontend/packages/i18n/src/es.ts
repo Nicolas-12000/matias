@@ -1,12 +1,22 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
+import { app, gym, routines, today } from "./screens";
+import { site } from "./site";
+
 // Textos visibles para el usuario (español). Nunca se escriben dentro de los componentes.
 export const es = {
+  app,
+  site,
+  today,
+  routines,
+  gym,
   about: {
     title: "Acerca de",
+    story: "La app lleva el nombre de Matías, un caniche toy blanco. Su correa trenzada, en blanco y negro, es la línea que ves mientras entrenas: cada serie que guardas trenza un cruce.",
     credit: "M.A.T.I.A.S. — creado por Nicolás Alejandro García Pasmiño",
     repo: "Ver el repositorio",
+    licenseLabel: "Licencia",
     license: "PolyForm Noncommercial 1.0.0 con términos de atribución",
     commercial: "Uso comercial",
   },

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
+-- Copyright (c) 2026 Nicolás Alejandro García Pasmiño
+
 -- Unidad por serie (tal como se registró) y su peso derivado en kg, solo para estadísticas.
 ALTER TABLE training_set_entries ADD COLUMN unit text NOT NULL DEFAULT 'KG' CHECK (unit IN ('KG', 'LB'));
 ALTER TABLE training_set_entries ADD COLUMN weight_kg numeric(10, 4);

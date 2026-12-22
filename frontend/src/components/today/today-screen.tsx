@@ -8,6 +8,7 @@ import { ArrowRight } from "@phosphor-icons/react/dist/ssr/ArrowRight";
 import { CaretDown } from "@phosphor-icons/react/dist/ssr/CaretDown";
 import { Check } from "@phosphor-icons/react/dist/ssr/Check";
 import type { WeightUnit } from "@matias/engine";
+import { SavedWhere } from "@/components/account/saved-where";
 import { es, formatNumber, interpolate } from "@matias/i18n";
 import {
   acceptOffer, discardSession, finishSession, logSet, newId, removeSet, reopenSession, skipWarmups,
@@ -162,7 +163,7 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
             <Braid groups={exercises.map((e) => ({ id: e.exerciseId, done: e.rows.map((r) => r.saved !== null) }))} label={interpolate(t.progress, { done: doneCount, total: total.length })} />
             <p className="flex justify-between gap-12 text-caption text-text-muted">
               <span>{interpolate(t.progress, { done: doneCount, total: total.length })}</span>
-              <span>{es.app.localOnly}</span>
+              <span><SavedWhere /></span>
             </p>
           </div>
         )}

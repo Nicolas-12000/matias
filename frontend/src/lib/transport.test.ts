@@ -28,6 +28,7 @@ describe("fetch transport", () => {
 
   it.each([
     [401, { kind: "auth" }],
+    [403, { kind: "auth" }],
     [426, { kind: "update" }],
     [429, { kind: "retry", retryAfterSeconds: 30 }],
     [503, { kind: "retry", retryAfterSeconds: 30 }],
@@ -35,6 +36,13 @@ describe("fetch transport", () => {
   ])("maps %i", async (status, expected) => {
     const result = await make((() => reply(status, {}, { "Retry-After": "30" })) as unknown as typeof fetch).push([op]);
     expect(result).toEqual(expected);
+  });
+
+  it("sends nothing without a session", async () => {
+    const fetcher = vi.fn();
+    const transport = createFetchTransport({ baseUrl: "https://api.test", token: () => null, version: "0.1.0", fetcher });
+    expect(await transport.push([op])).toEqual({ kind: "auth" });
+    expect(fetcher).not.toHaveBeenCalled();
   });
 
   it("retries without a delay when there is no Retry-After", async () => {

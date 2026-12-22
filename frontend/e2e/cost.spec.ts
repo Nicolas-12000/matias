@@ -14,7 +14,7 @@ test("training without an account never talks to a server other than the static 
   });
   await page.goto("/");
   await createRoutineWithBench(page);
-  for (const path of ["/app", "/app/progress", "/app/gym", "/app/profile"]) {
+  for (const path of ["/app", "/app/progress", "/app/gym", "/app/profile", "/app/sign-in"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
+import { account } from "./account";
 import { notFound, profile, progress } from "./insights";
 import { guides } from "./guides";
 import { app, gym, routines, today } from "./screens";
@@ -9,6 +10,7 @@ import { site } from "./site";
 // Textos visibles para el usuario (español). Nunca se escriben dentro de los componentes.
 export const es = {
   app,
+  account,
   site,
   guides,
   today,

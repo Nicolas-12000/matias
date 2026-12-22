@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
 import { Check } from "@phosphor-icons/react/dist/ssr/Check";
+import { SavedWhere } from "@/components/account/saved-where";
 import { es, interpolate } from "@matias/i18n";
 import type { TodayData } from "@/lib/today-data";
 import { dayOfWeek } from "@/lib/workout-text";
@@ -31,7 +32,7 @@ export function WeekOverview({ data, onPick }: { data: TodayData; onPick: (id: s
           );
         })}
       </div>
-      <p className="flex justify-between gap-12 text-caption text-text-muted"><span>{interpolate(t.progress, data.week)}</span><span className="large:hidden">{es.app.localOnly}</span></p>
+      <p className="flex justify-between gap-12 text-caption text-text-muted"><span>{interpolate(t.progress, data.week)}</span><span className="large:hidden"><SavedWhere /></span></p>
     </section>
   );
 }

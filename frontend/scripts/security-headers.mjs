@@ -82,6 +82,6 @@ export function writeHeaderFiles(outDir, { connect }) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const connect = [process.env.NEXT_PUBLIC_API_URL, process.env.NEXT_PUBLIC_OIDC_ISSUER].filter(Boolean);
+  const connect = [process.env.NEXT_PUBLIC_API_URL, process.env.NEXT_PUBLIC_AUTH_URL].filter(Boolean);
   writeHeaderFiles("out", { connect });
 }

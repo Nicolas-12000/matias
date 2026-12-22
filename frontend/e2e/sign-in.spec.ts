@@ -1,0 +1,151 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
+// Copyright (c) 2026 Nicolás Alejandro García Pasmiño
+
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { createRoutineWithBench } from "./helpers";
+
+// El service worker haría él las peticiones a la API y se saltaría los servidores de mentira.
+test.use({ serviceWorkers: "block" });
+
+type Options = { first?: boolean; consented?: boolean; disabled?: boolean };
+const USER_ID = "0193f6c2-0000-7000-8000-000000000001";
+
+/** Proveedor de identidad y API de mentira, con sus cabeceras CORS. Devuelve lo que se pidió. */
+async function fakeServers(page: Page, { first = false, consented = true, disabled = false }: Options = {}) {
+  const calls: string[] = [];
+  const operations = new Set<string>();
+  let accepted = consented;
+  let sessionOk = true;
+  const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*, Authorization, Content-Type, X-Amz-Target, X-Client-Version", "Access-Control-Allow-Methods": "GET, POST, PUT" };
+  const tokens = { AuthenticationResult: { AccessToken: "access", ExpiresIn: 3600, RefreshToken: "refresh" } };
+  await page.route("https://auth.matias.test/**", async (route) => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    const operation = request.headers()["x-amz-target"]!.split(".")[1]!;
+    const body = request.postDataJSON() as { AuthParameters?: { PASSWORD: string } };
+    calls.push(operation);
+    const reply = (status: number, json: unknown) => route.fulfill({ status, headers: cors, json });
+    if (operation === "InitiateAuth" && body.AuthParameters!.PASSWORD === "wrong") return reply(400, { __type: "NotAuthorizedException", message: "Incorrect username or password." });
+    if (operation === "InitiateAuth" && first) return reply(200, { ChallengeName: "NEW_PASSWORD_REQUIRED", Session: "s" });
+    if (operation === "GetTokensFromRefreshToken" && !sessionOk) return reply(400, { __type: "NotAuthorizedException", message: "Refresh Token has been revoked" });
+    if (operation === "ForgotPassword") return reply(400, { __type: "UserNotFoundException" });
+    return reply(200, ["ConfirmForgotPassword", "RevokeToken"].includes(operation) ? {} : tokens);
+  });
+  await page.route("https://api.matias.test/**", async (route) => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    const path = new URL(request.url()).pathname;
+    calls.push(`${request.method()} ${path}`);
+    if (disabled) return route.fulfill({ status: 403, headers: cors, json: { code: "USER_DISABLED" } });
+    if (path === "/v1/me/consent") { accepted = true; return route.fulfill({ status: 204, headers: cors }); }
+    if (path === "/v1/me") return route.fulfill({ headers: cors, json: { id: USER_ID, displayName: "Ana", timeZone: "America/Bogota", role: "USER", consent: { accepted, requiredVersion: "2026-12" } } });
+    if (path === "/v1/sync/pull") return route.fulfill({ headers: cors, json: { changes: [], nextCursor: "c1", hasMore: false } });
+    const { operations: sent } = request.postDataJSON() as { operations: Array<{ opId: string }> };
+    sent.forEach((op) => operations.add(op.opId));
+    return route.fulfill({ headers: cors, json: { results: sent.map((op) => ({ opId: op.opId, status: "APPLIED" })) } });
+  });
+  return { calls, operations, endSession: () => { sessionOk = false; } };
+}
+
+async function signIn(page: Page, password = "right") {
+  await page.goto("/app/sign-in");
+  await page.getByLabel("Correo").fill("ana@example.com");
+  await page.getByLabel("Contraseña").fill(password);
+  await page.getByRole("button", { name: "Iniciar sesión" }).click();
+}
+
+test("signing in syncs, and signing out leaves nothing on the device", async ({ page }) => {
+  const server = await fakeServers(page);
+  await signIn(page);
+  await expect(page).toHaveURL(/\/app$/);
+  await expect.poll(() => server.calls).toContain("GET /v1/sync/pull");
+  await createRoutineWithBench(page);
+  await expect.poll(() => server.operations.size, { timeout: 15_000 }).toBeGreaterThan(8);
+  await page.goto("/app/profile");
+  await expect(page.locator("#data").getByText("Todo sincronizado")).toBeVisible();
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Cerrar sesión", exact: true }).click();
+  await expect(page).toHaveURL(/\/app$/);
+  expect(server.calls).toContain("RevokeToken");
+  await expect.poll(() => page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name))).not.toContain(`matias-${USER_ID}`);
+});
+
+test("the first sign-in asks for a password and for consent before letting anyone in", async ({ page }) => {
+  const server = await fakeServers(page, { first: true, consented: false });
+  await signIn(page, "temporary");
+  await page.getByLabel("Contraseña nueva").fill("Una-Nueva-1");
+  await page.getByRole("button", { name: "Guardar y entrar" }).click();
+  await expect(page.getByRole("heading", { name: "Tus datos" })).toBeVisible();
+  // Saltarse la pantalla por la URL deja a la persona sin cuenta, no dentro de ella.
+  await page.getByRole("button", { name: "Aceptar y entrar" }).click();
+  expect(server.calls).not.toContain("PUT /v1/me/consent");
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Aceptar y entrar" }).click();
+  await expect(page).toHaveURL(/\/app$/);
+  expect(server.calls).toContain("PUT /v1/me/consent");
+});
+
+test("a wrong password and a disabled account are refused with plain words", async ({ page }) => {
+  const server = await fakeServers(page, { disabled: true });
+  await signIn(page, "wrong");
+  await expect(page.locator("main").getByRole("alert")).toHaveText("El correo o la contraseña no coinciden.");
+  await page.getByLabel("Contraseña").fill("right");
+  await page.getByRole("button", { name: "Iniciar sesión" }).click();
+  await expect(page.locator("main").getByRole("alert")).toContainText("desactivada");
+  await page.goto("/app");
+  await page.waitForTimeout(500);
+  expect(server.calls.filter((c) => c.includes("/v1/sync"))).toEqual([]);
+});
+
+test("recovering a password never says whether the account exists", async ({ page }) => {
+  await fakeServers(page);
+  await page.goto("/app/sign-in");
+  await page.getByRole("button", { name: "¿Olvidaste tu contraseña?" }).click();
+  await page.getByLabel("Correo").fill("nobody@example.com");
+  await page.getByRole("button", { name: "Enviar código" }).click();
+  await expect(page.getByText("Si nobody@example.com tiene cuenta")).toBeVisible();
+  await page.getByLabel("Código").fill("123456");
+  await page.getByLabel("Contraseña nueva").fill("Una-Nueva-1");
+  await page.getByRole("button", { name: "Cambiar contraseña" }).dblclick();
+  await expect(page.getByRole("status").filter({ hasText: "tu contraseña cambió" })).toBeVisible();
+});
+
+test("data from before signing in moves to the account once", async ({ page }) => {
+  const server = await fakeServers(page);
+  await createRoutineWithBench(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Pasarlos a mi cuenta" }).dblclick();
+  await expect(page).toHaveURL(/\/app$/);
+  await page.goto("/app/routines");
+  await expect(page.getByText("Press de banca con barra").first()).toBeVisible();
+  // Una rutina, siete días y un ejercicio: ni uno repetido.
+  await expect.poll(() => server.operations.size, { timeout: 15_000 }).toBe(9);
+});
+
+test("an ended session keeps the data, stops asking the server and offers to sign in", async ({ page }) => {
+  const server = await fakeServers(page);
+  await signIn(page);
+  await expect(page).toHaveURL(/\/app$/);
+  await expect.poll(() => server.calls).toContain("GET /v1/sync/pull");
+  await createRoutineWithBench(page);
+  server.endSession();
+  await page.reload();
+  await expect(page.getByText("Tu sesión expiró")).toBeVisible();
+  await expect(page.getByText("Press de banca con barra").first()).toBeVisible();
+  const before = server.calls.length;
+  await page.goto("/app");
+  await expect(page.getByText("Tu sesión expiró")).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(server.calls.length).toBe(before);
+});
+
+test("no URL creates an account and the sign-in screen is accessible", async ({ page }) => {
+  for (const path of ["/app/sign-up", "/app/register", "/app/admin", "/sign-up"]) {
+    expect((await page.goto(path))?.status(), path).toBe(404);
+  }
+  await page.goto("/app/sign-in");
+  await expect(page.getByText("El acceso es por invitación.")).toBeVisible();
+  await expect(page.getByText(/crear (una )?cuenta|reg[ií]str/i)).toHaveCount(0);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});

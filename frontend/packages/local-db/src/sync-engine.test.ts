@@ -49,6 +49,13 @@ describe("runSync", () => {
     expect((await db.table("meta").get("rejected"))?.value).toMatchObject([{ code: "VALIDATION_FAILED", errorId: "MAT-7F3K2Q" }]);
   });
 
+  it("only pushes when asked to skip the pull", async () => {
+    await goal();
+    const pull = vi.fn(async () => emptyPage);
+    expect(await runSync(db, transport({ pull }), { ...options, pull: false })).toMatchObject({ status: "done", pushed: 1 });
+    expect(pull).not.toHaveBeenCalled();
+  });
+
   it("pulls every page and stores the cursor", async () => {
     const pages = [
       { kind: "ok", body: { changes: [], nextCursor: "c1", hasMore: true } },

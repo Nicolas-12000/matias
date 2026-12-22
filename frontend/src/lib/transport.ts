@@ -5,7 +5,7 @@ import type { Transport, TransportResult } from "@matias/local-db";
 
 type Options = {
   baseUrl: string;
-  /** Token vigente de la sesión; `null` si no hay (el servidor responderá 401). */
+  /** Token vigente de la sesión; `null` si hay que volver a iniciar sesión. */
   token: () => string | null | Promise<string | null>;
   version: string;
   fetcher?: typeof fetch;
@@ -17,16 +17,19 @@ export function createFetchTransport({ baseUrl, token, version, fetcher = fetch 
     let response: Response;
     try {
       const jwt = await token();
+      // Sin sesión el servidor solo podría responder 401: no se gasta la petición (REQ-SIGNIN-5).
+      if (jwt === null) return { kind: "auth" };
       response = await fetcher(`${baseUrl}${path}`, {
         ...init,
         cache: "no-store",
-        headers: { "Content-Type": "application/json", "X-Client-Version": version, ...(jwt && { Authorization: `Bearer ${jwt}` }) },
+        headers: { "Content-Type": "application/json", "X-Client-Version": version, Authorization: `Bearer ${jwt}` },
       });
     } catch {
       return { kind: "retry" };
     }
     if (response.ok) return { kind: "ok", body: read(await response.json()) };
-    if (response.status === 401) return { kind: "auth" };
+    // 403: cuenta desactivada o política sin aceptar. Las dos se resuelven al volver a iniciar sesión.
+    if (response.status === 401 || response.status === 403) return { kind: "auth" };
     if (response.status === 426) return { kind: "update" };
     if (response.status === 429 || response.status >= 500) {
       const seconds = Number(response.headers.get("Retry-After"));

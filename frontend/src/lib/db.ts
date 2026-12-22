@@ -5,21 +5,34 @@ import { databaseName, newId, openDatabase, writeEntity, type EntityRow, type Ma
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useState } from "react";
 import catalog from "@/data/catalog.json";
+import { readAccount } from "@/lib/auth/account";
 
-let demo: Promise<MatiasDatabase> | undefined;
+let current: Promise<MatiasDatabase> | undefined;
 
-async function openDemo(): Promise<MatiasDatabase> {
+const seedCatalog = (db: MatiasDatabase) =>
+  db.table<EntityRow>("exercise").bulkPut(catalog.map((e) => ({ ...e, clientUpdatedAt: "2026-01-01T00:00:00.000Z" })));
+
+export async function openDemo(): Promise<MatiasDatabase> {
   // Sin cuenta: sync apagado, nada se encola (AGENTS.md §2, «Demo»).
   const db = openDatabase(databaseName(null), { queueOperations: false });
-  const exercises = db.table<EntityRow>("exercise");
-  if ((await exercises.where("scope").equals("GLOBAL").count()) !== catalog.length) {
-    await exercises.bulkPut(catalog.map((e) => ({ ...e, clientUpdatedAt: "2026-01-01T00:00:00.000Z" })));
-  }
+  if ((await db.table("exercise").where("scope").equals("GLOBAL").count()) !== catalog.length) await seedCatalog(db);
   return db;
 }
 
+export async function openAccountDb(userId: string): Promise<MatiasDatabase> {
+  const db = openDatabase(databaseName(userId));
+  // Solo la primera vez: después el catálogo es el del servidor, con lo que el admin haya cambiado.
+  if ((await db.table("exercise").count()) === 0) await seedCatalog(db);
+  return db;
+}
+
+async function openCurrent(): Promise<MatiasDatabase> {
+  const account = await readAccount();
+  return account ? openAccountDb(account.userId) : openDemo();
+}
+
 /** La base de esta persona. Solo se llama en el navegador: desde un efecto, un toque o `useLive`. */
-export const getDb = (): Promise<MatiasDatabase> => (demo ??= openDemo());
+export const getDb = (): Promise<MatiasDatabase> => (current ??= openCurrent());
 
 /** Consulta viva: la pantalla se actualiza sola cuando cambia IndexedDB. `undefined` mientras carga. */
 export function useLive<T>(query: (db: MatiasDatabase) => Promise<T>, deps: unknown[]): T | undefined {

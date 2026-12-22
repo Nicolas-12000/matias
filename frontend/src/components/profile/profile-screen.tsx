@@ -8,11 +8,14 @@ import type { BodyPhase } from "@matias/engine";
 import { es, formatNumber, interpolate } from "@matias/i18n";
 import { Link } from "@/components/ui/link";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { SignOutSheet, syncText } from "@/components/account/account-section";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/choice";
 import { Panel } from "@/components/ui/panel";
+import { ACCOUNTS_ENABLED } from "@/lib/auth/provider";
 import { getDb, useLive } from "@/lib/db";
 import { endPeriod, exportData, loadProfile, setPhase, type Period, type PeriodKind } from "@/lib/profile-data";
+import { useSyncState } from "@/lib/sync-state";
 import { readTheme, saveTheme, subscribeTheme, type Theme } from "@/lib/theme";
 import { useBusy } from "@/lib/use-busy";
 import { formatDate, localDate } from "@/lib/workout-text";
@@ -22,7 +25,7 @@ const t = es.profile;
 type PhaseChoice = keyof typeof t.phase.options;
 const PHASES = (Object.keys(t.phase.options) as PhaseChoice[]).map((value) => ({ value, label: t.phase.options[value] }));
 const THEMES = (Object.keys(t.theme.options) as Theme[]).map((value) => ({ value, label: t.theme.options[value] }));
-type OpenSheet = "goal" | "erase" | PeriodKind | null;
+type OpenSheet = "goal" | "erase" | "signOut" | PeriodKind | null;
 
 async function download() {
   const blob = new Blob([JSON.stringify(await exportData(await getDb()), null, 2)], { type: "application/json" });
@@ -37,6 +40,7 @@ export function ProfileScreen() {
   const profile = useLive((db) => loadProfile(db, today), [today]);
   const theme = useSyncExternalStore(subscribeTheme, readTheme, () => null);
   const [sheet, setSheet] = useState<OpenSheet>(null);
+  const sync = useSyncState();
   const [exporting, runExport] = useBusy();
   const heading = <h1 className="text-title-1">{t.title}</h1>;
   if (!profile) return heading;
@@ -70,13 +74,17 @@ export function ProfileScreen() {
             <LinkRow href="/about" title={t.about} />
           </Group>
           <div id="data" className="scroll-mt-32"><Group title={t.data}>
-            <p className="pb-16 text-text-muted">{es.app.localOnlyDetail}</p>
+            <p className="pb-16 text-text-muted">{sync.account ? es.account.dataDetail : es.app.localOnlyDetail}</p>
+            {sync.account && <Row title={sync.account.displayName ?? sync.account.email} detail={syncText(sync)}><Button variant="ghost" className="-mr-16" onClick={() => setSheet("signOut")}>{es.account.signOut.action}</Button></Row>}
+            {ACCOUNTS_ENABLED && sync.account === null && <LinkRow href="/app/sign-in" title={es.account.signIn} detail={es.account.signInDetail} />}
             <Row title={t.export.title} detail={t.export.detail}><Button variant="secondary" busy={exporting} onClick={() => void runExport(download)}>{t.export.action}</Button></Row>
-            <Row title={t.erase.title} detail={t.erase.detail}><Button variant="danger" className="-mr-16" aria-label={t.erase.title} onClick={() => setSheet("erase")}>{t.erase.action}</Button></Row>
+            {/* Con cuenta, borrar solo aquí no borra nada: los datos vuelven en la siguiente sincronización. */}
+            {!sync.account && <Row title={t.erase.title} detail={t.erase.detail}><Button variant="danger" className="-mr-16" aria-label={t.erase.title} onClick={() => setSheet("erase")}>{t.erase.action}</Button></Row>}
           </Group></div>
         </div>
       </div>
       {sheet === "goal" && <GoalSheet goalKg={profile.goalKg} onClose={close} />}
+      {sheet === "signOut" && <SignOutSheet onClose={close} />}
       {sheet === "erase" && <EraseSheet onClose={close} />}
       {(sheet === "deloadPeriod" || sheet === "pausePeriod") && <PeriodSheet kind={sheet} period={sheet === "deloadPeriod" ? profile.deload : profile.pause} today={today} onClose={close} />}
     </div>

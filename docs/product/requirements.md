@@ -70,6 +70,17 @@ Stories: US-12, US-13, US-16, US-22. Architecture decision: [ADR-006](../adr/ADR
 - REQ-ACCOUNT-7: any person can change their display name, units, gym profile and reminders; change their password; recover it with an emailed code (also while sign-up is closed); change their email with verification sent to the new address (the old one keeps working until verified); and delete their account and data. Nobody can change their own role.
 - REQ-ACCOUNT-8: account creation lives behind one port (`AccountProvisioning`) with a single implementation, and `MATIAS_SIGNUP_MODE=ADMIN_ONLY` is the only valid value; the user pool allows admin creation only. The web hides every sign-up element from that setting. Only the identity module's infrastructure may call the provider's administration APIs.
 
+## Sign-in on the web (REQ-SIGNIN)
+
+Stories: US-12, US-13. Architecture decision: [ADR-013](../adr/ADR-013-web-sign-in-and-session.md).
+- REQ-SIGNIN-1: the only account screen is `/app/sign-in`. No URL creates an account: the screen says that access is by invitation, the API has no sign-up endpoint and the identity provider only lets an admin create accounts. A build without an identity provider shows no sign-in at all.
+- REQ-SIGNIN-2: a wrong email and a wrong password get the same message, and asking for a recovery code always gets the same answer, whether or not the account exists.
+- REQ-SIGNIN-3: the API decides who may do what. The role kept on the device only decides which links are shown; editing it gives access to nothing.
+- REQ-SIGNIN-4: using the app without an account sends nothing to the API or the identity provider, and does not load the sync code. Its only cost is the static files, once.
+- REQ-SIGNIN-5: with an account, a change is pushed in batches and changes are pulled when the app opens, when the connection returns, or when 15 minutes passed since the last pull; never on a timer. Without a valid session no request is sent.
+- REQ-SIGNIN-6: an expired or rejected session keeps the local data and the pending changes, lets the person keep training and asks to sign in again.
+- REQ-SIGNIN-7: if this browser has data from before signing in, the person chooses whether to move it to the account. Signing out warns about pending changes and deletes the account data from the device.
+
 ## Personal records (REQ-RECORD)
 
 - REQ-RECORD-1: a set is a record when its estimated 1RM (Epley, in kg) is strictly above the best of every earlier session of that exercise. Timed exercises compare seconds. Machines and cables compare inside the same gym (REQ-GYM-5).

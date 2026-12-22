@@ -25,7 +25,8 @@ export type SyncResult =
   | { status: "auth" }
   | { status: "update" };
 
-export type SyncOptions = { now: () => number; random: () => number };
+/** `pull: false` solo envía: tras cada serie no hace falta preguntar si hay algo nuevo. */
+export type SyncOptions = { now: () => number; random: () => number; pull?: boolean };
 
 const BATCH_SIZE = 100;
 const BACKOFF_FROM_FAILURES = 3;
@@ -83,7 +84,7 @@ export async function runSync(db: MatiasDatabase, transport: Transport, options:
     pushed += response.body.length;
   }
 
-  for (let hasMore = true; hasMore; ) {
+  for (let hasMore = options.pull ?? true; hasMore; ) {
     const cursor = ((await db.meta.get("cursor"))?.value as string | undefined) ?? null;
     const response = await transport.pull(cursor);
     if (response.kind === "auth" || response.kind === "update") return { status: response.kind };

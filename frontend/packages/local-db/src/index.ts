@@ -9,4 +9,6 @@ export { applyPullPage } from "./pull";
 export { dataSchemas, pullResponseSchema, syncChangeSchema } from "./schemas";
 export type { EntityName, WritableEntity } from "./schemas";
 export { closeIdleSessions, finishSession, reopenSession, startSession } from "./sessions";
+export { backoffDelayMs, createSyncScheduler, runSync, withSyncLock } from "./sync-engine";
+export type { SyncResult, Transport, TransportResult } from "./sync-engine";
 export { deleteEntity, pendingCount, removeApplied, takeBatch, writeEntity } from "./store";

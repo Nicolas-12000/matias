@@ -118,7 +118,7 @@ test("data from before signing in moves to the account once", async ({ page }) =
   await page.getByRole("button", { name: "Pasarlos a mi cuenta" }).dblclick();
   await expect(page).toHaveURL(/\/app$/);
   await page.goto("/app/routines");
-  await expect(page.getByText("Press de banca con barra").first()).toBeVisible();
+  await expect(page.getByText("Press de banca con barra").filter({ visible: true }).first()).toBeVisible();
   // Una rutina, siete días y un ejercicio: ni uno repetido.
   await expect.poll(() => server.operations.size, { timeout: 15_000 }).toBe(9);
 });
@@ -132,7 +132,7 @@ test("an ended session keeps the data, stops asking the server and offers to sig
   server.endSession();
   await page.reload();
   await expect(page.getByText("Tu sesión expiró")).toBeVisible();
-  await expect(page.getByText("Press de banca con barra").first()).toBeVisible();
+  await expect(page.getByText("Press de banca con barra").filter({ visible: true }).first()).toBeVisible();
   const before = server.calls.length;
   await page.goto("/app");
   await expect(page.getByText("Tu sesión expiró")).toBeVisible();

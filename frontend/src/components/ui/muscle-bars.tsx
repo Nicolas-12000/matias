@@ -5,19 +5,37 @@ import type { Muscle } from "@matias/engine";
 import { es, formatNumber } from "@matias/i18n";
 
 export type MuscleSets = { muscle: Muscle; sets: number };
+export type Bar = { id: string; label: string; value: number; onOpen?: () => void };
 
-/** Series por músculo, de más a menos. El número va al lado: la barra solo compara. */
-export function MuscleBars({ muscles }: { muscles: MuscleSets[] }) {
-  const most = Math.max(...muscles.map((m) => m.sets));
+/** El número va al lado: la barra solo compara. Lo que está en cero también se ve: ahí falta trabajo. */
+export function Bars({ rows, unit, fill = false }: {
+  rows: Bar[]; unit: string;
+  /** Las filas se reparten el alto que haya y los nombres largos tienen más lugar. */
+  fill?: boolean;
+}) {
+  const most = Math.max(1, ...rows.map((r) => r.value));
+  const line = `grid w-full items-center gap-12 text-left text-label ${fill ? "grid-cols-[minmax(96px,2fr)_minmax(0,5fr)_auto]" : "grid-cols-[96px_minmax(0,1fr)_auto]"}`;
   return (
-    <ul className="flex flex-col gap-12">
-      {muscles.map(({ muscle, sets }) => (
-        <li key={muscle} className="grid grid-cols-[96px_minmax(0,1fr)_auto] items-center gap-12 text-label">
-          <span>{es.routines.muscles[muscle]}</span>
-          <span aria-hidden className="h-8 rounded-r-[4px] bg-surface-2"><span className="block h-full rounded-r-[4px] bg-data transition-[width] duration-[200ms]" style={{ width: `${(sets / most) * 100}%` }} /></span>
-          <span className="min-w-[24px] text-right text-text-muted">{formatNumber(sets)}<span className="sr-only"> {es.progress.muscles.unit}</span></span>
-        </li>
-      ))}
+    <ul className={`flex flex-col ${fill ? "flex-1" : rows.length > 8 ? "gap-8" : "gap-12"}`}>
+      {rows.map(({ id, label, value, onOpen }) => {
+        const content = (
+          <>
+            <span className={value > 0 ? "" : "text-text-muted"}>{label}</span>
+            <span aria-hidden className={`rounded-r-[4px] bg-surface-2 ${fill ? "h-12" : "h-8"}`}><span className="block h-full rounded-r-[4px] bg-data transition-[width] duration-[200ms]" style={{ width: `${(value / most) * 100}%` }} /></span>
+            <span className="min-w-[24px] text-right text-text-muted">{formatNumber(value)}<span className="sr-only"> {unit}</span></span>
+          </>
+        );
+        return (
+          <li key={id} className={fill ? "flex max-h-[96px] min-h-touch flex-[1_0_auto]" : ""}>
+            {onOpen ? <button type="button" onClick={onOpen} className={line}>{content}</button> : <div className={line}>{content}</div>}
+          </li>
+        );
+      })}
     </ul>
   );
 }
+
+/** Series por músculo, de más a menos. */
+export const MuscleBars = ({ muscles }: { muscles: MuscleSets[] }) => (
+  <Bars rows={muscles.map(({ muscle, sets }) => ({ id: muscle, label: es.routines.muscles[muscle], value: sets }))} unit={es.progress.muscles.unit} />
+);

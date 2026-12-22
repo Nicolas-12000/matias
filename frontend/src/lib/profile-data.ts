@@ -9,7 +9,7 @@ export type PeriodKind = "deloadPeriod" | "pausePeriod";
 export type PauseReason = "TRAVEL" | "ILLNESS" | "OTHER";
 export type Period = { id: string; startsOn: string; endsOn: string; reason?: PauseReason };
 type PhaseRow = { id: string; phase: BodyPhase; startedOn: string; endedOn: string | null };
-export type Profile = { phase: PhaseRow | null; goalKg: number | null; deload: Period | null; pause: Period | null };
+export type Profile = { phase: PhaseRow | null; weight: { localDate: string; weightKg: number } | null; goalKg: number | null; deload: Period | null; pause: Period | null };
 
 const now = () => new Date().toISOString();
 const save = (db: MatiasDatabase, entity: WritableEntity, entityId: string, data: Record<string, unknown>) => writeEntity(db, { opId: newId(), entity, entityId, data, now: now() });
@@ -17,11 +17,12 @@ const upcoming = async (db: MatiasDatabase, kind: PeriodKind, today: string) =>
   (await db.table<Period>(kind).toArray()).filter((p) => p.endsOn >= today).sort((a, b) => (a.startsOn < b.startsOn ? -1 : 1))[0] ?? null;
 
 export async function loadProfile(db: MatiasDatabase, today: string): Promise<Profile> {
-  const [phases, goal, deload, pause] = await Promise.all([
+  const [phases, goal, deload, pause, weights] = await Promise.all([
     db.table<PhaseRow>("bodyPhase").toArray(), db.table<{ targetKg: number }>("weightGoal").toCollection().first(),
     upcoming(db, "deloadPeriod", today), upcoming(db, "pausePeriod", today),
+    db.table<{ localDate: string; weightKg: number }>("bodyWeightEntry").toArray(),
   ]);
-  return { phase: phases.find((p) => p.endedOn === null) ?? null, goalKg: goal?.targetKg ?? null, deload, pause };
+  return { phase: phases.find((p) => p.endedOn === null) ?? null, weight: weights.reduce<Profile["weight"]>((last, w) => (last && last.localDate >= w.localDate ? last : w), null), goalKg: goal?.targetKg ?? null, deload, pause };
 }
 
 /** Como máximo una fase abierta: la anterior termina el día antes. Corregir el mismo día no deja una fase de cero días. */

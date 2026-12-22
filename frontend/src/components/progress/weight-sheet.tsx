@@ -14,8 +14,8 @@ import { useBusy } from "@/lib/use-busy";
 
 const t = es.progress.body;
 const DEFAULT_KG = 70;
-const MIN_KG = 20;
-const MAX_KG = 400;
+export const MIN_KG = 20;
+export const MAX_KG = 400;
 
 /** Peso con pasos de 0,1 kg. Sirve para el peso del día y para la meta. */
 export function WeightForm({ initial, label, submit, onSave, children }: {

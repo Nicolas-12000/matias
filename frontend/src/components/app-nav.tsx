@@ -18,7 +18,7 @@ import { usePathname } from "next/navigation";
 const t = es.app;
 const ITEMS: Array<{ href: string; label: string; Icon: typeof CalendarCheck; also: string[] }> = [
   { href: "/app", label: t.nav.today, Icon: CalendarCheck, also: [] },
-  { href: "/app/routines", label: t.nav.routines, Icon: ClipboardText, also: [] },
+  { href: "/app/routines", label: t.nav.routines, Icon: ClipboardText, also: ["/app/exercises"] },
   { href: "/app/progress", label: t.nav.progress, Icon: ChartLine, also: [] },
   // El gimnasio se abre desde Perfil: su pestaña sigue marcada ahí.
   { href: "/app/profile", label: t.nav.profile, Icon: UserCircle, also: ["/app/gym", "/app/sign-in"] },

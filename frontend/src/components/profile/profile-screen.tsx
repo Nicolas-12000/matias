@@ -8,16 +8,20 @@ import type { BodyPhase } from "@matias/engine";
 import { es, formatNumber, interpolate } from "@matias/i18n";
 import { Link } from "@/components/ui/link";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { Heatmap } from "@/components/progress/heatmap";
+import { LogWeightSheet } from "@/components/progress/weight-sheet";
 import { SignOutSheet, syncText } from "@/components/account/account-section";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/choice";
 import { Panel } from "@/components/ui/panel";
 import { ACCOUNTS_ENABLED } from "@/lib/auth/provider";
 import { getDb, useLive } from "@/lib/db";
-import { endPeriod, exportData, loadProfile, setPhase, type Period, type PeriodKind } from "@/lib/profile-data";
+import { endPeriod, exportData, loadProfile, setPhase, type Period, type PeriodKind, type Profile } from "@/lib/profile-data";
+import { loadConsistency, type Consistency } from "@/lib/progress-data";
 import { useSyncState } from "@/lib/sync-state";
 import { readTheme, saveTheme, subscribeTheme, type Theme } from "@/lib/theme";
 import { useBusy } from "@/lib/use-busy";
+import { setWeighInReminder, weighInReminder } from "@/lib/weigh-in";
 import { formatDate, localDate } from "@/lib/workout-text";
 import { EraseSheet, GoalSheet, PeriodSheet } from "./profile-sheets";
 
@@ -25,7 +29,7 @@ const t = es.profile;
 type PhaseChoice = keyof typeof t.phase.options;
 const PHASES = (Object.keys(t.phase.options) as PhaseChoice[]).map((value) => ({ value, label: t.phase.options[value] }));
 const THEMES = (Object.keys(t.theme.options) as Theme[]).map((value) => ({ value, label: t.theme.options[value] }));
-type OpenSheet = "goal" | "erase" | "signOut" | PeriodKind | null;
+type OpenSheet = "weight" | "goal" | "erase" | "signOut" | PeriodKind | null;
 
 async function download() {
   const blob = new Blob([JSON.stringify(await exportData(await getDb()), null, 2)], { type: "application/json" });
@@ -37,7 +41,10 @@ async function download() {
 
 export function ProfileScreen() {
   const today = localDate();
-  const profile = useLive((db) => loadProfile(db, today), [today]);
+  const profile = useLive(async (db) => {
+    const [own, consistency, reminds] = await Promise.all([loadProfile(db, today), loadConsistency(db, today), weighInReminder(db)]);
+    return { ...own, consistency, reminds };
+  }, [today]);
   const theme = useSyncExternalStore(subscribeTheme, readTheme, () => null);
   const [sheet, setSheet] = useState<OpenSheet>(null);
   const sync = useSyncState();
@@ -46,25 +53,39 @@ export function ProfileScreen() {
   if (!profile) return heading;
   const phase: PhaseChoice = profile.phase?.phase ?? "NONE";
   const setPhaseChoice = (next: PhaseChoice) => void getDb().then((db) => setPhase(db, next === "NONE" ? null : (next as BodyPhase), today));
+  const { weight } = profile;
   const close = () => setSheet(null);
 
   return (
     <div className="flex flex-col gap-32">
       {heading}
+      {profile.consistency && profile.consistency.total > 0 && <StreakPanel consistency={profile.consistency} />}
       <div className="grid items-start gap-24 expanded:grid-cols-2">
-        <Group title={t.training}>
-          <div className="flex flex-col gap-12 pb-24">
+        <div className="flex flex-col gap-24">
+        <Group title={t.body}>
+          <Row title={t.weight.title} detail={weight ? interpolate(t.weight.on, { kg: formatNumber(weight.weightKg), date: formatDate(weight.localDate) }) : t.weight.none}>
+            <Button variant="secondary" aria-label={es.progress.body.log} onClick={() => setSheet("weight")}>{t.weight.log}</Button>
+          </Row>
+          <label className={rowClass}>
+            <RowText title={t.weight.remind} detail={t.weight.remindDetail} />
+            <input type="checkbox" className="size-24 shrink-0" checked={profile.reminds} onChange={(e) => { const on = e.target.checked; void getDb().then((db) => setWeighInReminder(db, on)); }} />
+          </label>
+          <Row title={t.goal.title} detail={goalText(profile)}>
+            <Button variant="ghost" className="-mr-16" onClick={() => setSheet("goal")}>{profile.goalKg === null ? t.goal.set : t.goal.edit}</Button>
+          </Row>
+          <div className="flex flex-col gap-12 border-t border-border pt-16 pb-12">
             <h3 id="phase">{t.phase.title}</h3>
             <div className="@container"><Segmented label={t.phase.title} options={PHASES} value={phase} onChange={setPhaseChoice} pairs /></div>
             <p className="text-label font-normal text-text-muted">{t.phase.help[phase]}</p>
           </div>
-          <Row title={t.goal.title} detail={profile.goalKg === null ? t.goal.none : `${formatNumber(profile.goalKg)} ${es.app.units.KG}`}>
-            <Button variant="ghost" className="-mr-16" onClick={() => setSheet("goal")}>{profile.goalKg === null ? t.goal.set : t.goal.edit}</Button>
-          </Row>
+        </Group>
+        <Group title={t.training}>
           <PeriodRow kind="deloadPeriod" period={profile.deload} today={today} onEdit={setSheet} />
           <PeriodRow kind="pausePeriod" period={profile.pause} today={today} onEdit={setSheet} />
           <LinkRow href="/app/gym" title={t.gym.title} detail={t.gym.detail} />
+          <LinkRow href="/app/exercises" title={es.exercises.title} detail={es.exercises.profileDetail} />
         </Group>
+        </div>
         <div className="flex flex-col gap-24">
           <Group title={t.app}>
             <div className="flex flex-col gap-12 pb-24">
@@ -83,6 +104,7 @@ export function ProfileScreen() {
           </Group></div>
         </div>
       </div>
+      {sheet === "weight" && <LogWeightSheet latest={weight?.weightKg ?? null} today={today} onClose={close} />}
       {sheet === "goal" && <GoalSheet goalKg={profile.goalKg} onClose={close} />}
       {sheet === "signOut" && <SignOutSheet onClose={close} />}
       {sheet === "erase" && <EraseSheet onClose={close} />}
@@ -91,11 +113,43 @@ export function ProfileScreen() {
   );
 }
 
+const c = es.progress.consistency;
+const weeksText = (n: number) => (n === 1 ? c.oneWeek : interpolate(c.weeksCount, { n }));
+
+/** Las semanas que lleva cumpliendo su plan. En cero no se señala nada: se dice cuánto va esta semana. */
+function StreakPanel({ consistency: { streak, best, total, week, weeks, mostSets } }: { consistency: Consistency }) {
+  const stats: Array<[string, string]> = [
+    [c.current, weeksText(streak)], [c.best, weeksText(best)], [es.progress.tiles.week, interpolate(es.progress.tiles.of, { done: week.done, planned: week.planned })], [c.total, formatNumber(total)],
+  ];
+  return (
+    <Panel about={c.title} title={streak >= 2 ? interpolate(c.streak, { n: streak }) : week.met ? c.weekMet : interpolate(c.week, { done: week.done, planned: week.planned })}>
+      <div className="grid gap-24 expanded:grid-cols-[minmax(0,1fr)_minmax(0,520px)] expanded:items-center">
+        <div className="flex flex-col gap-24">
+          <dl className="grid grid-cols-2 gap-x-16 gap-y-24">
+            {stats.map(([label, value]) => <div key={label} className="flex flex-col-reverse"><dt className="text-label font-normal text-text-muted">{label}</dt><dd className="font-serif text-title-1">{value}</dd></div>)}
+          </dl>
+          <p className="max-w-[52ch] text-label font-normal text-text-muted">{c.rules}</p>
+        </div>
+        <Heatmap weeks={weeks} mostSets={mostSets} />
+      </div>
+    </Panel>
+  );
+}
+
+/** Cuánto falta para la meta, sin decir si está bien o mal. */
+function goalText({ goalKg, weight }: Profile): string {
+  if (goalKg === null) return t.goal.none;
+  const kg = formatNumber(goalKg);
+  if (!weight) return `${kg} ${es.app.units.KG}`;
+  const left = Math.round(Math.abs(weight.weightKg - goalKg) * 10) / 10;
+  return left === 0 ? interpolate(t.goal.there, { kg }) : interpolate(t.goal.left, { kg, left: formatNumber(left) });
+}
+
 const Group = ({ title, children }: { title: string; children: ReactNode }) => (
   <Panel about={title} title={title}><div className="-mb-12 flex flex-col">{children}</div></Panel>
 );
 
-const rowClass = "flex min-h-64 items-center justify-between gap-16 border-t border-border py-12";
+const rowClass = "flex min-h-64 items-center justify-between gap-16 border-t border-border py-12 first:border-t-0 first:pt-0";
 const RowText = ({ title, detail }: { title: string; detail?: string }) => (
   <span className="flex min-w-0 flex-col"><span>{title}</span>{detail && <span className="text-label font-normal text-text-muted">{detail}</span>}</span>
 );

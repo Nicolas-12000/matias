@@ -4,7 +4,7 @@
 import { correctSet, logSet, newId, openDatabase, writeEntity, type MatiasDatabase, type WritableEntity } from "@matias/local-db";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { endPeriod, exportData, loadProfile, savePeriod, setGoal, setPhase } from "./profile-data";
-import { loadBody, loadConsistency, loadHistory, loadMuscles, loadSession, loadStrength, loadTotals } from "./progress-data";
+import { generalTrend, loadBody, loadConsistency, loadHistory, loadMuscles, loadOverview, loadSession, loadStrength, loadTotals } from "./progress-data";
 
 const TODAY = "2026-12-23"; // miércoles
 const bench = newId();
@@ -44,7 +44,7 @@ describe("consistency", () => {
     for (const date of ["2026-11-30", "2026-12-01", "2026-12-14", "2026-12-16", "2026-12-21"]) await train(date, [[60, 10]]);
     await put("pausePeriod", { startsOn: "2026-12-08", endsOn: "2026-12-10", reason: "TRAVEL" });
     const c = (await loadConsistency(db, TODAY))!;
-    expect(c.streak).toBe(2);
+    expect(c).toMatchObject({ streak: 2, best: 2, total: 5 });
     expect(c.week).toEqual({ done: 1, planned: 2, met: false });
     const week = c.weeks.at(-1)!;
     expect(week.map((d) => d.kind)).toEqual(["done", "empty", "rest", "future", "future", "future", "future"]);
@@ -54,6 +54,27 @@ describe("consistency", () => {
   it("has nothing to measure without a routine", async () => {
     await db.table("routine").clear();
     expect(await loadConsistency(db, TODAY)).toBeNull();
+  });
+});
+
+describe("from general to specific", () => {
+  it("each exercise keeps its own marks and the general line is their median change", async () => {
+    await put("bodyWeightEntry", { localDate: "2026-12-01", weightKg: 75 });
+    await train("2026-12-01", [[60, 10]]);
+    await train("2026-12-08", [[66, 10]]);
+    await train("2026-12-08", [[0, 5]], pullUp);
+    const rows = await loadOverview(db, { today: TODAY, range: "12w" });
+    expect(rows.map((r) => [r.name, r.group, r.points.length])).toEqual([["Press", "CHEST", 2], ["Dominadas", "BACK", 1]]);
+    // Dominadas solo tiene una semana: todavía no cuenta.
+    expect(generalTrend(rows)).toEqual([{ date: "2026-11-30", value: 0 }, { date: "2026-12-07", value: 10 }]);
+    expect(generalTrend([])).toEqual([]);
+  });
+
+  it("claims no change until an exercise is repeated, and goes day by day during the first week", () => {
+    const day = (date: string, value: number) => ({ points: [{ date, value }] });
+    expect(generalTrend([day("2026-12-21", 40)])).toEqual([]);
+    expect(generalTrend([day("2026-12-14", 40), day("2026-12-21", 60)])).toEqual([]);
+    expect(generalTrend([{ points: [{ date: "2026-12-21", value: 40 }, { date: "2026-12-23", value: 42 }] }])).toEqual([{ date: "2026-12-21", value: 0 }, { date: "2026-12-23", value: 5 }]);
   });
 });
 
@@ -78,6 +99,18 @@ describe("strength", () => {
     expect((await loadStrength(db, { ...input, range: "12w" })).points).toEqual([{ date: "2026-12-01", value: 93.3 }]);
   });
 
+  it("groups the choices by body part", async () => {
+    await train("2026-12-01", [[60, 10]]);
+    expect((await loadStrength(db, { today: TODAY, exerciseId: null, range: "12w" })).options).toEqual([{ id: bench, name: "Press", group: "CHEST" }]);
+  });
+
+  it("counts reps, not an estimated 1RM of zero, when only the body moves", async () => {
+    const raise = await put("personalExercise", { scope: "PERSONAL", measure: "REPS", loadDirection: "ADDED", laterality: "BILATERAL", defaultIncrement: null, archivedAt: null, name: "Piernas colgado", equipmentType: "BODYWEIGHT", bodyweightFactor: null, muscles: [{ muscle: "ABS", role: "PRIMARY" }] });
+    await train("2026-12-01", [[0, 9], [0, 12]], raise);
+    expect(await loadStrength(db, { today: TODAY, exerciseId: raise, range: "12w" })).toMatchObject({ exercise: { unit: "REPS" }, points: [{ value: 12 }], relative: [] });
+    expect(await loadOverview(db, { today: TODAY, range: "12w" })).toMatchObject([{ unit: "REPS", days: [{ date: "2026-12-01", value: 2 }], points: [{ value: 12 }] }]);
+  });
+
   it("asks for body weight when the exercise moves the body, then uses it", async () => {
     await train("2026-12-01", [[10, 5]], pullUp);
     const input = { today: TODAY, exerciseId: pullUp, range: "12w" as const };
@@ -86,6 +119,9 @@ describe("strength", () => {
     const strength = await loadStrength(db, input);
     expect(strength.points[0]!.value).toBeCloseTo(99.2, 1);
     expect(strength.relative[0]!.value).toBeCloseTo(1.32, 2);
+    // Meses después, sin volver a pesarse: la línea sigue (REQ-WEIGH-1).
+    await train("2027-02-20", [[10, 5]], pullUp);
+    expect((await loadStrength(db, { ...input, today: "2027-02-20" })).points).toHaveLength(2);
   });
 });
 

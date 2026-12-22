@@ -14,9 +14,12 @@ const BOTTOM = 24;
 const RIGHT = 12;
 const DAY_MS = 86_400_000;
 const MIN_SPAN_DAYS = 7;
+/** Un cambio de medio punto se ve pequeño: la escala de % nunca muestra menos de esto. */
+const MIN_PERCENT_RANGE = 10;
+const MAX_SUFFIX = 4;
 const MIN_BAND_LABEL_PX = 72;
-/** Más juntos, los puntos tapan la línea: queda solo el que se lee. */
-const MIN_POINT_GAP_PX = 20;
+/** Con más días que esto los puntos son una mancha: queda el promedio. */
+const MAX_DOTS = 200;
 const STEPS = [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 25, 50, 100, 200, 500];
 const dayNumber = (date: string) => Date.parse(date) / DAY_MS;
 
@@ -31,28 +34,38 @@ function ticksOf(low: number, high: number): number[] {
  * Línea en el tiempo. El valor exacto se lee arriba, no en un globo: así el dedo nunca lo tapa. Se recorre
  * deslizando, con el mouse o con las flechas; la tabla de abajo trae los mismos números.
  */
-export function LineChart({ points, dots = [], goal = null, bands = [], unit, name, height = 200, table = true }: {
+export function LineChart({ points, dots = [], goal = null, bands = [], unit, name, height: least =  200, table = true, fill = false }: {
   points: Point[]; dots?: Point[]; goal?: number | null; bands?: Band[]; unit: string; name: string; height?: number; table?: boolean;
+  /** `height` pasa a ser el mínimo: la gráfica crece hasta llenar su panel. */
+  fill?: boolean;
 }) {
   const frame = useRef<HTMLDivElement>(null);
   const clip = useId();
-  const [width, setWidth] = useState(0);
+  const [{ width, height }, setSize] = useState({ width: 0, height: least });
   const [active, setActive] = useState<number | null>(null);
   const [asTable, setAsTable] = useState(false);
   useEffect(() => {
     const el = frame.current;
     if (!el) return;
-    const observer = new ResizeObserver(([entry]) => setWidth(Math.floor(entry!.contentRect.width)));
+    const observer = new ResizeObserver(([entry]) => setSize({ width: Math.floor(entry!.contentRect.width), height: Math.floor(entry!.contentRect.height) }));
     observer.observe(el);
     return () => observer.disconnect();
   }, [asTable]);
 
   const values = [...points, ...dots].map((p) => p.value).concat(goal ?? []);
-  const spread = Math.max(...values) - Math.min(...values) || Math.max(1, Math.abs(values[0] ?? 1) * 0.05);
-  const low = Math.max(0, Math.min(...values) - spread * 0.15);
-  const high = Math.max(...values) + spread * 0.15;
+  const percent = unit === "%";
+  const lowest = Math.min(...values);
+  const most = Math.max(...values);
+  const range = Math.max((most - lowest) * 1.3, percent ? MIN_PERCENT_RANGE : Math.max(1, most * 0.05));
+  const middle = (most + lowest) / 2;
+  // Un cambio en % puede ser negativo; un peso nunca baja de cero.
+  const low = percent ? middle - range / 2 : Math.max(0, middle - range / 2);
+  const high = low + range;
   const ticks = ticksOf(low, high);
-  const left = 12 + 7 * Math.max(...ticks.map((v) => formatNumber(v).length), 1);
+  // Los ejes dicen de qué son: «20 %», «80 kg». Una unidad larga ya se lee arriba.
+  const [short = ""] = unit.split(",");
+  const label = (v: number) => (short.length <= MAX_SUFFIX ? `${formatNumber(v)} ${short}` : formatNumber(v));
+  const left = 12 + 7 * Math.max(...ticks.map((v) => label(v).length), 1);
   const start = dayNumber(points[0]!.date);
   const span = Math.max(MIN_SPAN_DAYS, dayNumber(points.at(-1)!.date) - start);
   const x = (date: string) => left + ((dayNumber(date) - start) / span) * (width - left - RIGHT);
@@ -74,7 +87,7 @@ export function LineChart({ points, dots = [], goal = null, bands = [], unit, na
   const path = points.map((p, i) => `${i ? "L" : "M"}${x(p.date).toFixed(1)} ${y(p.value).toFixed(1)}`).join("");
 
   return (
-    <figure className="flex flex-col gap-8">
+    <figure className={`flex flex-col gap-8 ${fill ? "flex-1" : ""}`}>
       <p className="flex items-baseline gap-8">
         <span className="text-metric">{formatNumber(shown.value)}</span>
         <span className="text-label text-text-muted">{unit} · {formatDate(shown.date)}</span>
@@ -83,10 +96,10 @@ export function LineChart({ points, dots = [], goal = null, bands = [], unit, na
         ref={frame} role="slider" tabIndex={0} aria-label={name} aria-valuemin={0} aria-valuemax={points.length - 1} aria-valuenow={active ?? points.length - 1}
         aria-valuetext={`${formatNumber(shown.value)} ${unit}, ${formatDate(shown.date, "long")}`}
         onPointerDown={pick} onPointerMove={pick} onPointerLeave={() => setActive(null)} onKeyDown={onKeyDown} onBlur={() => setActive(null)}
-        className="w-full cursor-crosshair touch-pan-y rounded-field select-none" style={{ height }}
+        className={`relative w-full cursor-crosshair touch-pan-y rounded-field select-none ${fill ? "flex-1" : ""}`} style={fill ? { minHeight: least } : { height: least }}
       >
         {width > 0 && (
-          <svg width={width} height={height} aria-hidden className="chart block">
+          <svg width={width} height={height} aria-hidden className="chart absolute inset-0">
             <defs><clipPath id={clip}><rect x={left - 4} y={0} width={width - left - RIGHT + 8} height={height} /></clipPath></defs>
             {bands.map((b, i) => {
               const from = Math.max(left, x(b.from));
@@ -100,11 +113,15 @@ export function LineChart({ points, dots = [], goal = null, bands = [], unit, na
                 </g>
               );
             })}
-            {ticks.map((v) => <g key={v}><line x1={left} x2={width - RIGHT} y1={y(v)} y2={y(v)} className="chart-grid" /><text x={left - 8} y={y(v) + 4} textAnchor="end">{formatNumber(v)}</text></g>)}
+            {ticks.map((v) => <g key={v}><line x1={left} x2={width - RIGHT} y1={y(v)} y2={y(v)} className="chart-grid" /><text x={left - 8} y={y(v) + 4} textAnchor="end">{label(v)}</text></g>)}
             {goal !== null && <><line x1={left} x2={width - RIGHT} y1={y(goal)} y2={y(goal)} className="chart-goal" /><text x={left + 4} y={y(goal) - 6}>{t.body.goal.replace("{kg}", formatNumber(goal))}</text></>}
-            <g clipPath={`url(#${clip})`}>{dots.map((p) => <circle key={p.date} cx={x(p.date)} cy={y(p.value)} r={3} className="chart-dot" />)}</g>
-            {points.length > 2 && <path d={path} className="chart-line" />}
-            {(width / points.length >= MIN_POINT_GAP_PX && dots.length === 0 ? points : [shown]).map((p) => <circle key={p.date} cx={x(p.date)} cy={y(p.value)} r={p === shown ? 5 : 4} className="chart-point" />)}
+            <g clipPath={`url(#${clip})`}>{dots.length <= MAX_DOTS && dots.map((p) => <circle key={p.date} cx={x(p.date)} cy={y(p.value)} r={2} className="chart-dot" />)}</g>
+            {/* El área solo desde el 0 %: bajo un eje que no parte de cero exageraría el cambio. */}
+            {percent && points.length > 1 && <path d={`${path}L${x(points.at(-1)!.date).toFixed(1)} ${y(0).toFixed(1)}L${x(points[0]!.date).toFixed(1)} ${y(0).toFixed(1)}Z`} className="chart-area" />}
+            {points.length > 1 && <path d={path} className="chart-line" />}
+            <circle cx={x(shown.date)} cy={y(shown.value)} r={5} className="chart-point" />
+            {/* De dónde partió y a dónde llegó, sobre la propia línea. Un cambio en % siempre parte de 0. */}
+            {points.length > 1 && dots.length === 0 && [points[0]!, points.at(-1)!].map((p, i) => (!i && percent ? null : <text key={i} x={x(p.date)} y={y(p.value) - 12} textAnchor={i ? "end" : "start"} className="chart-value">{label(p.value)}</text>))}
             {active !== null && <line x1={x(shown.date)} x2={x(shown.date)} y1={TOP} y2={height - BOTTOM} className="chart-guide" />}
             <text x={left} y={height - 4}>{formatDate(points[0]!.date)}</text>
             {points.length > 1 && x(points.at(-1)!.date) > left + 96 && <text x={x(points.at(-1)!.date)} y={height - 4} textAnchor="end">{formatDate(points.at(-1)!.date)}</text>}

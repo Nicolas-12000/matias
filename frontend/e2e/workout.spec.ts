@@ -102,8 +102,9 @@ test("the summary says which weight goes up and from where", async ({ page }) =>
     await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", String(n));
   }
   await page.getByRole("button", { name: "Terminar entreno" }).click();
-  const row = page.getByRole("listitem").filter({ hasText: "Press de banca con barra" }).filter({ hasText: "antes 65 kg" });
+  const row = page.getByRole("row").filter({ hasText: "Press de banca con barra" }).filter({ hasText: "antes 65 kg" });
   await expect(row).toContainText("70 kg × 8");
+  await expect(row).toContainText("65 kg × 12, 12, 12");
 });
 
 test("Matías stays still for people who prefer less motion", async ({ page }) => {

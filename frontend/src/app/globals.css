@@ -221,6 +221,8 @@ button, summary, label:has(> input) { cursor: pointer; }
 }
 /* La barra de desplazamiento no se pega a los números. */
 .scroll-pane { overflow-y: auto; padding-right: 12px; }
+/* Se desliza con el dedo; una barra aquí taparía las opciones. */
+.part-filter { scrollbar-width: none; }
 /* Los enlaces de texto sueltan su línea y los botones se aclaran un poco al apuntarlos. */
 :is(a, button, summary).underline { transition: text-underline-offset var(--motion-base), text-decoration-color var(--motion-base), color var(--motion-base); }
 .outlined { transition: background-color var(--motion-base), color var(--motion-base); }
@@ -247,8 +249,12 @@ button, summary, label:has(> input) { cursor: pointer; }
 .chart-line { fill: none; stroke: var(--data); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; animation: reveal var(--motion-slow); }
 /* Se descubre de izquierda a derecha y al terminar no queda ningún recorte puesto. */
 @keyframes reveal { from { clip-path: inset(-8px 100% -8px -8px); } to { clip-path: inset(-8px); } }
+.strip-line { fill: none; stroke: var(--data); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.spark { fill: none; stroke: var(--data); stroke-width: 1.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.chart-area { fill: var(--data); opacity: 0.1; animation: fade var(--motion-slow); }
+.chart .chart-value { fill: var(--text); font-weight: 600; }
 .chart-point { fill: var(--data); stroke: var(--surface); stroke-width: 2; }
-.chart-dot { fill: var(--text-muted); opacity: 0.45; }
+.chart-dot { fill: var(--text-muted); opacity: 0.35; }
 .chart-guide { stroke: var(--text-muted); }
 .chart-goal { stroke: var(--text-muted); stroke-dasharray: 2 4; }
 .chart-band { fill: var(--surface-2); }
@@ -260,4 +266,4 @@ button, summary, label:has(> input) { cursor: pointer; }
 .heat[data-level="3"] { background: color-mix(in oklab, var(--data) 78%, var(--surface-2)); }
 .heat[data-level="4"] { background: var(--data); }
 .heat-rest { background-image: repeating-linear-gradient(135deg, var(--border) 0 1px, transparent 1px 4px); }
-@media (prefers-reduced-motion: reduce) { .chart-line { animation: none; } }
+@media (prefers-reduced-motion: reduce) { :is(.chart-line, .chart-area) { animation: none; } }

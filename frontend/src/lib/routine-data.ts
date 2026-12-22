@@ -80,10 +80,12 @@ export async function movePlan(db: MatiasDatabase, items: PlannedExercise[], ind
   });
 }
 
-export async function createPersonalExercise(db: MatiasDatabase, input: { id: string; name: string; equipmentType: ExerciseRow["equipmentType"]; muscle: ExerciseRow["muscles"][number]["muscle"] }) {
-  await put(db, "personalExercise", input.id, {
-    scope: "PERSONAL", name: input.name, equipmentType: input.equipmentType, measure: "REPS", loadDirection: "ADDED", laterality: "BILATERAL",
-    bodyweightFactor: null, defaultIncrement: null, archivedAt: null, muscles: [{ muscle: input.muscle, role: "PRIMARY" }],
+/** Llena un día vacío con el plan de otro. Si ya tiene ejercicios no hace nada: un doble toque deja una sola copia. */
+export function copyDay(db: MatiasDatabase, from: RoutineView["days"][number], to: RoutineDay): Promise<void> {
+  return db.transaction("rw", db.table("routineExercise"), db.table("routineDay"), db.outbox, async () => {
+    if ((await db.table("routineExercise").where("routineDayId").equals(to.id).count()) > 0) return;
+    for (const { plan } of from.items) await put(db, "routineExercise", newId(), { ...data(plan), routineDayId: to.id });
+    if (!to.title && from.title) await updateDay(db, to, { title: from.title });
   });
 }
 

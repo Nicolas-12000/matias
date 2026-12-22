@@ -30,7 +30,7 @@ export function ProgressDemo() {
       <div key={view} className="flex flex-col gap-16">
         <h3 className="font-serif text-title-2">{t.titles[view]}</h3>
         {view === "strength"
-          ? <LineChart points={STRENGTH} unit={`${es.app.units.KG}, ${es.progress.strength.oneRepMax}`} name={t.titles.strength} height={220} />
+          ? <LineChart points={STRENGTH} unit={`${es.app.units.KG}, ${es.progress.strength.marks.KG}`} name={t.titles.strength} height={220} />
           : <LineChart points={WEIGHT} dots={DAILY} goal={77} unit={`${es.app.units.KG}, ${es.progress.chart.average.toLowerCase()}`} name={t.titles.weight} height={220} />}
       </div>
     </div>

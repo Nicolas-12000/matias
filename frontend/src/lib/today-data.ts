@@ -3,6 +3,7 @@
 
 import { computeWeeklyAdherence, canReopen } from "@matias/engine";
 import { loadWorkout, openSession, type MatiasDatabase, type SessionRow, type WorkoutExercise } from "@matias/local-db";
+import { weighInDue } from "./weigh-in";
 import { dayOfWeek, localDate, weekStart } from "./workout-text";
 
 export type DayInfo = { id: string; dayOfWeek: number; kind: "WORKOUT" | "REST"; title: string | null; exercises: number };
@@ -21,6 +22,8 @@ export type TodayData = {
   gyms: GymInfo[];
   gymId: string | null;
   autoClosed: string | null;
+  /** Hoy toca pesarse; nunca con un entreno abierto (REQ-WEIGH-3). */
+  weighIn: { latest: number | null } | null;
 };
 
 const COUNTS = new Set(["COMPLETED", "INCOMPLETE", "AUTO_CLOSED"]);
@@ -32,12 +35,13 @@ export async function loadToday(db: MatiasDatabase, selectedDayId: string | null
   const session = (await openSession(db)) ?? null;
   const today = localDate();
   const monday = weekStart(today);
-  const [dayRows, gyms, gymChoice, notice, recent] = await Promise.all([
+  const [dayRows, gyms, gymChoice, notice, recent, weighIn] = await Promise.all([
     db.table<Omit<DayInfo, "exercises">>("routineDay").where("routineId").equals(routine.id).toArray(),
     db.table<GymInfo>("gym").toArray(),
     db.meta.get("currentGym"),
     db.meta.get("autoClosed"),
     db.table<SessionRow>("workoutSession").where("localDate").aboveOrEqual(monday).toArray(),
+    session ? null : weighInDue(db, today),
   ]);
   const counts = await Promise.all(dayRows.map((d) => db.table("routineExercise").where("routineDayId").equals(d.id).count()));
   const days = dayRows.map((d, i) => ({ ...d, exercises: counts[i]! })).sort((a, b) => a.dayOfWeek - b.dayOfWeek);
@@ -60,5 +64,6 @@ export async function loadToday(db: MatiasDatabase, selectedDayId: string | null
     week: computeWeeklyAdherence(days.filter((d) => d.kind === "WORKOUT").length, trained, monday),
     trainedDays: [...new Set(trained)].map((date) => dayOfWeek(new Date(`${date}T12:00:00`))),
     autoClosed: (notice?.value as string | undefined) ?? null,
+    weighIn,
   };
 }

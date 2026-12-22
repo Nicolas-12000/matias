@@ -2,17 +2,17 @@
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
 import {
-  bodyWeightTrend, computeStreak, computeWeeklyAdherence, effectiveLoad, estimateOneRepMax, relativeStrength, toKg, weeklyEffectiveSets,
+  bodyWeightLookup, bodyWeightTrend, computeLongestStreak, computeStreak, computeWeeklyAdherence, effectiveLoad, estimateOneRepMax, medianChangeByWeek, relativeStrength, toKg, weeklyEffectiveSets,
   type BodyPhase, type BodyWeightTrend, type Muscle, type WeekAdherence, type WeightUnit,
 } from "@matias/engine";
 import type { ExerciseRow, MatiasDatabase, SessionRow } from "@matias/local-db";
 import Dexie from "dexie";
+import { groupOf, primaryOf, type Group } from "./exercise-data";
 import { shiftDate, weekStart } from "./workout-text";
 
 export const RANGES = { "4w": 28, "12w": 84, "6m": 182, all: null } as const;
 export type Range = keyof typeof RANGES;
 export const HEATMAP_WEEKS = 16;
-const BODY_FRESH_DAYS = 14;
 
 type SetRow = {
   id: string; sessionId: string; exerciseId: string; setNumber: number; side: "LEFT" | "RIGHT" | null; weight: number; unit: WeightUnit;
@@ -25,6 +25,7 @@ export type Point = { date: string; value: number };
 export type Band = { from: string; to: string; kind: BodyPhase | "DELOAD" | "PAUSE" };
 
 const COUNTS = new Set(["COMPLETED", "INCOMPLETE", "AUTO_CLOSED"]);
+const isPerGym = (e: ExerciseRow) => e.equipmentType === "MACHINE" || e.equipmentType === "CABLE";
 const byDate = (a: { localDate: string }, b: { localDate: string }) => (a.localDate < b.localDate ? -1 : 1);
 const since = (range: Range, today: string) => (RANGES[range] === null ? "" : shiftDate(today, -RANGES[range]!));
 const sessionsFrom = (db: MatiasDatabase, from: string) =>
@@ -33,7 +34,7 @@ const workSets = async (db: MatiasDatabase, sessions: Array<{ id: string }>) =>
   (await db.table<SetRow>("setEntry").where("sessionId").anyOf(sessions.map((s) => s.id)).toArray()).filter((s) => !s.isWarmup);
 
 export type HeatDay = { date: string; kind: "done" | "rest" | "empty" | "future"; sets: number; title: string | null };
-export type Consistency = { weeks: HeatDay[][]; streak: number; week: WeekAdherence; mostSets: number };
+export type Consistency = { weeks: HeatDay[][]; streak: number; best: number; total: number; week: WeekAdherence; mostSets: number };
 
 /** Constancia (DESIGN.md §8). `null` sin rutina activa: no hay plan contra el cual medir. */
 export async function loadConsistency(db: MatiasDatabase, today: string): Promise<Consistency | null> {
@@ -72,15 +73,17 @@ export async function loadConsistency(db: MatiasDatabase, today: string): Promis
     const end = shiftDate(at, 6);
     history.push({ weekStart: at, met: computeWeeklyAdherence(planned, dates, at).met, paused: pauses.some((p) => p.startsOn <= end && p.endsOn >= at) });
   }
-  return { weeks, streak: computeStreak(history, monday), week: computeWeeklyAdherence(planned, dates, monday), mostSets: Math.max(1, ...weeks.flat().map((d) => d.sets)) };
+  return { weeks, streak: computeStreak(history, monday), best: computeLongestStreak(history), total: sessions.length, week: computeWeeklyAdherence(planned, dates, monday), mostSets: Math.max(1, ...weeks.flat().map((d) => d.sets)) };
 }
 
-export type ExerciseOption = { id: string; name: string };
+export type ExerciseOption = { id: string; name: string; group: Group };
+/** 1RM estimado en kg, los segundos más largos o, solo con el peso del cuerpo, las repeticiones. */
+export type MarkUnit = "KG" | "SECONDS" | "REPS";
 export type Strength = {
   /** Los más usados primero. */
   options: ExerciseOption[];
-  exercise: (ExerciseOption & { measure: "REPS" | "SECONDS" }) | null;
-  /** Mejor 1RM estimado por día en kg, o los segundos más largos si va por tiempo. */
+  exercise: { id: string; name: string; unit: MarkUnit } | null;
+  /** La mejor marca de cada día, en la unidad del ejercicio. */
   points: Point[];
   relative: Point[];
   needsBodyWeight: boolean;
@@ -93,6 +96,41 @@ const averageOn = (entries: BodyRow[], date: string, days: number): number | nul
   return near.length === 0 ? null : near.reduce((sum, e) => sum + e.weightKg, 0) / near.length;
 };
 
+type Series = { unit: MarkUnit; points: Point[]; relative: Point[]; needsBodyWeight: boolean };
+
+/** Mejor marca de un ejercicio por día, y dividida por el peso corporal que se tenía ese día. */
+function seriesOf(exercise: ExerciseRow, sessions: SessionRow[], bySession: Map<string, SetRow[]>, bodyWeightAt: (date: string) => number | null): Series {
+  // Sin carga ni fracción conocida del cuerpo, el 1RM sería 0 kg: se progresa por repeticiones.
+  const bare = exercise.bodyweightFactor === null && sessions.every((s) => bySession.get(s.id)!.every((set) => set.weight === 0));
+  const unit: MarkUnit = exercise.measure === "SECONDS" ? "SECONDS" : bare ? "REPS" : "KG";
+  let needsBodyWeight = false;
+  const points: Point[] = [];
+  const relative: Point[] = [];
+  // Entrenar dos veces el mismo día es un solo punto: el mejor.
+  const keepBest = (list: Point[], date: string, value: number) => {
+    const last = list.at(-1);
+    if (last?.date === date) last.value = Math.max(last.value, value);
+    else list.push({ date, value });
+  };
+  for (const session of sessions) {
+    const own = bySession.get(session.id)!;
+    if (unit !== "KG") {
+      keepBest(points, session.localDate, Math.max(...own.map((s) => s.durationSeconds ?? s.reps ?? 0)));
+      continue;
+    }
+    const bodyWeight = bodyWeightAt(session.localDate);
+    const loads = own.map((s) => {
+      const load = effectiveLoad({ ...exercise, exerciseId: exercise.id } as never, toKg(s.weight, s.unit), bodyWeight);
+      return load === null ? null : estimateOneRepMax(load, s.reps ?? 0);
+    }).filter((v): v is number => v !== null);
+    if (loads.length === 0) { needsBodyWeight = true; continue; }
+    const best = Math.max(...loads);
+    keepBest(points, session.localDate, best);
+    if (bodyWeight !== null) keepBest(relative, session.localDate, relativeStrength(best, bodyWeight));
+  }
+  return { unit, points, relative, needsBodyWeight };
+}
+
 export async function loadStrength(db: MatiasDatabase, input: { today: string; range: Range; exerciseId: string | null }): Promise<Strength> {
   // Solo las llaves del índice: contar usos no carga años de series.
   const keys = (await db.table("setEntry").orderBy("[exerciseId+performedAt]").keys()) as unknown as Array<[string, string]>;
@@ -100,7 +138,7 @@ export async function loadStrength(db: MatiasDatabase, input: { today: string; r
   for (const [id] of keys) uses.set(id, (uses.get(id) ?? 0) + 1);
   const ids = [...uses.keys()].sort((a, b) => uses.get(b)! - uses.get(a)!);
   const rows = (await db.table<ExerciseRow, string>("exercise").bulkGet(ids)).filter((e): e is ExerciseRow => e !== undefined);
-  const options = rows.map(({ id, name }) => ({ id, name }));
+  const options = rows.map((e) => ({ id: e.id, name: e.name, group: groupOf(primaryOf(e)[0]!) }));
   const exercise = rows.find((e) => e.id === input.exerciseId) ?? rows[0];
   if (!exercise) return { options, exercise: null, points: [], relative: [], needsBodyWeight: false, bands: [] };
 
@@ -115,41 +153,65 @@ export async function loadStrength(db: MatiasDatabase, input: { today: string; r
   const all = (await db.table<SessionRow, string>("workoutSession").bulkGet([...bySession.keys()]))
     .filter((s): s is SessionRow => s !== undefined && s.status !== "DISCARDED").sort(byDate);
   // El mismo número en otra máquina es otra carga: solo se compara el gimnasio más reciente.
-  const perGym = exercise.equipmentType === "MACHINE" || exercise.equipmentType === "CABLE";
+  const perGym = isPerGym(exercise);
   const from = since(input.range, input.today);
   const sessions = all.filter((s) => s.localDate >= from && (!perGym || s.gymId === all.at(-1)!.gymId));
 
-  let needsBodyWeight = false;
-  const points: Point[] = [];
-  const relative: Point[] = [];
-  // Entrenar dos veces el mismo día es un solo punto: el mejor.
-  const keepBest = (list: Point[], date: string, value: number) => {
-    const last = list.at(-1);
-    if (last?.date === date) last.value = Math.max(last.value, value);
-    else list.push({ date, value });
-  };
-  for (const session of sessions) {
-    const own = bySession.get(session.id)!;
-    if (exercise.measure === "SECONDS") {
-      keepBest(points, session.localDate, Math.max(...own.map((s) => s.durationSeconds ?? 0)));
-      continue;
-    }
-    const bodyWeight = averageOn(body, session.localDate, BODY_FRESH_DAYS);
-    const loads = own.map((s) => {
-      const load = effectiveLoad({ ...exercise, exerciseId: exercise.id } as never, toKg(s.weight, s.unit), bodyWeight);
-      return load === null ? null : estimateOneRepMax(load, s.reps ?? 0);
-    }).filter((v): v is number => v !== null);
-    if (loads.length === 0) { needsBodyWeight = true; continue; }
-    const best = Math.max(...loads);
-    keepBest(points, session.localDate, best);
-    const week = averageOn(body, session.localDate, 7);
-    if (week !== null) keepBest(relative, session.localDate, relativeStrength(best, week));
-  }
+  const { unit, points, relative, needsBodyWeight } = seriesOf(exercise, sessions, bySession, bodyWeightLookup(body));
   const bands: Band[] = [
     ...deloads.map((p) => ({ from: p.startsOn, to: p.endsOn, kind: "DELOAD" as const })),
     ...pauses.map((p) => ({ from: p.startsOn, to: p.endsOn, kind: "PAUSE" as const })),
   ];
-  return { options, exercise: { id: exercise.id, name: exercise.name, measure: exercise.measure }, points, relative, needsBodyWeight, bands };
+  return { options, exercise: { id: exercise.id, name: exercise.name, unit }, points, relative, needsBodyWeight, bands };
+}
+
+export type OverviewRow = ExerciseOption & { muscle: Muscle; unit: MarkUnit; points: Point[]; /** Series de cada día. */ days: Point[] };
+
+/** La marca de cada ejercicio del periodo: con esto se arma lo general sin volver a leer la base. */
+export async function loadOverview(db: MatiasDatabase, { today, range }: { today: string; range: Range }): Promise<OverviewRow[]> {
+  const [found, body] = await Promise.all([
+    // Con el entreno de hoy abierto, igual que en el detalle de un ejercicio.
+    db.table<SessionRow>("workoutSession").where("localDate").aboveOrEqual(since(range, today)).filter((s) => s.status !== "DISCARDED").toArray(),
+    db.table<BodyRow>("bodyWeightEntry").toArray(),
+  ]);
+  const sessions = found.sort(byDate);
+  const bodyWeightAt = bodyWeightLookup(body);
+  const byExercise = new Map<string, Map<string, SetRow[]>>();
+  for (const s of await workSets(db, sessions)) {
+    const own = byExercise.get(s.exerciseId) ?? new Map<string, SetRow[]>();
+    byExercise.set(s.exerciseId, own.set(s.sessionId, [...(own.get(s.sessionId) ?? []), s]));
+  }
+  const exercises = (await db.table<ExerciseRow, string>("exercise").bulkGet([...byExercise.keys()])).filter((e): e is ExerciseRow => e !== undefined);
+  return exercises.map((e) => {
+    const bySession = byExercise.get(e.id)!;
+    const own = sessions.filter((s) => bySession.has(s.id));
+    const comparable = isPerGym(e) ? own.filter((s) => s.gymId === own.at(-1)!.gymId) : own;
+    const { unit, points } = seriesOf(e, comparable, bySession, bodyWeightAt);
+    const muscle = primaryOf(e)[0]!;
+    return { id: e.id, name: e.name, group: groupOf(muscle), muscle, unit, points, days: own.map((s) => ({ date: s.localDate, value: bySession.get(s.id)!.filter((set) => set.side !== "RIGHT").length })) };
+  });
+}
+
+/**
+ * Cambio mediano de varios ejercicios. Los kilos de ejercicios distintos nunca se suman. Va semana a semana; en
+ * la primera, día a día, para no hacer esperar la línea. Vacío si nada se repitió: un 0 % ahí engaña.
+ */
+export function generalTrend(rows: Array<Pick<OverviewRow, "points">>): Point[] {
+  const repeats = (slot: (date: string) => string) => rows.some(({ points }) => points.length > 1 && slot(points[0]!.date) !== slot(points.at(-1)!.date));
+  const day = (date: string) => date;
+  const [slot, step] = repeats(weekStart) ? [weekStart, 7] as const : [day, 1] as const;
+  if (!repeats(slot)) return [];
+  const dates = rows.flatMap((r) => r.points.map((p) => p.date)).sort();
+  const slots: string[] = [];
+  for (let at = slot(dates[0]!); at <= dates.at(-1)!; at = shiftDate(at, step)) slots.push(at);
+  const index = new Map(slots.map((s, i) => [s, i]));
+  const trained = new Set(dates.map(slot));
+  const table = rows.map(({ points }) => {
+    const row = slots.map((): number | null => null);
+    for (const p of points) { const i = index.get(slot(p.date))!; row[i] = Math.max(row[i] ?? 0, p.value); }
+    return row;
+  });
+  return medianChangeByWeek(table).flatMap((value, i) => (value === null || (step === 1 && !trained.has(slots[i]!)) ? [] : [{ date: slots[i]!, value: Math.round(value * 10) / 10 }]));
 }
 
 export type Body = { daily: Point[]; average: Point[]; goal: number | null; trend: BodyWeightTrend; latest: BodyRow | null; bands: Band[] };
@@ -212,7 +274,7 @@ export async function loadHistory(db: MatiasDatabase, input: { today: string; ra
   };
 }
 
-export type SessionDetail = { session: SessionRow; groups: Array<{ exerciseId: string; name: string; measure: "REPS" | "SECONDS"; sets: SetRow[] }> };
+export type SessionDetail = { session: SessionRow; groups: Array<{ exerciseId: string; name: string; measure: "REPS" | "SECONDS"; bodyWeightKg: number | null; sets: SetRow[] }> };
 export type { SetRow };
 
 export async function loadSession(db: MatiasDatabase, id: string): Promise<SessionDetail | null> {
@@ -221,10 +283,12 @@ export async function loadSession(db: MatiasDatabase, id: string): Promise<Sessi
   const sets = (await workSets(db, [session])).sort((a, b) => (a.performedAt < b.performedAt ? -1 : 1));
   const ids = [...new Set(sets.map((s) => s.exerciseId))];
   const exercises = await db.table<ExerciseRow, string>("exercise").bulkGet(ids);
+  const usesBody = exercises.map((e) => e?.measure === "REPS" && e.bodyweightFactor !== null);
+  const bodyWeightKg = usesBody.some(Boolean) ? bodyWeightLookup(await db.table<BodyRow>("bodyWeightEntry").toArray())(session.localDate) : null;
   return {
     session,
     groups: ids.map((exerciseId, i) => ({
-      exerciseId, name: exercises[i]?.name ?? "", measure: exercises[i]?.measure ?? "REPS",
+      exerciseId, name: exercises[i]?.name ?? "", measure: exercises[i]?.measure ?? "REPS", bodyWeightKg: usesBody[i] ? bodyWeightKg : null,
       sets: sets.filter((s) => s.exerciseId === exerciseId).sort((a, b) => a.setNumber - b.setNumber),
     })),
   };

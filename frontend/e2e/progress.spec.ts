@@ -114,3 +114,35 @@ test("search engines get the guides, the structured data and nothing from the ap
   expect(data["@graph"][0]["@type"]).toBe("Article");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/guides\/relative-strength$/);
 });
+
+test("strength starts from today's marks and opens an exercise, without a flat 0 % line", async ({ page }) => {
+  await saveFirstSet(page);
+  await page.goto("/app/progress");
+  const panel = page.getByRole("region", { name: "Fuerza" });
+  await expect(panel.getByRole("heading", { name: "Tu punto de partida" })).toBeVisible();
+  await expect(panel.getByText("0 %")).toHaveCount(0);
+  await panel.getByRole("button", { name: "Pecho", exact: true }).click();
+  await expect(panel.getByRole("heading", { name: "Pecho: tu punto de partida" })).toBeVisible();
+  await panel.getByRole("group", { name: "Por dentro" }).getByRole("button", { name: /^Press de banca con barra/ }).click();
+  await expect(page).toHaveURL(/exercise=/);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await panel.getByRole("button", { name: "Todo el cuerpo" }).click();
+  await expect(panel.getByRole("heading", { name: "Tu punto de partida" })).toBeVisible();
+});
+
+test("the weekly weigh-in is asked in Hoy, shows in profile and can be turned off", async ({ page }) => {
+  await createRoutineWithBench(page);
+  await page.goto("/app");
+  const notice = page.getByRole("region", { name: "Hoy toca pesarte" });
+  await notice.getByRole("button", { name: "Registrar peso" }).click();
+  await page.getByLabel("Peso (kg)").fill("77,5");
+  await page.getByRole("dialog").getByRole("button", { name: "Guardar", exact: true }).dblclick();
+  await expect(notice).toBeHidden();
+  expect(await count(page, "bodyWeightEntry")).toBe(1);
+  await page.getByRole("link", { name: "Perfil" }).click();
+  await expect(page.getByText(/^77,5 kg, el/)).toBeVisible();
+  const reminder = page.getByRole("checkbox", { name: /Recordarme pesarme/ });
+  await expect(reminder).toBeChecked();
+  await reminder.click();
+  await expect(reminder).not.toBeChecked();
+});

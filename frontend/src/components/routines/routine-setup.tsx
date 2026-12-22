@@ -4,15 +4,18 @@
 "use client";
 
 import { Check } from "@phosphor-icons/react/dist/ssr/Check";
-import { es, interpolate } from "@matias/i18n";
+import { es, interpolate, parseNumber } from "@matias/i18n";
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/choice";
 import { Matias } from "@/components/ui/matias";
 import { panelClass } from "@/components/ui/panel";
-import { getDb } from "@/lib/db";
+import { MAX_KG, MIN_KG } from "@/components/progress/weight-sheet";
+import { getDb, write } from "@/lib/db";
 import { createRoutine } from "@/lib/routine-data";
 import { useBusy } from "@/lib/use-busy";
+import { localDate } from "@/lib/workout-text";
+import { newId } from "@matias/local-db";
 
 const t = es.routines;
 /** Repartos con descanso entre medio: un punto de partida, cada día se cambia con un toque. */
@@ -24,6 +27,8 @@ const PRESET_OPTIONS = PRESETS.map((days) => ({ value: String(days.length), labe
 export function RoutineSetup() {
   const [days, setDays] = useState<ReadonlySet<number>>(new Set(PRESETS[0]));
   const [name, setName] = useState<string>(t.setup.defaultName);
+  const [weight, setWeight] = useState("");
+  const [badWeight, setBadWeight] = useState(false);
   const [missing, setMissing] = useState(false);
   const [busy, run] = useBusy();
   const id = useId();
@@ -35,7 +40,12 @@ export function RoutineSetup() {
   };
   const create = () => {
     if (days.size === 0) { setMissing(true); return; }
-    void run(async () => createRoutine(await getDb(), name.trim() || t.setup.defaultName, days));
+    const kg = parseNumber(weight);
+    if (weight.trim() && (kg === null || kg < MIN_KG || kg > MAX_KG)) { setBadWeight(true); return; }
+    void run(async () => {
+      if (kg !== null) await write("bodyWeightEntry", newId(), { localDate: localDate(), weightKg: Math.round(kg * 10) / 10 });
+      await createRoutine(await getDb(), name.trim() || t.setup.defaultName, days);
+    });
   };
   return (
     <form
@@ -78,6 +88,11 @@ export function RoutineSetup() {
         <div className="flex flex-col gap-4">
           <label htmlFor={id} className="text-label text-text-muted">{t.setup.name}</label>
           <input id={id} value={name} maxLength={200} autoComplete="off" onChange={(e) => setName(e.target.value)} className="min-h-touch rounded-field border border-border bg-surface px-12" />
+        </div>
+        <div className="flex flex-col gap-4">
+          <label htmlFor={`${id}-weight`} className="text-label text-text-muted">{t.setup.weight}</label>
+          <input id={`${id}-weight`} value={weight} inputMode="decimal" maxLength={6} autoComplete="off" aria-invalid={badWeight || undefined} aria-describedby={`${id}-weight-help`} onChange={(e) => { setWeight(e.target.value); setBadWeight(false); }} className="min-h-touch rounded-field border border-border bg-surface px-12" />
+          <p id={`${id}-weight-help`} role={badWeight ? "alert" : undefined} className={`text-label font-normal ${badWeight ? "text-danger" : "text-text-muted"}`}>{badWeight ? es.progress.body.invalid : t.setup.weightHelp}</p>
         </div>
         <Button type="submit" busy={busy} className="min-h-[56px] text-body!">{t.setup.create}</Button>
       </div>

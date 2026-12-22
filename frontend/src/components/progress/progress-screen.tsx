@@ -8,50 +8,49 @@ import { es, formatNumber, interpolate } from "@matias/i18n";
 import { Link } from "@/components/ui/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Segmented, ToggleChip } from "@/components/ui/choice";
+import { Segmented } from "@/components/ui/choice";
 import { EmptyState } from "@/components/ui/empty-state";
 import { MuscleBars, type MuscleSets } from "@/components/ui/muscle-bars";
 import { Panel, panelClass } from "@/components/ui/panel";
 import { useLive } from "@/lib/db";
-import { loadBody, loadConsistency, loadHistory, loadMuscles, loadStrength, loadTotals, RANGES, type Body, type Consistency, type Range, type Strength } from "@/lib/progress-data";
+import { loadBody, loadConsistency, loadHistory, loadMuscles, loadOverview, loadTotals, RANGES, type Body, type Consistency, type Range } from "@/lib/progress-data";
+import { useChartWindow } from "@/lib/use-chart-window";
 import { useViewState } from "@/lib/use-view-state";
 import { formatDate, localDate, shiftDate } from "@/lib/workout-text";
 import { HistoryList } from "./history-list";
+import { HistoryStrip } from "./history-strip";
 import { Heatmap } from "./heatmap";
 import { LineChart } from "./line-chart";
-import { strengthTitle } from "./strength-title";
+import { StrengthPanel } from "./strength-panel";
 import { LogWeightSheet } from "./weight-sheet";
 
 const t = es.progress;
-const QUICK_EXERCISES = 5;
 const PAGE = 10;
 const RANGE_OPTIONS = (Object.keys(RANGES) as Range[]).map((value) => ({ value, label: t.ranges[value] }));
-const STRENGTH_VIEWS = [{ value: "absolute", label: t.strength.absolute }, { value: "relative", label: t.strength.relativeShort }] as const;
 const isRange = (value: string | null): value is Range => value !== null && value in RANGES;
 
 export function ProgressScreen() {
   const today = localDate();
   const [storedRange, setRange] = useViewState("range");
-  const [exerciseId, setExercise] = useViewState("exercise");
   const range: Range = isRange(storedRange) ? storedRange : "12w";
   const data = useLive(async (db) => {
-    const [consistency, strength, body, muscles, totals] = await Promise.all([
-      loadConsistency(db, today), loadStrength(db, { today, range, exerciseId }), loadBody(db, { today, range }), loadMuscles(db, today).then(async (now) => (now.length > 0 ? { muscles: now, past: false } : { muscles: await loadMuscles(db, shiftDate(today, -7)), past: true })), loadTotals(db, { today, range }),
+    const [consistency, rows, body, muscles, totals] = await Promise.all([
+      loadConsistency(db, today), loadOverview(db, { today, range }), loadBody(db, { today, range: "all" }), loadMuscles(db, today).then(async (now) => (now.length > 0 ? { muscles: now, past: false } : { muscles: await loadMuscles(db, shiftDate(today, -7)), past: true })), loadTotals(db, { today, range }),
     ]);
-    return { consistency, strength, body, muscles, totals };
-  }, [today, range, exerciseId]);
+    return { consistency, rows, body, muscles, totals };
+  }, [today, range]);
 
   const heading = <h1 className="text-title-1">{t.title}</h1>;
   if (!data) return heading;
-  const { consistency, strength, body, muscles, totals } = data;
-  if (strength.options.length === 0 && body.latest === null) {
+  const { consistency, rows, body, muscles, totals } = data;
+  if ((consistency?.total ?? totals.sessions) === 0 && rows.length === 0 && body.latest === null) {
     return (
       <div className="flex flex-1 flex-col gap-24">
         {heading}
         <EmptyState title={t.empty.title} body={t.empty.body}>
           <Link href="/app" className="braided inline-flex min-h-touch items-center rounded-card bg-accent px-24 text-label text-accent-contrast">{t.empty.action}</Link>
         </EmptyState>
-        <BodyPanel body={body} today={today} />
+        <BodyPanel body={body} range={range} today={today} />
       </div>
     );
   }
@@ -63,8 +62,8 @@ export function ProgressScreen() {
       </header>
       <Tiles consistency={consistency} totals={totals} body={body} range={range} />
       <div className="grid gap-12 medium:gap-24 expanded:grid-cols-12">
-        <StrengthPanel strength={strength} onPick={setExercise} />
-        <BodyPanel body={body} today={today} />
+        <StrengthPanel key={`strength-${range}`} rows={rows} range={range} today={today} />
+        <BodyPanel key={`body-${range}`} body={body} range={range} today={today} />
         <ConsistencyPanel consistency={consistency} />
         <MusclesPanel {...muscles} />
         <HistoryPanel key={range} today={today} range={range} />
@@ -84,41 +83,11 @@ function ConsistencyPanel({ consistency }: { consistency: Consistency | null }) 
     <Panel about={c.title} title={title} className={span}>
       {title !== weekText && <p className="-mt-12 text-text-muted">{weekText}</p>}
       <Heatmap weeks={consistency.weeks} mostSets={consistency.mostSets} />
-    </Panel>
-  );
-}
-
-function StrengthPanel({ strength, onPick }: { strength: Strength; onPick: (id: string) => void }) {
-  const s = t.strength;
-  const [stored, setView] = useViewState("strength");
-  const { options, exercise, points, bands } = strength;
-  if (!exercise) return null;
-  const quick = options.slice(0, QUICK_EXERCISES);
-  const canCompare = strength.relative.length >= 3;
-  const relative = canCompare && stored === "relative";
-  const seconds = exercise.measure === "SECONDS";
-  const what = relative ? s.relative : seconds ? s.seconds : s.oneRepMax;
-  return (
-    <Panel
-      about={s.title} title={strengthTitle(strength)} className="expanded:col-span-12 large:col-span-8"
-      action={canCompare && <div className="w-[200px]"><Segmented small label={s.view} options={STRENGTH_VIEWS} value={relative ? "relative" : "absolute"} onChange={setView} /></div>}
-    >
-      <div role="group" aria-label={s.pick} className="no-scrollbar -mx-16 flex gap-8 overflow-x-auto px-16 medium:-mx-24 medium:px-24 expanded:mx-0 expanded:flex-wrap expanded:px-0">
-        {quick.map((o) => <ToggleChip key={o.id} label={o.name} pressed={o.id === exercise.id} onToggle={() => onPick(o.id)} />)}
-      </div>
-      {options.length > QUICK_EXERCISES && (
-        <select aria-label={s.pick} value={exercise.id} onChange={(e) => onPick(e.target.value)} className="min-h-touch w-full rounded-field bg-surface-2 px-12 medium:w-auto medium:self-start">
-          {options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-        </select>
-      )}
-      {points.length > 0 && (
-        <div key={`${exercise.id}${relative}`} className="flex flex-col gap-8">
-          <p className="text-label text-text-muted">{what}</p>
-          <LineChart points={relative ? strength.relative : points} bands={bands} unit={relative ? s.times : seconds ? es.app.amount.SECONDS : es.app.units.KG} name={`${what}, ${exercise.name}`} height={260} />
-          {points.length < 3 ? <p className="text-text-muted">{s.needsMore}</p> : !seconds && <p className="max-w-[65ch] text-label font-normal text-text-muted">{relative ? s.relativeHow : s.how}</p>}
-        </div>
-      )}
-      {points.length === 0 && <p className="text-text-muted">{strength.needsBodyWeight ? s.needsBodyWeight : s.noneInRange}</p>}
+      <dl className="mt-auto grid grid-cols-3 gap-12 border-t border-border pt-16">
+        {([[c.current, streak], [c.best, consistency.best], [c.total, consistency.total]] as const).map(([label, value]) => (
+          <div key={label} className="flex flex-col-reverse justify-end"><dt className="text-label font-normal text-text-muted">{label}</dt><dd className="font-serif text-title-2">{value}</dd></div>
+        ))}
+      </dl>
     </Panel>
   );
 }
@@ -132,19 +101,24 @@ function bodyTitle({ trend }: Body): string {
   return trend.averageKg === null ? b.title : interpolate(b.average, { kg: formatNumber(Math.round(trend.averageKg * 10) / 10) });
 }
 
-function BodyPanel({ body, today }: { body: Body; today: string }) {
+function BodyPanel({ body, range, today }: { body: Body; range: Range; today: string }) {
   const b = t.body;
   const [logging, setLogging] = useState(false);
   const { trend } = body;
+  const view = useChartWindow(body.average, RANGES[range], today);
+  const average = view.inside(body.average);
   return (
     <Panel about={b.title} title={bodyTitle(body)} className="expanded:col-span-12 large:col-span-4">
-      {body.average.length > 0
-        ? <LineChart points={body.average} dots={body.daily} goal={body.goal} bands={body.bands} unit={`${es.app.units.KG}, ${t.chart.average.toLowerCase()}`} name={b.title} height={260} />
-        : <p className="max-w-[65ch] text-text-muted">{b.none}</p>}
+      {average.length > 0
+        ? <LineChart fill points={average} dots={view.inside(body.daily)} goal={body.goal} bands={body.bands} unit={`${es.app.units.KG}, ${t.chart.average.toLowerCase()}`} name={b.title} height={260} />
+        : <p className="max-w-[65ch] text-text-muted">{body.latest ? b.noneInRange : b.none}</p>}
+      {body.average.length > 2 && <HistoryStrip points={body.average} at={view.at} bounds={view.bounds} name={b.title} onChange={view.set} />}
       {body.average.length > 0 && trend.weeklyChangeKg === null && <p className="text-text-muted">{b.needsMore}</p>}
       {trend.projectedGoalDate && <p className="text-text-muted">{interpolate(b.projection, { date: formatDate(trend.projectedGoalDate) })}</p>}
-      {body.goal === null && body.latest && <Link href="/app/profile" className="inline-flex min-h-touch items-center self-start text-label text-accent underline underline-offset-4">{b.setGoal}</Link>}
-      <Button variant="secondary" className="mt-auto" onClick={() => setLogging(true)}><Plus size={16} aria-hidden />{b.log}</Button>
+      <div className="mt-auto flex flex-wrap items-center gap-16">
+        <Button variant="secondary" className="flex-1" onClick={() => setLogging(true)}><Plus size={16} aria-hidden />{b.log}</Button>
+        {body.goal === null && body.latest && <Link href="/app/profile" className="inline-flex min-h-touch items-center text-label text-accent underline underline-offset-4">{b.setGoal}</Link>}
+      </div>
       {logging && <LogWeightSheet latest={body.latest?.weightKg ?? null} today={today} onClose={() => setLogging(false)} />}
     </Panel>
   );
@@ -154,9 +128,11 @@ function BodyPanel({ body, today }: { body: Body; today: string }) {
 function MusclesPanel({ muscles, past }: { muscles: MuscleSets[]; past: boolean }) {
   const m = t.muscles;
   const title = past && muscles.length > 0 ? m.lastWeek : m.title;
+  // Todos, también en cero: así se ve qué falta.
+  const all = (Object.keys(es.routines.muscles) as Array<MuscleSets["muscle"]>).map((muscle) => muscles.find((own) => own.muscle === muscle) ?? { muscle, sets: 0 }).sort((a, b) => b.sets - a.sets);
   return (
     <Panel about={title} title={title} className="expanded:col-span-6 large:col-span-3">
-      {muscles.length > 0 ? <><MuscleBars muscles={muscles} /><p className="text-label font-normal text-text-muted">{m.help}</p></> : <p className="text-text-muted">{m.none}</p>}
+      {muscles.length > 0 ? <><MuscleBars muscles={all} /><p className="text-label font-normal text-text-muted">{m.help}</p></> : <p className="text-text-muted">{m.none}</p>}
     </Panel>
   );
 }

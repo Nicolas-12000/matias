@@ -12,7 +12,8 @@ import { Button, IconButton } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/choice";
 import { InlineTitle } from "@/components/ui/inline-title";
 import { getDb } from "@/lib/db";
-import { movePlan, updateDay, type RoutineView } from "@/lib/routine-data";
+import { copyDay, movePlan, updateDay, type RoutineView } from "@/lib/routine-data";
+import { primaryOf } from "@/lib/exercise-data";
 import { planText } from "@/lib/workout-text";
 import { ExercisePicker } from "./exercise-picker";
 import { PlanSheet } from "./plan-sheet";
@@ -20,11 +21,12 @@ import { PlanSheet } from "./plan-sheet";
 const t = es.routines;
 const KINDS = [{ value: "WORKOUT", label: t.workout }, { value: "REST", label: t.rest }] as const;
 
-export function DayEditor({ day }: { day: RoutineView["days"][number] }) {
+export function DayEditor({ day, days }: { day: RoutineView["days"][number]; days: RoutineView["days"] }) {
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const dayName = es.app.days[day.dayOfWeek - 1]!;
   const { items } = day;
+  const ready = days.filter((d) => d.id !== day.id && d.kind === "WORKOUT" && d.items.length > 0);
   const edited = items.find((i) => i.plan.id === editing);
   const move = (index: number, direction: 1 | -1) => void getDb().then((db) => movePlan(db, items, index, direction));
   return (
@@ -41,16 +43,18 @@ export function DayEditor({ day }: { day: RoutineView["days"][number] }) {
       ) : (
         <>
           <InlineTitle label={t.dayTitle} value={day.title ?? ""} placeholder={t.dayTitleHint} className="mx-0! border-border! bg-bg! px-16! font-sans! text-body" onSave={(title) => void getDb().then((db) => updateDay(db, day, { title: title || null }))} />
-          {items.length === 0 ? <p className="py-32 text-center text-text-muted">{t.noExercises}</p> : (
+          {items.length === 0 ? <p className="pt-24 text-center text-text-muted">{t.noExercises}</p> : (
             <ol className="flex flex-col rounded-card border border-border bg-surface expanded:bg-bg">
               {items.map(({ plan, exercise }, i) => (
                 <li key={plan.id} className="flex items-center border-t border-border pr-4 first:border-t-0">
-                  <button type="button" aria-haspopup="dialog" aria-label={`${interpolate(t.edit, { name: exercise.name })}, ${planText({ sets: plan.sets, repRange: { min: plan.repMin, max: plan.repMax } })}`} onClick={() => setEditing(plan.id)} className="flex min-h-64 min-w-0 flex-1 flex-col justify-center py-8 pl-16 text-left">
-                    <span>{exercise.name}</span>
-                    <span className="text-label font-normal text-text-muted">
-                      {planText({ sets: plan.sets, repRange: { min: plan.repMin, max: plan.repMax } })}
-                      {plan.setScheme === "TOP_SET_BACKOFF" && ` · ${t.schemes.TOP_SET_BACKOFF}`}
+                  <button type="button" aria-haspopup="dialog" aria-label={`${interpolate(t.edit, { name: exercise.name })}, ${planText({ sets: plan.sets, repRange: { min: plan.repMin, max: plan.repMax } })}`} onClick={() => setEditing(plan.id)} className="flex min-h-64 min-w-0 flex-1 items-center justify-between gap-12 py-8 pr-12 pl-16 text-left">
+                    <span className="flex min-w-0 flex-col">
+                      <span>{exercise.name}</span>
+                      <span className="text-label font-normal text-text-muted">
+                        {primaryOf(exercise).map((m) => t.muscles[m]).join(", ")}{plan.setScheme === "TOP_SET_BACKOFF" && ` · ${t.schemes.TOP_SET_BACKOFF}`}
+                      </span>
                     </span>
+                    <span className="shrink-0 rounded-field bg-surface-2 px-12 py-8 text-label whitespace-nowrap">{planText({ sets: plan.sets, repRange: { min: plan.repMin, max: plan.repMax } })}</span>
                   </button>
                   {items.length > 1 && (
                     <>
@@ -63,6 +67,18 @@ export function DayEditor({ day }: { day: RoutineView["days"][number] }) {
             </ol>
           )}
           <Button variant={items.length === 0 ? "primary" : "secondary"} className="min-h-[56px]" onClick={() => setAdding(true)}><Plus size={20} aria-hidden />{t.add}</Button>
+          {items.length === 0 && ready.length > 0 && (
+            <div className="flex flex-col gap-8">
+              <p className="text-label text-text-muted">{t.copyFrom}</p>
+              <div className="flex flex-wrap gap-8">
+                {ready.map((d) => (
+                  <Button key={d.id} variant="secondary" onClick={() => void getDb().then((db) => copyDay(db, d, day))}>
+                    {interpolate(d.items.length === 1 ? t.copyOne : t.copy, { day: d.title || es.app.days[d.dayOfWeek - 1]!, n: d.items.length })}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
         </>
       )}
       {adding && <ExercisePicker dayId={day.id} added={new Set(items.map((i) => i.exercise.id))} onClose={() => setAdding(false)} />}

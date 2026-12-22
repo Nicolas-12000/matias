@@ -2,15 +2,22 @@
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
 import { expect, test } from "@playwright/test";
-import { count } from "./helpers";
+import AxeBuilder from "@axe-core/playwright";
+import { count, createRoutineWithBench } from "./helpers";
 
 test("creating the routine twice quickly makes one routine with seven days (category B)", async ({ page }) => {
   await page.goto("/app/routines");
   await page.getByText("4 días").click();
+  const weight = page.getByLabel(/^Tu peso corporal/);
+  await weight.fill("7");
+  await page.getByRole("button", { name: "Crear rutina" }).click();
+  await expect(page.getByText("Escribe un peso entre 20 y 400")).toBeVisible();
+  await weight.fill("78,4");
   await page.getByRole("button", { name: "Crear rutina" }).dblclick();
   await expect(page.getByRole("button", { name: "Agregar ejercicio" })).toBeVisible();
   expect(await count(page, "routine")).toBe(1);
   expect(await count(page, "routineDay")).toBe(7);
+  expect(await count(page, "bodyWeightEntry")).toBe(1);
 });
 
 test("gym plates can be toggled and survive a reload", async ({ page }) => {
@@ -47,4 +54,33 @@ test("the split selector follows how many days are chosen, whichever they are", 
   await page.getByRole("button", { name: "Jueves" }).click();
   await expect(page.getByRole("radio", { name: "5 días" })).toBeChecked();
   await expect(page.getByText("5 de entreno, 2 de descanso")).toBeVisible();
+});
+
+test("an own exercise is created once, joins a day, and an empty day can copy another (category B)", async ({ page }) => {
+  await createRoutineWithBench(page);
+  await page.getByRole("link", { name: "Ejercicios", exact: true }).click();
+  const before = await count(page, "exercise");
+  await page.getByRole("button", { name: "Crear ejercicio" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Nombre").fill("Remo con apoyo");
+  await dialog.getByRole("button", { name: "Máquina" }).click();
+  // Pierna tiene varios músculos: sin decir cuál no se puede crear.
+  await dialog.getByRole("button", { name: "Pierna" }).click();
+  await expect(dialog.getByRole("button", { name: "Crear ejercicio" })).toBeDisabled();
+  await dialog.getByRole("button", { name: "Espalda" }).click();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await dialog.getByRole("button", { name: "Crear ejercicio" }).dblclick();
+  await expect(dialog.getByRole("button", { name: "Lunes" })).toBeVisible();
+  expect(await count(page, "exercise")).toBe(before + 1);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: /^Remo con apoyo/ })).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  await page.goto("/app/routines");
+  const copies = page.getByRole("button", { name: /, 1 ejercicio$/ });
+  const other = new Date().getDay() === 1 ? "Martes" : "Lunes";
+  await page.getByRole("navigation").getByRole("button", { name: new RegExp(`^${other}`) }).click();
+  await copies.last().dblclick();
+  await expect(page.getByRole("button", { name: /^Ajustar Press de banca/ })).toBeVisible();
+  expect(await count(page, "routineExercise")).toBe(2);
 });

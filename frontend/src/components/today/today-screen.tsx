@@ -8,6 +8,7 @@ import { ArrowRight } from "@phosphor-icons/react/dist/ssr/ArrowRight";
 import { CaretDown } from "@phosphor-icons/react/dist/ssr/CaretDown";
 import { Check } from "@phosphor-icons/react/dist/ssr/Check";
 import type { WeightUnit } from "@matias/engine";
+import { LogWeightSheet } from "@/components/progress/weight-sheet";
 import { SavedWhere } from "@/components/account/saved-where";
 import { es, formatNumber, interpolate } from "@matias/i18n";
 import {
@@ -15,7 +16,7 @@ import {
   type MatiasDatabase, type WorkoutExercise, type WorkoutRow,
 } from "@matias/local-db";
 import { Link } from "@/components/ui/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Braid } from "@/components/ui/braid";
 import { Button, IconButton } from "@/components/ui/button";
@@ -23,6 +24,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { getDb, useLive, write } from "@/lib/db";
 import { loadToday, type TodayData } from "@/lib/today-data";
 import { useViewState } from "@/lib/use-view-state";
+import { skipWeighIn } from "@/lib/weigh-in";
 import { localDate } from "@/lib/workout-text";
 import { useBusy } from "@/lib/use-busy";
 import { useIdleClose, useWakeLock } from "@/lib/use-idle-close";
@@ -40,7 +42,7 @@ const SWIPE_MIN_PX = 64;
 const linkButton = "braided inline-flex min-h-touch items-center justify-center rounded-card bg-accent px-24 text-label text-accent-contrast";
 
 const isDone = (e: WorkoutExercise) => e.rows.every((r) => r.saved);
-type OpenSheet = { kind: "set"; row: WorkoutRow } | { kind: "days" } | { kind: "incomplete" } | { kind: "unfinished" } | null;
+type OpenSheet = { kind: "set"; row: WorkoutRow } | { kind: "days" } | { kind: "weight" } | { kind: "incomplete" } | { kind: "unfinished" } | null;
 
 export function TodayScreen() {
   useIdleClose();
@@ -171,6 +173,7 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
       </header>
 
       {data.autoClosed && <AutoClosedNotice sessionId={data.autoClosed} />}
+      {data.weighIn && <WeighInNotice onLog={() => setSheet({ kind: "weight" })} />}
 
       {summary && !resting && (
         <SessionSummary
@@ -226,6 +229,7 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
         />
       )}
       {sheet?.kind === "incomplete" && <IncompleteSheet exercises={exercises} busy={busy} onClose={() => setSheet(null)} onFinish={(reason) => finish(true, reason)} />}
+      {sheet?.kind === "weight" && <LogWeightSheet latest={data.weighIn?.latest ?? null} today={localDate()} onClose={() => setSheet(null)} />}
       {sheet?.kind === "days" && <DayPicker data={data} onClose={() => setSheet(null)} onPick={(id) => { setSheet(null); onPickDay(id); }} />}
       {sheet?.kind === "unfinished" && session && (
         <UnfinishedSheet
@@ -268,16 +272,22 @@ function PrimaryAction({ exercises, index, busy, actions, onGo, onFinish }: {
 
 /** Desde 840 px, la lista de ejercicios acompaña al detalle (DESIGN.md §4.3). */
 function ExerciseList({ exercises, current, onPick }: { exercises: WorkoutExercise[]; current: number; onPick: (index: number) => void }) {
+  const pane = useRef<HTMLOListElement>(null);
+  // El ejercicio actual siempre a la vista. Se mueve solo la lista: `scrollIntoView` también movería la página.
+  useEffect(() => {
+    const row = pane.current?.children[current] as HTMLElement | undefined;
+    if (row) pane.current!.scrollTop = row.offsetTop - (pane.current!.clientHeight - row.offsetHeight) / 2;
+  }, [current]);
   return (
     <nav aria-label={t.exercises} className="hidden w-[240px] shrink-0 expanded:block">
-      <ol className="sticky top-32 flex flex-col rounded-card border border-border bg-surface p-8">
+      <ol ref={pane} className="scroll-pane sticky top-32 flex max-h-[min(560px,calc(100dvh-64px))] flex-col rounded-card border border-border bg-surface p-8">
         {exercises.map((e, i) => {
           const saved = e.rows.filter((r) => r.saved).length;
           return (
             <li key={e.exerciseId}>
               <button
                 type="button" aria-current={i === current ? "true" : undefined} onClick={() => onPick(i)}
-                className={`flex min-h-[56px] w-full items-center justify-between gap-12 rounded-card px-12 text-left ${i === current ? "bg-surface-2" : "text-text-muted"}`}
+                className={`flex min-h-[56px] w-full items-center justify-between gap-12 rounded-card px-12 py-8 text-left ${i === current ? "bg-surface-2" : "text-text-muted"}`}
               >
                 <span>{e.name}</span>
                 {saved === e.rows.length ? <Check size={16} weight="bold" className="shrink-0 text-success" aria-label={t.columns.done} /> : <span className="shrink-0 text-label">{saved}/{e.rows.length}</span>}
@@ -308,6 +318,20 @@ function AutoClosedNotice({ sessionId }: { sessionId: string }) {
     </section>
   );
 }
+
+/** Una línea y dos salidas: nunca estorba al que solo viene a entrenar. */
+const WeighInNotice = ({ onLog }: { onLog: () => void }) => (
+  <section aria-labelledby="weigh-in" className="flex flex-wrap items-center justify-between gap-x-24 gap-y-12 rounded-card border border-border bg-surface p-16">
+    <div className="flex min-w-0 flex-col">
+      <h2 id="weigh-in" className="font-medium">{t.weighIn.title}</h2>
+      <p className="text-label font-normal text-text-muted">{t.weighIn.body}</p>
+    </div>
+    <div className="flex gap-8">
+      <Button variant="secondary" onClick={onLog}>{es.progress.body.log}</Button>
+      <Button variant="ghost" onClick={() => void getDb().then((db) => skipWeighIn(db, localDate()))}>{t.weighIn.skip}</Button>
+    </div>
+  </section>
+);
 
 /** Misma forma que la pantalla real; el retraso evita un parpadeo cuando IndexedDB responde al instante. */
 function TodaySkeleton() {

@@ -44,6 +44,7 @@ export function SessionSheet({ id, title, onClose }: { id: string; title: string
           {detail.groups.map((group) => (
             <section key={group.exerciseId} className="flex flex-col gap-8">
               <h3 className="font-medium">{group.name}</h3>
+              {group.bodyWeightKg !== null && <p className="-mt-4 text-label font-normal text-text-muted">{interpolate(t.bodyWeight, { kg: formatNumber(Math.round(group.bodyWeightKg * 10) / 10) })}</p>}
               <ul className="flex flex-wrap gap-8">
                 {group.sets.map((set) => (
                   <li key={set.id}>

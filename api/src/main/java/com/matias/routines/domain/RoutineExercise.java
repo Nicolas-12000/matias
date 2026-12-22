@@ -11,4 +11,5 @@ public record RoutineExercise(
     int position,
     RoutineExercisePlan plan,
     boolean warmupEnabled,
-    Integer warmupSets) {}
+    Integer warmupSets,
+    String note) {}

@@ -15,7 +15,7 @@ const WARMUPS = ["auto", "0", "1", "2", "3", "4"].map((value) => ({ value, label
 const MAX_SETS = 10;
 const LIMIT = { REPS: 100, SECONDS: 200 } as const;
 
-/** Series, rango, esquema y aproximaciones. Cada cambio es válido: el mínimo nunca pasa del máximo. */
+/** Series, rango, esquema, aproximaciones y la clave. Cada cambio es válido: el mínimo nunca pasa del máximo. */
 export function PlanFields({ plan, measure, onChange }: { plan: Plan; measure: ExerciseRow["measure"]; onChange: (changes: Partial<Plan>) => void }) {
   const step = measure === "SECONDS" ? 5 : 1;
   const unit = es.app.amount[measure];
@@ -39,6 +39,15 @@ export function PlanFields({ plan, measure, onChange }: { plan: Plan; measure: E
         />
         <p className="text-label font-normal text-text-muted">{t.warmupsHelp}</p>
       </div>
+      <label className="flex flex-col gap-4">
+        {t.note}
+        {/* Se guarda al salir del campo: una operación por nota, no una por letra. */}
+        <textarea
+          key={plan.note ?? ""} defaultValue={plan.note ?? ""} maxLength={200} rows={2} placeholder={t.notePlaceholder}
+          onBlur={(e) => { const note = e.target.value.trim() || null; if (note !== (plan.note ?? null)) onChange({ note }); }}
+          className="rounded-field border border-border bg-surface px-12 py-8 placeholder:text-text-muted"
+        />
+      </label>
     </div>
   );
 }

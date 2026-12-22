@@ -8,8 +8,8 @@ export type PlannedExercise = { plan: PlannedRow; exercise: ExerciseRow };
 export type RoutineView = { id: string; name: string; days: Array<RoutineDay & { items: PlannedExercise[] }> };
 
 /** Lo que cada persona decide de un ejercicio en un día. */
-export type Plan = Pick<PlannedRow, "sets" | "repMin" | "repMax" | "setScheme" | "backoffPercent" | "warmupEnabled" | "warmupSets">;
-const DEFAULTS = { sets: 3, repMin: 8, repMax: 12, setScheme: "STRAIGHT", backoffPercent: 10, warmupEnabled: true, warmupSets: null } as const;
+export type Plan = Pick<PlannedRow, "sets" | "repMin" | "repMax" | "setScheme" | "backoffPercent" | "warmupEnabled" | "warmupSets" | "note">;
+const DEFAULTS = { sets: 3, repMin: 8, repMax: 12, setScheme: "STRAIGHT", backoffPercent: 10, warmupEnabled: true, warmupSets: null, note: null } as const;
 const SECONDS_RANGE = { repMin: 30, repMax: 60 };
 export const defaultPlan = (measure: ExerciseRow["measure"]): Plan => ({ ...DEFAULTS, ...(measure === "SECONDS" && SECONDS_RANGE) });
 

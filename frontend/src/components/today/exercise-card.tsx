@@ -75,6 +75,9 @@ export function ExerciseCard({ exercise, busy, actions }: { exercise: WorkoutExe
             {interpolate(t.elsewhere, { gym: exercise.elsewhere.gymName ?? t.defaultGym, weight: formatNumber(exercise.elsewhere.weight) })}
           </p>
         )}
+        {exercise.note && (
+          <p className="max-w-[65ch] text-label font-normal text-text-muted"><span className="font-medium text-text">{t.note}:</span> {exercise.note}</p>
+        )}
         {firstTime && <p className="max-w-[65ch] text-text-muted">{config.equipmentType === "BARBELL" ? t.firstTimeBar : t.firstTimeGuide}</p>}
       </header>
 

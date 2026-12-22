@@ -74,6 +74,7 @@ test("an own exercise is created once, joins a day, and an empty day can copy an
   await day.click();
   await dialog.getByRole("button", { name: "Más series" }).click();
   await dialog.getByRole("group", { name: "Series de aproximación" }).getByText("0", { exact: true }).click();
+  await dialog.getByRole("textbox", { name: "Clave de ejecución (opcional)" }).fill("Codos a 45 grados");
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await dialog.getByRole("button", { name: "Crear ejercicio" }).dblclick();
   await expect(dialog.getByRole("button", { name: /: 4 × 8–12/ })).toContainText("sin aproximaciones");

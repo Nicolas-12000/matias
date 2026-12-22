@@ -51,6 +51,7 @@ export type WorkoutExercise = {
   warmups: Array<{ setNumber: number; weight: number; reps: number; savedId: string | null }>;
   /** La persona las saltó hoy y puede volver a verlas. */
   warmupsSkipped: boolean;
+  note: string | null;
   /** El más importante primero; durante el entreno solo se muestra ese (DESIGN.md §6.1). */
   alerts: Alert[];
   /** Último peso en otro gimnasio; `gymName` null es "Mi gimnasio". */
@@ -215,7 +216,7 @@ async function loadExercise(db: MatiasDatabase, planned: PlannedRow, exercise: E
     record: recordIn(shared.recordOf, { config, bySession, sessions, bodyWeightKg: shared.bodyWeightKg }),
     exerciseId: exercise.id, name: exercise.name, config, unit, profile, step, target,
     reason: calibrates && work.length > 0 ? "CALIBRATING" : target.reason,
-    offerAccepted, rows, warmups, warmupsSkipped, elsewhere,
+    offerAccepted, rows, warmups, warmupsSkipped, note: planned.note ?? null, elsewhere,
     alerts: alerts.sort((a, b) => rank(a) - rank(b)),
     needsIncrement: readyLastTime && nextLadderStep(ladder, top) === null && (profile === null || possibleWeights(profile, top * 2).every((w) => w <= top)),
   };

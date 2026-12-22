@@ -90,6 +90,7 @@ Stories: US-12, US-13. Architecture decision: [ADR-013](../adr/ADR-013-web-sign-
 - REQ-EXERCISE-3: once it has logged sets, only the name and the muscles can change: another equipment, measure or side would make the old sets mean something else.
 - REQ-EXERCISE-4: it can be deleted only while it is in no day of the routine and has no logged sets, so the history never loses a name.
 - REQ-EXERCISE-5: an empty workout day can be filled with a copy of another day, with its sets and ranges. Copying never touches a day that already has exercises.
+- REQ-EXERCISE-7: each exercise of a day can carry a short execution cue (up to 200 characters), written by the person or their coach and shown under the name while training. Techniques (partials, myo-reps) are not modelled.
 - REQ-EXERCISE-6: sets, range, scheme and warm-ups belong to the person's plan for each day, not to the exercise. They can be set while creating an exercise, for the days it joins, and the exercise sheet shows them and edits them day by day.
 - REQ-EXERCISE-7: editing a catalog exercise makes a version of the person's own; the catalog does not change for anybody else. In one step the version takes its place in the routine and keeps the logged sets and the settings, so progress does not start over. The library shows the version instead of the catalog exercise while both have the same name and equipment.
 - REQ-EXERCISE-8: an ADMIN edits the catalog exercise itself, for everybody and only online. Only the name and the muscles, because other people may have logged sets with it.

@@ -23,6 +23,7 @@ export const app = {
 } as const;
 
 export const today = {
+  note: "Clave",
   title: "Hoy",
   changeDay: "Cambiar",
   week: { label: "Tu semana", done: "{day}, entrenado", rest: "{day}, descanso", planned: "{day}, entreno", today: "hoy", progress: "{done} de {planned} esta semana" },
@@ -154,6 +155,8 @@ export const routines = {
   schemes: { STRAIGHT: "Mismo peso", TOP_SET_BACKOFF: "Serie tope" },
   schemeHelp: { STRAIGHT: "Todas las series con el mismo peso.", TOP_SET_BACKOFF: "La primera es la más pesada y las demás bajan {percent} %." },
   warmups: "Series de aproximación",
+  note: "Clave de ejecución (opcional)",
+  notePlaceholder: "Ej.: codos a 45°, baja hasta estirar el brazo",
   warmupsAuto: "Auto",
   warmupsHelp: "En automático, la app pone más en el primer ejercicio pesado de cada músculo y menos o ninguna en los demás.",
   up: "Subir",

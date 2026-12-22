@@ -34,7 +34,8 @@ const workSets = async (db: MatiasDatabase, sessions: Array<{ id: string }>) =>
   (await db.table<SetRow>("setEntry").where("sessionId").anyOf(sessions.map((s) => s.id)).toArray()).filter((s) => !s.isWarmup);
 
 export type HeatDay = { date: string; kind: "done" | "rest" | "empty" | "future"; sets: number; title: string | null };
-export type Consistency = { weeks: HeatDay[][]; streak: number; best: number; total: number; week: WeekAdherence; mostSets: number };
+export type Consistency = { weeks: HeatDay[][]; streak: number; best: number; total: number; week: WeekAdherence; mostSets: number; past: PastWeek[] };
+export type PastWeek = { weekStart: string; met: boolean; paused: boolean };
 
 /** Constancia (DESIGN.md §8). `null` sin rutina activa: no hay plan contra el cual medir. */
 export async function loadConsistency(db: MatiasDatabase, today: string): Promise<Consistency | null> {
@@ -68,12 +69,12 @@ export async function loadConsistency(db: MatiasDatabase, today: string): Promis
     }));
 
   const dates = sessions.map((s) => s.localDate).sort();
-  const history: Array<{ weekStart: string; met: boolean; paused: boolean }> = [];
+  const history: PastWeek[] = [];
   for (let at = dates[0] ? weekStart(dates[0]) : monday; at < monday; at = shiftDate(at, 7)) {
     const end = shiftDate(at, 6);
     history.push({ weekStart: at, met: computeWeeklyAdherence(planned, dates, at).met, paused: pauses.some((p) => p.startsOn <= end && p.endsOn >= at) });
   }
-  return { weeks, streak: computeStreak(history, monday), best: computeLongestStreak(history), total: sessions.length, week: computeWeeklyAdherence(planned, dates, monday), mostSets: Math.max(1, ...weeks.flat().map((d) => d.sets)) };
+  return { past: history, weeks, streak: computeStreak(history, monday), best: computeLongestStreak(history), total: sessions.length, week: computeWeeklyAdherence(planned, dates, monday), mostSets: Math.max(1, ...weeks.flat().map((d) => d.sets)) };
 }
 
 export type ExerciseOption = { id: string; name: string; group: Group };
@@ -236,13 +237,28 @@ export async function loadBody(db: MatiasDatabase, { today, range }: { today: st
 }
 
 /** Series efectivas de esta semana por músculo, de más a menos. */
-export async function loadMuscles(db: MatiasDatabase, today: string): Promise<Array<{ muscle: Muscle; sets: number }>> {
-  const sets = await workSets(db, await sessionsFrom(db, weekStart(today)));
+/** Series por músculo del periodo, o de la semana de `today`. */
+export async function loadMuscles(db: MatiasDatabase, { today, range }: { today: string; range: Range | "week" }): Promise<Array<{ muscle: Muscle; sets: number }>> {
+  const sets = await workSets(db, await sessionsFrom(db, range === "week" ? weekStart(today) : since(range, today)));
   // Izquierda y derecha son una sola serie.
   const once = sets.filter((s) => s.side !== "RIGHT");
   const exercises = (await db.table<ExerciseRow, string>("exercise").bulkGet([...new Set(once.map((s) => s.exerciseId))])).filter((e) => e !== undefined);
   const totals = weeklyEffectiveSets(once, new Map(exercises.map((e) => [e.id, e.muscles])));
   return [...totals].map(([muscle, count]) => ({ muscle, sets: count })).sort((a, b) => b.sets - a.sets);
+}
+
+/** Semanas terminadas del periodo en las que se cumplió el plan. Una en pausa no cuenta ni a favor ni en contra. */
+export function metWeeks(past: PastWeek[], { today, range }: { today: string; range: Range }): { met: number; of: number } {
+  const from = range === "all" ? "" : weekStart(since(range, today));
+  const inside = past.filter((w) => w.weekStart >= from && !w.paused);
+  return { met: inside.filter((w) => w.met).length, of: inside.length };
+}
+
+/** Ritmo del peso en lo que se está viendo, en kg por semana. Con menos de dos semanas no dice nada. */
+export function weeklyChange(points: Point[]): number | null {
+  const [first, last] = [points[0], points.at(-1)];
+  const days = first && last ? (Date.parse(last.date) - Date.parse(first.date)) / 86_400_000 : 0;
+  return days < 14 ? null : ((last!.value - first!.value) / days) * 7;
 }
 
 /** Entrenos y series de trabajo del periodo. Izquierda y derecha son una sola serie. */

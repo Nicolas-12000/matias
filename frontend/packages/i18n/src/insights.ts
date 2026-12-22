@@ -7,7 +7,7 @@ export const progress = {
   range: "Periodo",
   ranges: { "4w": "4 sem", "12w": "12 sem", "6m": "6 meses", all: "Todo" },
   empty: { title: "Aquí vas a ver tu avance", body: "Guarda tu primer entreno y esta pantalla empieza a llenarse: constancia, fuerza y peso corporal.", action: "Ir a entrenar" },
-  tiles: { label: "Resumen", week: "Esta semana", of: "{done} de {planned}", sessions: "Entrenos", sets: "Series", weight: "Peso, promedio de 7 días" },
+  tiles: { label: "Resumen", week: "Esta semana", weeks: "Semanas cumplidas", of: "{done} de {planned}", sessions: "Entrenos", sets: "Series" },
   chart: { data: "Ver los datos", back: "Ver la gráfica", date: "Fecha", value: "Valor", average: "Promedio de 7 días", window: "Periodo visible de {name}", windowHint: "Arrastra la ventana para recorrer tu historia, o sus bordes para acercarte.", from: "Del {from} al {to}" },
   consistency: {
     title: "Constancia",
@@ -87,7 +87,7 @@ export const progress = {
     projection: "A este ritmo llegas a tu meta hacia el {date}.",
     setGoal: "Definir una meta",
   },
-  muscles: { title: "Músculos esta semana", lastWeek: "Músculos la semana pasada", unit: "series", none: "Aún no guardas series esta semana.", help: "Cada serie suma 1 al músculo principal y 0,5 al que ayuda." },
+  muscles: { title: "Series por músculo", in: "Series por músculo, {range}", unit: "series", none: "No hay series en este periodo.", help: "Cada serie suma 1 al músculo principal y 0,5 al que ayuda." },
   bands: { CUT: "Definición", MAINTAIN: "Mantenimiento", BULK: "Volumen", DELOAD: "Descarga", PAUSE: "Pausa" },
   history: {
     title: "Entrenos", recent: "Últimos entrenos", all: "Ver todo el progreso", free: "Entreno", and: " y ", line: "{sets} · {exercises}", more: "Ver más",

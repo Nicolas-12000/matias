@@ -3,7 +3,7 @@
 
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { count, createRoutineWithBench } from "./helpers";
+import { count, createRoutineWithBench, seedLastWeek } from "./helpers";
 
 /** Sin historial la app pide el peso: se guarda una serie desde la hoja. */
 async function saveFirstSet(page: Page) {
@@ -24,6 +24,18 @@ test("filters survive leaving the screen and reloading", async ({ page }) => {
   await expect(page.getByRole("radio", { name: "6 meses" })).toBeChecked();
   await page.reload();
   await expect(page.getByRole("radio", { name: "6 meses" })).toBeChecked();
+});
+
+test("the period filter governs the figures and the muscles", async ({ page }) => {
+  await createRoutineWithBench(page);
+  await seedLastWeek(page, [[60, 10], [60, 9]]);
+  await page.goto("/app/progress?range=4w");
+  const summary = page.getByLabel("Resumen");
+  await expect(summary.getByText("Entrenos, 4 sem")).toBeVisible();
+  await expect(summary.getByText("Series, 4 sem")).toBeVisible();
+  await page.getByText("6 meses").click();
+  await expect(summary.getByText("Entrenos, 6 meses")).toBeVisible();
+  await expect(summary.getByText("Entrenos, 4 sem")).toHaveCount(0);
 });
 
 test("a double tap on today's weight keeps one entry, and saving again corrects it (category A)", async ({ page }) => {

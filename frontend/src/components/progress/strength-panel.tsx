@@ -21,8 +21,8 @@ import { changeTitle, strengthTitle } from "./strength-title";
 const s = es.progress.strength;
 const groups = es.exercises.groups;
 const STRENGTH_VIEWS = [{ value: "absolute", label: s.absolute }, { value: "relative", label: s.relativeShort }] as const;
-const HEIGHT = 260;
-const span = "expanded:col-span-12 large:col-span-8";
+const HEIGHT = 320;
+const span = "expanded:col-span-12";
 const sum = (days: Point[]) => days.reduce((total, d) => total + d.value, 0);
 const setsOf = (rows: OverviewRow[]) => sum(rows.flatMap((r) => r.days));
 
@@ -95,7 +95,7 @@ function PartFilter({ part, onPick }: { part: Group | null; onPick: (part: Group
 }
 
 const Split = ({ list, children }: { list: ReactNode; children: ReactNode }) => (
-  <div className="grid flex-1 gap-24 expanded:grid-cols-[minmax(0,1fr)_260px]"><div className="flex min-w-0 flex-col gap-8">{children}</div>{list}</div>
+  <div className="grid flex-1 gap-24 expanded:grid-cols-[minmax(0,1fr)_260px] large:grid-cols-[minmax(0,1fr)_340px]"><div className="flex min-w-0 flex-col gap-8">{children}</div>{list}</div>
 );
 
 type SetRows = { name: string; rows: Bar[] };

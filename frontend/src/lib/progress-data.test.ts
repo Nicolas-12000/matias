@@ -4,7 +4,7 @@
 import { correctSet, logSet, newId, openDatabase, writeEntity, type MatiasDatabase, type WritableEntity } from "@matias/local-db";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { endPeriod, exportData, loadProfile, savePeriod, setGoal, setPhase } from "./profile-data";
-import { generalTrend, loadBody, loadConsistency, loadHistory, loadMuscles, loadOverview, loadSession, loadStrength, loadTotals } from "./progress-data";
+import { generalTrend, loadBody, loadConsistency, loadHistory, loadMuscles, loadOverview, loadSession, loadStrength, loadTotals, metWeeks, weeklyChange } from "./progress-data";
 
 const TODAY = "2026-12-23"; // miércoles
 const bench = newId();
@@ -141,7 +141,7 @@ it("averages body weight over seven days and keeps the goal", async () => {
 it("counts one set for the primary muscle and half for the secondary, this week only", async () => {
   await train("2026-12-14", [[60, 10]]);
   await train("2026-12-21", [[60, 10], [60, 9]]);
-  expect(await loadMuscles(db, TODAY)).toEqual([{ muscle: "CHEST", sets: 2 }, { muscle: "TRICEPS", sets: 1 }]);
+  expect(await loadMuscles(db, { today: TODAY, range: "week" })).toEqual([{ muscle: "CHEST", sets: 2 }, { muscle: "TRICEPS", sets: 1 }]);
 });
 
 it("lists sessions newest first and correcting a set keeps its date", async () => {
@@ -176,4 +176,19 @@ describe("profile", () => {
     expect(data.exercise).toHaveLength(2);
     expect(data).not.toHaveProperty("outbox");
   });
+});
+
+it("met weeks follow the period and skip the paused ones", () => {
+  const past = [
+    { weekStart: "2026-06-01", met: true, paused: false }, { weekStart: "2026-11-30", met: true, paused: false },
+    { weekStart: "2026-12-07", met: false, paused: true }, { weekStart: "2026-12-14", met: false, paused: false },
+  ];
+  expect(metWeeks(past, { today: "2026-12-22", range: "4w" })).toEqual({ met: 1, of: 2 });
+  expect(metWeeks(past, { today: "2026-12-22", range: "all" })).toEqual({ met: 2, of: 3 });
+});
+
+it("the weight rate comes from what is visible, and needs two weeks", () => {
+  expect(weeklyChange([{ date: "2026-12-01", value: 80 }, { date: "2026-12-15", value: 79 }])).toBe(-0.5);
+  expect(weeklyChange([{ date: "2026-12-10", value: 80 }, { date: "2026-12-15", value: 79 }])).toBeNull();
+  expect(weeklyChange([])).toBeNull();
 });

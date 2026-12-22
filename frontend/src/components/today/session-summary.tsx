@@ -35,7 +35,7 @@ export function SessionSummary({ data, finished, notes, fresh, busy, onReopen, o
 }) {
   const [correcting, setCorrecting] = useState(false);
   const { session } = finished;
-  const live = useLive(async (db) => ({ detail: await loadSession(db, session.id), muscles: await loadMuscles(db, data.date) }), [session.id, data.date]);
+  const live = useLive(async (db) => ({ detail: await loadSession(db, session.id), muscles: await loadMuscles(db, { today: data.date, range: "week" }) }), [session.id, data.date]);
   const groups = live?.detail?.groups ?? [];
   const setCount = groups.reduce((sum, g) => sum + g.sets.filter((s) => s.side !== "RIGHT").length, 0);
   const alerts = notes.flatMap((e) => e.alerts.slice(1).map((a) => ({ e, a })));

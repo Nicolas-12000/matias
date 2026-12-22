@@ -22,7 +22,7 @@ export function Bars({ rows, unit, fill = false }: {
           <>
             <span className={value > 0 ? "" : "text-text-muted"}>{label}</span>
             <span aria-hidden className={`rounded-r-[4px] bg-surface-2 ${fill ? "h-12" : "h-8"}`}><span className="block h-full rounded-r-[4px] bg-data transition-[width] duration-[200ms]" style={{ width: `${(value / most) * 100}%` }} /></span>
-            <span className="min-w-[24px] text-right text-text-muted">{formatNumber(value)}<span className="sr-only"> {unit}</span></span>
+            <span className={`text-right ${fill ? "min-w-[36px]" : "min-w-[24px]"} text-text-muted`}>{formatNumber(value)}<span className="sr-only"> {unit}</span></span>
           </>
         );
         return (
@@ -36,6 +36,6 @@ export function Bars({ rows, unit, fill = false }: {
 }
 
 /** Series por músculo, de más a menos. */
-export const MuscleBars = ({ muscles }: { muscles: MuscleSets[] }) => (
-  <Bars rows={muscles.map(({ muscle, sets }) => ({ id: muscle, label: es.routines.muscles[muscle], value: sets }))} unit={es.progress.muscles.unit} />
+export const MuscleBars = ({ muscles, fill }: { muscles: MuscleSets[]; fill?: boolean }) => (
+  <Bars fill={fill} rows={muscles.map(({ muscle, sets }) => ({ id: muscle, label: es.routines.muscles[muscle], value: sets }))} unit={es.progress.muscles.unit} />
 );

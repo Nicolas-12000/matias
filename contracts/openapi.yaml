@@ -710,8 +710,245 @@ paths:
           $ref: "#/components/responses/Problem"
         "422":
           $ref: "#/components/responses/Problem"
+  /v1/coaching/invite-code:
+    post:
+      operationId: createInviteCode
+      summary: Create the caller's code for a coach. Valid 24 hours, single use; it replaces the previous one.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "201":
+          description: The new code.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InviteCode"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+  /v1/coaching/links:
+    get:
+      operationId: listCoachingLinks
+      summary: Pending and active links of the caller, as athlete and as coach.
+      responses:
+        "200":
+          description: The links.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoachingLinks"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: redeemInviteCode
+      summary: Redeem an athlete's code. Creates a pending request that the athlete must accept.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RedeemInviteCode"
+      responses:
+        "201":
+          description: The link, seen as the coach.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoachingLink"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+  /v1/coaching/links/{id}/accept:
+    post:
+      operationId: acceptCoachingLink
+      summary: The athlete authorizes the coach. Repeating it returns the same result.
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AcceptCoachingLink"
+      responses:
+        "204":
+          description: The link is active.
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+  /v1/coaching/links/{id}:
+    delete:
+      operationId: endCoachingLink
+      summary: Reject a request or end a link, from either side. Repeating it returns the same result.
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+      responses:
+        "204":
+          description: The link is over.
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+  /v1/coaching/changes:
+    get:
+      operationId: listCoachChanges
+      summary: What the caller's coaches changed in the routine, newest first, 50 per page. Only the athlete sees it.
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          description: "Opaque cursor from `nextCursor`."
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        "200":
+          description: A page of changes.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoachChangePage"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+  /v1/coaching/athletes/{athleteId}/sync/pull:
+    get:
+      operationId: pullAthlete
+      summary: Same as `pullSync` for an athlete with an active link. Pause periods are never included.
+      parameters:
+        - $ref: "#/components/parameters/AthleteId"
+        - name: cursor
+          in: query
+          required: false
+          description: "Opaque cursor from `nextCursor`."
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        "200":
+          description: A page of changes. It can be empty while `hasMore` is true.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncPullResponse"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+  /v1/coaching/athletes/{athleteId}/sync/push:
+    post:
+      operationId: pushAthlete
+      summary: Edit the routine of an athlete with an active link. Every change is audited; the visibility of a routine is kept.
+      parameters:
+        - $ref: "#/components/parameters/AthleteId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CoachPushRequest"
+      responses:
+        "200":
+          description: One result per operation, in the same order.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncPushResponse"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
 components:
   parameters:
+    AthleteId:
+      name: athleteId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     IdempotencyKey:
       name: Idempotency-Key
       in: header
@@ -740,6 +977,101 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    InviteCode:
+      type: object
+      required: [code, expiresAt]
+      properties:
+        code: { type: string, pattern: "^[0-9A-HJKMNP-TV-Z]{8}$" }
+        expiresAt: { type: string, format: date-time }
+    RedeemInviteCode:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code: { type: string, minLength: 1, maxLength: 20, description: "Case, spaces and hyphens do not matter; O reads as 0, I and L as 1." }
+    AcceptCoachingLink:
+      type: object
+      additionalProperties: false
+      required: [authorizationVersion]
+      properties:
+        authorizationVersion: { type: string, minLength: 1, maxLength: 40, description: Version of the authorization text the athlete read. }
+    CoachingLink:
+      type: object
+      required: [id, role, personId, personName, status, createdAt, acceptedAt]
+      properties:
+        id: { type: string, format: uuid }
+        role: { type: string, enum: [ATHLETE, COACH], description: What the caller is in this link. }
+        personId: { type: string, format: uuid, description: The other person. }
+        personName: { type: [string, "null"] }
+        status: { type: string, enum: [PENDING, ACTIVE] }
+        createdAt: { type: string, format: date-time }
+        acceptedAt: { type: [string, "null"], format: date-time }
+    CoachingLinks:
+      type: object
+      required: [links]
+      properties:
+        links:
+          type: array
+          items: { $ref: "#/components/schemas/CoachingLink" }
+    CoachChange:
+      type: object
+      required: [id, coachId, coachName, entity, entityId, before, after, changedAt]
+      properties:
+        id: { type: string, format: uuid }
+        coachId: { type: string, format: uuid }
+        coachName: { type: [string, "null"], description: Null when the coach's account no longer exists. }
+        entity: { type: string, enum: [routine, routineDay, routineExercise] }
+        entityId: { type: string, format: uuid }
+        before: { type: [object, "null"], description: Fields as in the pull. Null when the coach created it. }
+        after: { type: [object, "null"], description: Fields as in the pull. Null when the coach deleted it. }
+        changedAt: { type: string, format: date-time }
+    CoachChangePage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/CoachChange" }
+        nextCursor: { type: [string, "null"] }
+    CoachOperation:
+      type: object
+      additionalProperties: false
+      required: [opId, entity, action, entityId, clientUpdatedAt]
+      properties:
+        opId: { type: string, format: uuid }
+        entity: { type: string, enum: [routine, routineDay, routineExercise] }
+        action: { type: string, enum: [UPSERT, DELETE] }
+        entityId: { type: string, format: uuid }
+        clientUpdatedAt: { type: string, format: date-time }
+        payload: { type: [object, "null"], description: Fields of the entity. Not needed for DELETE. }
+    CoachPushRequest:
+      type: object
+      additionalProperties: false
+      required: [operations]
+      properties:
+        operations:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: { $ref: "#/components/schemas/CoachOperation" }
+    ExportedCoachingLink:
+      type: object
+      required: [entity, id, updatedAt, deleted, data]
+      properties:
+        entity: { type: string, enum: [coachingLink] }
+        id: { type: string, format: uuid }
+        updatedAt: { type: string, format: date-time }
+        deleted: { type: boolean }
+        data: { type: object, additionalProperties: true }
+    ExportedCoachChange:
+      type: object
+      required: [entity, id, updatedAt, deleted, data]
+      properties:
+        entity: { type: string, enum: [coachChange] }
+        id: { type: string, format: uuid }
+        updatedAt: { type: string, format: date-time }
+        deleted: { type: boolean }
+        data: { type: object, additionalProperties: true }
     UpdateMe:
       type: object
       additionalProperties: false
@@ -1315,7 +1647,11 @@ components:
           additionalProperties: true
         entities:
           type: array
-          items: { $ref: "#/components/schemas/SyncChange" }
+          items:
+            anyOf:
+              - $ref: "#/components/schemas/SyncChange"
+              - $ref: "#/components/schemas/ExportedCoachingLink"
+              - $ref: "#/components/schemas/ExportedCoachChange"
     SyncPullResponse:
       type: object
       required: [changes, nextCursor, hasMore]
@@ -1371,6 +1707,8 @@ components:
         - SYNC_RETRY_LATER
         - CLIENT_UPDATE_REQUIRED
         - CONSENT_REQUIRED
+        - COACH_CODE_INVALID
+        - COACH_LINK_NOT_ACTIVE
         - USER_ALREADY_EXISTS
         - USER_NOT_FOUND
         - USER_DISABLED

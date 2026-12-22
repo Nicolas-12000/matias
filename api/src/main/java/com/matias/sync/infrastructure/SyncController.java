@@ -3,14 +3,13 @@
 
 package com.matias.sync.infrastructure;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
 import com.matias.identity.api.CurrentUserProvider;
-import com.matias.shared.error.ErrorCode;
-import com.matias.sync.api.SyncChange;
+import com.matias.sync.api.AccountSync;
+import com.matias.sync.api.SyncBatchHook;
 import com.matias.sync.api.SyncOperation;
-import com.matias.sync.application.SyncPushOrchestrator;
+import com.matias.sync.api.SyncPage;
+import com.matias.sync.api.SyncResult;
 import com.matias.sync.application.SyncReadOrchestrator;
-import com.matias.sync.domain.SyncCursor;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
 import java.util.Map;
@@ -27,24 +26,18 @@ class SyncController {
 
   record PushRequest(@NotNull List<SyncOperation> operations) {}
 
-  @JsonInclude(JsonInclude.Include.NON_NULL)
-  record ResultBody(String opId, String status, ErrorCode code, String errorId) {}
-
-  record PushResponse(List<ResultBody> results) {}
-
-  record PullResponse(List<SyncChange> changes, String nextCursor, boolean hasMore) {}
+  record PushResponse(List<SyncResult> results) {}
 
   record StatsResponse(Map<String, Long> counts) {}
 
-  private final SyncPushOrchestrator push;
+  private final AccountSync sync;
 
   private final SyncReadOrchestrator read;
 
   private final CurrentUserProvider currentUser;
 
-  SyncController(
-      SyncPushOrchestrator push, SyncReadOrchestrator read, CurrentUserProvider currentUser) {
-    this.push = push;
+  SyncController(AccountSync sync, SyncReadOrchestrator read, CurrentUserProvider currentUser) {
+    this.sync = sync;
     this.read = read;
     this.currentUser = currentUser;
   }
@@ -52,20 +45,12 @@ class SyncController {
   @PostMapping("/push")
   PushResponse push(@RequestBody @jakarta.validation.Valid PushRequest request) {
     return new PushResponse(
-        push.execute(currentUser.current().id(), request.operations()).stream()
-            .map(r ->
-                new ResultBody(
-                    r.opId().toString(),
-                    r.applied() ? "APPLIED" : "REJECTED",
-                    r.code(),
-                    r.errorId()))
-            .toList());
+        sync.push(currentUser.current().id(), request.operations(), SyncBatchHook.NONE));
   }
 
   @GetMapping("/pull")
-  PullResponse pull(@RequestParam(required = false) String cursor) {
-    var page = read.pull(currentUser.current().id(), SyncCursor.decode(cursor));
-    return new PullResponse(page.changes(), page.next().encode(), page.hasMore());
+  SyncPage pull(@RequestParam(required = false) String cursor) {
+    return sync.pull(currentUser.current().id(), cursor);
   }
 
   @GetMapping("/stats")

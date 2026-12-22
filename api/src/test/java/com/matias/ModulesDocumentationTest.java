@@ -24,7 +24,15 @@ class ModulesDocumentationTest {
   private static final Logger log = LoggerFactory.getLogger(ModulesDocumentationTest.class);
 
   private static final List<String> EXPECTED_MODULES =
-      List.of("body", "catalog", "identity", "notifications", "routines", "sync", "training");
+      List.of(
+          "body",
+          "catalog",
+          "coaching",
+          "identity",
+          "notifications",
+          "routines",
+          "sync",
+          "training");
 
   private final ApplicationModules modules = ApplicationModules.of(ApiApplication.class);
 

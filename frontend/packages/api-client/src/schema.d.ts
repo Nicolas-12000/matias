@@ -398,10 +398,230 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/coaching/invite-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create the caller's code for a coach. Valid 24 hours, single use; it replaces the previous one. */
+        post: operations["createInviteCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/coaching/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pending and active links of the caller, as athlete and as coach. */
+        get: operations["listCoachingLinks"];
+        put?: never;
+        /** Redeem an athlete's code. Creates a pending request that the athlete must accept. */
+        post: operations["redeemInviteCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/coaching/links/{id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The athlete authorizes the coach. Repeating it returns the same result. */
+        post: operations["acceptCoachingLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/coaching/links/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Reject a request or end a link, from either side. Repeating it returns the same result. */
+        delete: operations["endCoachingLink"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/coaching/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the caller's coaches changed in the routine, newest first, 50 per page. Only the athlete sees it. */
+        get: operations["listCoachChanges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/coaching/athletes/{athleteId}/sync/pull": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Same as `pullSync` for an athlete with an active link. Pause periods are never included. */
+        get: operations["pullAthlete"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/coaching/athletes/{athleteId}/sync/push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Edit the routine of an athlete with an active link. Every change is audited; the visibility of a routine is kept. */
+        post: operations["pushAthlete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        InviteCode: {
+            code: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        RedeemInviteCode: {
+            /** @description Case, spaces and hyphens do not matter; O reads as 0, I and L as 1. */
+            code: string;
+        };
+        AcceptCoachingLink: {
+            /** @description Version of the authorization text the athlete read. */
+            authorizationVersion: string;
+        };
+        CoachingLink: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description What the caller is in this link.
+             * @enum {string}
+             */
+            role: "ATHLETE" | "COACH";
+            /**
+             * Format: uuid
+             * @description The other person.
+             */
+            personId: string;
+            personName: string | null;
+            /** @enum {string} */
+            status: "PENDING" | "ACTIVE";
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            acceptedAt: string | null;
+        };
+        CoachingLinks: {
+            links: components["schemas"]["CoachingLink"][];
+        };
+        CoachChange: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            coachId: string;
+            /** @description Null when the coach's account no longer exists. */
+            coachName: string | null;
+            /** @enum {string} */
+            entity: "routine" | "routineDay" | "routineExercise";
+            /** Format: uuid */
+            entityId: string;
+            /** @description Fields as in the pull. Null when the coach created it. */
+            before: Record<string, never> | null;
+            /** @description Fields as in the pull. Null when the coach deleted it. */
+            after: Record<string, never> | null;
+            /** Format: date-time */
+            changedAt: string;
+        };
+        CoachChangePage: {
+            items: components["schemas"]["CoachChange"][];
+            nextCursor: string | null;
+        };
+        CoachOperation: {
+            /** Format: uuid */
+            opId: string;
+            /** @enum {string} */
+            entity: "routine" | "routineDay" | "routineExercise";
+            /** @enum {string} */
+            action: "UPSERT" | "DELETE";
+            /** Format: uuid */
+            entityId: string;
+            /** Format: date-time */
+            clientUpdatedAt: string;
+            /** @description Fields of the entity. Not needed for DELETE. */
+            payload?: Record<string, never> | null;
+        };
+        CoachPushRequest: {
+            operations: components["schemas"]["CoachOperation"][];
+        };
+        ExportedCoachingLink: {
+            /** @enum {string} */
+            entity: "coachingLink";
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            updatedAt: string;
+            deleted: boolean;
+            data: {
+                [key: string]: unknown;
+            };
+        };
+        ExportedCoachChange: {
+            /** @enum {string} */
+            entity: "coachChange";
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            updatedAt: string;
+            deleted: boolean;
+            data: {
+                [key: string]: unknown;
+            };
+        };
         UpdateMe: {
             displayName?: string;
             /** @description IANA zone */
@@ -928,7 +1148,7 @@ export interface components {
             profile: {
                 [key: string]: unknown;
             };
-            entities: components["schemas"]["SyncChange"][];
+            entities: (components["schemas"]["SyncChange"] | components["schemas"]["ExportedCoachingLink"] | components["schemas"]["ExportedCoachChange"])[];
         };
         SyncPullResponse: {
             changes: components["schemas"]["SyncChange"][];
@@ -955,7 +1175,7 @@ export interface components {
             };
         };
         /** @enum {string} */
-        ErrorCode: "AUTH_TOKEN_EXPIRED" | "AUTH_FORBIDDEN" | "RESOURCE_NOT_FOUND" | "ROUTINE_NOT_FOUND" | "CATALOG_EXERCISE_ARCHIVED" | "VALIDATION_FAILED" | "SYNC_OPERATION_REJECTED" | "SYNC_RETRY_LATER" | "CLIENT_UPDATE_REQUIRED" | "CONSENT_REQUIRED" | "USER_ALREADY_EXISTS" | "USER_NOT_FOUND" | "USER_DISABLED" | "ADMIN_SELF_ACTION_FORBIDDEN" | "INVITATION_NOT_RESENDABLE" | "INVITATION_DELIVERY_FAILED" | "IDEMPOTENCY_KEY_REUSED" | "TEMPORARILY_BLOCKED" | "SERVICE_BUSY" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+        ErrorCode: "AUTH_TOKEN_EXPIRED" | "AUTH_FORBIDDEN" | "RESOURCE_NOT_FOUND" | "ROUTINE_NOT_FOUND" | "CATALOG_EXERCISE_ARCHIVED" | "VALIDATION_FAILED" | "SYNC_OPERATION_REJECTED" | "SYNC_RETRY_LATER" | "CLIENT_UPDATE_REQUIRED" | "CONSENT_REQUIRED" | "COACH_CODE_INVALID" | "COACH_LINK_NOT_ACTIVE" | "USER_ALREADY_EXISTS" | "USER_NOT_FOUND" | "USER_DISABLED" | "ADMIN_SELF_ACTION_FORBIDDEN" | "INVITATION_NOT_RESENDABLE" | "INVITATION_DELIVERY_FAILED" | "IDEMPOTENCY_KEY_REUSED" | "TEMPORARILY_BLOCKED" | "SERVICE_BUSY" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
         FieldError: {
             field: string;
             code: string;
@@ -983,6 +1203,7 @@ export interface components {
         };
     };
     parameters: {
+        AthleteId: string;
         /** @description UUID created when the user taps the button. A retry reuses the same key. */
         IdempotencyKey: string;
         ResourceId: string;
@@ -1736,6 +1957,247 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            426: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    createInviteCode: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID created when the user taps the button. A retry reuses the same key. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The new code. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteCode"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            426: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    listCoachingLinks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The links. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachingLinks"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            426: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    redeemInviteCode: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID created when the user taps the button. A retry reuses the same key. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RedeemInviteCode"];
+            };
+        };
+        responses: {
+            /** @description The link, seen as the coach. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachingLink"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            426: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    acceptCoachingLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptCoachingLink"];
+            };
+        };
+        responses: {
+            /** @description The link is active. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            426: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    endCoachingLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The link is over. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            426: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    listCoachChanges: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `nextCursor`. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of changes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachChangePage"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            426: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    pullAthlete: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `nextCursor`. */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                athleteId: components["parameters"]["AthleteId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of changes. It can be empty while `hasMore` is true. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncPullResponse"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            426: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    pushAthlete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                athleteId: components["parameters"]["AthleteId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoachPushRequest"];
+            };
+        };
+        responses: {
+            /** @description One result per operation, in the same order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncPushResponse"];
+                };
             };
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];

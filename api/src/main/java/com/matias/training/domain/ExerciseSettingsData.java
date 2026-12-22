@@ -10,9 +10,11 @@ import java.util.UUID;
 
 /**
  * Ajustes de un ejercicio por gimnasio ({@code gymId} null = "Mi gimnasio"): unidad (KG por
- * defecto) y salto de carga opcional definido por el usuario. {@code barWeight} null = la barra del gimnasio.
+ * defecto) y salto de carga opcional definido por el usuario. {@code barWeight} null = la barra del
+ * gimnasio.
  */
-public record ExerciseSettingsData(UUID exerciseId, UUID gymId, String unit, BigDecimal increment, BigDecimal barWeight) {
+public record ExerciseSettingsData(
+    UUID exerciseId, UUID gymId, String unit, BigDecimal increment, BigDecimal barWeight) {
 
   private static final BigDecimal MAX_BAR = new BigDecimal("50");
 

@@ -22,6 +22,8 @@ public enum ErrorCode {
   SYNC_RETRY_LATER(HttpStatus.SERVICE_UNAVAILABLE, true, "Sync conflict, retry later"),
   CLIENT_UPDATE_REQUIRED(HttpStatus.UPGRADE_REQUIRED, true, "Client update required"),
   CONSENT_REQUIRED(HttpStatus.FORBIDDEN, false, "Data policy consent required"),
+  COACH_CODE_INVALID(HttpStatus.NOT_FOUND, false, "Coach code is not valid"),
+  COACH_LINK_NOT_ACTIVE(HttpStatus.NOT_FOUND, false, "No active link with this person"),
   USER_ALREADY_EXISTS(HttpStatus.CONFLICT, false, "An account with this email already exists"),
   USER_NOT_FOUND(HttpStatus.NOT_FOUND, false, "Account not found"),
   USER_DISABLED(HttpStatus.FORBIDDEN, false, "Account is disabled"),

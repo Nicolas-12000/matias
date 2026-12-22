@@ -119,6 +119,8 @@ export const es = {
     USER_ALREADY_EXISTS: "Ya existe una cuenta con ese correo.",
     USER_NOT_FOUND: "No encontramos esa cuenta.",
     USER_DISABLED: "Tu cuenta está desactivada. Habla con quien administra la app.",
+    COACH_CODE_INVALID: "Ese código no sirve: no existe, venció o ya se usó. Pide uno nuevo.",
+    COACH_LINK_NOT_ACTIVE: "No tienes acceso a los datos de esta persona.",
     ADMIN_SELF_ACTION_FORBIDDEN: "No puedes hacer esto con tu propia cuenta ni quitar al último administrador.",
     INVITATION_NOT_RESENDABLE: "Esa persona ya entró; no hace falta reenviar la invitación.",
     INVITATION_DELIVERY_FAILED: "No pudimos enviar el correo de invitación. Inténtalo más tarde.",

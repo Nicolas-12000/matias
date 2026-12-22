@@ -48,6 +48,7 @@ export function ExerciseCard({ exercise, busy, actions }: { exercise: WorkoutExe
   const bar = profile?.equipment === "BARBELL" ? profile.barWeight : null;
   const reason = reasonOf(exercise);
   const active = rows.find((r) => r.saved === null);
+  const started = rows.some((r) => r.saved !== null);
   const firstTime = exercise.reason === "FIRST_TIME";
 
   return (
@@ -81,9 +82,12 @@ export function ExerciseCard({ exercise, busy, actions }: { exercise: WorkoutExe
         {firstTime && <p className="max-w-[65ch] text-text-muted">{config.equipmentType === "BARBELL" ? t.firstTimeBar : t.firstTimeGuide}</p>}
       </header>
 
-      {/* Con la primera serie hecha ya se calentó: la línea sobra. */}
-      {rows.every((r) => !r.saved) && exercise.warmups.length > 0 && <Warmups exercise={exercise} busy={busy} actions={actions} />}
-      {rows.every((r) => !r.saved) && exercise.warmupsSkipped && (
+      {/* Con la primera serie hecha se pliegan, no se van: se pueden revisar y corregir. */}
+      {exercise.warmups.length > 0 && <Warmups key={String(started)} started={started} exercise={exercise} busy={busy} actions={actions} />}
+      {config.warmupEnabled && config.warmupSets !== 0 && rows[0]?.weight === null && config.measure === "REPS" && config.loadDirection === "ADDED" && config.equipmentType !== "BODYWEIGHT" && (
+        <p className="max-w-[65ch] text-label font-normal text-text-muted">{t.warmup.needWeight}</p>
+      )}
+      {exercise.warmupsSkipped && (
         <p className="flex flex-wrap items-center gap-x-8 text-label text-text-muted">
           {t.warmup.skipped}
           <Button variant="ghost" className="px-8!" onClick={actions.restoreWarmups}>{t.warmup.restore}</Button>
@@ -170,13 +174,14 @@ export function SetRow({ row, unit, active, record = false, busy, actions }: { r
 }
 
 /** Cada paso con su peso, sus repeticiones y sus discos, a la vista; se pueden saltar por ejercicio. */
-function Warmups({ exercise, busy, actions }: { exercise: WorkoutExercise; busy: boolean; actions: CardActions }) {
+function Warmups({ exercise, started, busy, actions }: { exercise: WorkoutExercise; started: boolean; busy: boolean; actions: CardActions }) {
   return (
-    <section aria-label={t.warmup.title} className="flex flex-col text-label">
-      <div className="flex items-center justify-between gap-8">
-        <h3 className="text-text-muted">{t.warmup.title}</h3>
-        <Button variant="ghost" className="shrink-0 px-8!" onClick={actions.skipWarmups}>{t.warmup.skip}</Button>
-      </div>
+    <details open={!started} className="group text-label">
+      <summary className="flex min-h-touch cursor-pointer list-none items-center gap-8 text-text-muted">
+        <h3>{t.warmup.title}</h3>
+        <span className="font-normal">{interpolate(t.warmup.done, { done: exercise.warmups.filter((w) => w.savedId).length, total: exercise.warmups.length })}</span>
+        <CaretDown size={14} aria-hidden className="ml-auto group-open:rotate-180" />
+      </summary>
       <ul className="flex flex-col">
         {exercise.warmups.map((w) => {
           const weight = formatNumber(w.weight);
@@ -195,7 +200,8 @@ function Warmups({ exercise, busy, actions }: { exercise: WorkoutExercise; busy:
           );
         })}
       </ul>
-    </section>
+      {!started && <Button variant="ghost" className="-ml-8 px-8!" onClick={actions.skipWarmups}>{t.warmup.skip}</Button>}
+    </details>
   );
 }
 

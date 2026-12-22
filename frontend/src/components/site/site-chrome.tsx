@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
 import { es } from "@matias/i18n";
+import { ACCOUNTS_ENABLED } from "@/lib/auth/provider";
 import { Link } from "@/components/ui/link";
 import { PROJECT_LINKS } from "@/lib/project-links";
 import { Matias, Wordmark } from "@/components/ui/matias";
@@ -15,13 +16,14 @@ const navLink = "inline-flex min-h-touch items-center text-label text-text-muted
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-10 border-b border-border bg-bg">
-      <div className={`${siteWidth} flex h-64 items-center gap-32`}>
+      <div className={`${siteWidth} flex h-64 items-center gap-4 medium:gap-32`}>
         <Link href="/" aria-label={`${es.app.name}, ${t.nav.home}`} className="inline-flex min-h-touch items-center"><Wordmark size={38} className="text-title-2 medium:text-title-1" /></Link>
         <nav aria-label={t.nav.label} className="ml-auto flex items-center gap-24">
           <Link href="/#how" className={`${navLink} hidden! expanded:inline-flex!`}>{t.nav.how}</Link>
           <Link href="/#questions" className={`${navLink} hidden! expanded:inline-flex!`}>{t.nav.questions}</Link>
           <Link href="/guides" className={`${navLink} hidden! expanded:inline-flex!`}>{t.nav.guides}</Link>
           <Link href="/about" className={`${navLink} hidden! expanded:inline-flex!`}>{t.nav.about}</Link>
+          {ACCOUNTS_ENABLED && <Link href="/app/sign-in" className={`${navLink} hidden! medium:inline-flex!`}>{es.account.signIn}</Link>}
           <Link href="/app" className="outlined inline-flex min-h-touch items-center rounded-card border border-accent whitespace-nowrap px-16 text-label text-accent">{t.nav.open}</Link>
         </nav>
       </div>

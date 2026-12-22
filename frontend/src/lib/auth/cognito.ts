@@ -11,6 +11,7 @@ const CODES: Record<string, AuthErrorCode> = {
   UserNotFoundException: "WRONG_CREDENTIALS",
   InvalidPasswordException: "WEAK_PASSWORD",
   PasswordHistoryPolicyViolationException: "WEAK_PASSWORD",
+  AliasExistsException: "EMAIL_TAKEN",
   CodeMismatchException: "WRONG_CODE",
   ExpiredCodeException: "WRONG_CODE",
   RefreshTokenReuseException: "SESSION_EXPIRED",
@@ -35,7 +36,8 @@ export function createCognitoProvider({ url, clientId, fetcher = fetch, now = Da
       response = await fetcher(url, {
         method: "POST", cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer",
         headers: { "Content-Type": "application/x-amz-json-1.1", "X-Amz-Target": `AWSCognitoIdentityProviderService.${operation}` },
-        body: JSON.stringify({ ClientId: clientId, ...body }),
+        // Lo que se hace con la sesión abierta va con el token de la persona, sin el cliente.
+        body: JSON.stringify("AccessToken" in body ? body : { ClientId: clientId, ...body }),
       });
     } catch {
       throw new AuthError("OFFLINE");
@@ -75,6 +77,15 @@ export function createCognitoProvider({ url, clientId, fetcher = fetch, now = Da
     refresh: async (refreshToken) => tokensOf(await call("GetTokensFromRefreshToken", { RefreshToken: refreshToken }, "SESSION_EXPIRED"), refreshToken),
     async revoke(refreshToken) {
       await call("RevokeToken", { Token: refreshToken });
+    },
+    async changePassword(AccessToken, PreviousPassword, ProposedPassword) {
+      await call("ChangePassword", { AccessToken, PreviousPassword, ProposedPassword });
+    },
+    async requestEmailChange(AccessToken, email) {
+      await call("UpdateUserAttributes", { AccessToken, UserAttributes: [{ Name: "email", Value: email }] }, "SESSION_EXPIRED");
+    },
+    async confirmEmailChange(AccessToken, Code) {
+      await call("VerifyUserAttribute", { AccessToken, AttributeName: "email", Code }, "SESSION_EXPIRED");
     },
   };
 }

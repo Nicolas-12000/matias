@@ -117,7 +117,7 @@ export const progress = {
   history: {
     title: "Entrenos", recent: "Últimos entrenos", all: "Ver todo el progreso", free: "Entreno", and: " y ", line: "{sets} · {exercises}", more: "Ver más",
     status: { INCOMPLETE: "Incompleto", AUTO_CLOSED: "Se cerró solo", IN_PROGRESS: "En curso" },
-    correct: "Corregir serie {n} de {name}", correctTitle: "Serie {n}", empty: "No hay entrenos en este periodo.",
+    correct: "Corregir serie {n} de {name}", setOf: "Serie {n} de {name}", correctTitle: "Serie {n}", empty: "No hay entrenos en este periodo.",
     bodyWeight: "Con tu peso de entonces: {kg} kg",
     recalculates: "Si corriges una serie, tus próximas sugerencias se ajustan.",
     reopen: "Reabrir entreno", save: "Guardar cambios", remove: "Quitar serie",
@@ -149,6 +149,19 @@ export const profile = {
     body: "Se borran tus rutinas, tus entrenos y tu peso de este navegador. No hay copia en otro lugar.",
     first: "Quiero borrar todo", confirm: "Sí, borrar para siempre", keep: "Conservar mis datos",
   },
+} as const;
+
+export const ownAccount = {
+  title: "Tu cuenta",
+  name: { title: "Nombre", edit: "Cambiar", sheet: "Cambiar nombre", help: "Así te ve tu entrenador.", save: "Guardar" },
+  email: { title: "Correo", edit: "Cambiar", sheet: "Cambiar correo", field: "Correo nuevo", help: "Te enviamos un código al correo nuevo. Hasta confirmarlo sigues entrando con el actual.", send: "Enviar código", codeHelp: "Escribe el código que llegó a {email}.", confirm: "Confirmar correo" },
+  password: { title: "Contraseña", detail: "Solo tú la sabes", edit: "Cambiar", sheet: "Cambiar contraseña", current: "Contraseña actual", save: "Cambiar contraseña", wrong: "La contraseña actual no es esa." },
+  remove: {
+    title: "Borrar mi cuenta", detail: "Tu cuenta y todos tus datos. No se puede deshacer.", action: "Borrar", sheet: "¿Borrar tu cuenta?",
+    body: "Se borran tu cuenta, tus rutinas, tus entrenos y tu peso, en todos tus dispositivos. Descarga antes tus datos si los quieres conservar.",
+    first: "Quiero borrar mi cuenta", confirm: "Sí, borrar para siempre", keep: "Conservar mi cuenta",
+  },
+  changed: "Listo, quedó guardado.",
 } as const;
 
 export const push = {

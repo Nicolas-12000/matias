@@ -24,6 +24,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Sheet } from "@/components/ui/sheet";
 import { getDb, useLive, write } from "@/lib/db";
 import { loadToday, type TodayData } from "@/lib/today-data";
+import { ACCOUNTS_ENABLED } from "@/lib/auth/provider";
+import { useSyncState } from "@/lib/sync-state";
 import { useViewState } from "@/lib/use-view-state";
 import { skipWeighIn } from "@/lib/weigh-in";
 import { dayOfWeek, localDate } from "@/lib/workout-text";
@@ -46,6 +48,7 @@ const isDone = (e: WorkoutExercise) => e.rows.every((r) => r.saved);
 type OpenSheet = { kind: "set"; row: WorkoutRow } | { kind: "days" } | { kind: "weight" } | { kind: "incomplete" } | { kind: "unfinished" } | { kind: "pending" } | null;
 
 export function TodayScreen() {
+  const { account } = useSyncState();
   useIdleClose();
   // El día elegido vale solo por hoy: mañana vuelve a mandar el calendario.
   const [stored, setStored] = useViewState("today-day", { inUrl: false });
@@ -55,7 +58,7 @@ export function TodayScreen() {
   const data = useLive((db) => loadToday(db, selectedDay), [selectedDay]);
   if (data === undefined) return <TodaySkeleton />;
   if (data === null) {
-    return <><h1 className="sr-only">{t.title}</h1><EmptyState title={t.noRoutine.title} body={t.noRoutine.body}><Link href="/app/routines" className={linkButton}>{t.noRoutine.action}</Link></EmptyState></>;
+    return <><h1 className="sr-only">{t.title}</h1><EmptyState title={t.noRoutine.title} body={t.noRoutine.body}><Link href="/app/routines" className={linkButton}>{t.noRoutine.action}</Link>{ACCOUNTS_ENABLED && account === null && <Link href="/app/sign-in" className="inline-flex min-h-touch items-center justify-center text-label text-accent underline underline-offset-4">{es.account.signIn}</Link>}</EmptyState></>;
   }
   // El día es la llave: al cambiarlo se olvida en qué ejercicio se estaba.
   return <Day key={data.day?.id} data={data} chosen={selectedDay !== null} onPickDay={setSelectedDay} />;
@@ -69,6 +72,7 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
   const [notes, setNotes] = useState<WorkoutExercise[]>([]);
   // La serie recién guardada: solo ella celebra, no la que ya estaba al abrir la pantalla.
   const [justSaved, setJustSaved] = useState<string | null>(null);
+  const { account } = useSyncState();
   const [busy, run] = useBusy();
   const touch = useRef<{ x: number; y: number } | null>(null);
   useWakeLock(session !== null);
@@ -162,6 +166,8 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
             </button>
           </h1>
           {session && training && <Button variant="ghost" onClick={tryFinish} className="outlined shrink-0 border border-accent"><Check size={16} aria-hidden />{t.finishShort}</Button>}
+          {/* En el computador está en la barra lateral. Con un entreno abierto manda «Terminar». */}
+          {!session && ACCOUNTS_ENABLED && account === null && <Link href="/app/sign-in" className="outlined inline-flex min-h-touch shrink-0 items-center rounded-card border border-accent px-16 text-label text-accent large:hidden">{es.account.signIn}</Link>}
         </div>
         {!session && !summary && <WeekOverview data={data} onPick={onPickDay} />}
         {session && training && (

@@ -70,6 +70,7 @@ Stories: US-12, US-13, US-16, US-22. Architecture decision: [ADR-006](../adr/ADR
 - REQ-ACCOUNT-7: any person can change their display name, units, gym profile and reminders; change their password; recover it with an emailed code (also while sign-up is closed); change their email with verification sent to the new address (the old one keeps working until verified); and delete their account and data. Nobody can change their own role.
 - REQ-ACCOUNT-8: account creation lives behind one port (`AccountProvisioning`) with a single implementation, and `MATIAS_SIGNUP_MODE=ADMIN_ONLY` is the only valid value; the user pool allows admin creation only. The web hides every sign-up element from that setting. Only the identity module's infrastructure may call the provider's administration APIs.
 
+- REQ-ACCOUNT-10: the profile has "Tu cuenta" with the name, email and password, each changed in its own sheet. With an account, "Descargar mis datos" sends what is pending and then downloads the server's export. Deleting the account asks twice, deletes it on the server and then clears the device.
 - REQ-ACCOUNT-9: the web screen for accounts is `/app/admin/users`. Anyone who is not an admin (signed out included) sees the same not-found page as for an address that does not exist, and there is no sign-up address. The server, not the screen, enforces the role on every `/v1/admin/**` call.
 
 ## Sign-in on the web (REQ-SIGNIN)
@@ -81,6 +82,9 @@ Stories: US-12, US-13. Architecture decision: [ADR-013](../adr/ADR-013-web-sign-
 - REQ-SIGNIN-4: using the app without an account sends nothing to the API or the identity provider, and does not load the sync code. Its only cost is the static files, once.
 - REQ-SIGNIN-5: with an account, a change is pushed in batches and changes are pulled when the app opens, when the connection returns, or when 15 minutes passed since the last pull; never on a timer. Without a valid session no request is sent.
 - REQ-SIGNIN-6: an expired or rejected session keeps the local data and the pending changes, lets the person keep training and asks to sign in again.
+- REQ-SIGNIN-9: signing in on another device brings everything the account has: routines, sessions, sets, body weight, goals, phases and gyms. Later opens bring only what changed since the last one.
+- REQ-SIGNIN-10: several edits of the same routine, day or planned exercise that were not sent yet travel as one operation with the last state. The routine is stored once, never as versions: an edit replaces the row. Only a coach's edits keep the row before and after (REQ-COACH-6).
+- REQ-SIGNIN-8: signed out, "Iniciar sesión" is visible without searching: in the sidebar on a computer, at the top of Hoy on a phone (not during a workout), at the top of the profile, and in the site header from tablet width.
 - REQ-SIGNIN-7: if this browser has data from before signing in, the person chooses whether to move it to the account. Signing out warns about pending changes and deletes the account data from the device.
 
 ## Exercises of one's own (REQ-EXERCISE)
@@ -131,6 +135,7 @@ Story: US-17.
 - REQ-WARM-2: automatic ramp. Compound (the exercise has helper muscles) that opens its muscle: 40×8, 60×5, 80×3, plus 90×1 when the range tops at 5 reps or fewer; a light barbell work weight (at most twice the bar): 50×8, 75×3. A later compound of the same muscle: 70×4. Isolation that opens its muscle: 60×8; later isolation: none. Assisted and timed exercises: none.
 - REQ-WARM-3: per exercise in the plan the person can leave it automatic or choose 0 to 4 sets.
 - REQ-WARM-4: the screen shows the weight, reps and plates of every warm-up, and each exercise can skip them for today and bring them back. Skipping changes no suggestion.
+- REQ-WARM-6: once the first work set is logged the warm-ups fold into one line ("2 de 3 hechas") that opens again to check or correct them. While the first set has no weight, a line says the warm-ups appear when it is chosen.
 - REQ-WARM-5: warm-ups are there to prepare, not to tire. A warm-up heavier than 60 % of the work weight asks at most 5 reps, and above 75 % at most 3 (this only happens when the empty bar is the floor). They never count for progression, records, volume or consistency: a session with only warm-ups is `DISCARDED`.
 - These numbers are a practical convention; the evidence on how many warm-up sets are best is limited and the app claims no injury prevention.
 
@@ -176,4 +181,6 @@ Stories: US-30, US-31. Architecture decision: [ADR-012](../adr/ADR-012-coach-rel
 - REQ-COACH-8: no active link (never, pending, ended or unknown person) is always `404 COACH_LINK_NOT_ACTIVE`.
 - REQ-COACH-9: many to many, without a cap. Ending one link does not affect the others, and coaches do not see each other.
 - REQ-COACH-10: links and the change list are part of the export. Deleting the athlete's account deletes them. Deleting the coach's account ends the links; the athlete keeps the change list without the name.
-- REQ-COACH-11: the web screen `/app/coaches` (signed-in only; otherwise not found) creates and redeems codes, accepts, rejects and ends links, and lists the changes. The authorization text there is version 2026-12 and is a draft pending legal review. Seeing and editing the athlete's routine from the coach's side has no screen yet.
+- REQ-COACH-11: the web screen `/app/coaches` (signed-in only; otherwise not found) creates and redeems codes, accepts, rejects and ends links, and lists the changes. The authorization text there is version 2026-12 and is a draft pending legal review. Each active athlete opens the screen of REQ-COACH-12.
+- REQ-COACH-12: `/app/coaches/athlete` shows the coach one athlete's routine (editable: name, days, exercises and plan) and progress (read only), with the same screens the person uses for their own. It opens only after the server confirms the active link. The coach's device keeps that data in a database of its own, apart from the coach's data, and deletes it when the link ends or on sign-out. A line says whether the changes are already saved in the athlete's account.
+- REQ-COACH-13: a coach's edit is a normal change of the routine and stays until someone changes it again. When a coach has edited it, the routine says who changed it last and when ("Última modificación"), linked to the change list. The change list has no expiry; only deleting the athlete's account removes it.

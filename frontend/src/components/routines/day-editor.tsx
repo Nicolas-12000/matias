@@ -10,8 +10,9 @@ import { es, interpolate } from "@matias/i18n";
 import { useState } from "react";
 import { Button, IconButton } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/choice";
+import { RestingMatias } from "@/components/ui/matias";
 import { InlineTitle } from "@/components/ui/inline-title";
-import { getDb } from "@/lib/db";
+import { useGetDb } from "@/lib/db";
 import { copyDay, movePlan, updateDay, type RoutineView } from "@/lib/routine-data";
 import { primaryOf } from "@/lib/exercise-data";
 import { planText } from "@/lib/workout-text";
@@ -22,6 +23,7 @@ const t = es.routines;
 const KINDS = [{ value: "WORKOUT", label: t.workout }, { value: "REST", label: t.rest }] as const;
 
 export function DayEditor({ day, days }: { day: RoutineView["days"][number]; days: RoutineView["days"] }) {
+  const getDb = useGetDb();
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const dayName = es.app.days[day.dayOfWeek - 1]!;
@@ -37,8 +39,9 @@ export function DayEditor({ day, days }: { day: RoutineView["days"][number]; day
       </div>
 
       {day.kind === "REST" ? (
-        <div className="rest-hatch flex min-h-[160px] items-center justify-center rounded-card border border-border p-24">
-          <p className="max-w-[40ch] rounded-field bg-bg px-12 py-8 text-center text-text-muted">{items.length > 0 ? t.restKeeps : t.restNote}</p>
+        <div className="flex flex-col items-center gap-16 py-24">
+          <RestingMatias asleep />
+          <p className="max-w-[40ch] text-center text-text-muted">{items.length > 0 ? t.restKeeps : t.restNote}</p>
         </div>
       ) : (
         <>
@@ -47,9 +50,9 @@ export function DayEditor({ day, days }: { day: RoutineView["days"][number]; day
             <ol className="flex flex-col rounded-card border border-border bg-surface expanded:bg-bg">
               {items.map(({ plan, exercise }, i) => (
                 <li key={plan.id} className="flex items-center border-t border-border pr-4 first:border-t-0">
-                  <button type="button" aria-haspopup="dialog" aria-label={`${interpolate(t.edit, { name: exercise.name })}, ${planText({ sets: plan.sets, repRange: { min: plan.repMin, max: plan.repMax } })}`} onClick={() => setEditing(plan.id)} className="flex min-h-64 min-w-0 flex-1 items-center justify-between gap-12 py-8 pr-12 pl-16 text-left">
+                  <button type="button" aria-haspopup="dialog" onClick={() => setEditing(plan.id)} className="flex min-h-64 min-w-0 flex-1 items-center justify-between gap-12 py-8 pr-12 pl-16 text-left">
                     <span className="flex min-w-0 flex-col">
-                      <span>{exercise.name}</span>
+                      <span><span className="sr-only">{interpolate(t.edit, { name: "" })}</span>{exercise.name}</span>
                       <span className="text-label font-normal text-text-muted">
                         {primaryOf(exercise).map((m) => t.muscles[m]).join(", ")}{plan.setScheme === "TOP_SET_BACKOFF" && ` · ${t.schemes.TOP_SET_BACKOFF}`}
                       </span>

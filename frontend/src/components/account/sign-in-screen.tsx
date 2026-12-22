@@ -4,7 +4,7 @@
 "use client";
 
 import { es, interpolate } from "@matias/i18n";
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/components/ui/link";
 import { Matias } from "@/components/ui/matias";
@@ -14,6 +14,7 @@ import { acceptPolicy, loadMe, provider, type Me } from "@/lib/auth/client";
 import { ACCOUNTS_ENABLED, AuthError, type AuthErrorCode, type Tokens } from "@/lib/auth/provider";
 import { enter, moveDemoData, openApp } from "@/lib/auth/start";
 import { useBusy } from "@/lib/use-busy";
+import { EmailField, Field, Form, NewPassword } from "./fields";
 
 const t = es.account;
 type Step =
@@ -141,54 +142,4 @@ const Layout = ({ title, body, children }: { title: string; body: string; childr
     </header>
     <div className={`${panelClass} flex flex-col gap-16`}>{children}</div>
   </div>
-);
-
-type FormProps = { busy: boolean; error: AuthErrorCode | null; submit: string; onSubmit: (data: Record<string, string>) => void; children?: ReactNode };
-function Form({ busy, error, submit, onSubmit, children }: FormProps) {
-  return (
-    <form
-      className="flex flex-col gap-16"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (!busy) onSubmit(Object.fromEntries([...new FormData(e.currentTarget)].map(([k, v]) => [k, String(v)])));
-      }}
-    >
-      {children}
-      {error && <p role="alert" className="text-label font-normal text-danger">{t.errors[error]}</p>}
-      <Button type="submit" busy={busy} className="min-h-[56px] text-body!">{submit}</Button>
-    </form>
-  );
-}
-
-type FieldProps = { name: string; label: string; type?: string; autoComplete: string; hint?: string; minLength?: number; inputMode?: "numeric"; autoFocus?: boolean };
-function Field({ label, hint, type = "text", ...input }: FieldProps) {
-  const id = useId();
-  return (
-    <div className="flex flex-col gap-4">
-      <label htmlFor={id} className="text-label text-text-muted">{label}</label>
-      <input id={id} type={type} required aria-describedby={hint && `${id}-hint`} className="min-h-touch rounded-field border border-border bg-surface px-12" {...input} />
-      {hint && <p id={`${id}-hint`} className="text-label font-normal text-text-muted">{hint}</p>}
-    </div>
-  );
-}
-
-function EmailField({ value, onChange }: { value: string; onChange: (email: string) => void }) {
-  const id = useId();
-  return (
-    <div className="flex flex-col gap-4">
-      <label htmlFor={id} className="text-label text-text-muted">{t.fields.email}</label>
-      <input
-        id={id} type="email" name="email" required autoComplete="username" autoCapitalize="none" spellCheck={false} value={value}
-        onChange={(e) => onChange(e.target.value.trim())} className="min-h-touch rounded-field border border-border bg-surface px-12"
-      />
-    </div>
-  );
-}
-
-/** El correo va oculto para que el gestor de contraseñas guarde la nueva en la cuenta correcta. */
-const NewPassword = ({ email, autoFocus = false }: { email: string; autoFocus?: boolean }) => (
-  <>
-    <input type="email" name="email" autoComplete="username" value={email} readOnly hidden />
-    <Field name="newPassword" label={t.fields.newPassword} type="password" autoComplete="new-password" hint={t.passwordHint} minLength={8} autoFocus={autoFocus} />
-  </>
 );

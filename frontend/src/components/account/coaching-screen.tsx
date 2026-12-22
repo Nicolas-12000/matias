@@ -9,6 +9,7 @@ import { notFound } from "next/navigation";
 import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
 import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
+import { Link as NavLink } from "@/components/ui/link";
 import { Panel } from "@/components/ui/panel";
 import { Sheet } from "@/components/ui/sheet";
 import type { Change, Link } from "@/lib/auth/coaching";
@@ -82,7 +83,12 @@ function Coaching() {
       </Panel>
 
       <Panel about={t.athletes} title={t.athletes}>
-        <People links={athletes} empty={t.noAthletes} action={(link) => <Button variant="ghost" onClick={() => setEnding(link)}>{t.end}</Button>} />
+        <People links={athletes} empty={t.noAthletes} action={(link) => (
+          <>
+            {link.status === "ACTIVE" && <NavLink href={`/app/coaches/athlete?athlete=${link.personId}`} aria-label={interpolate(t.openOf, { name: nameOf(link.personName) })} className="outlined inline-flex min-h-touch items-center rounded-card border border-border px-16 text-label">{t.open}</NavLink>}
+            <Button variant="ghost" onClick={() => setEnding(link)}>{t.end}</Button>
+          </>
+        )} />
         <form className="flex flex-col gap-8" onSubmit={redeem}>
           <label htmlFor={inputId} className="text-label text-text-muted">{t.enterCode}</label>
           <div className="flex gap-8">
@@ -119,7 +125,7 @@ function Coaching() {
       {ending && (
         <Sheet title={interpolate(t.endTitle, { name: nameOf(ending.personName) })} onClose={() => setEnding(null)}>
           <p className="max-w-[60ch] text-text-muted">{ending.role === "ATHLETE" ? t.endMine : t.endTheirs}</p>
-          <Button variant="danger" busy={busy} onClick={() => act(async (a) => { await a.endLink(ending.id); setEnding(null); })}>{t.confirmEnd}</Button>
+          <Button variant="danger" busy={busy} onClick={() => act(async (a) => { await a.endLink(ending.id); if (ending.role === "COACH") await (await import("@/lib/auth/athlete")).forgetAthletes(athletes.filter((l) => l.id !== ending.id).map((l) => l.personId)); setEnding(null); })}>{t.confirmEnd}</Button>
         </Sheet>
       )}
     </div>

@@ -7,11 +7,11 @@ import { canReopen } from "@matias/engine";
 import { es, formatNumber, interpolate, parseNumber } from "@matias/i18n";
 import { correctSet, newId, removeSet, reopenSession } from "@matias/local-db";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { NumberStepper } from "@/components/ui/number-stepper";
 import { Sheet } from "@/components/ui/sheet";
-import { getDb, useLive } from "@/lib/db";
+import { AthleteDb, getDb, useLive } from "@/lib/db";
 import { loadSession, type SessionDetail, type SetRow } from "@/lib/progress-data";
 import { useBusy } from "@/lib/use-busy";
 import { formatDate } from "@/lib/workout-text";
@@ -32,6 +32,8 @@ async function loadDetail(db: Awaited<ReturnType<typeof getDb>>, id: string) {
 /** Un entreno pasado: se puede corregir o quitar cualquier serie (AGENTS.md §2, regla 4 del ciclo). */
 export function SessionSheet({ id, title, onClose }: { id: string; title: string; onClose: () => void }) {
   const detail = useLive((db) => loadDetail(db, id), [id]);
+  // Quien entrena a otra persona ve sus series, pero no las corrige.
+  const athlete = useContext(AthleteDb) !== null;
   const [editing, setEditing] = useState<{ set: SetRow; group: SessionDetail["groups"][number] } | null>(null);
   const [busy, run] = useBusy();
   const router = useRouter();
@@ -49,7 +51,7 @@ export function SessionSheet({ id, title, onClose }: { id: string; title: string
                 {group.sets.map((set) => (
                   <li key={set.id}>
                     <button
-                      type="button" onClick={() => setEditing({ set, group })} aria-label={`${interpolate(t.correct, { n: set.setNumber, name: group.name })}: ${formatNumber(set.weight)} ${es.app.units[set.unit]} × ${amountOf(set)}`}
+                      type="button" disabled={athlete} onClick={() => setEditing({ set, group })} aria-label={`${interpolate(athlete ? t.setOf : t.correct, { n: set.setNumber, name: group.name })}: ${formatNumber(set.weight)} ${es.app.units[set.unit]} × ${amountOf(set)}`}
                       className="min-h-touch rounded-card border border-border px-12 text-label active:bg-surface-2"
                     >
                       {set.side && <span className="text-text-muted">{es.app.sides[set.side]} </span>}{formatNumber(set.weight)} {es.app.units[set.unit]} × {amountOf(set)}
@@ -59,8 +61,8 @@ export function SessionSheet({ id, title, onClose }: { id: string; title: string
               </ul>
             </section>
           ))}
-          <p className="text-label font-normal text-text-muted">{t.recalculates}</p>
-          {detail.reopenable && (
+          {!athlete && <p className="text-label font-normal text-text-muted">{t.recalculates}</p>}
+          {!athlete && detail.reopenable && (
             <Button variant="secondary" busy={busy} onClick={() => { const opId = newId(); void run(async () => { if (await reopenSession(await getDb(), id, now(), opId)) router.push("/app"); }); }}>{t.reopen}</Button>
           )}
         </>

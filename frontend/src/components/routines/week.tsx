@@ -22,11 +22,12 @@ export function WeekStrip({ days, selected, onSelect }: Props) {
         const current = day.id === selected;
         return (
           <button
-            key={day.id} type="button" aria-current={current ? "true" : undefined} aria-label={`${dayName(day)}, ${day.title || summary(day)}`} onClick={() => onSelect(day.id)}
+            key={day.id} type="button" aria-current={current ? "true" : undefined} onClick={() => onSelect(day.id)}
             className={`flex h-64 min-w-0 flex-1 flex-col items-center justify-center gap-4 rounded-card border ${current ? "border-accent bg-accent text-accent-contrast" : day.kind === "REST" ? "rest-hatch border-border text-text-muted" : "border-border bg-surface"}`}
           >
-            <span className={`rounded-field px-4 text-label ${!current && day.kind === "REST" ? "bg-bg" : ""}`}>{es.app.daysShort[day.dayOfWeek - 1]}</span>
-            {day.kind === "WORKOUT" && <span className="text-caption">{day.items.length}</span>}
+            <span className="sr-only">{dayName(day)}, {day.title || summary(day)}</span>
+            <span aria-hidden className={`rounded-field px-4 text-label ${!current && day.kind === "REST" ? "bg-bg" : ""}`}>{es.app.daysShort[day.dayOfWeek - 1]}</span>
+            {day.kind === "WORKOUT" && <span aria-hidden className="text-caption">{day.items.length}</span>}
           </button>
         );
       })}
@@ -47,15 +48,16 @@ export function WeekBoard({ days, selected, onSelect }: Props) {
         const hidden = day.items.length - BOARD_ROWS;
         return (
           <button
-            key={day.id} type="button" aria-current={current ? "true" : undefined} aria-label={`${dayName(day)}, ${day.title || summary(day)}`} onClick={() => onSelect(day.id)}
+            key={day.id} type="button" aria-current={current ? "true" : undefined} onClick={() => onSelect(day.id)}
             className={`flex min-w-0 flex-col gap-12 rounded-card border p-12 text-left ${rest ? "rest-hatch flex-[2]" : "flex-[3] bg-surface"} ${current ? "border-accent" : "border-border"}`}
           >
-            <span className={`flex max-w-full flex-col ${rest ? "self-start rounded-field bg-bg px-4" : ""}`}>
+            <span className="sr-only">{dayName(day)}, {day.title || summary(day)}</span>
+            <span aria-hidden className={`flex max-w-full flex-col ${rest ? "self-start rounded-field bg-bg px-4" : ""}`}>
               <span className="text-label text-text-muted">{dayName(day)}</span>
               <span className={rest ? "text-text-muted" : "truncate font-serif text-title-2"}>{rest ? es.routines.rest : day.title || es.routines.workout}</span>
             </span>
-            {!rest && (day.items.length === 0 ? <span className="text-label font-normal text-text-muted">{es.routines.noExercisesShort}</span> : (
-              <span className="flex flex-col gap-8">
+            {!rest && (day.items.length === 0 ? <span aria-hidden className="text-label font-normal text-text-muted">{es.routines.noExercisesShort}</span> : (
+              <span aria-hidden className="flex flex-col gap-8">
                 {day.items.slice(0, hidden === 1 ? BOARD_ROWS + 1 : BOARD_ROWS).map(({ plan, exercise }) => (
                   <span key={plan.id} className="flex flex-col text-label">
                     <span className="truncate">{exercise.name}</span>

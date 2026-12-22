@@ -4,7 +4,7 @@
 import { correctSet, logSet, newId, openDatabase, writeEntity, type MatiasDatabase, type WritableEntity } from "@matias/local-db";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { endPeriod, exportData, loadProfile, savePeriod, setGoal, setPhase } from "./profile-data";
-import { generalTrend, loadBody, loadConsistency, loadHistory, loadMuscles, loadOverview, loadSession, loadStrength, loadTotals, metWeeks, projectionEnd, setsSoFar, weeklyChange } from "./progress-data";
+import { generalTrend, loadBody, loadConsistency, loadHistory, loadMuscles, loadOverview, loadSession, loadStrength, loadTotals, metWeeks, projectionEnd, setsSoFar, weeklyChange, type Range } from "./progress-data";
 
 const TODAY = "2026-12-23"; // miércoles
 const bench = newId();
@@ -92,6 +92,17 @@ describe("totals", () => {
     await train("2026-12-21", [[60, 10], [60, 9]]);
     expect(await loadTotals(db, { today: TODAY, range: "4w" })).toEqual({ sessions: 1, sets: 2 });
     expect(await loadTotals(db, { today: TODAY, range: "all" })).toEqual({ sessions: 2, sets: 3 });
+  });
+
+  it("each range reaches exactly its last day", async () => {
+    for (const [days, date] of [[28, "2026-11-25"], [84, "2026-09-30"], [182, "2026-06-24"]] as const) {
+      await train(date, [[60, 10]]);
+      const before = new Date(Date.parse(date) - 86_400_000).toISOString().slice(0, 10);
+      await train(before, [[60, 10]]);
+      expect(Math.round((Date.parse(TODAY) - Date.parse(date)) / 86_400_000)).toBe(days);
+    }
+    const sessions = async (range: Range) => (await loadTotals(db, { today: TODAY, range })).sessions;
+    expect([await sessions("4w"), await sessions("12w"), await sessions("6m"), await sessions("all")]).toEqual([1, 3, 5, 6]);
   });
 });
 

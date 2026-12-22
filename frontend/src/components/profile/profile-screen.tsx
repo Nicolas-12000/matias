@@ -13,7 +13,7 @@ import { LogWeightSheet } from "@/components/progress/weight-sheet";
 import { SignOutSheet, syncText } from "@/components/account/account-section";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/choice";
-import { Panel } from "@/components/ui/panel";
+import { Panel, panelClass } from "@/components/ui/panel";
 import { ACCOUNTS_ENABLED, PUSH_KEY } from "@/lib/auth/provider";
 import { readReminder } from "@/lib/daily-reminder";
 import { getDb, useLive } from "@/lib/db";
@@ -25,18 +25,22 @@ import { useBusy } from "@/lib/use-busy";
 import { setTrainingLevel, trainingLevel } from "@/lib/training-level";
 import { setWeighInReminder, weighInReminder } from "@/lib/weigh-in";
 import { formatDate, localDate } from "@/lib/workout-text";
+import { OwnAccountSheet, type AccountSheet } from "@/components/account/own-account";
 import { DailyReminderSetting } from "./daily-reminder";
 import { EraseSheet, GoalSheet, PeriodSheet } from "./profile-sheets";
 
 const t = es.profile;
+const own = es.ownAccount;
 const LEVELS = (Object.keys(t.level.options) as TrainingLevel[]).map((value) => ({ value, label: t.level.options[value] }));
 type PhaseChoice = keyof typeof t.phase.options;
 const PHASES = (Object.keys(t.phase.options) as PhaseChoice[]).map((value) => ({ value, label: t.phase.options[value] }));
 const THEMES = (Object.keys(t.theme.options) as Theme[]).map((value) => ({ value, label: t.theme.options[value] }));
-type OpenSheet = "weight" | "goal" | "erase" | "signOut" | PeriodKind | null;
+type OpenSheet = AccountSheet | "weight" | "goal" | "erase" | "signOut" | PeriodKind | null;
 
-async function download() {
-  const blob = new Blob([JSON.stringify(await exportData(await getDb()), null, 2)], { type: "application/json" });
+async function download(account: boolean) {
+  // Con cuenta, el servidor sabe más que este dispositivo: entrenadores y sus cambios.
+  const data = account ? await (await import("@/lib/auth/own-account")).exportAccount() : await exportData(await getDb());
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const link = Object.assign(document.createElement("a"), { href: url, download: `matias-${localDate()}.json` });
   link.click();
@@ -53,16 +57,25 @@ export function ProfileScreen() {
   const [sheet, setSheet] = useState<OpenSheet>(null);
   const sync = useSyncState();
   const [exporting, runExport] = useBusy();
+  const [exportFailed, setExportFailed] = useState(false);
+  const [saved, setSaved] = useState(false);
   const heading = <h1 className="text-title-1">{t.title}</h1>;
   if (!profile) return heading;
   const phase: PhaseChoice = profile.phase?.phase ?? "NONE";
   const setPhaseChoice = (next: PhaseChoice) => void getDb().then((db) => setPhase(db, next === "NONE" ? null : (next as BodyPhase), today));
   const { weight } = profile;
   const close = () => setSheet(null);
+  const openAccount = (kind: AccountSheet) => { setSaved(false); setSheet(kind); };
 
   return (
     <div className="flex flex-col gap-32">
       {heading}
+      {ACCOUNTS_ENABLED && sync.account === null && (
+        <section aria-label={es.account.title} className={`${panelClass} flex flex-col gap-16 medium:flex-row medium:items-center medium:justify-between`}>
+          <div><h2 className="text-title-2">{es.account.signIn}</h2><p className="text-text-muted">{es.account.signInDetail}</p></div>
+          <Link href="/app/sign-in" className="braided inline-flex min-h-touch shrink-0 items-center justify-center rounded-card bg-accent px-24 text-label text-accent-contrast">{es.account.signIn}</Link>
+        </section>
+      )}
       {profile.consistency && profile.consistency.total > 0 && <StreakPanel consistency={profile.consistency} />}
       <div className="grid items-start gap-24 expanded:grid-cols-2">
         <div className="flex flex-col gap-24">
@@ -96,21 +109,30 @@ export function ProfileScreen() {
         </Group>
         </div>
         <div className="flex flex-col gap-24">
+          {sync.account && (
+            <div id="account" className="scroll-mt-32"><Group title={own.title}>
+              <Row title={own.name.title} detail={sync.account.displayName ?? es.coaching.noName}><Button variant="ghost" className="-mr-16" aria-label={own.name.sheet} onClick={() => openAccount("name")}>{own.name.edit}</Button></Row>
+              <Row title={own.email.title} detail={sync.account.email}><Button variant="ghost" className="-mr-16" aria-label={own.email.sheet} onClick={() => openAccount("email")}>{own.email.edit}</Button></Row>
+              <Row title={own.password.title} detail={own.password.detail}><Button variant="ghost" className="-mr-16" aria-label={own.password.sheet} onClick={() => openAccount("password")}>{own.password.edit}</Button></Row>
+              <LinkRow href="/app/coaches" title={es.coaching.title} detail={t.coachingDetail} />
+              {sync.account.role === "ADMIN" && <LinkRow href="/app/admin/users" title={es.people.title} detail={t.peopleDetail} />}
+              <Row title={es.account.signOut.title} detail={syncText(sync)}><Button variant="secondary" onClick={() => setSheet("signOut")}>{es.account.signOut.action}</Button></Row>
+              {saved && <p role="status" className="pb-12 text-label text-success">{own.changed}</p>}
+            </Group></div>
+          )}
           <Group title={t.app}>
             <div className="flex flex-col gap-12 pb-24">
               <h3>{t.theme.title}</h3>
               <Segmented label={t.theme.title} options={THEMES} value={theme} onChange={saveTheme} />
             </div>
             {sync.account && PUSH_KEY && <DailyReminderSetting reminder={profile.reminder} />}
-            {sync.account && <LinkRow href="/app/coaches" title={es.coaching.title} detail={t.coachingDetail} />}
-            {sync.account?.role === "ADMIN" && <LinkRow href="/app/admin/users" title={es.people.title} detail={t.peopleDetail} />}
             <LinkRow href="/about" title={t.about} />
           </Group>
           <div id="data" className="scroll-mt-32"><Group title={t.data}>
             <p className="pb-16 text-text-muted">{sync.account ? es.account.dataDetail : es.app.localOnlyDetail}</p>
-            {sync.account && <Row title={sync.account.displayName ?? sync.account.email} detail={syncText(sync)}><Button variant="ghost" className="-mr-16" onClick={() => setSheet("signOut")}>{es.account.signOut.action}</Button></Row>}
-            {ACCOUNTS_ENABLED && sync.account === null && <LinkRow href="/app/sign-in" title={es.account.signIn} detail={es.account.signInDetail} />}
-            <Row title={t.export.title} detail={t.export.detail}><Button variant="secondary" busy={exporting} onClick={() => void runExport(download)}>{t.export.action}</Button></Row>
+            <Row title={t.export.title} detail={t.export.detail}><Button variant="secondary" busy={exporting} onClick={() => void runExport(async () => { setExportFailed(false); await download(Boolean(sync.account)).catch(() => setExportFailed(true)); })}>{t.export.action}</Button></Row>
+            {exportFailed && <p role="alert" className="pb-12 text-label font-normal text-danger">{es.account.errors.OFFLINE}</p>}
+            {sync.account && <Row title={own.remove.title} detail={own.remove.detail}><Button variant="danger" className="-mr-16" aria-label={own.remove.title} onClick={() => openAccount("remove")}>{own.remove.action}</Button></Row>}
             {/* Con cuenta, borrar solo aquí no borra nada: los datos vuelven en la siguiente sincronización. */}
             {!sync.account && <Row title={t.erase.title} detail={t.erase.detail}><Button variant="danger" className="-mr-16" aria-label={t.erase.title} onClick={() => setSheet("erase")}>{t.erase.action}</Button></Row>}
           </Group></div>
@@ -119,6 +141,7 @@ export function ProfileScreen() {
       {sheet === "weight" && <LogWeightSheet latest={weight?.weightKg ?? null} today={today} onClose={close} />}
       {sheet === "goal" && <GoalSheet goalKg={profile.goalKg} onClose={close} />}
       {sheet === "signOut" && <SignOutSheet onClose={close} />}
+      {(sheet === "name" || sheet === "email" || sheet === "password" || sheet === "remove") && <OwnAccountSheet kind={sheet} onClose={close} onSaved={() => { setSaved(true); close(); }} />}
       {sheet === "erase" && <EraseSheet onClose={close} />}
       {(sheet === "deloadPeriod" || sheet === "pausePeriod") && <PeriodSheet kind={sheet} period={sheet === "deloadPeriod" ? profile.deload : profile.pause} today={today} onClose={close} />}
     </div>

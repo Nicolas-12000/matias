@@ -61,7 +61,7 @@ export const today = {
   elsewhere: "En {gym}: {weight}",
   defaultGym: "Mi gimnasio",
   adjusted: "Ajustado",
-  warmup: { title: "Aproximaciones", skip: "Saltar", skipped: "Saltaste las aproximaciones de hoy.", restore: "Volver a verlas", perSide: "{plates} por lado", mark: "Aproximación de {weight} hecha", unmark: "Quitar aproximación de {weight}" },
+  warmup: { title: "Aproximaciones", done: "{done} de {total} hechas", needWeight: "Cuando elijas el peso de la serie 1, aquí salen tus aproximaciones.", skip: "Saltar", skipped: "Saltaste las aproximaciones de hoy.", restore: "Volver a verlas", perSide: "{plates} por lado", mark: "Aproximación de {weight} hecha", unmark: "Quitar aproximación de {weight}" },
   offer: "Bajar a {weight}",
   increment: { question: "Ya toca subir. ¿De a cuánto sube este equipo?", label: "Salto en {unit}" },
   sheet: {
@@ -313,5 +313,19 @@ export const coaching = {
     routineExercise: { created: "Agregó {name}", changed: "Cambió {name}", deleted: "Quitó {name}" },
   },
   more: "Ver más",
+  lastChange: "Última modificación: {name}, {date}",
+  you: "tú",
+  open: "Ver rutina",
+  openOf: "Ver la rutina de {name}",
+  athlete: {
+    views: { routine: "Rutina", progress: "Progreso" }, view: "Qué ver",
+    status: {
+      loading: "Trayendo sus datos", saved: "Todo guardado en su cuenta", saving: "Guardando cambios",
+      waiting: "Sin conexión. Los cambios se envían cuando vuelva.", rejected: "Un cambio no se pudo guardar. Vuelve a entrar para ver cómo quedó.",
+    },
+    noRoutine: "Todavía no tiene rutina. Puedes crearle una y armarla día por día.",
+    create: "Crear su rutina",
+    noProgress: "Todavía no ha registrado entrenos.",
+  },
   failed: "No se pudo completar. Revisa tu conexión y vuelve a intentarlo.",
 } as const;

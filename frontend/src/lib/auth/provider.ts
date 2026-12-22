@@ -11,9 +11,13 @@ export type AuthProvider = {
   recover(email: string, code: string, password: string): Promise<void>;
   refresh(refreshToken: string): Promise<Tokens>;
   revoke(refreshToken: string): Promise<void>;
+  changePassword(accessToken: string, current: string, next: string): Promise<void>;
+  /** El correo anterior sigue valiendo hasta confirmar el nuevo con el código (ADR-006). */
+  requestEmailChange(accessToken: string, email: string): Promise<void>;
+  confirmEmailChange(accessToken: string, code: string): Promise<void>;
 };
 
-export type AuthErrorCode = "WRONG_CREDENTIALS" | "DISABLED" | "INVITATION_EXPIRED" | "WEAK_PASSWORD" | "WRONG_CODE" | "SESSION_EXPIRED" | "TOO_MANY" | "OFFLINE" | "UNKNOWN";
+export type AuthErrorCode = "WRONG_CREDENTIALS" | "DISABLED" | "INVITATION_EXPIRED" | "EMAIL_TAKEN" | "WEAK_PASSWORD" | "WRONG_CODE" | "SESSION_EXPIRED" | "TOO_MANY" | "OFFLINE" | "UNKNOWN";
 export class AuthError extends Error {
   /** `api` es el código de error del servidor, cuando lo hubo: sirve para decir qué pasó (AGENTS.md §8). */
   constructor(readonly code: AuthErrorCode, readonly api?: string) { super(code); }

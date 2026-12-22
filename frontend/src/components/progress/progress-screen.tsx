@@ -6,13 +6,14 @@
 import { Plus } from "@phosphor-icons/react/dist/ssr/Plus";
 import { es, formatNumber, interpolate } from "@matias/i18n";
 import { Link } from "@/components/ui/link";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { RestingMatias } from "@/components/ui/matias";
 import { Segmented } from "@/components/ui/choice";
 import { EmptyState } from "@/components/ui/empty-state";
 import { MuscleBars, type MuscleSets } from "@/components/ui/muscle-bars";
 import { Panel, panelClass } from "@/components/ui/panel";
-import { useLive } from "@/lib/db";
+import { AthleteDb, useLive } from "@/lib/db";
 import { loadBody, loadConsistency, loadHistory, loadMuscles, loadOverview, loadTotals, metWeeks, projectionEnd, RANGES, weeklyChange, type Body, type Consistency, type Point, type Range } from "@/lib/progress-data";
 import { useViewState } from "@/lib/use-view-state";
 import { formatDate, localDate } from "@/lib/workout-text";
@@ -38,10 +39,12 @@ export function ProgressScreen() {
     return { consistency, rows, body, muscles, totals };
   }, [today, range]);
 
-  const heading = <h1 className="text-title-1">{t.title}</h1>;
+  const athlete = useContext(AthleteDb) !== null;
+  const heading = !athlete && <h1 className="text-title-1">{t.title}</h1>;
   if (!data) return heading;
   const { consistency, rows, body, muscles, totals } = data;
   if ((consistency?.total ?? totals.sessions) === 0 && rows.length === 0 && body.latest === null) {
+    if (athlete) return <div className="flex flex-col items-center gap-16 py-32 text-center text-text-muted"><RestingMatias /><p>{es.coaching.athlete.noProgress}</p></div>;
     return (
       <div className="flex flex-1 flex-col gap-24">
         {heading}
@@ -56,7 +59,7 @@ export function ProgressScreen() {
     <div className="flex flex-col gap-24">
       <header className="flex flex-col gap-16 medium:flex-row medium:items-center medium:justify-between">
         {heading}
-        <div className="medium:w-[360px]"><Segmented label={t.range} options={RANGE_OPTIONS} value={range} onChange={setRange} /></div>
+        <div className="medium:ml-auto medium:w-[360px]"><Segmented label={t.range} options={RANGE_OPTIONS} value={range} onChange={setRange} /></div>
       </header>
       <Tiles consistency={consistency} totals={totals} range={range} today={today} />
       <div className="grid gap-12 medium:gap-24 expanded:grid-cols-12">
@@ -82,6 +85,8 @@ function bodyTitle({ trend }: Body, visible: Point[]): string {
 
 function BodyPanel({ body, today }: { body: Body; today: string }) {
   const b = t.body;
+  // Un entrenador mira el peso, no lo registra (REQ-COACH-5).
+  const athlete = useContext(AthleteDb) !== null;
   const [logging, setLogging] = useState(false);
   const { trend } = body;
   const { average } = body;
@@ -99,10 +104,10 @@ function BodyPanel({ body, today }: { body: Body; today: string }) {
       {!pace && body.average.length > 0 && trend.weeklyChangeKg === null && <p className="text-text-muted">{b.needsMore}</p>}
       {!pace && goalDate}
       {pace && pace.state !== "INSUFFICIENT" && <PaceDetail pace={pace}>{goalDate}</PaceDetail>}
-      <div className="mt-auto flex flex-wrap items-center gap-16">
+      {!athlete && <div className="mt-auto flex flex-wrap items-center gap-16">
         <Button variant="secondary" className="flex-1" onClick={() => setLogging(true)}><Plus size={16} aria-hidden />{b.log}</Button>
         {body.goal === null && body.latest && <Link href="/app/profile" className="inline-flex min-h-touch items-center text-label text-accent underline underline-offset-4">{b.setGoal}</Link>}
-      </div>
+      </div>}
       {logging && <LogWeightSheet latest={body.latest?.weightKg ?? null} today={today} onClose={() => setLogging(false)} />}
     </Panel>
   );

@@ -7,6 +7,7 @@ import { getDb, openAccountDb, openDemo } from "@/lib/db";
 import { readReminder } from "@/lib/daily-reminder";
 import { createSync } from "@/lib/sync";
 import { forgetAccount, readAccount, saveAccount } from "./account";
+import { forgetAthletes } from "./athlete";
 import { provider, session, transport, type Me } from "./client";
 import type { Tokens } from "./provider";
 import { turnOff } from "./push";
@@ -55,6 +56,7 @@ export async function signOut(): Promise<void> {
   const reminder = await readReminder(db);
   if (reminder) await turnOff(db, reminder).catch(() => undefined);
   await forgetAccount();
+  await forgetAthletes();
   await db.delete();
   if (account?.refreshToken) await provider.revoke(account.refreshToken).catch(() => undefined);
   openApp();

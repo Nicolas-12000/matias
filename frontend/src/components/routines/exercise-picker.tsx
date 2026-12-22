@@ -6,22 +6,25 @@
 import { Check } from "@phosphor-icons/react/dist/ssr/Check";
 import { Plus } from "@phosphor-icons/react/dist/ssr/Plus";
 import { es, interpolate } from "@matias/i18n";
-import type { ExerciseRow } from "@matias/local-db";
-import { useState } from "react";
+import type { ExerciseRow, MatiasDatabase } from "@matias/local-db";
+import { useContext, useState } from "react";
 import { ExerciseForm } from "@/components/exercises/exercise-form";
 import { Button } from "@/components/ui/button";
 import { ToggleChip } from "@/components/ui/choice";
 import { Sheet } from "@/components/ui/sheet";
-import { getDb, useLive } from "@/lib/db";
+import { AthleteDb, useGetDb, useLive } from "@/lib/db";
 import { findExercises, GROUP_NAMES, groupOf, primaryOf } from "@/lib/exercise-data";
 import { addExercise } from "@/lib/routine-data";
 import { useViewState } from "@/lib/use-view-state";
 
 const t = es.routines;
-const available = (db: Awaited<ReturnType<typeof getDb>>) => db.table<ExerciseRow>("exercise").filter((e) => e.archivedAt === null).toArray();
+const available = (db: MatiasDatabase) => db.table<ExerciseRow>("exercise").filter((e) => e.archivedAt === null).toArray();
 
 /** Queda abierta tras agregar: armar un día son varios ejercicios seguidos. */
 export function ExercisePicker({ dayId, added, onClose }: { dayId: string; added: ReadonlySet<string>; onClose: () => void }) {
+  const getDb = useGetDb();
+  // Un ejercicio propio es de quien lo crea: un entrenador elige entre los que la persona ya tiene.
+  const athlete = useContext(AthleteDb) !== null;
   const [search, setSearch] = useState("");
   // Un día suele ser de un grupo muscular: el filtro sigue puesto al cerrar y volver a abrir.
   const [storedGroup, setGroup] = useViewState("picker-group", { inUrl: false });
@@ -65,7 +68,7 @@ export function ExercisePicker({ dayId, added, onClose }: { dayId: string; added
         })}
         {exercises && found.length === 0 && <li className="py-16 text-text-muted">{t.noResults}</li>}
       </ul>
-      <Button variant="secondary" onClick={() => setCreating(true)}><Plus size={16} aria-hidden /><span className="truncate">{search.trim() ? interpolate(t.createNew, { name: search.trim() }) : t.createOwn}</span></Button>
+      {!athlete && <Button variant="secondary" onClick={() => setCreating(true)}><Plus size={16} aria-hidden /><span className="truncate">{search.trim() ? interpolate(t.createNew, { name: search.trim() }) : t.createOwn}</span></Button>}
       <Button onClick={onClose}>{t.done}</Button>
     </Sheet>
   );

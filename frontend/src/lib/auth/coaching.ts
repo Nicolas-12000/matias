@@ -2,6 +2,8 @@
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
 import type { Schemas } from "@matias/api-client";
+import type { MatiasDatabase } from "@matias/local-db";
+import type { CoachMark } from "@/lib/last-change";
 import { call, session } from "./client";
 import { AuthError } from "./provider";
 
@@ -23,3 +25,13 @@ export const redeemCode = async (code: string, key: string): Promise<void> => vo
 export const acceptLink = async (id: string, authorizationVersion: string): Promise<void> =>
   void (await coaching(`/links/${id}/accept`, { method: "POST", body: JSON.stringify({ authorizationVersion }) }));
 export const endLink = async (id: string): Promise<void> => void (await coaching(`/links/${id}`, { method: "DELETE" }));
+
+/** Una petición por visita a Rutinas y no más de una cada 15 minutos: no es un sondeo (REQ-COACH-7). */
+const CHECK_EVERY_MS = 15 * 60_000;
+let checkedAt = -Infinity;
+export async function refreshCoachChange(db: MatiasDatabase): Promise<void> {
+  if (Date.now() - checkedAt < CHECK_EVERY_MS) return;
+  checkedAt = Date.now();
+  const { items: [last] } = await listChanges(null);
+  if (last) await db.meta.put({ key: "coachChange", value: { name: last.coachName, at: last.changedAt } satisfies CoachMark });
+}

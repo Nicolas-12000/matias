@@ -6,12 +6,13 @@
 import { es } from "@matias/i18n";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
-import { getDb } from "@/lib/db";
+import { useGetDb } from "@/lib/db";
 import { removePlan, updatePlan, type PlannedExercise } from "@/lib/routine-data";
 import { PlanFields } from "./plan-fields";
 
 /** Cada cambio se guarda solo. */
 export function PlanSheet({ item: { plan, exercise }, onClose }: { item: PlannedExercise; onClose: () => void }) {
+  const getDb = useGetDb();
   return (
     <Sheet title={exercise.name} onClose={onClose}>
       <PlanFields plan={plan} measure={exercise.measure} onChange={(changes) => void getDb().then((db) => updatePlan(db, plan, changes))} />

@@ -54,6 +54,7 @@ export const account = {
     WRONG_CREDENTIALS: "El correo o la contraseña no coinciden.",
     DISABLED: "Tu cuenta está desactivada. Habla con quien administra la app.",
     INVITATION_EXPIRED: "Tu contraseña temporal venció. Pide que te reenvíen la invitación.",
+    EMAIL_TAKEN: "Ya existe una cuenta con ese correo.",
     WEAK_PASSWORD: "Esa contraseña no cumple los requisitos. Prueba con una más larga.",
     WRONG_CODE: "Ese código no sirve o ya venció. Pide uno nuevo.",
     SESSION_EXPIRED: "Pasó mucho tiempo. Inicia sesión otra vez.",

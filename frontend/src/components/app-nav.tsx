@@ -7,10 +7,12 @@ import { ChartLine } from "@phosphor-icons/react/dist/ssr/ChartLine";
 import { CalendarCheck } from "@phosphor-icons/react/dist/ssr/CalendarCheck";
 import { ClipboardText } from "@phosphor-icons/react/dist/ssr/ClipboardText";
 import { HardDrive } from "@phosphor-icons/react/dist/ssr/HardDrive";
+import { SignIn } from "@phosphor-icons/react/dist/ssr/SignIn";
 import { UserCircle } from "@phosphor-icons/react/dist/ssr/UserCircle";
 import { es } from "@matias/i18n";
 import { Notices } from "@/components/notices";
 import { syncText } from "@/components/account/account-section";
+import { ACCOUNTS_ENABLED } from "@/lib/auth/provider";
 import { useSyncState } from "@/lib/sync-state";
 import { Wordmark } from "@/components/ui/matias";
 import { Link } from "@/components/ui/link";
@@ -23,12 +25,13 @@ const ITEMS: Array<{ href: string; label: string; Icon: typeof CalendarCheck; al
   { href: "/app/routines", label: t.nav.routines, Icon: ClipboardText, also: ["/app/exercises"] },
   { href: "/app/progress", label: t.nav.progress, Icon: ChartLine, also: [] },
   // El gimnasio se abre desde Perfil: su pestaña sigue marcada ahí.
-  { href: "/app/profile", label: t.nav.profile, Icon: UserCircle, also: ["/app/gym", "/app/sign-in"] },
+  { href: "/app/profile", label: t.nav.profile, Icon: UserCircle, also: ["/app/gym", "/app/sign-in", "/app/coaches", "/app/coaches/athlete", "/app/admin/users"] },
 ];
 
 /** Barra inferior en el celular; barra lateral desde 840 px (DESIGN.md §4.3). */
 export function AppNav() {
   const sync = useSyncState();
+  const signedOut = ACCOUNTS_ENABLED && sync.account === null;
   const path = usePathname().replace(/\/$/, "");
   return (
     <nav
@@ -50,9 +53,9 @@ export function AppNav() {
         );
       })}
       <Notices className={itemClass} />
-      <Link href="/app/profile#data" className="mt-auto hidden min-h-[56px] items-center gap-12 rounded-card border border-border px-12 text-label transition-colors duration-[120ms] hover:bg-surface-2 large:flex">
-        <HardDrive size={24} weight="light" className="shrink-0 text-text-muted" aria-hidden />
-        <span className="flex flex-col">{sync.account ? (sync.account.displayName ?? es.account.title) : t.nav.data}<span className="text-caption text-text-muted">{sync.account ? syncText(sync) : t.nav.dataWhere}</span></span>
+      <Link href={signedOut ? "/app/sign-in" : `/app/profile#${sync.account ? "account" : "data"}`} className="mt-auto hidden min-h-[56px] items-center gap-12 rounded-card border border-border px-12 text-label transition-colors duration-[120ms] hover:bg-surface-2 large:flex">
+        {signedOut ? <SignIn size={24} weight="light" className="shrink-0" aria-hidden /> : <HardDrive size={24} weight="light" className="shrink-0 text-text-muted" aria-hidden />}
+        <span className="flex flex-col">{sync.account ? (sync.account.displayName ?? es.account.title) : signedOut ? es.account.signIn : t.nav.data}<span className="text-caption text-text-muted">{sync.account ? syncText(sync) : t.nav.dataWhere}</span></span>
       </Link>
     </nav>
   );

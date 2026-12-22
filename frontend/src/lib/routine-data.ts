@@ -52,6 +52,11 @@ export function createRoutine(db: MatiasDatabase, name: string, workoutDays: Rea
   });
 }
 
+export async function renameRoutine(db: MatiasDatabase, id: string, name: string): Promise<void> {
+  const row = await db.table<{ visibility: string; copiedFromId: string | null; isActive: boolean }>("routine").get(id);
+  if (row) await put(db, "routine", id, { visibility: row.visibility, copiedFromId: row.copiedFromId, isActive: row.isActive, name });
+}
+
 /** Pasar un día a descanso conserva sus ejercicios: al volver a entreno siguen ahí. */
 export const updateDay = (db: MatiasDatabase, day: RoutineDay, changes: Partial<Pick<RoutineDay, "kind" | "title">>) =>
   put(db, "routineDay", day.id, { ...data(day), ...changes });

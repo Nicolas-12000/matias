@@ -32,6 +32,8 @@ async function fakeServers(page: Page, { first = false, consented = true, disabl
     if (operation === "InitiateAuth" && body.AuthParameters!.PASSWORD === "wrong") return reply(400, { __type: "NotAuthorizedException", message: "Incorrect username or password." });
     if (operation === "InitiateAuth" && first) return reply(200, { ChallengeName: "NEW_PASSWORD_REQUIRED", Session: "s" });
     if (operation === "GetTokensFromRefreshToken" && !sessionOk) return reply(400, { __type: "NotAuthorizedException", message: "Refresh Token has been revoked" });
+    if (operation === "ChangePassword" && (request.postDataJSON() as { PreviousPassword: string }).PreviousPassword === "wrong") return reply(400, { __type: "NotAuthorizedException", message: "Incorrect username or password." });
+    if (operation === "UpdateUserAttributes") return (request.postData() ?? "").includes("beto@") ? reply(400, { __type: "AliasExistsException" }) : reply(200, {});
     if (operation === "ForgotPassword") return reply(400, { __type: "UserNotFoundException" });
     return reply(200, ["ConfirmForgotPassword", "RevokeToken"].includes(operation) ? {} : tokens);
   });
@@ -42,9 +44,12 @@ async function fakeServers(page: Page, { first = false, consented = true, disabl
     calls.push(`${request.method()} ${path}`);
     if (disabled) return route.fulfill({ status: 403, headers: cors, json: { code: "USER_DISABLED" } });
     if (path === "/v1/me/consent") { accepted = true; return route.fulfill({ status: 204, headers: cors }); }
+    if (path === "/v1/me" && request.method() !== "GET") { edits.push(request.method() === "PATCH" ? request.postDataJSON() : "DELETE"); return route.fulfill({ status: request.method() === "PATCH" ? 200 : 204, headers: cors, ...(request.method() === "PATCH" && { json: {} }) }); }
     if (path === "/v1/me") return route.fulfill({ headers: cors, json: { id: USER_ID, displayName: "Ana", timeZone: "America/Bogota", role, consent: { accepted, requiredVersion: "2026-12" } } });
     if (path === "/v1/sync/pull") return route.fulfill({ headers: cors, json: { changes: [], nextCursor: "c1", hasMore: false } });
-    if (path === "/v1/coaching/links" && request.method() === "GET") return route.fulfill({ headers: cors, json: { links: [{ id: "l1", role: "ATHLETE", personId: "p1", personName: "Caro", status: "PENDING", createdAt: "2026-12-01T00:00:00Z", acceptedAt: null }] } });
+    if (path === "/v1/coaching/links" && request.method() === "GET") return route.fulfill({ headers: cors, json: { links: [{ id: "l1", role: "ATHLETE", personId: "p1", personName: "Caro", status: "PENDING", createdAt: "2026-12-01T00:00:00Z", acceptedAt: null }, { id: "l2", role: "COACH", personId: "a1", personName: "Beto", status: "ACTIVE", createdAt: "2026-12-01T00:00:00Z", acceptedAt: "2026-12-01T00:00:00Z" }] } });
+    if (path === "/v1/coaching/athletes/a1/sync/pull") return route.fulfill({ headers: cors, json: { changes: [], nextCursor: "c1", hasMore: false } });
+    if (path === "/v1/me/export") return route.fulfill({ headers: cors, json: { from: "server" } });
     if (path === "/v1/coaching/changes") return route.fulfill({ headers: cors, json: { items: [], nextCursor: null } });
     if (path === "/v1/coaching/invite-code") return route.fulfill({ status: 201, headers: cors, json: { code: "ABCD2345", expiresAt: "2026-12-23T12:00:00Z" } });
     if (path === "/v1/coaching/links/l1/accept") { edits.push(request.postDataJSON()); return route.fulfill({ status: 204, headers: cors }); }
@@ -58,6 +63,8 @@ async function fakeServers(page: Page, { first = false, consented = true, disabl
       return request.method() === "POST" ? route.fulfill({ status: 201, headers: cors, json: { id: "n1" } }) : route.fulfill({ status: 204, headers: cors });
     }
     const { operations: sent } = request.postDataJSON() as { operations: Array<{ opId: string }> };
+    // La API real rechaza el lote entero por un campo que el contrato no tiene.
+    if (sent.some((op) => Object.keys(op).some((key) => !["opId", "entity", "action", "entityId", "clientUpdatedAt", "payload"].includes(key)))) return route.fulfill({ status: 422, headers: cors, json: { code: "VALIDATION_FAILED" } });
     sent.forEach((op) => operations.add(op.opId));
     return route.fulfill({ headers: cors, json: { results: sent.map((op) => ({ opId: op.opId, status: "APPLIED" })) } });
   });
@@ -79,7 +86,7 @@ test("signing in syncs, and signing out leaves nothing on the device", async ({ 
   await createRoutineWithBench(page);
   await expect.poll(() => server.operations.size, { timeout: 15_000 }).toBeGreaterThan(8);
   await page.goto("/app/profile");
-  await expect(page.locator("#data").getByText("Todo sincronizado")).toBeVisible();
+  await expect(page.locator("#account").getByText("Todo sincronizado")).toBeVisible();
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Cerrar sesión", exact: true }).click();
   await expect(page).toHaveURL(/\/app$/);
@@ -272,4 +279,76 @@ test("a blocked permission is said and the daily notice stays off", async ({ pag
   await expect(page.getByRole("alert").filter({ hasText: "bloqueados" })).toBeVisible();
   await expect(notice).not.toBeChecked();
   expect(server.calls.some((c) => c.includes("notifications"))).toBe(false);
+});
+
+test("a coach opens the routine of an athlete, edits it there and never mixes it with their own", async ({ page }) => {
+  const server = await fakeServers(page);
+  await signIn(page);
+  await expect(page).toHaveURL(/\/app$/);
+  await page.goto("/app/coaches");
+  await page.getByRole("link", { name: "Ver la rutina de Beto" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Beto" })).toBeVisible();
+  await page.getByRole("button", { name: es.coaching.athlete.create }).dblclick();
+  await page.getByRole("button", { name: "Agregar ejercicio" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: /Press de banca con barra/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Listo" }).click();
+  await expect(page.getByText(es.coaching.athlete.status.saved)).toBeVisible({ timeout: 15_000 });
+  // Una rutina, siete días y un ejercicio, todo por la ruta del entrenado.
+  expect(server.operations.size).toBe(9);
+  expect(server.calls).toContain("POST /v1/coaching/athletes/a1/sync/push");
+  expect(server.calls).not.toContain("POST /v1/sync/push");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.locator("main").getByText(es.coaching.athlete.views.progress, { exact: true }).click();
+  await expect(page.getByText(es.coaching.athlete.noProgress)).toBeVisible();
+  await page.goto("/app/routines");
+  await expect(page.getByRole("button", { name: "Crear rutina" })).toBeVisible();
+  // Sin vínculo activo no hay nada que ver, aunque se escriba la dirección.
+  await page.goto("/app/coaches/athlete?athlete=p1");
+  await expect(page.locator("main").getByRole("alert")).toHaveText(es.errors.COACH_LINK_NOT_ACTIVE);
+});
+
+test("a person changes their name, password and email, and deletes the account in two steps", async ({ page }) => {
+  const server = await fakeServers(page);
+  await signIn(page);
+  await expect(page).toHaveURL(/\/app$/);
+  await page.goto("/app/profile");
+  const own = es.ownAccount;
+  const dialog = page.getByRole("dialog");
+  await page.getByRole("button", { name: own.name.sheet }).click();
+  await dialog.getByLabel(own.name.title).fill("Ana María");
+  await dialog.getByRole("button", { name: own.name.save }).click();
+  await expect(page.getByText("Ana María").filter({ visible: true }).first()).toBeVisible();
+  expect(server.edits).toEqual([{ displayName: "Ana María" }]);
+
+  await page.getByRole("button", { name: own.password.sheet }).click();
+  await dialog.getByLabel(own.password.current).fill("wrong");
+  await dialog.getByLabel(es.account.fields.newPassword).fill("Una-Nueva-1");
+  await dialog.getByRole("button", { name: own.password.save }).click();
+  await expect(dialog.getByRole("alert")).toHaveText(own.password.wrong);
+  await dialog.getByLabel(own.password.current).fill("right");
+  await dialog.getByRole("button", { name: own.password.save }).click();
+  await expect(dialog).toHaveCount(0);
+
+  await page.getByRole("button", { name: own.email.sheet }).click();
+  await dialog.getByLabel(own.email.field).fill("beto@example.com");
+  await dialog.getByRole("button", { name: own.email.send }).click();
+  await expect(dialog.getByRole("alert")).toHaveText(es.account.errors.EMAIL_TAKEN);
+  await dialog.getByLabel(own.email.field).fill("nueva@example.com");
+  await dialog.getByRole("button", { name: own.email.send }).click();
+  await dialog.getByLabel(es.account.fields.code).fill("123456");
+  await dialog.getByRole("button", { name: own.email.confirm }).click();
+  await expect(page.getByText("nueva@example.com")).toBeVisible();
+
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Descargar", exact: true }).click();
+  await download;
+  expect(server.calls).toContain("GET /v1/me/export");
+
+  await page.getByRole("button", { name: own.remove.title }).click();
+  await dialog.getByRole("button", { name: own.remove.first }).click();
+  expect(server.edits).not.toContain("DELETE");
+  await dialog.getByRole("button", { name: own.remove.confirm }).click();
+  await expect(page).toHaveURL(/\/app$/);
+  expect(server.edits).toContain("DELETE");
+  await expect(page.getByRole("link", { name: es.account.signIn }).filter({ visible: true }).first()).toBeVisible();
 });

@@ -117,3 +117,8 @@ export const MAX_PLATE_WEIGHT = 100;
 
 /** Peso máximo de una barra propia; 0 sirve para máquinas guiadas que se registran sin barra. */
 export const MAX_BAR_WEIGHT = 50;
+
+/** Horas sin series nuevas para que el cliente cierre una sesión abierta (REQ-SESSION-3). */
+export const SESSION_IDLE_HOURS = 2;
+/** Horas desde la última serie durante las que se puede reabrir una sesión cerrada (REQ-SESSION-4). */
+export const SESSION_REOPEN_HOURS = 72;

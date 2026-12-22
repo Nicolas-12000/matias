@@ -13,6 +13,11 @@ export type EntityRow = {
   [field: string]: unknown;
 };
 
+const LOCAL_FIELDS = new Set(["id", "clientUpdatedAt", "naturalKey"]);
+/** Los campos de contrato de una fila, sin los que solo existen en el celular. */
+export const rowData = (row: EntityRow): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(row).filter(([key]) => !LOCAL_FIELDS.has(key)));
+
 export type OutboxOperation = {
   seq?: number;
   opId: string;

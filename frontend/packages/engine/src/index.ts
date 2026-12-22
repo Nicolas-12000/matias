@@ -7,6 +7,7 @@ export * from "./context";
 export * from "./fatigue";
 export * from "./ladder";
 export * from "./profile";
+export * from "./session-lifecycle";
 export * from "./strength";
 export * from "./suggest";
 export * from "./thresholds";

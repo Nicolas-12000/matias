@@ -3,7 +3,7 @@
 
 import type { Table } from "dexie";
 import type { EntityRow, MatiasDatabase } from "./db";
-import { tableName } from "./db";
+import { rowData, tableName } from "./db";
 import type { WritableEntity } from "./schemas";
 import { naturalKeyOf } from "./natural-key";
 import { writeEntity } from "./store";
@@ -15,10 +15,6 @@ const ADOPTION_ORDER: readonly WritableEntity[] = [
   "workoutSession", "setEntry", "deloadPeriod", "pausePeriod",
   "bodyWeightEntry", "weightGoal", "bodyPhase",
 ];
-
-const LOCAL_FIELDS = new Set(["id", "clientUpdatedAt", "naturalKey"]);
-const withoutLocalFields = (row: EntityRow): Record<string, unknown> =>
-  Object.fromEntries(Object.entries(row).filter(([key]) => !LOCAL_FIELDS.has(key)));
 
 async function hasOtherActiveRoutine(table: Table<EntityRow, string>, adoptingId: string): Promise<boolean> {
   return (await table.filter((r) => r.isActive === true && r.id !== adoptingId).count()) > 0;
@@ -36,7 +32,7 @@ export async function adoptDemoData(demo: MatiasDatabase, user: MatiasDatabase, 
     for (const row of rows) {
       // El catálogo global viene del servidor; en la tabla de ejercicios solo se adoptan los personales.
       if (entity === "personalExercise" && row.scope !== "PERSONAL") continue;
-      let data = withoutLocalFields(row);
+      let data = rowData(row);
       // Una rutina que llega no desplaza a la que la cuenta ya usa: entra inactiva y la persona decide.
       if (entity === "routine" && (await hasOtherActiveRoutine(userTable, row.id))) data = { ...data, isActive: false };
       const key = naturalKeyOf(entity, data);

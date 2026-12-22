@@ -8,4 +8,5 @@ export { adoptDemoData } from "./adopt";
 export { applyPullPage } from "./pull";
 export { dataSchemas, pullResponseSchema, syncChangeSchema } from "./schemas";
 export type { EntityName, WritableEntity } from "./schemas";
+export { closeIdleSessions, finishSession, reopenSession, startSession } from "./sessions";
 export { deleteEntity, pendingCount, removeApplied, takeBatch, writeEntity } from "./store";

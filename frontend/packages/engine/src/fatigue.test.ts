@@ -74,6 +74,61 @@ describe("fatigue signals", () => {
   });
 });
 
+describe("fatigue signal boundaries", () => {
+  const signalsFor = (latest: SessionResult, rest = steady().slice(0, 5)) =>
+    fatigueSignals([ctxOf("a", [latest, ...rest])], TODAY).perContext.get("a");
+
+  it("a drop 15 points over your usual counts, 14 does not", () => {
+    expect(signalsFor(session("2026-12-20", 80, [20, 18, 17]))).toContain("DROP_IN_SESSION");
+    expect(signalsFor(session("2026-12-20", 80, [50, 46, 43]))).not.toContain("DROP_IN_SESSION");
+  });
+
+  it("a single set or a first set without reps has no drop", () => {
+    expect(signalsFor(session("2026-12-20", 80, [10]))).not.toContain("DROP_IN_SESSION");
+    expect(signalsFor(session("2026-12-20", 80, [0, 0, 0]))).not.toContain("DROP_IN_SESSION");
+  });
+
+  it("the drop is compared with your own usual drop, not with zero", () => {
+    const usualDrop = [20, 17, 14, 11, 8].map((d) => session(`2026-12-${String(d).padStart(2, "0")}`, 80, [20, 17, 16]));
+    expect(signalsFor(session("2026-12-20", 80, [20, 17, 16]), usualDrop)).not.toContain("DROP_IN_SESSION");
+  });
+
+  it("a 1RM 5 % under the median counts only past 5 %", () => {
+    expect(signalsFor(session("2026-12-20", 76, [10, 10, 10]))).toContain("LOW_PERFORMANCE");
+    expect(signalsFor(session("2026-12-20", 77, [10, 10, 10]))).not.toContain("LOW_PERFORMANCE");
+  });
+
+  it("needs at least three earlier sessions to know your level", () => {
+    expect(signalsFor(session("2026-12-20", 60, [10, 10, 10]), steady().slice(0, 2))).not.toContain("LOW_PERFORMANCE");
+    expect(signalsFor(session("2026-12-20", 60, [10, 10, 10]), steady().slice(0, 3))).toContain("LOW_PERFORMANCE");
+  });
+
+  it("the median of an even number of sessions is the mean of the middle two", () => {
+    const four = [session("2026-12-17", 80, [10, 10, 10]), session("2026-12-14", 80, [10, 10, 10]), session("2026-12-11", 70, [10, 10, 10]), session("2026-12-08", 70, [10, 10, 10])];
+    // mediana de 1RM = media de 93,3 y 106,7 = 100; 76 x 10 = 101,3 no cae más de 5 %; 70 x 10 = 93,3 sí.
+    expect(signalsFor(session("2026-12-20", 76, [10, 10, 10]), four)).not.toContain("LOW_PERFORMANCE");
+    expect(signalsFor(session("2026-12-20", 70, [10, 10, 10]), four)).toContain("LOW_PERFORMANCE");
+  });
+
+  it("no signals without history", () => {
+    expect(fatigueSignals([ctxOf("a", [])], TODAY).perContext.get("a")).toEqual([]);
+  });
+});
+
+describe("general deload boundaries", () => {
+  const stalledEndingOn = (day: number) => [day, day - 3, day - 6].map((d) => session(`2026-12-${String(d).padStart(2, "0")}`, 80, [10, 9, 8]));
+  const three = (day: number) => ["a", "b", "c"].map((id) => ctxOf(id, stalledEndingOn(day)));
+
+  it("a context last trained exactly 7 days ago still belongs to the week; 8 days does not", () => {
+    expect(fatigueSignals(three(13), TODAY).suggestDeload).toBe(true);
+    expect(fatigueSignals(three(12), TODAY).suggestDeload).toBe(false);
+  });
+
+  it("needs at least three contexts in the week", () => {
+    expect(fatigueSignals(three(20).slice(0, 2), TODAY).suggestDeload).toBe(false);
+  });
+});
+
 describe("fatigue alerts", () => {
   it("an isolated signal asks to hold today; a deload suggestion goes apart", () => {
     expect(fatigueAlerts("a", ["LOW_PERFORMANCE"], false).map((a) => a.code)).toEqual(["HOLD_TODAY"]);

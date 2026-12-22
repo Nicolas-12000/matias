@@ -34,7 +34,7 @@ import { Support } from "./support";
 
 const t = es.today;
 const SWIPE_MIN_PX = 64;
-const linkButton = "inline-flex min-h-touch items-center justify-center rounded-card bg-accent px-24 text-label text-accent-contrast";
+const linkButton = "braided inline-flex min-h-touch items-center justify-center rounded-card bg-accent px-24 text-label text-accent-contrast";
 
 const isDone = (e: WorkoutExercise) => e.rows.every((r) => r.saved);
 type OpenSheet = { kind: "set"; row: WorkoutRow } | { kind: "days" } | { kind: "incomplete" } | { kind: "unfinished" } | null;

@@ -96,7 +96,8 @@
 @supports (animation-timeline: view()) {
   .acrostic { animation: rise linear both; animation-timeline: view(); animation-range: entry 10% entry 90%; }
 }
-@keyframes rise { from { opacity: 0; translate: 0 24px; } }
+/* Sin opacidad: en una página corta el recorrido no termina y las letras quedarían a medio aparecer. */
+@keyframes rise { from { translate: 0 24px; } }
 
 .set-saved { animation: settle var(--motion-slow); }
 @keyframes settle { from { background: var(--surface-2); } }
@@ -157,6 +158,34 @@ html { scroll-behavior: smooth; }
 .emblem-dot, .emblem text { fill: var(--seal); }
 .emblem-name { font-family: var(--font-newsreader), Georgia, serif; font-size: 34px; letter-spacing: 6px; font-weight: var(--name-weight); }
 .emblem-motto { font-family: var(--font-inter), system-ui, sans-serif; font-size: 9.5px; letter-spacing: 1.3px; font-weight: 500; }
+
+/* Botón principal: al apuntarlo o presionarlo, la trenza de Matías lo recorre de lado a lado. */
+.braided { position: relative; transition: background-color var(--motion-base), opacity var(--motion-fast); }
+.braided::after {
+  content: ""; position: absolute; inset: auto 16px 6px; height: 6px; background: currentColor; pointer-events: none;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='6' fill='none' stroke='%23000' stroke-width='1.5'%3E%3Cpath d='M0 3C4 .2 8 .2 12 3S20 5.8 24 3M0 3C4 5.8 8 5.8 12 3S20 .2 24 3'/%3E%3C/svg%3E") left center / 24px 6px repeat-x;
+  clip-path: inset(0 100% 0 0); transition: clip-path var(--motion-slow);
+}
+.braided:is(:active, :focus-visible):not([aria-disabled="true"], :disabled)::after { clip-path: inset(0); }
+/* Los enlaces de texto sueltan su línea y los botones se aclaran un poco al apuntarlos. */
+:is(a, button, summary).underline { transition: text-underline-offset var(--motion-base), text-decoration-color var(--motion-base), color var(--motion-base); }
+.outlined { transition: background-color var(--motion-base), color var(--motion-base); }
+@media (hover: hover) {
+  :is(a, button, summary).underline:hover { text-underline-offset: 8px; text-decoration-color: currentColor; }
+  .braided:hover:not([aria-disabled="true"], :disabled) { background-color: color-mix(in oklab, var(--accent) 88%, var(--surface)); }
+  .outlined:hover { background-color: var(--accent); color: var(--accent-contrast); }
+}
+@media (hover: hover) { .braided:hover:not([aria-disabled="true"], :disabled)::after { clip-path: inset(0); } }
+
+/* Matías ladea la cabeza cuando lo miran, y la correa del sello corre mientras la página baja. */
+.matias { transform-box: fill-box; transform-origin: 50% 80%; transition: rotate var(--motion-slow); }
+:is(.matias:hover, a:hover > * > .matias, a:active > * > .matias, .emblem:hover .matias) { rotate: -7deg; }
+@supports (animation-timeline: view()) { .emblem-leash { animation: leash linear both; animation-timeline: view(); } }
+@keyframes leash { to { stroke-dashoffset: -140; } }
+@media (prefers-reduced-motion: reduce) {
+  .matias { rotate: none !important; }
+  .emblem-leash { animation: none; }
+}
 
 /* Gráficos (DESIGN.md §7.3): una sola línea fuerte y el resto en silencio. */
 .chart text { fill: var(--text-muted); font-size: 12px; }

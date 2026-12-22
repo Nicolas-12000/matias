@@ -49,7 +49,7 @@ export function ProgressScreen() {
       <div className="flex flex-1 flex-col gap-24">
         {heading}
         <EmptyState title={t.empty.title} body={t.empty.body}>
-          <Link href="/app" className="inline-flex min-h-touch items-center rounded-card bg-accent px-24 text-label text-accent-contrast">{t.empty.action}</Link>
+          <Link href="/app" className="braided inline-flex min-h-touch items-center rounded-card bg-accent px-24 text-label text-accent-contrast">{t.empty.action}</Link>
         </EmptyState>
         <BodyPanel body={body} today={today} />
       </div>

@@ -44,7 +44,7 @@ test("a saved set survives a reload and going offline", async ({ page, context }
   expect(await count(page, "setEntry")).toBe(2);
 });
 
-for (const path of ["/", "/about", "/app", "/app/routines", "/app/gym", "/app/progress", "/app/profile"]) {
+for (const path of ["/", "/about", "/guides", "/guides/double-progression", "/guides/relative-strength", "/app", "/app/routines", "/app/gym", "/app/progress", "/app/profile"]) {
   test(`no accessibility violations on ${path}`, async ({ page }) => {
     await page.goto(path);
     await page.waitForLoadState("networkidle");

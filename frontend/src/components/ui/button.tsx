@@ -4,7 +4,7 @@
 import type { ComponentProps } from "react";
 
 const VARIANTS = {
-  primary: "bg-accent text-accent-contrast active:opacity-80",
+  primary: "braided bg-accent text-accent-contrast active:opacity-80",
   secondary: "border border-border bg-surface text-text active:bg-surface-2",
   ghost: "text-accent active:bg-surface-2",
   danger: "text-danger active:bg-surface-2",

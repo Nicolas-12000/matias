@@ -7,23 +7,29 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Emblem } from "@/components/ui/matias";
+import { JsonLd } from "@/components/site/json-ld";
 import { HeroDemo } from "@/components/site/hero-demo";
 import { ProgressionDemo } from "@/components/site/progression-demo";
 import { ProgressDemo } from "@/components/site/progress-demo";
 import { BraidRule, siteWidth } from "@/components/site/site-chrome";
 import { WarmupDemo } from "@/components/site/warmup-demo";
 import { WeekGrid } from "@/components/site/week-grid";
+import { SITE_URL } from "@/lib/site";
 
 const t = es.site;
 export const metadata: Metadata = { title: { absolute: `${es.app.name} · ${t.hero.title}` }, description: es.app.description };
 
 const StartLink = ({ className = "" }: { className?: string }) => (
-  <Link href="/app" className={`inline-flex min-h-[56px] items-center justify-center rounded-card bg-accent px-32 text-body text-accent-contrast active:opacity-80 ${className}`}>{t.start}</Link>
+  <Link href="/app" className={`braided inline-flex min-h-[56px] items-center justify-center rounded-card bg-accent px-32 text-body text-accent-contrast active:opacity-80 ${className}`}>{t.start}</Link>
 );
 
 export default function Home() {
   return (
     <>
+      <JsonLd data={[
+        { "@type": "WebApplication", name: es.app.name, url: SITE_URL, description: es.app.description, applicationCategory: "HealthApplication", operatingSystem: "Web", inLanguage: "es", offers: { "@type": "Offer", price: "0", priceCurrency: "COP" } },
+        { "@type": "Organization", name: es.app.name, url: SITE_URL, logo: `${SITE_URL}/brand/icon-512.png` },
+      ]} />
       <section className={`${siteWidth} grid items-center gap-48 py-48 expanded:min-h-[calc(100dvh-64px)] expanded:grid-cols-2 expanded:gap-64`}>
         <div className="flex flex-col items-start gap-24">
           <h1 className="max-w-[18ch] font-serif text-display expanded:text-hero">{t.hero.title}</h1>

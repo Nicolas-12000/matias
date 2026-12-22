@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
 import { notFound, profile, progress } from "./insights";
+import { guides } from "./guides";
 import { app, gym, routines, today } from "./screens";
 import { site } from "./site";
 
@@ -9,6 +10,7 @@ import { site } from "./site";
 export const es = {
   app,
   site,
+  guides,
   today,
   routines,
   gym,
@@ -17,7 +19,8 @@ export const es = {
   notFound,
   about: {
     title: "Acerca de",
-    story: "La app lleva el nombre de Matías, un caniche toy blanco. Su correa trenzada, en blanco y negro, es la línea que ves mientras entrenas: cada serie que guardas trenza un cruce.",
+    story: "Matías me acompañó dieciséis años, y cuando me tocó despedirlo quise que siguiera entrenando conmigo. Así nació esta app, que lleva su nombre y su collar trenzado en el emblema, con un disco de pesas colgando. Esa trenza también te acompaña a ti, y crece un poco con cada serie que registras.",
+    author: "Nicolás Alejandro García Pasmiño",
     credit: "M.A.T.I.A.S. — creado por Nicolás Alejandro García Pasmiño",
     repo: "Ver el repositorio",
     licenseLabel: "Licencia",

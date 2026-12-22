@@ -10,7 +10,7 @@ import { Braid } from "@/components/ui/braid";
 const t = es.site;
 /** Ancho del sitio: aprovecha pantallas grandes sin que las líneas se vuelvan ilegibles. */
 export const siteWidth = "mx-auto w-full max-w-[1360px] px-margin";
-const navLink = "inline-flex min-h-touch items-center text-label text-text-muted hover:text-text";
+const navLink = "inline-flex min-h-touch items-center text-label text-text-muted transition-colors duration-[200ms] hover:text-text";
 
 export function SiteHeader() {
   return (
@@ -18,10 +18,11 @@ export function SiteHeader() {
       <div className={`${siteWidth} flex h-64 items-center gap-32`}>
         <Link href="/" aria-label={`${es.app.name}, ${t.nav.home}`} className="inline-flex min-h-touch items-center"><Wordmark size={38} className="text-title-2 medium:text-title-1" /></Link>
         <nav aria-label={t.nav.label} className="ml-auto flex items-center gap-24">
-          <Link href="/#how" className={`${navLink} hidden! medium:inline-flex!`}>{t.nav.how}</Link>
-          <Link href="/#questions" className={`${navLink} hidden! medium:inline-flex!`}>{t.nav.questions}</Link>
-          <Link href="/about" className={`${navLink} hidden! medium:inline-flex!`}>{t.nav.about}</Link>
-          <Link href="/app" className="inline-flex min-h-touch items-center rounded-card border border-accent whitespace-nowrap px-16 text-label text-accent hover:bg-surface">{t.nav.open}</Link>
+          <Link href="/#how" className={`${navLink} hidden! expanded:inline-flex!`}>{t.nav.how}</Link>
+          <Link href="/#questions" className={`${navLink} hidden! expanded:inline-flex!`}>{t.nav.questions}</Link>
+          <Link href="/guides" className={`${navLink} hidden! expanded:inline-flex!`}>{t.nav.guides}</Link>
+          <Link href="/about" className={`${navLink} hidden! expanded:inline-flex!`}>{t.nav.about}</Link>
+          <Link href="/app" className="outlined inline-flex min-h-touch items-center rounded-card border border-accent whitespace-nowrap px-16 text-label text-accent">{t.nav.open}</Link>
         </nav>
       </div>
     </header>
@@ -58,6 +59,7 @@ export function SiteFooter() {
           <nav aria-label={t.footer.links} className="flex flex-wrap justify-center gap-x-24">
             <Link href="/#how" className={navLink}>{t.nav.how}</Link>
             <Link href="/#questions" className={navLink}>{t.nav.questions}</Link>
+            <Link href="/guides" className={navLink}>{t.nav.guides}</Link>
             <Link href="/about" className={navLink}>{t.nav.about}</Link>
             <a href={PROJECT_LINKS.repo} className={navLink}>{es.about.repo}</a>
             <a href={PROJECT_LINKS.commercial} className={navLink}>{es.about.commercial}</a>

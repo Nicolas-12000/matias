@@ -4,7 +4,7 @@
 // Textos del sitio público (DESIGN.md §6.5). Solo se promete lo que ya funciona.
 export const site = {
   skip: "Saltar al contenido",
-  nav: { label: "Sitio", how: "Cómo funciona", questions: "Preguntas", about: "Matías", open: "Abrir la app", home: "Inicio" },
+  nav: { label: "Sitio", how: "Cómo funciona", questions: "Preguntas", guides: "Guías", about: "Matías", open: "Abrir la app", home: "Inicio" },
   start: "Probar sin cuenta",
   invite: "Por ahora las cuentas son por invitación. Para probarla no hace falta ninguna.",
   hero: {
@@ -55,7 +55,7 @@ export const site = {
       { title: "Sin anuncios ni rastreadores", body: "Sin cuenta, lo que registras no sale de tu navegador." },
     ],
   },
-  matias: { title: "Se llama como Matías", link: "Conoce el proyecto" },
+  matias: { title: "Por Matías", link: "Conoce el proyecto" },
   faq: {
     title: "Preguntas frecuentes",
     items: [

@@ -10,7 +10,7 @@ const BOUNDS = "22 35 156 164";
 
 /** Monograma de Matías. Por debajo de 64 px usa el trazo grueso: el fino se pierde (DESIGN.md §1.3). */
 export const Matias = ({ size, className = "" }: { size: number; className?: string }) => (
-  <svg width={Math.round((size * 156) / 164)} height={size} viewBox={BOUNDS} className={`shrink-0 ${className}`} aria-hidden>
+  <svg width={Math.round((size * 156) / 164)} height={size} viewBox={BOUNDS} className={`matias shrink-0 ${className}`} aria-hidden>
     <use href={`/brand/matias.svg#${size < FINE_FROM_PX ? "bold" : "fine"}`} width="200" height="200" />
   </svg>
 );
@@ -34,6 +34,6 @@ export const Emblem = ({ className = "" }: { className?: string }) => (
     <text className="emblem-motto"><textPath href="#emblem-bottom" startOffset="50%" textAnchor="middle">{es.site.about.acronym.toUpperCase()}</textPath></text>
     <circle cx="46" cy="200" r="2.5" className="emblem-dot" />
     <circle cx="354" cy="200" r="2.5" className="emblem-dot" />
-    <use href="/brand/matias.svg#fine" x="100" y="96" width="200" height="200" />
+    <use href="/brand/matias.svg#fine" className="matias" x="100" y="96" width="200" height="200" />
   </svg>
 );

@@ -98,3 +98,19 @@ test("the landing demo is usable, not a picture", async ({ page }) => {
   await page.getByRole("dialog").getByRole("button", { name: "Guardar serie 1" }).click();
   await expect(demo.getByRole("button", { name: /^Corregir serie 1: 150/ })).toBeVisible();
 });
+
+test("search engines get the guides, the structured data and nothing from the app", async ({ page, request }) => {
+  const robots = await (await request.get("/robots.txt")).text();
+  expect(robots).toContain("Disallow: /app");
+  const sitemap = await (await request.get("/sitemap.xml")).text();
+  expect(sitemap).toContain("/guides/double-progression");
+  expect(sitemap).not.toContain("/app");
+  await page.goto("/guides");
+  await page.getByRole("link", { name: /^Fuerza relativa/ }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Fuerza relativa");
+  await expect(page.getByRole("row", { name: /ajustada/ })).toContainText("+9 %");
+  await page.reload();
+  const data = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!);
+  expect(data["@graph"][0]["@type"]).toBe("Article");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/guides\/relative-strength$/);
+});

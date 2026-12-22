@@ -16,7 +16,7 @@ export default function NotFound() {
       <h1 className="text-display">{t.title}</h1>
       <p className="max-w-[40ch] text-text-muted">{t.body}</p>
       <div className="flex flex-wrap gap-12">
-        <Link href="/app" className="inline-flex min-h-touch items-center rounded-card bg-accent px-24 text-label text-accent-contrast">{t.app}</Link>
+        <Link href="/app" className="braided inline-flex min-h-touch items-center rounded-card bg-accent px-24 text-label text-accent-contrast">{t.app}</Link>
         <Link href="/" className="inline-flex min-h-touch items-center rounded-card border border-border px-24 text-label">{t.home}</Link>
       </div>
     </main>

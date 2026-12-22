@@ -8,6 +8,13 @@ What exists today is the local environment. The AWS side (Terraform, Lambda, gua
 3. Get a token: `infra/local/token.sh matias-user` (or `matias-admin` for the admin group). Call the API with `Authorization: Bearer <token>`.
 4. Health check: `GET /v1/health` (public).
 
+### The web app with test accounts
+`cd frontend && pnpm dev` runs the app without accounts, so sign-in, coaches and people do not appear. To see them, with the containers above running, stop that server and run `pnpm dev:accounts`. It starts the same app on `localhost:3000` plus a small local gateway (`127.0.0.1:4000`) that imitates the identity provider and forwards `/v1` to the API. The gateway is for development only and listens only on this machine.
+
+- Accounts: `ana@local.test`, `beto@local.test` (both `USER`) and `admin@local.test` (`ADMIN`). Password `local`; every emailed code is `123456`. Passwords and emails changed in the app last until the gateway stops.
+- To try coaching, use two browsers (or one private window): one account generates the code, the other types it.
+- Without Cognito, `/app/admin/users` works on an in-memory list that starts empty, and a person invited there cannot sign in.
+
 ## Test and verify
 - API: `cd api && ./mvnw verify` (needs Docker for Testcontainers). Includes Spotless, architecture rules, contract alignment, query plans and the error-catalog test.
 - Regenerate the error catalog after changing `ErrorCode`: `./mvnw verify -Dcatalog.update=true`.

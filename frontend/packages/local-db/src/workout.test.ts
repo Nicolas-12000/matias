@@ -1,0 +1,188 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
+// Copyright (c) 2026 Nicolás Alejandro García Pasmiño
+
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { newId, openDatabase, writeEntity, type MatiasDatabase, type WritableEntity } from "./index";
+import { acceptOffer, discardSession, loadWorkout, logSet, removeSet, skipWarmups, type LogSet } from "./workout";
+
+const TODAY = "2026-12-21";
+const at = (date: string, minute = 0) => `${date}T12:${String(minute).padStart(2, "0")}:00.000Z`;
+const [ROUTINE, DAY, BENCH, PRESS, GYM] = [newId(), newId(), newId(), newId(), newId()];
+
+let db: MatiasDatabase;
+const put = (entity: WritableEntity, entityId: string, data: Record<string, unknown>) =>
+  writeEntity(db, { opId: newId(), entity, entityId, data, now: at("2026-12-01") });
+
+const exercise = (name: string, equipmentType: string, extra = {}) => ({
+  scope: "PERSONAL", name, equipmentType, measure: "REPS", loadDirection: "ADDED", laterality: "BILATERAL",
+  bodyweightFactor: null, defaultIncrement: null, archivedAt: null, muscles: [{ muscle: "CHEST", role: "PRIMARY" }], ...extra,
+});
+const planned = (exerciseId: string, position: number, extra = {}) => ({
+  routineDayId: DAY, exerciseId, position, sets: 3, repMin: 8, repMax: 12, setScheme: "STRAIGHT", backoffPercent: 10, warmupEnabled: true, ...extra,
+});
+
+async function pastSession(date: string, exerciseId: string, sets: Array<[number, number]>, extra = {}) {
+  const id = newId();
+  await put("workoutSession", id, {
+    routineDayId: DAY, localDate: date, startedAt: at(date), finishedAt: at(date, 50), gymId: null, status: "COMPLETED", incompleteReason: null, ...extra,
+  });
+  for (const [i, [weight, reps]] of sets.entries()) {
+    await put("setEntry", newId(), {
+      sessionId: id, exerciseId, setNumber: i + 1, side: null, weight, unit: "KG", reps, durationSeconds: null, performedAt: at(date, i + 1), isWarmup: false,
+    });
+  }
+}
+
+const load = (gymId: string | null = null) => loadWorkout(db, { today: TODAY, routineDayId: DAY, gymId });
+const log = (over: Partial<LogSet> = {}) =>
+  logSet(db, {
+    opId: newId(), sessionOpId: newId(), sessionId: newId(), setId: newId(), now: at(TODAY), localDate: TODAY, routineDayId: DAY, gymId: null,
+    exerciseId: BENCH, setNumber: 1, side: null, weight: 65, unit: "KG", amount: 8, measure: "REPS", isWarmup: false, ...over,
+  });
+
+beforeEach(async () => {
+  db = openDatabase(`matias-${newId()}`, { queueOperations: false });
+  await put("routine", ROUTINE, { name: "Mi rutina", visibility: "PRIVATE", copiedFromId: null, isActive: true });
+  await put("routineDay", DAY, { routineId: ROUTINE, dayOfWeek: 1, kind: "WORKOUT", title: "Upper A" });
+  await put("personalExercise", BENCH, exercise("Press de banca", "BARBELL"));
+  await put("personalExercise", PRESS, exercise("Press en máquina", "MACHINE"));
+  await put("routineExercise", newId(), planned(PRESS, 1));
+  await put("routineExercise", newId(), planned(BENCH, 0));
+});
+afterEach(() => db.delete());
+
+describe("loadWorkout", () => {
+  it("orders exercises and starts a new one without a weight, inside the range", async () => {
+    const [bench, press] = await load();
+    expect([bench!.name, press!.name]).toEqual(["Press de banca", "Press en máquina"]);
+    expect(bench!.target.reason).toBe("FIRST_TIME");
+    expect(bench!.rows.map((r) => [r.weight, r.goal])).toEqual([[null, 8], [null, 8], [null, 8]]);
+  });
+
+  it("suggests the increase with the typical bar profile, shows the previous sets and the warmups (P1)", async () => {
+    await pastSession("2026-12-14", BENCH, [[60, 12], [60, 12], [60, 12]]);
+    const [bench] = await load();
+    expect(bench!.target.reason).toBe("INCREASE");
+    expect(bench!.rows.map((r) => [r.weight, r.goal])).toEqual([[65, 8], [65, 8], [65, 8]]);
+    expect(bench!.rows[0]!.previous).toEqual({ weight: 60, unit: "KG", amount: 12 });
+    expect(bench!.warmups.map((w) => [w.weight, w.reps])).toEqual([[25, 8], [35, 5], [45, 3], [55, 1]]);
+  });
+
+  it("calibrates the next set of a first session (P22)", async () => {
+    await log({ weight: 40, amount: 15 });
+    const [bench] = await load();
+    expect(bench!.target.reason).toBe("FIRST_TIME");
+    expect(bench!.reason).toBe("CALIBRATING");
+    expect(bench!.rows.map((r) => r.weight)).toEqual([40, 45, 45]);
+  });
+
+  it("pending sets follow a weight the person changed, saved ones keep theirs", async () => {
+    await pastSession("2026-12-14", BENCH, [[60, 12], [60, 12], [60, 12]]);
+    await log({ weight: 60, amount: 10 });
+    const [bench] = await load();
+    expect(bench!.rows.map((r) => r.weight)).toEqual([60, 60, 60]);
+    expect(bench!.rows[0]!.saved).toMatchObject({ weight: 60, amount: 10 });
+  });
+
+  it("a staged increase is not a change made by the person (P2)", async () => {
+    await pastSession("2026-12-14", BENCH, [[40, 12], [40, 12], [40, 12]]);
+    await log({ weight: 45, amount: 8 });
+    expect((await load())[0]!.rows.map((r) => r.weight)).toEqual([45, 40, 40]);
+  });
+
+  it("an exercise left unfinished does not decide the progression (P32)", async () => {
+    await pastSession("2026-12-10", BENCH, [[60, 12], [60, 12], [60, 12]]);
+    await pastSession("2026-12-14", BENCH, [[60, 5]], { status: "INCOMPLETE" });
+    expect((await load())[0]!.target.reason).toBe("INCREASE");
+  });
+
+  it("a new exercise starts in the unit of its gym", async () => {
+    await put("gym", GYM, { name: "Gym en libras", unit: "LB", isDefault: false });
+    expect((await load(GYM)).map((e) => e.unit)).toEqual((await load(GYM)).map(() => "LB"));
+    expect((await load())[0]!.unit).toBe("KG");
+  });
+
+  it("a machine from another gym gives a lighter reference and names that gym (P38)", async () => {
+    await put("gym", GYM, { name: "Gym viaje", unit: "KG", isDefault: false });
+    await pastSession("2026-12-14", PRESS, [[100, 10], [100, 10], [100, 10]]);
+    const press = (await load(GYM))[1]!;
+    expect(press.target.reason).toBe("NEW_GYM_REFERENCE");
+    expect(press.rows[0]!.weight).toBe(85);
+    expect(press.elsewhere).toEqual({ weight: 100, gymName: null });
+  });
+
+  it("asks once for the jump of a machine that is ready to go up (case 4)", async () => {
+    await pastSession("2026-12-14", PRESS, [[80, 12], [80, 12], [80, 12]]);
+    expect((await load())[1]!.needsIncrement).toBe(true);
+    await put("exerciseSettings", newId(), { exerciseId: PRESS, gymId: null, unit: "KG", increment: 5 });
+    const press = (await load())[1]!;
+    expect([press.needsIncrement, press.rows[0]!.weight]).toEqual([false, 85]);
+  });
+
+  it("changing the unit converts the work weight and keeps the past untouched (P47)", async () => {
+    await pastSession("2026-12-14", BENCH, [[60, 10], [60, 10], [60, 10]]);
+    await put("gym", GYM, { name: "Mi gimnasio", unit: "KG", isDefault: true });
+    await put("equipmentProfile", newId(), { gymId: GYM, equipmentType: "BARBELL", unit: "LB", barWeight: 45, plates: [2.5, 5, 10, 25, 35, 45], rack: [], addedLoads: [] });
+    await put("exerciseSettings", newId(), { exerciseId: BENCH, gymId: null, unit: "LB", increment: null });
+    const [bench] = await load();
+    expect(bench!.target.reason).toBe("HOLD");
+    expect(bench!.rows[0]).toMatchObject({ weight: 130, previous: { weight: 60, unit: "KG" } });
+  });
+
+  it("a unilateral exercise has one row per side", async () => {
+    const id = newId();
+    await put("personalExercise", id, exercise("Remo a una mano", "DUMBBELL", { laterality: "UNILATERAL" }));
+    await put("routineExercise", newId(), planned(id, 2, { sets: 2 }));
+    expect((await load())[2]!.rows.map((r) => [r.setNumber, r.side])).toEqual([[1, "LEFT"], [1, "RIGHT"], [2, "LEFT"], [2, "RIGHT"]]);
+  });
+});
+
+describe("logging", () => {
+  it("the first set opens the session; a second tap leaves one set and one session", async () => {
+    await Promise.all([log(), log()]);
+    expect(await db.table("workoutSession").count()).toBe(1);
+    expect(await db.table("setEntry").count()).toBe(1);
+  });
+
+  it("warmups marked done are stored apart and do not fill work sets (P44)", async () => {
+    await pastSession("2026-12-14", BENCH, [[60, 12], [60, 12], [60, 12]]);
+    await log({ isWarmup: true, weight: 25, amount: 8 });
+    const [bench] = await load();
+    expect(bench!.warmups[0]!.savedId).toBeTruthy();
+    expect(bench!.rows.every((r) => r.saved === null)).toBe(true);
+  });
+
+  it("seconds are stored as duration", async () => {
+    await log({ measure: "SECONDS", weight: 0, amount: 40 });
+    expect((await db.table("setEntry").toArray())[0]).toMatchObject({ reps: null, durationSeconds: 40 });
+  });
+
+  it("removing the only set allows discarding; with sets it is refused", async () => {
+    await log();
+    const session = (await db.table("workoutSession").toArray())[0];
+    expect(await discardSession(db, session.id, at(TODAY, 5), newId())).toBe(false);
+    await removeSet(db, (await db.table("setEntry").toArray())[0].id, at(TODAY, 5), newId());
+    expect(await discardSession(db, session.id, at(TODAY, 5), newId())).toBe(true);
+    expect((await db.table("workoutSession").get(session.id)).status).toBe("DISCARDED");
+  });
+});
+
+describe("choices for today", () => {
+  it("a lower weight applies only after the person accepts it", async () => {
+    await pastSession("2026-12-07", BENCH, [[60, 12], [60, 12], [60, 12]]);
+    await pastSession("2026-12-10", BENCH, [[65, 6], [65, 6], [65, 6]]);
+    await pastSession("2026-12-14", BENCH, [[65, 6], [65, 6], [65, 6]]);
+    const before = (await load())[0]!;
+    expect([before.target.reason, before.rows[0]!.weight, before.offerAccepted]).toEqual(["FAILED_JUMP", 65, false]);
+    await acceptOffer(db, TODAY, BENCH);
+    const after = (await load())[0]!;
+    expect([after.rows[0]!.weight, after.rows[0]!.goal, after.offerAccepted]).toEqual([60, 12, true]);
+  });
+
+  it("skipping warmups hides them today and changes no suggestion (P43)", async () => {
+    await pastSession("2026-12-14", BENCH, [[60, 12], [60, 12], [60, 12]]);
+    await skipWarmups(db, TODAY, BENCH);
+    const [bench] = await load();
+    expect([bench!.warmups.length, bench!.rows[0]!.weight]).toEqual([0, 65]);
+  });
+});

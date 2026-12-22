@@ -1,0 +1,323 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
+// Copyright (c) 2026 Nicolás Alejandro García Pasmiño
+
+import {
+  alertsFromTarget, buildWeightLadder, calibrateNextSet, chooseWarmupScheme, computeBackoffWeight, computeWarmupSets,
+  convertWorkingWeight, evaluateExercise, nextLadderStep, possibleWeights, RETURN_BREAK_DAYS, suggestNextTarget,
+  type Alert, type AlertCode, type BodyPhase, type EquipmentProfile, type RoutineExerciseConfig, type SessionResult,
+  type SetTarget, type Target, type TargetContext, type TargetReason, type WeightLadder, type WeightUnit,
+} from "@matias/engine";
+import Dexie from "dexie";
+import type { Schemas } from "@matias/api-client";
+import type { MatiasDatabase } from "./db";
+import { startSession, updateSession } from "./sessions";
+import { deleteEntity, writeEntity } from "./store";
+
+type Row<T> = T & { id: string };
+export type ExerciseRow = Row<Schemas["SyncDataExercise"]>;
+export type PlannedRow = Row<Schemas["SyncDataRoutineExercise"]>;
+export type SessionRow = Row<Schemas["SyncDataWorkoutSession"]>;
+type SetRow = Row<Schemas["SyncDataSetEntry"]>;
+type ProfileRow = Row<Schemas["SyncDataEquipmentProfile"]>;
+type GymRow = Row<Schemas["SyncDataGym"]>;
+type SettingsRow = Row<Schemas["SyncDataExerciseSettings"]>;
+type Side = "LEFT" | "RIGHT";
+
+/** `amount` son reps, o segundos si el ejercicio va por tiempo. */
+export type LoggedSet = { weight: number; unit: WeightUnit; amount: number };
+export type WorkoutRow = {
+  setNumber: number;
+  side: Side | null;
+  weight: number | null;
+  goal: number;
+  previous: LoggedSet | null;
+  saved: (LoggedSet & { id: string; performedAt: string }) | null;
+};
+export type WorkoutExercise = {
+  exerciseId: string;
+  name: string;
+  config: RoutineExerciseConfig;
+  unit: WeightUnit;
+  profile: EquipmentProfile | null;
+  /** Salto de los botones − y + cuando el equipo no tiene una lista de pesos. */
+  step: number;
+  target: Target;
+  /** Motivo que se muestra: el del motor, o CALIBRATING dentro de una primera sesión. */
+  reason: TargetReason;
+  offerAccepted: boolean;
+  rows: WorkoutRow[];
+  warmups: Array<{ setNumber: number; weight: number; reps: number; savedId: string | null }>;
+  /** El más importante primero; durante el entreno solo se muestra ese (DESIGN.md §6.1). */
+  alerts: Alert[];
+  /** Último peso en otro gimnasio; `gymName` null es "Mi gimnasio". */
+  elsewhere: { weight: number; gymName: string | null } | null;
+  /** Toca subir y no se conoce el siguiente peso: la pantalla pide el salto una vez. */
+  needsIncrement: boolean;
+};
+
+/** Valores típicos: valen mientras la persona no configure su gimnasio (AGENTS.md §6). */
+export const TYPICAL_BARBELL: Record<WeightUnit, Extract<EquipmentProfile, { equipment: "BARBELL" }>> = {
+  KG: { equipment: "BARBELL", unit: "KG", barWeight: 20, plates: [2.5, 5, 10, 15, 20] },
+  LB: { equipment: "BARBELL", unit: "LB", barWeight: 45, plates: [2.5, 5, 10, 25, 35, 45] },
+};
+const DEFAULT_STEP: Record<WeightUnit, number> = { KG: 2.5, LB: 5 };
+/** Lo no listado va al final, en el orden del motor. */
+const ALERT_PRIORITY: readonly AlertCode[] = ["FAILED_JUMP", "BELOW_RANGE", "STALL", "STRENGTH_HELD"];
+
+const perGym = (type: string) => type === "MACHINE" || type === "CABLE";
+const amountOf = (set: SetRow) => set.reps ?? set.durationSeconds ?? 0;
+const logged = (set: SetRow): LoggedSet => ({ weight: set.weight, unit: set.unit, amount: amountOf(set) });
+const dayGap = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+
+export const openSession = (db: MatiasDatabase): Promise<SessionRow | undefined> =>
+  db.table<SessionRow, string>("workoutSession").where("status").equals("IN_PROGRESS").first();
+
+// Decisiones de hoy (bajar un peso, saltar aproximaciones): solo viven en este celular y vencen al cambiar de día.
+type DayChoices = { date: string; accepted: string[]; skipped: string[] };
+async function readChoices(db: MatiasDatabase, date: string): Promise<DayChoices> {
+  const stored = (await db.meta.get("dayChoices"))?.value as DayChoices | undefined;
+  return stored?.date === date ? stored : { date, accepted: [], skipped: [] };
+}
+const choose = (kind: "accepted" | "skipped") => (db: MatiasDatabase, date: string, exerciseId: string): Promise<void> =>
+  db.transaction("rw", db.meta, async () => {
+    const choices = await readChoices(db, date);
+    await db.meta.put({ key: "dayChoices", value: { ...choices, [kind]: [...new Set([...choices[kind], exerciseId])] } });
+  });
+export const acceptOffer = choose("accepted");
+export const skipWarmups = choose("skipped");
+
+function configOf(planned: PlannedRow, exercise: ExerciseRow): RoutineExerciseConfig {
+  return {
+    exerciseId: exercise.id, sets: planned.sets, repRange: { min: planned.repMin, max: planned.repMax }, setScheme: planned.setScheme,
+    backoffPercent: planned.backoffPercent, warmupEnabled: planned.warmupEnabled, equipmentType: exercise.equipmentType,
+    measure: exercise.measure, loadDirection: exercise.loadDirection, laterality: exercise.laterality, bodyweightFactor: exercise.bodyweightFactor,
+  };
+}
+
+function toEngineProfile(type: string, unit: WeightUnit, row: ProfileRow | undefined): EquipmentProfile | null {
+  switch (type) {
+    case "BARBELL":
+      return row && row.plates.length > 0 ? { equipment: "BARBELL", unit, barWeight: row.barWeight ?? 0, plates: row.plates } : TYPICAL_BARBELL[unit];
+    case "DUMBBELL":
+      return row && row.rack.length > 0 ? { equipment: "DUMBBELL", unit, rack: row.rack } : null;
+    case "BODYWEIGHT":
+      return row && row.addedLoads.length > 0 ? { equipment: "BODYWEIGHT", unit, addedLoads: row.addedLoads } : null;
+    case "MACHINE":
+    case "CABLE":
+      return { equipment: type, unit };
+    default:
+      return null;
+  }
+}
+
+type Shared = {
+  today: string; gymId: string | null; open: SessionRow | undefined; gyms: GymRow[]; phase: BodyPhase | null;
+  deloads: Array<{ startsOn: string; endsOn: string }>; choices: DayChoices;
+};
+
+async function loadExercise(db: MatiasDatabase, planned: PlannedRow, exercise: ExerciseRow, shared: Shared, firstForMuscle: boolean): Promise<WorkoutExercise> {
+  const { gymId, gyms, open, today } = shared;
+  const config = configOf(planned, exercise);
+  const type = exercise.equipmentType;
+  const profileGym = gymId ?? gyms.find((g) => g.isDefault)?.id;
+  const [sets, plans, settings] = await Promise.all([
+    db.table<SetRow>("setEntry").where("[exerciseId+performedAt]").between([exercise.id, Dexie.minKey], [exercise.id, Dexie.maxKey]).toArray(),
+    db.table<PlannedRow>("routineExercise").where("exerciseId").equals(exercise.id).toArray(),
+    db.table<SettingsRow>("exerciseSettings").where("naturalKey").equals(`${exercise.id}|${gymId ?? "-"}`).first(),
+  ]);
+  const unit: WeightUnit = settings?.unit ?? gyms.find((g) => g.id === profileGym)?.unit ?? "KG";
+  const profileRow = profileGym === undefined ? undefined
+    : await db.table<ProfileRow>("equipmentProfile").where("naturalKey").equals(`${profileGym}|${type}|${unit}`).first();
+  const profile = toEngineProfile(type, unit, profileRow);
+  const inUnit = (weight: number, from: WeightUnit) => convertWorkingWeight(weight, from, unit, profile);
+
+  // Sesiones anteriores, la más reciente primero, separadas por contexto de progresión.
+  const bySession = new Map<string, SetRow[]>();
+  for (const set of sets) {
+    if (!set.isWarmup) bySession.set(set.sessionId, [...(bySession.get(set.sessionId) ?? []), set]);
+  }
+  const sessions = (await db.table<SessionRow, string>("workoutSession").bulkGet([...bySession.keys()]))
+    .filter((s): s is SessionRow => s !== undefined && s.status !== "DISCARDED" && s.id !== open?.id)
+    .sort((a, b) => (a.startedAt < b.startedAt ? 1 : -1));
+  // shortcut: la serie no guarda el rango con que se hizo; editar el rango reinterpreta lo ya hecho en ese día de rutina.
+  const sameContext = (s: SessionRow) =>
+    plans.some((p) => p.routineDayId === s.routineDayId && p.setScheme === planned.setScheme && p.repMin === planned.repMin && p.repMax === planned.repMax);
+  const inDeload = (date: string) => shared.deloads.some((d) => d.startsOn <= date && date <= d.endsOn);
+  const result = (s: SessionRow, older: SessionRow | undefined): SessionResult => {
+    const own = bySession.get(s.id)!;
+    const unfinished = s.status !== "COMPLETED" && new Set(own.map((e) => e.setNumber)).size < config.sets;
+    const afterBreak = older !== undefined && dayGap(older.localDate, s.localDate) >= RETURN_BREAK_DAYS;
+    return {
+      localDate: s.localDate,
+      excluded: unfinished || afterBreak || inDeload(s.localDate),
+      declaredFatigue: s.incompleteReason === "FATIGUE",
+      sets: own.map((e) => ({ setNumber: e.setNumber, weight: inUnit(e.weight, e.unit), reps: amountOf(e), ...(e.side && { side: e.side }) })),
+    };
+  };
+  const here = perGym(type) ? sessions.filter((s) => s.gymId === gymId) : sessions;
+  const toHistory = (list: SessionRow[]) => list.map((s, i) => result(s, list[i + 1]));
+  const context = here.filter(sameContext);
+  const history = toHistory(context);
+
+  const away = perGym(type) ? sessions.find((s) => s.gymId !== gymId) : undefined;
+  const awaySet = away && bySession.get(away.id)!.find((e) => e.setNumber === 1);
+  const elsewhere = here.length === 0 && away && awaySet
+    ? { weight: awaySet.weight, gymName: gyms.find((g) => g.id === away.gymId)?.name ?? null } : null;
+
+  const ladder: WeightLadder = buildWeightLadder(history, settings?.increment ?? exercise.defaultIncrement ?? null);
+  const targetContext: TargetContext = {
+    today, phase: shared.phase, isDeload: inDeload(today),
+    fallbackHistory: toHistory(here.filter((s) => !sameContext(s))),
+    gymReference: elsewhere && awaySet ? { lastWorkWeight: elsewhere.weight, unit: awaySet.unit, gymName: elsewhere.gymName ?? "" } : null,
+  };
+  const target = suggestNextTarget(config, history, ladder, profile, targetContext);
+  const offer = target.offer && "sets" in target.offer ? target.offer : undefined;
+  const offerAccepted = offer !== undefined && shared.choices.accepted.includes(exercise.id);
+
+  const current = open ? sets.filter((s) => s.sessionId === open.id) : [];
+  const work = current.filter((s) => !s.isWarmup).sort((a, b) => a.setNumber - b.setNumber);
+  const newHere = target.reason === "FIRST_TIME" || target.reason === "NEW_GYM_REFERENCE";
+  const calibrates = newHere && config.measure === "REPS" && config.loadDirection === "ADDED" && type !== "BODYWEIGHT";
+  const previousSets = here[0] ? bySession.get(here[0].id)! : [];
+  const step = settings?.increment ?? exercise.defaultIncrement ?? DEFAULT_STEP[unit];
+  const rows = buildRows({ config, targets: offerAccepted ? offer.sets : target.sets, work, previousSets, calibrates, profile, ladder, step, inUnit });
+
+  const scheme = shared.choices.skipped.includes(exercise.id) ? "NONE" : chooseWarmupScheme(config, firstForMuscle);
+  const warmups = computeWarmupSets(rows[0]?.weight ?? 0, scheme, ladder, profile).map((w, i) => ({
+    ...w, setNumber: i + 1, savedId: current.find((s) => s.isWarmup && s.setNumber === i + 1)?.id ?? null,
+  }));
+
+  const alerts = [
+    ...(offerAccepted ? [] : alertsFromTarget(exercise.id, target)),
+    ...evaluateExercise(config, work.map((s) => ({ setNumber: s.setNumber, weight: inUnit(s.weight, s.unit), reps: amountOf(s) })), history, targetContext),
+  ];
+  const rank = (a: Alert) => (ALERT_PRIORITY.indexOf(a.code) + 1 || ALERT_PRIORITY.length + 1);
+  const readyLastTime = history[0] !== undefined && target.reason === "HOLD" && config.loadDirection === "ADDED"
+    && evaluateExercise(config, history[0].sets, [], targetContext).some((a) => a.code === "READY_TO_INCREASE");
+  const top = rows[0]?.weight ?? 0;
+
+  return {
+    exerciseId: exercise.id, name: exercise.name, config, unit, profile, step, target,
+    reason: calibrates && work.length > 0 ? "CALIBRATING" : target.reason,
+    offerAccepted, rows, warmups, elsewhere,
+    alerts: alerts.sort((a, b) => rank(a) - rank(b)),
+    needsIncrement: readyLastTime && nextLadderStep(ladder, top) === null && (profile === null || possibleWeights(profile, top * 2).every((w) => w <= top)),
+  };
+}
+
+type RowsInput = {
+  config: RoutineExerciseConfig; targets: SetTarget[]; work: SetRow[]; previousSets: SetRow[]; calibrates: boolean;
+  profile: EquipmentProfile | null; ladder: WeightLadder; step: number; inUnit: (weight: number, from: WeightUnit) => number;
+};
+
+/** Series del día: lo guardado se respeta y lo pendiente se ajusta a lo que ya se hizo hoy. */
+function buildRows({ config, targets, work, previousSets, calibrates, profile, ladder, step, inUnit }: RowsInput): WorkoutRow[] {
+  const sides: Array<Side | null> = config.laterality === "UNILATERAL" ? ["LEFT", "RIGHT"] : [null];
+  const count = Math.max(targets.length, ...work.map((s) => s.setNumber));
+  const done: Array<{ setNumber: number; weight: number; reps: number }> = [];
+  let changedTo: number | null = null;
+  const rows: WorkoutRow[] = [];
+
+  for (let n = 1; n <= count; n += 1) {
+    const planned = targets[n - 1] ?? targets[targets.length - 1]!;
+    let weight = planned.weight ?? (config.equipmentType === "BODYWEIGHT" ? 0 : null);
+    const last = done.at(-1);
+    if (last && calibrates) weight = calibrateNextSet(config, done, availableWeights(profile, step, last.weight * 2));
+    else if (last && weight === null) weight = last.weight;
+    else if (changedTo !== null) weight = config.setScheme === "STRAIGHT" ? changedTo : computeBackoffWeight(changedTo, config.backoffPercent, ladder);
+
+    const entries = work.filter((s) => s.setNumber === n);
+    for (const side of sides) {
+      const matches = (s: SetRow) => s.setNumber === n && s.side === side;
+      const saved = entries.find(matches);
+      const previous = previousSets.find(matches);
+      rows.push({
+        setNumber: n, side, goal: planned.repGoal,
+        weight: saved ? inUnit(saved.weight, saved.unit) : weight,
+        previous: previous ? logged(previous) : null,
+        saved: saved ? { ...logged(saved), id: saved.id, performedAt: saved.performedAt } : null,
+      });
+    }
+    const first = entries[0];
+    if (!first) continue;
+    const used = inUnit(first.weight, first.unit);
+    done.push({ setNumber: n, weight: used, reps: Math.min(...entries.map(amountOf)) });
+    // En serie tope solo manda la primera: las demás ya son descargas.
+    if (weight !== null && used !== weight && (config.setScheme === "STRAIGHT" || n === 1)) changedTo = used;
+  }
+  return rows;
+}
+
+/** Pesos entre los que se puede elegir: los del equipo o, si se aprende, múltiplos del salto. */
+function availableWeights(profile: EquipmentProfile | null, step: number, upTo: number): number[] {
+  const known = profile ? possibleWeights(profile, upTo) : [];
+  return known.length > 0 ? known : Array.from({ length: Math.floor(upTo / step) }, (_, i) => (i + 1) * step);
+}
+
+/** Peso vecino para los botones − y +. Sin lista del equipo se mueve por el salto. */
+export function adjacentWeight(exercise: Pick<WorkoutExercise, "profile" | "step">, weight: number, direction: 1 | -1): number {
+  const reach = weight + 4 * exercise.step + 200;
+  const known = exercise.profile ? possibleWeights(exercise.profile, reach) : [];
+  if (known.length === 0) return Math.max(0, Math.round((weight + direction * exercise.step) * 100) / 100);
+  return (direction === 1 ? known.find((w) => w > weight) : known.filter((w) => w < weight).at(-1)) ?? weight;
+}
+
+/** Ejercicios de un día con la sugerencia, lo guardado hoy, aproximaciones y avisos. */
+export async function loadWorkout(db: MatiasDatabase, input: { today: string; routineDayId: string; gymId: string | null }): Promise<WorkoutExercise[]> {
+  const planned = (await db.table<PlannedRow>("routineExercise").where("routineDayId").equals(input.routineDayId).toArray())
+    .sort((a, b) => a.position - b.position);
+  const [exercises, open, gyms, phases, deloads, choices] = await Promise.all([
+    db.table<ExerciseRow, string>("exercise").bulkGet(planned.map((p) => p.exerciseId)),
+    openSession(db),
+    db.table<GymRow>("gym").toArray(),
+    db.table<{ phase: BodyPhase; endedOn: string | null }>("bodyPhase").toArray(),
+    db.table<{ startsOn: string; endsOn: string }>("deloadPeriod").toArray(),
+    readChoices(db, input.today),
+  ]);
+  const shared: Shared = { ...input, open, gyms, deloads, choices, phase: phases.find((p) => p.endedOn === null)?.phase ?? null };
+  const seen = new Set<string>();
+  return Promise.all(planned.flatMap((plan, i) => {
+    const exercise = exercises[i];
+    if (!exercise) return [];
+    const muscle = exercise.muscles.find((m) => m.role === "PRIMARY")?.muscle ?? exercise.id;
+    const first = !seen.has(muscle);
+    seen.add(muscle);
+    return [loadExercise(db, plan, exercise, shared, first)];
+  }));
+}
+
+export type LogSet = {
+  opId: string; sessionOpId: string; sessionId: string; setId: string; now: string; localDate: string;
+  routineDayId: string | null; gymId: string | null; exerciseId: string; setNumber: number; side: Side | null;
+  weight: number; unit: WeightUnit; amount: number; measure: "REPS" | "SECONDS"; isWarmup: boolean;
+  /** Al corregir una serie se conserva la hora en que se hizo. */
+  performedAt?: string;
+};
+
+/** La primera serie abre la sesión. Todo en una transacción: dos toques dejan una sola serie y una sola sesión. */
+export function logSet(db: MatiasDatabase, input: LogSet): Promise<string> {
+  return db.transaction("rw", db.table("workoutSession"), db.table("setEntry"), db.outbox, async () => {
+    const { session } = await startSession(db, {
+      opId: input.sessionOpId, sessionId: input.sessionId, now: input.now, localDate: input.localDate, routineDayId: input.routineDayId, gymId: input.gymId,
+    });
+    await writeEntity(db, {
+      opId: input.opId, entity: "setEntry", entityId: input.setId, now: input.now,
+      data: {
+        sessionId: session.id, exerciseId: input.exerciseId, setNumber: input.setNumber, side: input.side, weight: input.weight, unit: input.unit,
+        reps: input.measure === "REPS" ? input.amount : null, durationSeconds: input.measure === "SECONDS" ? input.amount : null,
+        performedAt: input.performedAt ?? input.now, isWarmup: input.isWarmup,
+      },
+    });
+    return session.id;
+  });
+}
+
+export const removeSet = (db: MatiasDatabase, setId: string, now: string, opId: string): Promise<void> =>
+  deleteEntity(db, { opId, entity: "setEntry", entityId: setId, now });
+
+/** Descartar solo es posible sin series registradas (AGENTS.md §2, regla 2). */
+export async function discardSession(db: MatiasDatabase, sessionId: string, now: string, opId: string): Promise<boolean> {
+  if ((await db.table("setEntry").where("sessionId").equals(sessionId).count()) > 0) return false;
+  await updateSession(db, sessionId, { status: "DISCARDED", finishedAt: now }, opId, now);
+  return true;
+}

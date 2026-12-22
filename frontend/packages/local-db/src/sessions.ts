@@ -22,6 +22,12 @@ async function lastSetAt(db: MatiasDatabase, sessionId: string): Promise<string 
 const update = (db: MatiasDatabase, row: SessionRow, changes: Partial<SessionRow>, opId: string, now: string) =>
   writeEntity(db, { opId, entity: "workoutSession", entityId: row.id, data: { ...rowData(row), ...changes }, now });
 
+/** Cambia una sesión por id; no hace nada si ya no existe. */
+export async function updateSession(db: MatiasDatabase, sessionId: string, changes: Partial<SessionRow>, opId: string, now: string): Promise<void> {
+  const row = await sessions(db).get(sessionId);
+  if (row) await update(db, row, changes, opId, now);
+}
+
 export type StartSession = { opId: string; sessionId: string; now: string; localDate: string; routineDayId: string | null; gymId: string | null };
 
 /** Iniciar es categoría A: con una sesión abierta se reutiliza, así un segundo toque no crea otra. */

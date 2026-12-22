@@ -8,7 +8,7 @@ const FINE_FROM_PX = 64;
 /** El dibujo ocupa esta parte del lienzo de 200: recortado aquí, `size` es su alto real y queda centrado. */
 const BOUNDS = "22 35 156 164";
 
-const Piece = ({ id, width = 200 }: { id: string; width?: number }) => <use href={`/brand/matias.svg#${id}`} width={width} height="200" />;
+const Piece = ({ id, width = 200, height = 200 }: { id: string; width?: number; height?: number }) => <use href={`/brand/matias.svg#${id}`} width={width} height={height} />;
 
 /** La cabeza por piezas, para poder mover una oreja o cerrar los ojos. */
 const Head = ({ raised = false, asleep = false }: { raised?: boolean; asleep?: boolean }) => (
@@ -42,6 +42,19 @@ export const RestingMatias = ({ asleep = false }: { asleep?: boolean }) => (
     <Piece id="lying-body" width={300} />
     <Piece id="lying-paws" width={300} />
     <g className={asleep ? "doze" : "wonder"}><g transform="translate(0 26)"><Head asleep={asleep} /></g></g>
+  </svg>
+);
+
+/** Matías sentado de espaldas, mirando la puerta: algo no está o no se puede llegar (DESIGN.md §1.5). */
+export const MatiasAtTheDoor = () => (
+  <svg viewBox="-20 -14 280 282" className="pose w-full max-w-[260px]" aria-hidden>
+    <g className="door">
+      <path d="M-14 262H254M58 262V-6H222V262M70 262V6H210V262M88 26H192V104H88ZM88 150H192V240H88Z" />
+      <circle cx="197" cy="128" r="4.5" />
+    </g>
+    <g transform="translate(160 224)"><g className="tail-wag"><g transform="translate(-160 -224)"><Piece id="tail" width={240} height={280} /></g></g></g>
+    <Piece id="sitting-back" width={240} height={280} />
+    <Piece id="head-back" /><Piece id="ear-left" /><Piece id="ear-right" />
   </svg>
 );
 

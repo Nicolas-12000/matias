@@ -45,6 +45,18 @@
 <path style="fill: var(--fur, #FFFDFA); stroke: var(--ink, #1C1B19)" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round" d="M67 184 V176 a15 13 0 0 1 30 0 V184 a6 6 0 0 1 -6 6 H73 a6 6 0 0 1 -6 -6 Z M78 189 v-6 M86 189 v-6"/>
 <path style="fill: var(--fur, #FFFDFA); stroke: var(--ink, #1C1B19)" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round" d="M103 184 V176 a15 13 0 0 1 30 0 V184 a6 6 0 0 1 -6 6 H109 a6 6 0 0 1 -6 -6 Z M114 189 v-6 M122 189 v-6"/>
 </symbol>
+<symbol id="sitting-back" viewBox="0 0 240 280">
+<path style="fill: var(--fur, #FFFDFA); stroke: var(--ink, #1C1B19)" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round" d="M36.0 262.0 A9.8 9.8 0 0 1 27.9 247.4 A9.8 9.8 0 0 1 27.0 230.7 A9.8 9.8 0 0 1 32.4 214.9 A9.8 9.8 0 0 1 40.0 199.9 A9.8 9.8 0 0 1 47.8 185.0 A9.8 9.8 0 0 1 55.0 169.7 A9.8 9.8 0 0 1 61.1 154.1 A9.8 9.8 0 0 1 66.0 138.0 L134 138 A9.8 9.8 0 0 1 138.9 154.1 A9.8 9.8 0 0 1 145.0 169.7 A9.8 9.8 0 0 1 152.2 185.0 A9.8 9.8 0 0 1 160.0 199.9 A9.8 9.8 0 0 1 167.6 214.9 A9.8 9.8 0 0 1 173.0 230.7 A9.8 9.8 0 0 1 172.1 247.4 A9.8 9.8 0 0 1 164.0 262.0 Z"/>
+<path fill="none" style="stroke: var(--ink, #1C1B19)" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round" d="M50.0 226.0 A7.1 7.1 0 0 1 59.6 218.7 A7.1 7.1 0 0 1 71.5 217.9 A7.1 7.1 0 0 1 81.6 224.3 A7.1 7.1 0 0 1 86.8 235.2 A7.1 7.1 0 0 1 87.1 247.3 A7.1 7.1 0 0 1 84.0 259.0 M116.0 259.0 A7.1 7.1 0 0 1 112.9 247.3 A7.1 7.1 0 0 1 113.2 235.2 A7.1 7.1 0 0 1 118.4 224.3 A7.1 7.1 0 0 1 128.5 217.9 A7.1 7.1 0 0 1 140.4 218.7 A7.1 7.1 0 0 1 150.0 226.0"/>
+<path d="M75 150 Q100 161 125 150 L125 163 Q100 174 75 163 Z" style="fill: var(--fur, #FFFDFA); stroke: var(--ink, #1C1B19)" stroke-width="2.08" stroke-linejoin="round"/>
+<path d="M78.8 153.0 L82.3 164.2 M84.4 154.8 L87.9 165.7 M89.9 156.1 L93.4 166.6 M95.5 156.8 L99.0 167.0 M101.0 157.0 L104.5 166.8 M106.6 156.6 L110.1 166.1 M112.1 155.7 L115.6 164.8 M117.7 154.2 L121.2 163.0" fill="none" style="stroke: var(--ink, #1C1B19)" stroke-width="2.6" stroke-linecap="round"/>
+</symbol>
+<symbol id="head-back" viewBox="0 0 200 200">
+<path style="fill: var(--fur, #FFFDFA); stroke: var(--ink, #1C1B19)" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round" d="M49.8 79.1 A7.2 7.2 0 0 1 55.0 67.0 A7.3 7.3 0 0 1 63.2 56.6 A7.4 7.4 0 0 1 74.0 48.7 A7.4 7.4 0 0 1 86.5 43.7 A7.5 7.5 0 0 1 100.0 42.0 A7.5 7.5 0 0 1 113.5 43.7 A7.4 7.4 0 0 1 126.0 48.7 A7.4 7.4 0 0 1 136.8 56.6 A7.3 7.3 0 0 1 145.0 67.0 A7.2 7.2 0 0 1 150.2 79.1 A7.2 7.2 0 0 1 152.0 92.0 A7.2 7.2 0 0 1 150.2 104.9 A7.2 7.2 0 0 1 145.0 117.0 A7.3 7.3 0 0 1 136.8 127.4 A7.4 7.4 0 0 1 126.0 135.3 A7.4 7.4 0 0 1 113.5 140.3 A7.5 7.5 0 0 1 100.0 142.0 A7.5 7.5 0 0 1 86.5 140.3 A7.4 7.4 0 0 1 74.0 135.3 A7.4 7.4 0 0 1 63.2 127.4 A7.3 7.3 0 0 1 55.0 117.0 A7.2 7.2 0 0 1 49.8 104.9 A7.2 7.2 0 0 1 48.0 92.0 A7.2 7.2 0 0 1 49.8 79.1 Z"/>
+</symbol>
+<symbol id="tail" viewBox="0 0 240 280">
+<path style="fill: var(--fur, #FFFDFA); stroke: var(--ink, #1C1B19)" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round" d="M173.2 229.8 A6.5 6.5 0 0 1 163.7 224.3 A6.5 6.5 0 0 1 160.0 214.0 A6.5 6.5 0 0 1 163.7 203.7 A6.5 6.5 0 0 1 173.2 198.2 A6.5 6.5 0 0 1 184.0 200.1 A6.5 6.5 0 0 1 191.0 208.5 A6.5 6.5 0 0 1 191.0 219.5 A6.5 6.5 0 0 1 184.0 227.9 A6.5 6.5 0 0 1 173.2 229.8 Z"/>
+</symbol>
 <symbol id="bold" viewBox="0 0 200 200">
 <g style="fill: var(--fur, #FFFDFA)">
 <path d="M70.0 162.0 A8.5 8.5 0 0 0 74.0 177.0 A8.5 8.5 0 0 0 85.0 188.0 A8.5 8.5 0 0 0 100.0 192.0 A8.5 8.5 0 0 0 115.0 188.0 A8.5 8.5 0 0 0 126.0 177.0 A8.5 8.5 0 0 0 130.0 162.0 Z"/>

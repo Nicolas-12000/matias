@@ -73,30 +73,39 @@ export function LineChart({ points, dots = [], goal = null, projection = null, e
   const x = (date: string) => left + ((dayNumber(date) - start) / span) * (width - left - RIGHT);
   const y = (value: number) => TOP + (1 - (value - low) / (high - low)) * (height - TOP - BOTTOM);
 
-  const shown = points[active ?? points.length - 1] ?? points.at(-1)!;
+  // Se recorre todo lo dibujado, también lo esperado que aún no ha pasado.
+  const dates = [...new Set([...points, ...expected].map((p) => p.date))].sort();
+  const latest = dates.indexOf(points.at(-1)!.date);
+  const at = Math.min(active ?? latest, dates.length - 1);
+  const date = dates[at]!;
+  const actual = points.find((p) => p.date === date);
+  const hoped = expected.find((p) => p.date === date);
+  const value = actual?.value ?? hoped!.value;
+  const caption = actual ? unit : t.chart.expectedUnit.replace("{unit}", short);
+  const beside = actual && hoped ? ` · ${t.chart.expectedAt.replace("{kg}", formatNumber(hoped.value))}` : "";
   const pick = (e: PointerEvent) => {
-    const at = e.clientX - e.currentTarget.getBoundingClientRect().left;
+    const offset = e.clientX - e.currentTarget.getBoundingClientRect().left;
     let best = 0;
-    points.forEach((p, i) => { if (Math.abs(x(p.date) - at) < Math.abs(x(points[best]!.date) - at)) best = i; });
+    dates.forEach((d, i) => { if (Math.abs(x(d) - offset) < Math.abs(x(dates[best]!) - offset)) best = i; });
     setActive(best);
   };
   const onKeyDown = (e: KeyboardEvent) => {
     const move = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
     if (!move) return;
     e.preventDefault();
-    setActive((now) => Math.min(points.length - 1, Math.max(0, (now ?? points.length - 1) + move)));
+    setActive((now) => Math.min(dates.length - 1, Math.max(0, (now ?? latest) + move)));
   };
   const path = points.map((p, i) => `${i ? "L" : "M"}${x(p.date).toFixed(1)} ${y(p.value).toFixed(1)}`).join("");
 
   return (
     <figure className={`flex flex-col gap-8 ${fill ? "flex-1" : ""}`}>
       <p className="flex items-baseline gap-8">
-        <span className="text-metric">{formatNumber(shown.value)}</span>
-        <span className="text-label text-text-muted">{unit} · {formatDate(shown.date)}</span>
+        <span className="text-metric">{formatNumber(value)}</span>
+        <span className="text-label text-text-muted">{caption} · {formatDate(date)}{beside}</span>
       </p>
-      {asTable ? <DataTable points={points} unit={unit} name={name} height={height} /> : <div
-        ref={frame} role="slider" tabIndex={0} aria-label={name} aria-valuemin={0} aria-valuemax={points.length - 1} aria-valuenow={active ?? points.length - 1}
-        aria-valuetext={`${formatNumber(shown.value)} ${unit}, ${formatDate(shown.date, "long")}`}
+      {asTable ? <DataTable points={points} expected={expected} unit={unit} name={name} height={height} /> : <div
+        ref={frame} role="slider" tabIndex={0} aria-label={name} aria-valuemin={0} aria-valuemax={dates.length - 1} aria-valuenow={at}
+        aria-valuetext={`${formatNumber(value)} ${caption}, ${formatDate(date, "long")}${beside}`}
         onPointerDown={pick} onPointerMove={pick} onPointerLeave={() => setActive(null)} onKeyDown={onKeyDown} onBlur={() => setActive(null)}
         className={`relative w-full cursor-crosshair touch-pan-y rounded-field select-none ${fill ? "flex-1" : ""}`} style={fill ? { minHeight: least } : { height: least }}
       >
@@ -123,10 +132,12 @@ export function LineChart({ points, dots = [], goal = null, projection = null, e
             {expected.length > 1 && <path d={expected.map((p, i) => `${i && !p.restart ? "L" : "M"}${x(p.date).toFixed(1)} ${y(p.value).toFixed(1)}`).join("")} clipPath={`url(#${clip})`} className="chart-expected" />}
             {points.length > 1 && <path d={path} className="chart-line" />}
             {projection && <line x1={x(points.at(-1)!.date)} y1={y(points.at(-1)!.value)} x2={x(projection.date)} y2={y(projection.value)} className="chart-projection" />}
-            <circle cx={x(shown.date)} cy={y(shown.value)} r={5} className="chart-point" />
+            <circle cx={x(date)} cy={y(value)} r={5} className="chart-point" />
+            {/* A dónde debería llegar, escrito al final de su línea. */}
+            {expected.length > 1 && <text x={x(expected.at(-1)!.date)} y={y(expected.at(-1)!.value) - 8} textAnchor="end" className="chart-value">{label(expected.at(-1)!.value)}</text>}
             {/* De dónde partió y a dónde llegó, sobre la propia línea. Un cambio en % siempre parte de 0. */}
             {points.length > 1 && dots.length === 0 && [points[0]!, points.at(-1)!].map((p, i) => (!i && percent ? null : <text key={i} x={x(p.date)} y={y(p.value) - 12} textAnchor={i ? "end" : "start"} className="chart-value">{label(p.value)}</text>))}
-            {active !== null && <line x1={x(shown.date)} x2={x(shown.date)} y1={TOP} y2={height - BOTTOM} className="chart-guide" />}
+            {active !== null && <line x1={x(date)} x2={x(date)} y1={TOP} y2={height - BOTTOM} className="chart-guide" />}
             <text x={left} y={height - 4}>{formatDate(points[0]!.date)}</text>
             {end.date !== points[0]!.date && x(end.date) > left + 96 && <text x={x(end.date)} y={height - 4} textAnchor="end">{formatDate(end.date)}</text>}
           </svg>
@@ -144,13 +155,17 @@ export function LineChart({ points, dots = [], goal = null, projection = null, e
 }
 
 /** Ocupa el mismo lugar que la gráfica: ver los números nunca mueve el resto de la pantalla. */
-function DataTable({ points, unit, name, height }: { points: Point[]; unit: string; name: string; height: number }) {
+function DataTable({ points, expected, unit, name, height }: { points: Point[]; expected: Point[]; unit: string; name: string; height: number }) {
+  const actual = new Map(points.map((p) => [p.date, p.value]));
+  const hoped = new Map(expected.map((p) => [p.date, p.value]));
+  const dates = [...new Set([...actual.keys(), ...hoped.keys()])].sort().reverse();
+  const cell = (value: number | undefined) => (value === undefined ? "–" : formatNumber(value));
   return (
     <div tabIndex={0} role="region" aria-label={name} className="scroll-pane" style={{ height }}>
       <table className="w-full text-left text-label">
-        <thead className="sticky top-0 bg-surface text-text-muted"><tr><th className="py-8 font-medium">{t.chart.date}</th><th className="py-8 text-right font-medium">{unit}</th></tr></thead>
+        <thead className="sticky top-0 bg-surface text-text-muted"><tr><th className="py-8 font-medium">{t.chart.date}</th><th className="py-8 text-right font-medium">{unit}</th>{hoped.size > 0 && <th className="py-8 text-right font-medium">{t.body.expected}</th>}</tr></thead>
         <tbody>
-          {[...points].reverse().map((p) => <tr key={p.date} className="border-t border-border"><td className="py-8">{formatDate(p.date)}</td><td className="py-8 text-right">{formatNumber(p.value)}</td></tr>)}
+          {dates.map((date) => <tr key={date} className="border-t border-border"><td className="py-8">{formatDate(date)}</td><td className="py-8 text-right">{cell(actual.get(date))}</td>{hoped.size > 0 && <td className="py-8 text-right">{cell(hoped.get(date))}</td>}</tr>)}
         </tbody>
       </table>
     </div>

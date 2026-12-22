@@ -8,7 +8,7 @@ export const progress = {
   ranges: { "4w": "4 sem", "12w": "12 sem", "6m": "6 meses", all: "Todo" },
   empty: { title: "Aquí vas a ver tu avance", body: "Guarda tu primer entreno y esta pantalla empieza a llenarse: constancia, fuerza y peso corporal.", action: "Ir a entrenar" },
   tiles: { label: "Resumen", week: "Esta semana", weeks: "Semanas cumplidas", of: "{done} de {planned}", sessions: "Entrenos", sets: "Series" },
-  chart: { data: "Ver los datos", back: "Ver la gráfica", date: "Fecha", value: "Valor", average: "Promedio de 7 días", window: "Periodo visible de {name}", windowHint: "Arrastra la ventana para recorrer tu historia, o sus bordes para acercarte.", from: "Del {from} al {to}" },
+  chart: { expectedUnit: "{unit} esperados", expectedAt: "esperado {kg} kg", data: "Ver los datos", back: "Ver la gráfica", date: "Fecha", value: "Valor", average: "Promedio de 7 días", window: "Periodo visible de {name}", windowHint: "Arrastra la ventana para recorrer tu historia, o sus bordes para acercarte.", from: "Del {from} al {to}" },
   consistency: {
     title: "Constancia",
     streak: "{n} semanas cumpliendo tu plan",
@@ -82,6 +82,11 @@ export const progress = {
       within: "Vas dentro de lo esperado para {phase}: hoy, cerca de {kg} kg.",
       above: "Vas por encima de lo esperado para {phase}: hoy sería cerca de {kg} kg.",
       below: "Vas por debajo de lo esperado para {phase}: hoy sería cerca de {kg} kg.",
+    },
+    pace: {
+      CUT: "En definición lo normal es bajar entre {from} y {to} kg por semana: en 4 semanas, cerca de {kg} kg.",
+      BULK: "En volumen lo normal es subir entre {from} y {to} kg por semana: en 4 semanas, cerca de {kg} kg.",
+      MAINTAIN: "En mantenimiento lo normal es quedarte cerca de {kg} kg.",
     },
     needsPhase: "Elige tu fase en el perfil para ver el peso esperado junto al tuyo.",
     none: "Registra tu peso cuando quieras. Con varios días verás el promedio, que dice más que un solo número.",

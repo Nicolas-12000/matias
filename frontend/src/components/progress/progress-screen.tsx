@@ -104,6 +104,7 @@ function BodyPanel({ body, range, today, beside = false }: { body: Body; range: 
         : <p className="max-w-[65ch] text-text-muted">{body.latest ? b.noneInRange : b.none}</p>}
       {plan && average.length > 0 && (
         <div className="flex flex-col gap-4">
+          <p>{interpolate(b.pace[plan.phase], { from: formatNumber(plan.weekly.from), to: formatNumber(plan.weekly.to), kg: formatNumber(plan.phase === "MAINTAIN" ? plan.at(today) : plan.inFourWeeks) })}</p>
           {off && <p role="status" className={off === "within" ? "text-text-muted" : "text-warning"}>{interpolate(b.status[off], { phase: es.progress.bands[plan.phase].toLowerCase(), kg: formatNumber(plan.at(today)) })}</p>}
         </div>
       )}

@@ -32,6 +32,8 @@ export type SessionResult = {
   excluded?: boolean;
   /** La sesión se cerró incompleta por cansancio. */
   declaredFatigue?: boolean;
+  /** Se entrenó con el chequeo "Cansado": cuenta como evidencia a favor, no en contra (REQ-ENG-9). */
+  tired?: boolean;
 };
 
 /** `steps` ordenados de menor a mayor y sin duplicados. */

@@ -134,3 +134,35 @@ describe("REQ-AGE table starts equal to the base", () => {
     }
   });
 });
+
+describe("tired sessions weigh less, they never invalidate", () => {
+  const tired = (s: SessionResult): SessionResult => ({ ...s, tired: true });
+  const older = [session("2026-12-10", 80, [10, 9, 9]), session("2026-12-06", 80, [10, 10, 10])];
+
+  it("a tired session that went worse is not evidence of worsening", () => {
+    const history = [tired(session("2026-12-14", 80, [9, 8, 8])), ...older];
+    expect(suggestNextTarget(config(), history, ladder([70, 75, 80]), null, ctx()).reason).toBe("HOLD");
+  });
+
+  it("the same session without the tired mark does count", () => {
+    const history = [session("2026-12-14", 80, [9, 8, 8]), ...older];
+    expect(suggestNextTarget(config(), history, ladder([70, 75, 80]), null, ctx()).reason).toBe("RESET");
+  });
+
+  it("the target still follows what really happened in the tired session", () => {
+    const history = [tired(session("2026-12-14", 80, [9, 8, 8])), ...older];
+    expect(suggestNextTarget(config(), history, ladder([70, 75, 80]), null, ctx()).sets.map((s) => s.repGoal)).toEqual([10, 9, 9]);
+  });
+
+  it("a tired session that improved counts in full", () => {
+    const flat = [session("2026-12-10", 80, [10, 9, 8]), session("2026-12-06", 80, [10, 9, 8]), session("2026-11-26", 80, [10, 9, 8])];
+    const history = [tired(session("2026-12-14", 80, [12, 11, 10])), ...flat];
+    expect(detectStall(config(), history)).toBe(false);
+  });
+
+  it("a tired setback does not make a stall", () => {
+    const flat = [session("2026-12-10", 80, [10, 9, 8]), session("2026-12-02", 80, [10, 9, 8])];
+    expect(detectStall(config(), [session("2026-12-14", 80, [10, 9, 8]), ...flat])).toBe(true);
+    expect(detectStall(config(), [tired(session("2026-12-14", 80, [10, 9, 8])), ...flat])).toBe(false);
+  });
+});

@@ -16,7 +16,7 @@ Principles: everything comes from the person's own history; the engine never low
 | REQ-ENG-6 | General fatigue: `FATIGUE_STALLED_SHARE` (0.35) or more of the week's contexts stalled or worsening suggests a full deload week | `DELOAD_SUGGESTED` |
 | REQ-ENG-7 | Drop inside the session: reps falling more than `DROP_EXCESS_POINTS` (15) over the person's own average of the last 6 sessions, or a session 1RM more than 5 % under the median of the last 5, suggests holding the weight today | `HOLD_TODAY` |
 | REQ-ENG-8 | Stall by time: the best estimated 1RM of the last `STALL_WINDOW_DAYS` (21) does not beat the previous 21 days, with at least `STALL_MIN_SESSIONS` (3) sessions of the context | none |
-| REQ-ENG-9 | Optional one-tap pre-workout check "Bien / Normal / Cansado" (not RIR or RPE, ignorable, local, off by default); "Cansado" means no increase is suggested that day | none |
+| REQ-ENG-9 | Optional one-tap pre-workout check "Bien / Normal / Cansado" (not RIR or RPE, ignorable, local, off by default); "Cansado" means no increase is suggested that day. The check is kept on the session and never removes data: statistics and records always count it. In stall and worsening detection a tired session that did not beat the previous one is not evidence against the person; one that did improve counts in full | none |
 
 Worked example for ENG-1: body weight 100 → 70 kg, bench 70 → 60 kg: absolute −14 %, simple relative +22 %, adjusted +9 %.
 

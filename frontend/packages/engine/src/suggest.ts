@@ -54,6 +54,21 @@ function strengthScore(config: RoutineExerciseConfig, session: SessionResult): n
   return Math.max(0, ...results.map((r) => (r.weight === 0 ? r.reps : estimateOneRepMax(r.weight, r.reps))));
 }
 
+/**
+ * Una sesión con el chequeo "Cansado" que no superó a la anterior que cuenta no es evidencia de
+ * estancamiento ni de empeoramiento: el cansancio la explica. Una que sí mejoró se conserva entera,
+ * y en estadísticas y récords nunca se descarta nada. Así declarar cansancio no puede inflar ni
+ * frenar la progresión.
+ * @complexity O(n) en las sesiones recibidas
+ */
+export function withoutTiredSetbacks(config: RoutineExerciseConfig, history: SessionResult[]): SessionResult[] {
+  return history.filter((session, i) => {
+    if (!session.tired || session.excluded) return true;
+    const previous = history.slice(i + 1).find((s) => !s.excluded);
+    return previous === undefined || strengthScore(config, session) > strengthScore(config, previous);
+  });
+}
+
 /** Sesiones que cuentan (sin descargas ni vueltas de pausa) dentro de la ventana, desde `start` y antes de `end`. */
 function stallWindow(history: SessionResult[], start: number, end: number, windowDays: number): SessionResult[] {
   const window: SessionResult[] = [];
@@ -93,7 +108,8 @@ function stalledFrom(
  * @complexity O(w) en las sesiones de la ventana, no en todo el historial
  */
 export function detectStall(config: RoutineExerciseConfig, history: SessionResult[], band?: AgeBand): boolean {
-  return stalledFrom(config, history, 0, history.length, band);
+  const evidence = withoutTiredSetbacks(config, history);
+  return stalledFrom(config, evidence, 0, evidence.length, band);
 }
 
 /** Peso de cada serie: lo que se hizo la última vez; lo que faltó sale del peso de trabajo. */
@@ -415,8 +431,10 @@ export function suggestNextTarget(
     return firstInContext(config, ladder, profile, context);
   }
 
-  const counted = recentCounted(history);
-  const last = counted[0] ?? latest;
+  // El objetivo parte de lo que de verdad pasó; el cansancio solo se quita de la evidencia negativa.
+  const last = recentCounted(history)[0] ?? latest;
+  const evidence = withoutTiredSetbacks(config, history);
+  const counted = recentCounted(evidence);
   const lastWork = workWeight(last);
   const atMin = (count: number): number[] => Array(count).fill(min);
 
@@ -483,7 +501,7 @@ export function suggestNextTarget(
     }
   }
 
-  const run = stallRun(config, history, context.ageBand);
+  const run = stallRun(config, evidence, context.ageBand);
   if (run === 0) return { reason: "HOLD", sets: build(weightList, stepGoals(config, last)) };
 
   const goalsNow = sameGoals(config, last);

@@ -3,7 +3,7 @@
 
 "use client";
 
-import { computeWarmupSets, plateBreakdown, type EquipmentProfile } from "@matias/engine";
+import { computeWarmupSets, plateBreakdown, WARMUP_BY_COUNT, type EquipmentProfile } from "@matias/engine";
 import { es, formatNumber, interpolate } from "@matias/i18n";
 import { useState } from "react";
 import { platesText } from "@/components/today/exercise-card";
@@ -17,7 +17,7 @@ const WORK = ["60", "80", "100"].map((value) => ({ value, label: `${value} ${es.
 export function WarmupDemo() {
   const [work, setWork] = useState("80");
   const [picked, setPicked] = useState(0);
-  const warmups = computeWarmupSets(Number(work), "FULL", { steps: [], increment: null }, PROFILE);
+  const warmups = computeWarmupSets(Number(work), WARMUP_BY_COUNT[3], { steps: [], increment: null }, PROFILE);
   // El último paso es el peso elegido arriba: así se ve que lo de abajo es el camino hasta él.
   const steps = [...warmups.map((w) => ({ weight: w.weight, note: `× ${w.reps}` })), { weight: Number(work), note: t.goal }];
   const current = steps[picked] ?? steps[0]!;

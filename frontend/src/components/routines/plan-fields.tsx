@@ -11,6 +11,7 @@ import type { Plan } from "@/lib/routine-data";
 
 const t = es.routines;
 const SCHEMES = [{ value: "STRAIGHT", label: t.schemes.STRAIGHT }, { value: "TOP_SET_BACKOFF", label: t.schemes.TOP_SET_BACKOFF }] as const;
+const WARMUPS = ["auto", "0", "1", "2", "3", "4"].map((value) => ({ value, label: value === "auto" ? t.warmupsAuto : value }));
 const MAX_SETS = 10;
 const LIMIT = { REPS: 100, SECONDS: 200 } as const;
 
@@ -30,10 +31,14 @@ export function PlanFields({ plan, measure, onChange }: { plan: Plan; measure: E
         <Segmented label={t.scheme} options={SCHEMES} value={plan.setScheme} onChange={(setScheme) => onChange({ setScheme, ...(setScheme === "TOP_SET_BACKOFF" && { sets: Math.max(2, plan.sets) }) })} />
         <p className="text-label font-normal text-text-muted">{interpolate(t.schemeHelp[plan.setScheme], { percent: plan.backoffPercent })}</p>
       </div>
-      <label className="flex min-h-touch cursor-pointer items-center justify-between gap-12">
-        {t.warmups}
-        <input type="checkbox" className="size-24" checked={plan.warmupEnabled} onChange={(e) => onChange({ warmupEnabled: e.target.checked })} />
-      </label>
+      <div className="flex flex-col gap-8">
+        <p aria-hidden>{t.warmups}</p>
+        <Segmented
+          compact label={t.warmups} options={WARMUPS} value={plan.warmupEnabled ? String(plan.warmupSets ?? "auto") : "0"}
+          onChange={(v) => onChange({ warmupEnabled: v !== "0", warmupSets: v === "auto" || v === "0" ? null : Number(v) })}
+        />
+        <p className="text-label font-normal text-text-muted">{t.warmupsHelp}</p>
+      </div>
     </div>
   );
 }

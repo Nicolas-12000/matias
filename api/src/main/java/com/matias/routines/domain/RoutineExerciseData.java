@@ -18,7 +18,8 @@ public record RoutineExerciseData(
     int repMax,
     SetScheme setScheme,
     Integer backoffPercent,
-    boolean warmupEnabled) {
+    boolean warmupEnabled,
+    Integer warmupSets) {
 
   public static final int DEFAULT_BACKOFF_PERCENT = 10;
 
@@ -38,6 +39,9 @@ public record RoutineExerciseData(
     }
     if (position < 0 || position > 200) {
       throw new RuleViolationException(ErrorCode.VALIDATION_FAILED, "position is out of range");
+    }
+    if (warmupSets != null && (warmupSets < 0 || warmupSets > 4)) {
+      throw new RuleViolationException(ErrorCode.VALIDATION_FAILED, "warmupSets is out of range");
     }
     plan().validate();
   }

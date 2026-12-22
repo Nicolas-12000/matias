@@ -26,6 +26,7 @@ export type CardActions = {
   edit: (row: WorkoutRow) => void;
   toggleWarmup: (warmup: Warmup) => void;
   skipWarmups: () => void;
+  restoreWarmups: () => void;
   acceptOffer: () => void;
   setUnit: (unit: WeightUnit) => void;
   setIncrement: (increment: number) => void;
@@ -78,7 +79,13 @@ export function ExerciseCard({ exercise, busy, actions }: { exercise: WorkoutExe
       </header>
 
       {/* Con la primera serie hecha ya se calentó: la línea sobra. */}
-      {exercise.warmups.length > 0 && rows.every((r) => !r.saved) && <Warmups exercise={exercise} busy={busy} actions={actions} />}
+      {rows.every((r) => !r.saved) && exercise.warmups.length > 0 && <Warmups exercise={exercise} busy={busy} actions={actions} />}
+      {rows.every((r) => !r.saved) && exercise.warmupsSkipped && (
+        <p className="flex flex-wrap items-center gap-x-8 text-label text-text-muted">
+          {t.warmup.skipped}
+          <Button variant="ghost" className="px-8!" onClick={actions.restoreWarmups}>{t.warmup.restore}</Button>
+        </p>
+      )}
 
       <SetTable exercise={exercise} active={active} busy={busy} actions={actions} />
 
@@ -159,37 +166,33 @@ export function SetRow({ row, unit, active, record = false, busy, actions }: { r
   );
 }
 
-/** Los pesos se leen sin abrir nada; al tocar la línea aparecen las filas con ✓ y los discos. */
+/** Cada paso con su peso, sus repeticiones y sus discos, a la vista; se pueden saltar por ejercicio. */
 function Warmups({ exercise, busy, actions }: { exercise: WorkoutExercise; busy: boolean; actions: CardActions }) {
   return (
-    <div className="flex items-start gap-8 text-label">
-      <details className="group min-w-0 flex-1">
-        <summary className="flex min-h-touch cursor-pointer list-none flex-wrap items-center gap-x-8 [&::-webkit-details-marker]:hidden">
-          <CaretDown size={16} className="shrink-0 text-text-muted transition-transform group-open:rotate-180" aria-hidden />
-          <span className="text-text-muted">{t.warmup.title}</span>
-          <span>{exercise.warmups.map((w) => `${formatNumber(w.weight)} × ${w.reps}`).join(" · ")}</span>
-        </summary>
-        <ul className="flex flex-col">
-          {exercise.warmups.map((w) => {
-            const weight = formatNumber(w.weight);
-            const plates = platesText(exercise, w.weight);
-            return (
-              <li key={w.setNumber}>
-                <label className="flex min-h-touch cursor-pointer items-center gap-12 border-t border-border">
-                  <input
-                    type="checkbox" className="size-24" checked={w.savedId !== null} onChange={() => { if (!busy) actions.toggleWarmup(w); }}
-                    aria-label={interpolate(w.savedId ? t.warmup.unmark : t.warmup.mark, { weight })}
-                  />
-                  <span>{weight} × {w.reps}</span>
-                  {plates && <span className="ml-auto text-right font-normal text-text-muted">{plates}</span>}
-                </label>
-              </li>
-            );
-          })}
-        </ul>
-      </details>
-      <Button variant="ghost" className="shrink-0 px-8!" onClick={actions.skipWarmups}>{t.warmup.skip}</Button>
-    </div>
+    <section aria-label={t.warmup.title} className="flex flex-col text-label">
+      <div className="flex items-center justify-between gap-8">
+        <h3 className="text-text-muted">{t.warmup.title}</h3>
+        <Button variant="ghost" className="shrink-0 px-8!" onClick={actions.skipWarmups}>{t.warmup.skip}</Button>
+      </div>
+      <ul className="flex flex-col">
+        {exercise.warmups.map((w) => {
+          const weight = formatNumber(w.weight);
+          const plates = platesText(exercise, w.weight);
+          return (
+            <li key={w.setNumber}>
+              <label className="flex min-h-touch cursor-pointer items-center gap-12 border-t border-border">
+                <input
+                  type="checkbox" className="size-24" checked={w.savedId !== null} onChange={() => { if (!busy) actions.toggleWarmup(w); }}
+                  aria-label={interpolate(w.savedId ? t.warmup.unmark : t.warmup.mark, { weight })}
+                />
+                <span className="tabular-nums">{weight} {es.app.units[exercise.unit]} × {w.reps}</span>
+                {plates && <span className="ml-auto text-right font-normal text-text-muted">{plates}</span>}
+              </label>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 

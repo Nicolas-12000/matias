@@ -49,6 +49,8 @@ export type WorkoutExercise = {
   offerAccepted: boolean;
   rows: WorkoutRow[];
   warmups: Array<{ setNumber: number; weight: number; reps: number; savedId: string | null }>;
+  /** La persona las saltó hoy y puede volver a verlas. */
+  warmupsSkipped: boolean;
   /** El más importante primero; durante el entreno solo se muestra ese (DESIGN.md §6.1). */
   alerts: Alert[];
   /** Último peso en otro gimnasio; `gymName` null es "Mi gimnasio". */
@@ -84,11 +86,16 @@ const choose = (kind: "accepted" | "skipped") => (db: MatiasDatabase, date: stri
   });
 export const acceptOffer = choose("accepted");
 export const skipWarmups = choose("skipped");
+export const restoreWarmups = (db: MatiasDatabase, date: string, exerciseId: string): Promise<void> =>
+  db.transaction("rw", db.meta, async () => {
+    const choices = await readChoices(db, date);
+    await db.meta.put({ key: "dayChoices", value: { ...choices, skipped: choices.skipped.filter((id) => id !== exerciseId) } });
+  });
 
 function configOf(planned: PlannedRow, exercise: ExerciseRow): RoutineExerciseConfig {
   return {
     exerciseId: exercise.id, sets: planned.sets, repRange: { min: planned.repMin, max: planned.repMax }, setScheme: planned.setScheme,
-    backoffPercent: planned.backoffPercent, warmupEnabled: planned.warmupEnabled, equipmentType: exercise.equipmentType,
+    backoffPercent: planned.backoffPercent, warmupEnabled: planned.warmupEnabled, warmupSets: planned.warmupSets ?? null, equipmentType: exercise.equipmentType,
     measure: exercise.measure, loadDirection: exercise.loadDirection, laterality: exercise.laterality, bodyweightFactor: exercise.bodyweightFactor,
   };
 }
@@ -185,10 +192,15 @@ async function loadExercise(db: MatiasDatabase, planned: PlannedRow, exercise: E
   const step = settings?.increment ?? exercise.defaultIncrement ?? DEFAULT_STEP[unit];
   const rows = buildRows({ config, targets: offerAccepted ? offer.sets : target.sets, work, previousSets, calibrates, profile, ladder, step, inUnit });
 
-  const scheme = shared.choices.skipped.includes(exercise.id) ? "NONE" : chooseWarmupScheme(config, firstForMuscle);
-  const warmups = computeWarmupSets(rows[0]?.weight ?? 0, scheme, ladder, profile).map((w, i) => ({
+  const workWeight = rows[0]?.weight ?? 0;
+  const scheme = chooseWarmupScheme(config, {
+    compound: exercise.muscles.some((m) => m.role === "SECONDARY"), isFirstForPrimaryMuscleToday: firstForMuscle, workWeight, profile,
+  });
+  const ramp = computeWarmupSets(workWeight, scheme, ladder, profile).map((w, i) => ({
     ...w, setNumber: i + 1, savedId: current.find((s) => s.isWarmup && s.setNumber === i + 1)?.id ?? null,
   }));
+  const warmupsSkipped = ramp.length > 0 && shared.choices.skipped.includes(exercise.id);
+  const warmups = warmupsSkipped ? [] : ramp;
 
   const alerts = [
     ...(offerAccepted ? [] : alertsFromTarget(exercise.id, target)),
@@ -203,7 +215,7 @@ async function loadExercise(db: MatiasDatabase, planned: PlannedRow, exercise: E
     record: recordIn(shared.recordOf, { config, bySession, sessions, bodyWeightKg: shared.bodyWeightKg }),
     exerciseId: exercise.id, name: exercise.name, config, unit, profile, step, target,
     reason: calibrates && work.length > 0 ? "CALIBRATING" : target.reason,
-    offerAccepted, rows, warmups, elsewhere,
+    offerAccepted, rows, warmups, warmupsSkipped, elsewhere,
     alerts: alerts.sort((a, b) => rank(a) - rank(b)),
     needsIncrement: readyLastTime && nextLadderStep(ladder, top) === null && (profile === null || possibleWeights(profile, top * 2).every((w) => w <= top)),
   };
@@ -343,7 +355,7 @@ export const removeSet = (db: MatiasDatabase, setId: string, now: string, opId: 
 
 /** Descartar solo es posible sin series registradas (AGENTS.md §2, regla 2). */
 export async function discardSession(db: MatiasDatabase, sessionId: string, now: string, opId: string): Promise<boolean> {
-  if ((await db.table("setEntry").where("sessionId").equals(sessionId).count()) > 0) return false;
+  if ((await db.table("setEntry").where("sessionId").equals(sessionId).filter((r) => !r.isWarmup).count()) > 0) return false;
   await updateSession(db, sessionId, { status: "DISCARDED", finishedAt: now }, opId, now);
   return true;
 }

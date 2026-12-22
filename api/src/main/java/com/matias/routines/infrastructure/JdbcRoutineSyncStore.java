@@ -65,7 +65,7 @@ class JdbcRoutineSyncStore implements RoutineSyncStore {
       UPDATE routines_exercises
       SET exercise_id = :exerciseId, position = :position, sets = :sets, rep_min = :repMin,
           rep_max = :repMax, set_scheme = :setScheme, backoff_percent = :backoffPercent,
-          warmup_enabled = :warmupEnabled, deleted_at = NULL, client_updated_at = :clientAt,
+          warmup_enabled = :warmupEnabled, warmup_sets = :warmupSets, deleted_at = NULL, client_updated_at = :clientAt,
           updated_at = now()
       WHERE id = :id AND owner_id = :owner AND client_updated_at <= :clientAt
       """;
@@ -73,9 +73,9 @@ class JdbcRoutineSyncStore implements RoutineSyncStore {
   static final String EXERCISE_INSERT =
       """
       INSERT INTO routines_exercises (id, owner_id, routine_day_id, exercise_id, position, sets, rep_min,
-          rep_max, set_scheme, backoff_percent, warmup_enabled, client_updated_at)
+          rep_max, set_scheme, backoff_percent, warmup_enabled, warmup_sets, client_updated_at)
       VALUES (:id, :owner, :routineDayId, :exerciseId, :position, :sets, :repMin, :repMax, :setScheme,
-          :backoffPercent, :warmupEnabled, :clientAt)
+          :backoffPercent, :warmupEnabled, :warmupSets, :clientAt)
       """;
   static final String EXERCISE_DELETE =
       """
@@ -149,6 +149,7 @@ class JdbcRoutineSyncStore implements RoutineSyncStore {
     f.put("setScheme", d.setScheme().name());
     f.put("backoffPercent", d.plan().backoffPercent());
     f.put("warmupEnabled", d.warmupEnabled());
+    f.put("warmupSets", d.warmupSets());
     rows.upsert(EXERCISE_UPDATE, EXERCISE_OWNER, EXERCISE_INSERT, owner, id, clientAt, f);
   }
 

@@ -6,18 +6,26 @@
 /** Escalón por defecto cuando no hay escalera ni salto definido por la persona. */
 export const DEFAULT_INCREMENT = 2.5;
 
-/** Porcentajes y repeticiones de las aproximaciones. */
-export const WARMUP_FULL = [
-  { percent: 40, reps: 8 },
-  { percent: 55, reps: 5 },
-  { percent: 70, reps: 3 },
-  { percent: 85, reps: 1 },
+/** Aproximaciones (REQ-WARM): % del peso de trabajo × repeticiones, según cuántas series se hacen (0 a 4). */
+export const WARMUP_BY_COUNT = [
+  [],
+  [{ percent: 60, reps: 8 }],
+  [{ percent: 50, reps: 8 }, { percent: 75, reps: 3 }],
+  [{ percent: 40, reps: 8 }, { percent: 60, reps: 5 }, { percent: 80, reps: 3 }],
+  [{ percent: 40, reps: 8 }, { percent: 60, reps: 5 }, { percent: 80, reps: 3 }, { percent: 90, reps: 1 }],
 ] as const;
 
-export const WARMUP_SHORT = [
-  { percent: 50, reps: 8 },
-  { percent: 75, reps: 3 },
-] as const;
+/** Segundo compuesto del mismo músculo: ya se llega caliente y basta un tanteo. */
+export const WARMUP_SECOND_COMPOUND = [{ percent: 70, reps: 4 }] as const;
+
+/** Con barra, un trabajo de hasta estas veces la barra vacía es liviano. */
+export const WARMUP_LIGHT_BAR_FACTOR = 2;
+
+/** Rangos que topan en estas repeticiones o menos son pesados: suman una serie. */
+export const WARMUP_HEAVY_REPS = 5;
+
+/** Cuanto más cerca del peso de trabajo, menos repeticiones: por encima de `over` (fracción), como mucho `reps`. */
+export const WARMUP_REP_CAPS = [{ over: 0.75, reps: 3 }, { over: 0.6, reps: 5 }] as const;
 
 /** Días sin hacer un ejercicio para tratarlo como vuelta de pausa. */
 export const RETURN_BREAK_DAYS = 14;

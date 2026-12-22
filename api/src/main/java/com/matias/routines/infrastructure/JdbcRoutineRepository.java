@@ -58,7 +58,7 @@ class JdbcRoutineRepository implements RoutineRepository {
   static final String EXERCISES =
       """
       SELECT e.routine_day_id, e.exercise_id, e.position, e.sets, e.rep_min, e.rep_max,
-             e.set_scheme, e.backoff_percent, e.warmup_enabled
+             e.set_scheme, e.backoff_percent, e.warmup_enabled, e.warmup_sets
       FROM routines_exercises e
       JOIN routines_days d ON d.id = e.routine_day_id
       WHERE d.routine_id = :routineId AND d.deleted_at IS NULL AND e.deleted_at IS NULL
@@ -80,9 +80,9 @@ class JdbcRoutineRepository implements RoutineRepository {
   private static final String INSERT_EXERCISE =
       """
       INSERT INTO routines_exercises (id, owner_id, routine_day_id, exercise_id, position, sets,
-          rep_min, rep_max, set_scheme, backoff_percent, warmup_enabled)
+          rep_min, rep_max, set_scheme, backoff_percent, warmup_enabled, warmup_sets)
       VALUES (:id, :owner, :dayId, :exerciseId, :position, :sets, :repMin, :repMax, :scheme,
-          :backoff, :warmup)
+          :backoff, :warmup, :warmupSets)
       """;
 
   static final String UNPUBLISH =
@@ -166,7 +166,8 @@ class JdbcRoutineRepository implements RoutineRepository {
                       rs.getObject("exercise_id", UUID.class),
                       rs.getInt("position"),
                       plan,
-                      rs.getBoolean("warmup_enabled")));
+                      rs.getBoolean("warmup_enabled"),
+                      rs.getObject("warmup_sets", Integer.class)));
           return null;
         })
         .list();
@@ -215,7 +216,8 @@ class JdbcRoutineRepository implements RoutineRepository {
                 .addValue("repMax", e.plan().repMax())
                 .addValue("scheme", e.plan().setScheme().name())
                 .addValue("backoff", e.plan().backoffPercent())
-                .addValue("warmup", e.warmupEnabled()));
+                .addValue("warmup", e.warmupEnabled())
+                .addValue("warmupSets", e.warmupSets()));
       }
     }
     batch.batchUpdate(INSERT_DAY, days.toArray(SqlParameterSource[]::new));

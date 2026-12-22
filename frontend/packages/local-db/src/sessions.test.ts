@@ -66,6 +66,7 @@ describe("closeIdleSessions", () => {
 describe("finishSession and reopenSession", () => {
   it("finishes as COMPLETED or INCOMPLETE with a reason", async () => {
     const { session } = await start(at("06:00"));
+    await logSet(session.id, 1, at("06:30"));
     await finishSession(db, session.id, { incomplete: true, reason: "FATIGUE" }, at("07:30"), newId());
     expect(await db.table("workoutSession").get(session.id)).toMatchObject({ status: "INCOMPLETE", incompleteReason: "FATIGUE", finishedAt: at("07:30") });
   });

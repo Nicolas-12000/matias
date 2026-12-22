@@ -3,7 +3,7 @@
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { newId, openDatabase, writeEntity, type MatiasDatabase, type WritableEntity } from "./index";
-import { acceptOffer, discardSession, loadWorkout, logSet, removeSet, skipWarmups, type LogSet } from "./workout";
+import { acceptOffer, discardSession, loadWorkout, logSet, removeSet, restoreWarmups, skipWarmups, type LogSet } from "./workout";
 
 const TODAY = "2026-12-21";
 const at = (date: string, minute = 0) => `${date}T12:${String(minute).padStart(2, "0")}:00.000Z`;
@@ -15,7 +15,7 @@ const put = (entity: WritableEntity, entityId: string, data: Record<string, unkn
 
 const exercise = (name: string, equipmentType: string, extra = {}) => ({
   scope: "PERSONAL", name, equipmentType, measure: "REPS", loadDirection: "ADDED", laterality: "BILATERAL",
-  bodyweightFactor: null, defaultIncrement: null, archivedAt: null, muscles: [{ muscle: "CHEST", role: "PRIMARY" }], ...extra,
+  bodyweightFactor: null, defaultIncrement: null, archivedAt: null, muscles: [{ muscle: "CHEST", role: "PRIMARY" }, { muscle: "TRICEPS", role: "SECONDARY" }], ...extra,
 });
 const planned = (exerciseId: string, position: number, extra = {}) => ({
   routineDayId: DAY, exerciseId, position, sets: 3, repMin: 8, repMax: 12, setScheme: "STRAIGHT", backoffPercent: 10, warmupEnabled: true, ...extra,
@@ -65,7 +65,7 @@ describe("loadWorkout", () => {
     expect(bench!.target.reason).toBe("INCREASE");
     expect(bench!.rows.map((r) => [r.weight, r.goal])).toEqual([[65, 8], [65, 8], [65, 8]]);
     expect(bench!.rows[0]!.previous).toEqual({ weight: 60, unit: "KG", amount: 12 });
-    expect(bench!.warmups.map((w) => [w.weight, w.reps])).toEqual([[25, 8], [35, 5], [45, 3], [55, 1]]);
+    expect(bench!.warmups.map((w) => [w.weight, w.reps])).toEqual([[25, 8], [35, 5], [50, 3]]);
   });
 
   it("calibrates the next set of a first session (P22)", async () => {
@@ -189,11 +189,20 @@ describe("choices for today", () => {
     expect([after.rows[0]!.weight, after.rows[0]!.goal, after.offerAccepted]).toEqual([60, 12, true]);
   });
 
+  it("a session with only warm-ups is discarded, not counted as trained (REQ-WARM-5)", async () => {
+    await log({ isWarmup: true, weight: 25, amount: 8 });
+    const open = await db.table("workoutSession").where("status").equals("IN_PROGRESS").first();
+    expect(await discardSession(db, open.id, at(TODAY, 5), newId())).toBe(true);
+    expect((await db.table("workoutSession").get(open.id)).status).toBe("DISCARDED");
+  });
+
   it("skipping warmups hides them today and changes no suggestion (P43)", async () => {
     await pastSession("2026-12-14", BENCH, [[60, 12], [60, 12], [60, 12]]);
     await skipWarmups(db, TODAY, BENCH);
     const [bench] = await load();
-    expect([bench!.warmups.length, bench!.rows[0]!.weight]).toEqual([0, 65]);
+    expect([bench!.warmups.length, bench!.warmupsSkipped, bench!.rows[0]!.weight]).toEqual([0, true, 65]);
+    await restoreWarmups(db, TODAY, BENCH);
+    expect((await load())[0]!.warmups.length).toBeGreaterThan(0);
   });
 });
 

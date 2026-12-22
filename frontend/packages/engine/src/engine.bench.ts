@@ -5,6 +5,7 @@ import { describe, test } from "vitest";
 import { buildWeightLadder } from "./ladder";
 import { suggestNextTarget } from "./suggest";
 import { SYNTHETIC_CONFIG, SYNTHETIC_TODAY, syntheticHistory } from "./synthetic";
+import { WARMUP_BY_COUNT } from "./thresholds";
 import { computeWarmupSets } from "./warmup";
 
 const history = syntheticHistory();
@@ -18,7 +19,7 @@ describe("engine over five years of history", () => {
   });
   test("computeWarmupSets", async ({ bench }) => {
     await bench("computeWarmupSets", () => {
-      computeWarmupSets(100, "FULL", ladder);
+      computeWarmupSets(100, WARMUP_BY_COUNT[4], ladder);
     }).run();
   });
   test("buildWeightLadder", async ({ bench }) => {

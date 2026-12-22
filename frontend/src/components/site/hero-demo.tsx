@@ -34,7 +34,7 @@ const exerciseOf = (sets: Logged[], unit: WeightUnit, bar: number | null): Worko
       exerciseId: "demo", sets: REPS.length, repRange: { min: 8, max: 12 }, setScheme: "STRAIGHT", backoffPercent: 10, warmupEnabled: false,
       equipmentType: "BARBELL", measure: "REPS", loadDirection: "ADDED", laterality: "BILATERAL", bodyweightFactor: null,
     },
-    profile: { ...TYPICAL_BARBELL[unit], barWeight: bar ?? TYPICAL_BARBELL[unit].barWeight }, target: { sets: REPS.map(() => ({ weight: now, repGoal: GOAL })), reason: "INCREASE" }, warmups: [],
+    profile: { ...TYPICAL_BARBELL[unit], barWeight: bar ?? TYPICAL_BARBELL[unit].barWeight }, target: { sets: REPS.map(() => ({ weight: now, repGoal: GOAL })), reason: "INCREASE" }, warmups: [], warmupsSkipped: false,
     rows: sets.map((set, i) => ({
       setNumber: i + 1, side: null, weight: set?.weight ?? now, goal: GOAL, previous: { weight: before, unit, amount: 12 },
       saved: set && { id: String(i), performedAt: "", unit, ...set },
@@ -77,7 +77,7 @@ export function HeroDemo() {
     setUnit: (to) => { setUnit(to); setBar(null); setState(START); },
     setBar,
     // La demo no trae aproximaciones, ofertas ni saltos por definir: esos controles no se dibujan.
-    toggleWarmup() {}, skipWarmups() {}, acceptOffer() {}, setIncrement() {},
+    toggleWarmup() {}, skipWarmups() {}, restoreWarmups() {}, acceptOffer() {}, setIncrement() {},
   };
   return (
     <div ref={ref} className="flex w-full max-w-[480px] flex-col items-center gap-8">

@@ -1251,6 +1251,7 @@ components:
         setScheme: { type: string, enum: [STRAIGHT, TOP_SET_BACKOFF] }
         backoffPercent: { type: integer, minimum: 5, maximum: 30 }
         warmupEnabled: { type: boolean }
+        warmupSets: { type: [integer, "null"] }
     RoutineDay:
       type: object
       required: [dayOfWeek, kind, exercises]
@@ -1341,6 +1342,7 @@ components:
         setScheme: { type: string, enum: [STRAIGHT, TOP_SET_BACKOFF] }
         backoffPercent: { type: integer }
         warmupEnabled: { type: boolean }
+        warmupSets: { type: [integer, "null"], minimum: 0, maximum: 4, description: "Warm-up sets chosen by the person; null lets the app decide" }
     SyncDataExercise:
       type: object
       additionalProperties: false

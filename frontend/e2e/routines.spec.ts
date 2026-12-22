@@ -73,7 +73,7 @@ test("an own exercise is created once, joins a day, and an empty day can copy an
   const day = dialog.getByRole("group", { name: "Días en los que lo haces" }).getByRole("button").first();
   await day.click();
   await dialog.getByRole("button", { name: "Más series" }).click();
-  await dialog.getByRole("checkbox", { name: "Mostrar aproximaciones" }).uncheck();
+  await dialog.getByRole("group", { name: "Series de aproximación" }).getByText("0", { exact: true }).click();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await dialog.getByRole("button", { name: "Crear ejercicio" }).dblclick();
   await expect(dialog.getByRole("button", { name: /: 4 × 8–12/ })).toContainText("sin aproximaciones");

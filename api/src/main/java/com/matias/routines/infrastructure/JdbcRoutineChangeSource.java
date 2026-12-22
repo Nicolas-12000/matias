@@ -32,7 +32,7 @@ public class JdbcRoutineChangeSource implements SyncChangeSource {
       """;
   static final String EXERCISE_ROWS =
       """
-      SELECT 'routineExercise' AS entity, id AS id, updated_at, deleted_at IS NOT NULL AS deleted, jsonb_build_object('routineDayId', t.routine_day_id, 'exerciseId', t.exercise_id, 'position', t.position, 'sets', t.sets, 'repMin', t.rep_min, 'repMax', t.rep_max, 'setScheme', t.set_scheme, 'backoffPercent', t.backoff_percent, 'warmupEnabled', t.warmup_enabled) AS data
+      SELECT 'routineExercise' AS entity, id AS id, updated_at, deleted_at IS NOT NULL AS deleted, jsonb_build_object('routineDayId', t.routine_day_id, 'exerciseId', t.exercise_id, 'position', t.position, 'sets', t.sets, 'repMin', t.rep_min, 'repMax', t.rep_max, 'setScheme', t.set_scheme, 'backoffPercent', t.backoff_percent, 'warmupEnabled', t.warmup_enabled, 'warmupSets', t.warmup_sets) AS data
       FROM routines_exercises t
       """;
   private static final String PAGE =

@@ -113,6 +113,15 @@ Story: US-17.
 - REQ-WEIGH-6: one weigh-in a week is enough, and the app never asks for more. The weekly rate is the straight line that best fits the weigh-ins of the last 6 weeks, and needs 3 of them across 14 days or more. From it come the estimated date of the goal and a dashed projection of up to 4 weeks on the chart. Weighing more often is welcome and only makes it steadier.
 - REQ-WEIGH-5 (with REQ-PUSH, not built yet): on a day when the weigh-in is due, the daily push adds it to its text. The service worker decides it from local data, so the push still carries no payload.
 
+## Warm-up sets (REQ-WARM)
+
+- REQ-WARM-1: warm-ups are percentages of the working weight, so they are never as heavy as the work sets; REQ-GYM-8 also applies.
+- REQ-WARM-2: automatic ramp. Compound (the exercise has helper muscles) that opens its muscle: 40×8, 60×5, 80×3, plus 90×1 when the range tops at 5 reps or fewer; a light barbell work weight (at most twice the bar): 50×8, 75×3. A later compound of the same muscle: 70×4. Isolation that opens its muscle: 60×8; later isolation: none. Assisted and timed exercises: none.
+- REQ-WARM-3: per exercise in the plan the person can leave it automatic or choose 0 to 4 sets.
+- REQ-WARM-4: the screen shows the weight, reps and plates of every warm-up, and each exercise can skip them for today and bring them back. Skipping changes no suggestion.
+- REQ-WARM-5: warm-ups are there to prepare, not to tire. A warm-up heavier than 60 % of the work weight asks at most 5 reps, and above 75 % at most 3 (this only happens when the empty bar is the floor). They never count for progression, records, volume or consistency: a session with only warm-ups is `DISCARDED`.
+- These numbers are a practical convention; the evidence on how many warm-up sets are best is limited and the app claims no injury prevention.
+
 ## Personal records (REQ-RECORD)
 
 - REQ-RECORD-1: a set is a record when its estimated 1RM (Epley, in kg) is strictly above the best of every earlier session of that exercise. Timed exercises compare seconds. Machines and cables compare inside the same gym (REQ-GYM-5).

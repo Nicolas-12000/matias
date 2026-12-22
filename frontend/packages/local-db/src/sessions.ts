@@ -19,6 +19,10 @@ async function lastSetAt(db: MatiasDatabase, sessionId: string): Promise<string 
   return rows.reduce<string | null>((latest, r) => (latest === null || String(r.performedAt) > latest ? String(r.performedAt) : latest), null);
 }
 
+/** Las aproximaciones no hacen un entreno: sin series de trabajo no cuenta para nada (REQ-WARM-5). */
+const hasWorkSet = async (db: MatiasDatabase, sessionId: string): Promise<boolean> =>
+  (await db.table<EntityRow, string>("setEntry").where("sessionId").equals(sessionId).filter((r) => !r.isWarmup).count()) > 0;
+
 const update = (db: MatiasDatabase, row: SessionRow, changes: Partial<SessionRow>, opId: string, now: string) =>
   writeEntity(db, { opId, entity: "workoutSession", entityId: row.id, data: { ...rowData(row), ...changes }, now });
 
@@ -50,8 +54,9 @@ export async function closeIdleSessions(db: MatiasDatabase, now: string, newOpId
   for (const row of await sessions(db).where("status").equals("IN_PROGRESS").toArray()) {
     const outcome = idleClosure({ status: "IN_PROGRESS", startedAt: row.startedAt, lastSetAt: await lastSetAt(db, row.id) }, now);
     if (!outcome) continue;
-    await update(db, row, outcome, newOpId(), now);
-    closed.push({ ...row, ...outcome });
+    const result = (await hasWorkSet(db, row.id)) ? outcome : { ...outcome, status: "DISCARDED" as const };
+    await update(db, row, result, newOpId(), now);
+    closed.push({ ...row, ...result });
   }
   return closed;
 }
@@ -61,8 +66,10 @@ export type FinishOptions = { incomplete: boolean; reason?: "NO_TIME" | "FATIGUE
 export async function finishSession(db: MatiasDatabase, sessionId: string, options: FinishOptions, now: string, opId: string): Promise<void> {
   const row = await sessions(db).get(sessionId);
   if (!row || row.status !== "IN_PROGRESS") return;
+  const worked = await hasWorkSet(db, sessionId);
   await update(db, row, {
-    status: options.incomplete ? "INCOMPLETE" : "COMPLETED", finishedAt: now, incompleteReason: options.incomplete ? (options.reason ?? null) : null,
+    status: !worked ? "DISCARDED" : options.incomplete ? "INCOMPLETE" : "COMPLETED", finishedAt: now,
+    incompleteReason: worked && options.incomplete ? (options.reason ?? null) : null,
   }, opId, now);
 }
 

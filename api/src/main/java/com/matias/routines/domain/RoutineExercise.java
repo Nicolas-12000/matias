@@ -7,4 +7,8 @@ import java.util.UUID;
 
 /** Ejercicio dentro de un día de rutina. */
 public record RoutineExercise(
-    UUID exerciseId, int position, RoutineExercisePlan plan, boolean warmupEnabled) {}
+    UUID exerciseId,
+    int position,
+    RoutineExercisePlan plan,
+    boolean warmupEnabled,
+    Integer warmupSets) {}

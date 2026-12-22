@@ -728,6 +728,7 @@ export interface components {
             setScheme: "STRAIGHT" | "TOP_SET_BACKOFF";
             backoffPercent: number;
             warmupEnabled: boolean;
+            warmupSets?: number | null;
         };
         RoutineDay: {
             /** @description Monday is 1. */
@@ -803,6 +804,8 @@ export interface components {
             setScheme: "STRAIGHT" | "TOP_SET_BACKOFF";
             backoffPercent: number;
             warmupEnabled: boolean;
+            /** @description Warm-up sets chosen by the person; null lets the app decide */
+            warmupSets?: number | null;
         };
         SyncDataExercise: {
             /** @enum {string} */

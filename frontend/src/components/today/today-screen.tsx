@@ -12,7 +12,7 @@ import { LogWeightSheet } from "@/components/progress/weight-sheet";
 import { SavedWhere } from "@/components/account/saved-where";
 import { es, formatNumber, interpolate } from "@matias/i18n";
 import {
-  acceptOffer, discardSession, finishSession, logSet, newId, removeSet, reopenSession, skipWarmups,
+  acceptOffer, discardSession, finishSession, logSet, newId, removeSet, reopenSession, restoreWarmups, skipWarmups,
   type MatiasDatabase, type WorkoutExercise, type WorkoutRow,
 } from "@matias/local-db";
 import { Link } from "@/components/ui/link";
@@ -133,6 +133,7 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
       else save({ setNumber: w.setNumber, side: null, weight: w.weight, goal: w.reps, previous: null, saved: null }, w.weight, w.reps, true);
     },
     skipWarmups: () => exercise && void act((db) => skipWarmups(db, data.date, exercise.exerciseId)),
+    restoreWarmups: () => exercise && void act((db) => restoreWarmups(db, data.date, exercise.exerciseId)),
     acceptOffer: () => exercise && void act((db) => acceptOffer(db, data.date, exercise.exerciseId)),
     setUnit: (unit) => void saveSettings({ unit }),
     setBar: (barWeight) => void saveSettings({ barWeight }),

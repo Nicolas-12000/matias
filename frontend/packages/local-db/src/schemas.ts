@@ -35,6 +35,7 @@ const routineExerciseData: z.ZodType<Schemas["SyncDataRoutineExercise"]> = z.obj
   setScheme: z.enum(["STRAIGHT", "TOP_SET_BACKOFF"]),
   backoffPercent: z.number().int().min(5).max(30),
   warmupEnabled: z.boolean(),
+  warmupSets: z.number().int().min(0).max(4).nullable().optional(),
 });
 
 const muscleEntry = z.object({

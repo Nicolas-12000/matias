@@ -13,6 +13,8 @@ export type RoutineExerciseConfig = {
   /** Solo TOP_SET_BACKOFF; por defecto 10. */
   backoffPercent: number;
   warmupEnabled: boolean;
+  /** Aproximaciones elegidas por la persona (0 a 4); sin valor, las decide la app. */
+  warmupSets?: number | null;
   equipmentType: EquipmentType;
   /** Con SECONDS, repRange y reps se leen como segundos. */
   measure: "REPS" | "SECONDS";
@@ -39,7 +41,7 @@ export type SessionResult = {
 /** `steps` ordenados de menor a mayor y sin duplicados. */
 export type WeightLadder = { steps: number[]; increment: number | null };
 
-export type WarmupScheme = "FULL" | "SHORT" | "NONE";
+export type WarmupScheme = ReadonlyArray<{ readonly percent: number; readonly reps: number }>;
 export type WarmupSet = { weight: number; reps: number };
 
 export type BodyPhase = "CUT" | "MAINTAIN" | "BULK";

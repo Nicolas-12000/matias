@@ -92,11 +92,11 @@ class AdminUsersApiTest {
                 .with(admin(adminSub))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(invite("x@example.com", "USER")))
-        .andExpect(status().isUnprocessableEntity());
+        .andExpect(status().isUnprocessableContent());
     inviteAs(adminSub, UUID.randomUUID().toString(), invite("not-an-email", "USER"))
-        .andExpect(status().isUnprocessableEntity());
+        .andExpect(status().isUnprocessableContent());
     inviteAs(adminSub, UUID.randomUUID().toString(), invite("a@example.com", "OWNER"))
-        .andExpect(status().isUnprocessableEntity());
+        .andExpect(status().isUnprocessableContent());
   }
 
   @Test
@@ -203,12 +203,12 @@ class AdminUsersApiTest {
                 .with(user(sub))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"timeZone\":\"Mars/Base\"}"))
-        .andExpect(status().isUnprocessableEntity());
+        .andExpect(status().isUnprocessableContent());
     mvc.perform(
             patch("/v1/me")
                 .with(user(sub))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"role\":\"ADMIN\"}"))
-        .andExpect(status().isUnprocessableEntity());
+        .andExpect(status().isUnprocessableContent());
   }
 }

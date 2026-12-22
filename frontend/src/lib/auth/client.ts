@@ -13,7 +13,7 @@ export const provider = createCognitoProvider(AUTH_CONFIG);
 export const session = createSession({ provider, locks: { request: async (name, run) => await navigator.locks.request(name, run) } });
 export const transport = createFetchTransport({ baseUrl: AUTH_CONFIG.apiUrl, token: session.token, version: APP_VERSION });
 
-async function call(path: string, { accessToken }: Tokens, init: RequestInit = {}): Promise<Response> {
+export async function call(path: string, { accessToken }: Pick<Tokens, "accessToken">, init: RequestInit = {}): Promise<Response> {
   let response: Response;
   try {
     response = await fetch(`${AUTH_CONFIG.apiUrl}${path}`, {

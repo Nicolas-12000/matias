@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
-import { newId, openDatabase, type MatiasDatabase } from "@matias/local-db";
+import { newId, openDatabase, writeEntity, type MatiasDatabase } from "@matias/local-db";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { addExercise, copyDay, createRoutine, loadRoutine, matchesSearch, movePlan, updateDay } from "./routine-data";
-import { deleteExercise, saveExercise, type ExerciseInput } from "./exercise-data";
+import { deleteExercise, findExercises, saveExercise, type ExerciseInput } from "./exercise-data";
 
 let db: MatiasDatabase;
 beforeEach(() => { db = openDatabase(`matias-${newId()}`, { queueOperations: false }); });
@@ -90,5 +90,59 @@ describe("own exercises", () => {
     await db.table("exercise").put({ id: "g", scope: "GLOBAL", name: "Global" });
     await saveExercise(db, "g", press("Mío"));
     expect(await db.table("exercise").get("g")).toMatchObject({ name: "Global" });
+  });
+});
+
+describe("editing a catalog exercise", () => {
+  const catalog = { ...press("Press del catálogo"), id: newId() };
+  const now = "2026-12-20T10:00:00.000Z";
+  async function withHistory() {
+    await db.table("exercise").add({
+      id: catalog.id, scope: "GLOBAL", name: catalog.name, equipmentType: "MACHINE", measure: "REPS", laterality: "BILATERAL", loadDirection: "ASSISTED", bodyweightFactor: 1,
+      defaultIncrement: null, archivedAt: null, muscles: [{ muscle: "CHEST", role: "PRIMARY" }],
+    });
+    await createRoutine(db, "Mi rutina", new Set([1]));
+    await addExercise(db, (await loadRoutine(db))!.days[0]!.id, { id: catalog.id, measure: "REPS" }, { sets: 5, warmupEnabled: false });
+    const sessionId = newId();
+    for (const setNumber of [1, 2]) {
+      await writeEntity(db, { opId: newId(), entity: "setEntry", entityId: newId(), now, data: { sessionId, exerciseId: catalog.id, setNumber, side: null, weight: 40, unit: "LB", reps: 10, durationSeconds: null, performedAt: now, isWarmup: false } });
+    }
+    await writeEntity(db, { opId: newId(), entity: "exerciseSettings", entityId: newId(), now, data: { exerciseId: catalog.id, gymId: null, unit: "LB", increment: 5, barWeight: null } });
+  }
+
+  it("makes an own version that keeps the plan, the sets and the settings, once", async () => {
+    await withHistory();
+    const id = newId();
+    await saveExercise(db, id, { ...press("Mi press"), equipmentType: "CABLE" }, catalog.id);
+    await saveExercise(db, id, press("Mi press"), catalog.id);
+    // Con series guardadas, equipo y medida siguen siendo los del catálogo, igual que la dirección de la carga.
+    expect(await db.table("exercise").get(id)).toMatchObject({ scope: "PERSONAL", name: "Mi press", equipmentType: "MACHINE", loadDirection: "ASSISTED", bodyweightFactor: 1 });
+    expect(await db.table("exercise").get(catalog.id)).toMatchObject({ scope: "GLOBAL", name: "Press del catálogo" });
+    expect((await loadRoutine(db))!.days[0]!.items).toMatchObject([{ plan: { exerciseId: id, sets: 5, warmupEnabled: false } }]);
+    expect(await db.table("setEntry").toArray()).toMatchObject([{ exerciseId: id, weight: 40, unit: "LB", performedAt: now }, { exerciseId: id }]);
+    expect(await db.table("exerciseSettings").toArray()).toMatchObject([{ exerciseId: id, unit: "LB", increment: 5 }]);
+  });
+
+  it("queues the version first and moves each set in place: nothing is deleted", async () => {
+    db.queueOperations = true;
+    await withHistory();
+    await db.outbox.clear();
+    const id = newId();
+    const sets = await db.table("setEntry").toCollection().primaryKeys();
+    await saveExercise(db, id, press("Mi press"), catalog.id);
+    const queued = await db.outbox.orderBy("seq").toArray();
+    expect(queued[0]).toMatchObject({ entity: "personalExercise", entityId: id });
+    expect(queued.map((op) => op.action)).toEqual(Array(5).fill("UPSERT"));
+    expect(queued.filter((op) => op.entity === "setEntry").map((op) => op.entityId).sort()).toEqual([...sets].sort());
+  });
+
+  it("the library shows the version instead of the catalog exercise while they share name and equipment", async () => {
+    await withHistory();
+    const id = newId();
+    await saveExercise(db, id, press("Press del catálogo"), catalog.id);
+    const all = await db.table("exercise").toArray();
+    expect(findExercises(all, "").map((e) => e.id)).toEqual([id]);
+    await saveExercise(db, id, press("Mi press"));
+    expect(findExercises(await db.table("exercise").toArray(), "")).toHaveLength(2);
   });
 });

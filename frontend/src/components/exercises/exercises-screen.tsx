@@ -3,10 +3,12 @@
 
 "use client";
 
+import { CaretDown } from "@phosphor-icons/react/dist/ssr/CaretDown";
 import { Plus } from "@phosphor-icons/react/dist/ssr/Plus";
 import { es, interpolate } from "@matias/i18n";
 import type { ExerciseRow } from "@matias/local-db";
 import { useState } from "react";
+import { PlanFields } from "@/components/routines/plan-fields";
 import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { ToggleChip } from "@/components/ui/choice";
@@ -15,9 +17,11 @@ import { Panel } from "@/components/ui/panel";
 import { Sheet } from "@/components/ui/sheet";
 import { getDb, useLive } from "@/lib/db";
 import { deleteExercise, exerciseUse, findExercises, GROUP_NAMES, GROUPS, primaryOf } from "@/lib/exercise-data";
-import { addExercise, loadRoutine, removePlan } from "@/lib/routine-data";
+import { addExercise, loadRoutine, removePlan, updatePlan } from "@/lib/routine-data";
+import { useSyncState } from "@/lib/sync-state";
 import { useBusy } from "@/lib/use-busy";
 import { useViewState } from "@/lib/use-view-state";
+import { planText } from "@/lib/workout-text";
 import { ExerciseForm } from "./exercise-form";
 
 const t = es.exercises;
@@ -29,6 +33,7 @@ export function ExercisesScreen() {
   const search = stored ?? "";
   const [open, setOpen] = useState<Open>(null);
   const exercises = useLive((db) => db.table<ExerciseRow>("exercise").filter((e) => e.archivedAt === null).toArray(), []);
+  const routine = useLive(loadRoutine, []);
   const found = findExercises(exercises ?? [], search);
   const chosen = open && open.kind !== "create" ? exercises?.find((e) => e.id === open.id) : undefined;
   const close = () => setOpen(null);
@@ -70,24 +75,36 @@ export function ExercisesScreen() {
           );
         })}
       </div>
-      {open?.kind === "create" && <ExerciseForm name={found.length === 0 ? search.trim() : ""} submit={t.create} onClose={close} onSaved={({ id }) => { setSearch(null); setOpen({ kind: "view", id }); }} />}
+      {open?.kind === "create" && <ExerciseForm name={found.length === 0 ? search.trim() : ""} submit={t.create} days={routine?.days.filter((d) => d.kind === "WORKOUT")} onClose={close} onSaved={(id) => { setSearch(null); setOpen({ kind: "view", id }); }} />}
       {chosen && open?.kind === "view" && <ExerciseSheet key={chosen.id} exercise={chosen} onClose={close} onEdit={() => setOpen({ kind: "edit", id: chosen.id })} />}
-      {chosen && open?.kind === "edit" && <EditExercise exercise={chosen} onClose={close} />}
+      {chosen && open?.kind === "edit" && <EditExercise exercise={chosen} onSaved={(id) => setOpen({ kind: "view", id })} onClose={close} />}
     </div>
   );
 }
 
-function EditExercise({ exercise, onClose }: { exercise: ExerciseRow; onClose: () => void }) {
+/** El propio se edita; el del catálogo se vuelve una versión propia, o cambia para todos si quien edita lo administra. */
+function EditExercise({ exercise, onSaved, onClose }: { exercise: ExerciseRow; onSaved: (id: string) => void; onClose: () => void }) {
   const use = useLive((db) => exerciseUse(db, exercise.id), [exercise.id]);
-  return use ? <ExerciseForm exercise={exercise} locked={use.logged} submit={es.app.save} onSaved={onClose} onClose={onClose} /> : null;
+  const admin = useSyncState().account?.role === "ADMIN";
+  if (!use) return null;
+  const shared = { exercise, submit: es.app.save, onSaved, onClose };
+  if (exercise.scope === "GLOBAL" && admin) {
+    return <ExerciseForm {...shared} note={t.forEveryone} locked={t.lockedCatalog} save={async (input) => (await import("@/lib/auth/catalog")).updateCatalogExercise(exercise.id, input)} />;
+  }
+  return <ExerciseForm {...shared} note={exercise.scope === "GLOBAL" ? t.forks : undefined} locked={use.logged && t.locked} />;
 }
 
 function ExerciseSheet({ exercise, onClose, onEdit }: { exercise: ExerciseRow; onClose: () => void; onEdit: () => void }) {
   const live = useLive(async (db) => ({ use: await exerciseUse(db, exercise.id), routine: await loadRoutine(db) }), [exercise.id]);
   const [busy, run] = useBusy();
+  const admin = useSyncState().account?.role === "ADMIN";
+  const [openDay, setOpenDay] = useState<string | null>();
   const helpers = exercise.muscles.filter((m) => m.role === "SECONDARY").map((m) => es.routines.muscles[m.muscle].toLowerCase());
   const days = live?.routine?.days.filter((d) => d.kind === "WORKOUT") ?? [];
   const mine = exercise.scope === "PERSONAL";
+  const planned = days.flatMap((d) => d.items.filter((i) => i.exercise.id === exercise.id).map(({ plan }) => ({ day: d, plan })));
+  // Con un solo día no hay nada que elegir: su plan ya está abierto.
+  const shown = openDay === undefined && planned.length === 1 ? planned[0]!.day.id : openDay;
   return (
     <Sheet title={exercise.name} onClose={onClose}>
       <p className="-mt-12 text-text-muted">
@@ -99,17 +116,38 @@ function ExerciseSheet({ exercise, onClose, onEdit }: { exercise: ExerciseRow; o
           <div className="flex flex-wrap gap-8">
             {days.map((d) => {
               const plan = d.items.find((i) => i.exercise.id === exercise.id)?.plan;
-              return <ToggleChip key={d.id} label={es.app.days[d.dayOfWeek - 1]!} pressed={plan !== undefined} onToggle={() => void run(async () => { const db = await getDb(); await (plan ? removePlan(db, plan.id) : addExercise(db, d.id, exercise)); })} />;
+              return <ToggleChip key={d.id} label={es.app.days[d.dayOfWeek - 1]!} pressed={plan !== undefined} onToggle={() => void run(async () => { const db = await getDb(); await (plan ? removePlan(db, plan.id) : addExercise(db, d.id, exercise)); setOpenDay(plan ? null : d.id); })} />;
             })}
           </div>
+          {planned.length === 0 && <p className="mt-8 text-label font-normal text-text-muted">{t.noDay}</p>}
         </fieldset>
       )}
+      {planned.length > 0 && (
+        <section aria-label={t.plan} className="flex flex-col">
+          <h3 className="pb-8 text-label text-text-muted">{t.plan}</h3>
+          {planned.map(({ day, plan }) => {
+            const isOpen = shown === day.id;
+            return (
+              <div key={plan.id} className="border-t border-border">
+                <button type="button" aria-expanded={isOpen} onClick={() => setOpenDay(isOpen ? null : day.id)} className="flex min-h-[56px] w-full items-center justify-between gap-12 py-8 text-left">
+                  <span className="flex min-w-0 flex-col">
+                    <span>{interpolate(t.planOf, { day: es.app.days[day.dayOfWeek - 1]!, plan: planText({ sets: plan.sets, repRange: { min: plan.repMin, max: plan.repMax } }) })}</span>
+                    <span className="text-label font-normal text-text-muted">{es.routines.schemes[plan.setScheme]}, {plan.warmupEnabled ? t.withWarmups : t.withoutWarmups}</span>
+                  </span>
+                  <CaretDown size={16} aria-hidden className={`shrink-0 text-text-muted transition-transform duration-[180ms] ${isOpen ? "rotate-180" : ""}`} />
+                </button>
+                {isOpen && <div className="pb-16"><PlanFields plan={plan} measure={exercise.measure} onChange={(changes) => void getDb().then((db) => updatePlan(db, plan, changes))} /></div>}
+              </div>
+            );
+          })}
+        </section>
+      )}
       {live?.use.logged && <Link href={`/app/progress?exercise=${exercise.id}`} className="inline-flex min-h-touch items-center self-start text-label text-accent underline underline-offset-4">{t.progress}</Link>}
-      {mine && (
+      {live && (
         <div className="flex flex-wrap items-center gap-8">
-          <Button variant="secondary" onClick={onEdit}>{t.edit}</Button>
-          {live && !live.use.logged && live.use.dayIds.length === 0 && <Button variant="danger" busy={busy} onClick={() => void run(async () => { await deleteExercise(await getDb(), exercise.id); onClose(); })}>{t.remove}</Button>}
-          {live && !live.use.logged && live.use.dayIds.length > 0 && <p className="text-label font-normal text-text-muted">{t.inUse}</p>}
+          <Button variant="secondary" onClick={onEdit}>{mine ? t.edit : admin ? t.editCatalog : t.editOwn}</Button>
+          {mine && !live.use.logged && live.use.dayIds.length === 0 && <Button variant="danger" busy={busy} onClick={() => void run(async () => { await deleteExercise(await getDb(), exercise.id); onClose(); })}>{t.remove}</Button>}
+          {mine && !live.use.logged && live.use.dayIds.length > 0 && <p className="text-label font-normal text-text-muted">{t.inUse}</p>}
         </div>
       )}
     </Sheet>

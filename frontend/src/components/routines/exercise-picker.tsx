@@ -31,8 +31,8 @@ export function ExercisePicker({ dayId, added, onClose }: { dayId: string; added
   if (creating) {
     return (
       <ExerciseForm
-        name={search.trim()} submit={t.create} onClose={onClose}
-        onSaved={async (exercise) => { await addExercise(await getDb(), dayId, exercise); setSearch(""); setCreating(false); }}
+        name={search.trim()} submit={t.create} dayId={dayId} onClose={onClose}
+        onSaved={() => { setSearch(""); setCreating(false); }}
       />
     );
   }

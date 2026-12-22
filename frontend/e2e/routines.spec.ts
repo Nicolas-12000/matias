@@ -68,10 +68,19 @@ test("an own exercise is created once, joins a day, and an empty day can copy an
   await dialog.getByRole("button", { name: "Pierna" }).click();
   await expect(dialog.getByRole("button", { name: "Crear ejercicio" })).toBeDisabled();
   await dialog.getByRole("button", { name: "Espalda" }).click();
+  // Las series y las aproximaciones se deciden aquí, para los días que se elijan.
+  await expect(dialog.getByRole("spinbutton", { name: "Series" })).toHaveCount(0);
+  const day = dialog.getByRole("group", { name: "Días en los que lo haces" }).getByRole("button").first();
+  await day.click();
+  await dialog.getByRole("button", { name: "Más series" }).click();
+  await dialog.getByRole("checkbox", { name: "Mostrar aproximaciones" }).uncheck();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await dialog.getByRole("button", { name: "Crear ejercicio" }).dblclick();
-  await expect(dialog.getByRole("button", { name: "Lunes" })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: /: 4 × 8–12/ })).toContainText("sin aproximaciones");
   expect(await count(page, "exercise")).toBe(before + 1);
+  expect(await count(page, "routineExercise")).toBe(2);
+  await day.click();
+  await expect(dialog.getByText("Elige un día")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: /^Remo con apoyo/ })).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -83,4 +92,25 @@ test("an own exercise is created once, joins a day, and an empty day can copy an
   await copies.last().dblclick();
   await expect(page.getByRole("button", { name: /^Ajustar Press de banca/ })).toBeVisible();
   expect(await count(page, "routineExercise")).toBe(2);
+});
+
+test("a catalog exercise shows its plan, and editing it makes one own version in its place", async ({ page }) => {
+  await createRoutineWithBench(page);
+  await page.goto("/app/exercises");
+  const before = await count(page, "exercise");
+  await page.getByRole("button", { name: /^Press de banca con barra/ }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Más mínimo (reps)" }).click();
+  await expect(dialog.getByRole("button", { name: /: 3 × 9–12/ })).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await dialog.getByRole("button", { name: "Editar para mí" }).click();
+  await expect(dialog.getByText("solo la ves tú")).toBeVisible();
+  await dialog.getByLabel("Nombre").fill("Mi banca");
+  await dialog.getByRole("button", { name: "Guardar" }).dblclick();
+  await expect(dialog.getByRole("heading", { name: "Mi banca" })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: /: 3 × 9–12/ })).toBeVisible();
+  expect(await count(page, "exercise")).toBe(before + 1);
+  expect(await count(page, "routineExercise")).toBe(1);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: /^Press de banca con barra/ })).toBeVisible();
 });

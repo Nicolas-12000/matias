@@ -7,8 +7,11 @@ export type RoutineDay = { id: string; routineId: string; dayOfWeek: number; kin
 export type PlannedExercise = { plan: PlannedRow; exercise: ExerciseRow };
 export type RoutineView = { id: string; name: string; days: Array<RoutineDay & { items: PlannedExercise[] }> };
 
+/** Lo que cada persona decide de un ejercicio en un día. */
+export type Plan = Pick<PlannedRow, "sets" | "repMin" | "repMax" | "setScheme" | "backoffPercent" | "warmupEnabled">;
 const DEFAULTS = { sets: 3, repMin: 8, repMax: 12, setScheme: "STRAIGHT", backoffPercent: 10, warmupEnabled: true } as const;
 const SECONDS_RANGE = { repMin: 30, repMax: 60 };
+export const defaultPlan = (measure: ExerciseRow["measure"]): Plan => ({ ...DEFAULTS, ...(measure === "SECONDS" && SECONDS_RANGE) });
 
 const data = <T extends { id: string }>(row: T): Omit<T, "id"> => {
   const copy: Record<string, unknown> = { ...row };
@@ -56,12 +59,12 @@ export const updateDay = (db: MatiasDatabase, day: RoutineDay, changes: Partial<
 export const updatePlan = (db: MatiasDatabase, plan: PlannedRow, changes: Partial<PlannedRow>) =>
   put(db, "routineExercise", plan.id, { ...data(plan), ...changes });
 
-export function addExercise(db: MatiasDatabase, dayId: string, exercise: Pick<ExerciseRow, "id" | "measure">): Promise<void> {
+export function addExercise(db: MatiasDatabase, dayId: string, exercise: Pick<ExerciseRow, "id" | "measure">, plan?: Partial<Plan>): Promise<void> {
   return db.transaction("rw", db.table("routineExercise"), db.outbox, async () => {
     const existing = await db.table<PlannedRow>("routineExercise").where("routineDayId").equals(dayId).toArray();
     if (existing.some((p) => p.exerciseId === exercise.id)) return;
     await put(db, "routineExercise", newId(), {
-      ...DEFAULTS, ...(exercise.measure === "SECONDS" && SECONDS_RANGE), routineDayId: dayId, exerciseId: exercise.id,
+      ...defaultPlan(exercise.measure), ...plan, routineDayId: dayId, exerciseId: exercise.id,
       position: Math.max(-1, ...existing.map((p) => p.position)) + 1,
     });
   });

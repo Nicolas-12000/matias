@@ -8,16 +8,18 @@ import { createRoutineWithBench } from "./helpers";
 // El service worker haría él las peticiones a la API y se saltaría los servidores de mentira.
 test.use({ serviceWorkers: "block" });
 
-type Options = { first?: boolean; consented?: boolean; disabled?: boolean };
+type Options = { first?: boolean; consented?: boolean; disabled?: boolean; role?: "USER" | "ADMIN" };
 const USER_ID = "0193f6c2-0000-7000-8000-000000000001";
 
 /** Proveedor de identidad y API de mentira, con sus cabeceras CORS. Devuelve lo que se pidió. */
-async function fakeServers(page: Page, { first = false, consented = true, disabled = false }: Options = {}) {
+async function fakeServers(page: Page, { first = false, consented = true, disabled = false, role = "USER" }: Options = {}) {
   const calls: string[] = [];
   const operations = new Set<string>();
+  const edits: unknown[] = [];
+  const editsFail = [true];
   let accepted = consented;
   let sessionOk = true;
-  const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*, Authorization, Content-Type, X-Amz-Target, X-Client-Version", "Access-Control-Allow-Methods": "GET, POST, PUT" };
+  const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*, Authorization, Content-Type, X-Amz-Target, X-Client-Version", "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH" };
   const tokens = { AuthenticationResult: { AccessToken: "access", ExpiresIn: 3600, RefreshToken: "refresh" } };
   await page.route("https://auth.matias.test/**", async (route) => {
     const request = route.request();
@@ -39,13 +41,14 @@ async function fakeServers(page: Page, { first = false, consented = true, disabl
     calls.push(`${request.method()} ${path}`);
     if (disabled) return route.fulfill({ status: 403, headers: cors, json: { code: "USER_DISABLED" } });
     if (path === "/v1/me/consent") { accepted = true; return route.fulfill({ status: 204, headers: cors }); }
-    if (path === "/v1/me") return route.fulfill({ headers: cors, json: { id: USER_ID, displayName: "Ana", timeZone: "America/Bogota", role: "USER", consent: { accepted, requiredVersion: "2026-12" } } });
+    if (path === "/v1/me") return route.fulfill({ headers: cors, json: { id: USER_ID, displayName: "Ana", timeZone: "America/Bogota", role, consent: { accepted, requiredVersion: "2026-12" } } });
     if (path === "/v1/sync/pull") return route.fulfill({ headers: cors, json: { changes: [], nextCursor: "c1", hasMore: false } });
+    if (path.startsWith("/v1/admin/catalog/exercises/")) { edits.push(request.postDataJSON()); return route.fulfill({ status: editsFail.shift() ? 503 : 200, headers: cors, json: {} }); }
     const { operations: sent } = request.postDataJSON() as { operations: Array<{ opId: string }> };
     sent.forEach((op) => operations.add(op.opId));
     return route.fulfill({ headers: cors, json: { results: sent.map((op) => ({ opId: op.opId, status: "APPLIED" })) } });
   });
-  return { calls, operations, endSession: () => { sessionOk = false; } };
+  return { calls, operations, edits, endSession: () => { sessionOk = false; } };
 }
 
 async function signIn(page: Page, password = "right") {
@@ -148,4 +151,22 @@ test("no URL creates an account and the sign-in screen is accessible", async ({ 
   await expect(page.getByText("El acceso es por invitación.")).toBeVisible();
   await expect(page.getByText(/crear (una )?cuenta|reg[ií]str/i)).toHaveCount(0);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test("an admin edits the catalog exercise itself, and a failure is said without losing what was typed", async ({ page }) => {
+  const server = await fakeServers(page, { role: "ADMIN" });
+  await signIn(page);
+  await expect(page).toHaveURL(/\/app$/);
+  await page.goto("/app/exercises");
+  await page.getByRole("button", { name: /^Press de banca con barra/ }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Editar para todos" }).click();
+  await dialog.getByLabel("Nombre").fill("Press de banca");
+  await dialog.getByRole("button", { name: "Guardar" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("No se pudo guardar");
+  await expect(dialog.getByLabel("Nombre")).toHaveValue("Press de banca");
+  await dialog.getByRole("button", { name: "Guardar" }).click();
+  await expect(dialog.getByRole("button", { name: "Editar para todos" })).toBeVisible();
+  expect(server.edits.at(-1)).toMatchObject({ name: "Press de banca", muscles: expect.arrayContaining([{ muscle: "CHEST", role: "PRIMARY" }, { muscle: "TRICEPS", role: "SECONDARY" }]) });
+  expect(server.operations.size).toBe(0);
 });

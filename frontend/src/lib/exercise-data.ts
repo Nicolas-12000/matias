@@ -17,22 +17,46 @@ export const groupOf = (muscle: Muscle): Group => GROUP_NAMES.find((g) => (GROUP
 export type ExerciseInput = Pick<ExerciseRow, "name" | "equipmentType" | "measure" | "laterality"> & { muscle: Muscle; helpers: Muscle[] };
 
 export const primaryOf = (exercise: ExerciseRow): Muscle[] => exercise.muscles.filter((m) => m.role === "PRIMARY").map((m) => m.muscle);
-/** Busca por nombre, músculo o parte del cuerpo: «pierna» trae sentadillas y zancadas. */
-export const findExercises = (exercises: ExerciseRow[], search: string): ExerciseRow[] =>
-  exercises.filter((e) => matchesSearch(`${e.name} ${primaryOf(e).map((m) => `${es.routines.muscles[m]} ${es.exercises.groups[groupOf(m)]}`).join(" ")}`, search)).sort((a, b) => a.name.localeCompare(b.name, "es"));
+const sameAs = (e: ExerciseRow) => `${e.name.trim().toLowerCase()}|${e.equipmentType}`;
+/** Busca por nombre, músculo o parte del cuerpo: «pierna» trae sentadillas y zancadas. Tu versión reemplaza a la del catálogo. */
+export const findExercises = (exercises: ExerciseRow[], search: string): ExerciseRow[] => {
+  const own = new Set(exercises.filter((e) => e.scope === "PERSONAL").map(sameAs));
+  return exercises.filter((e) => e.scope === "PERSONAL" || !own.has(sameAs(e))).filter((e) => matchesSearch(`${e.name} ${primaryOf(e).map((m) => `${es.routines.muscles[m]} ${es.exercises.groups[groupOf(m)]}`).join(" ")}`, search)).sort((a, b) => a.name.localeCompare(b.name, "es"));
+};
 const isUsed = async (db: MatiasDatabase, id: string) => (await db.table("setEntry").where("[exerciseId+performedAt]").between([id, ""], [id, "\uffff"]).count()) > 0;
 
-/** Crea o edita un ejercicio propio. Con series guardadas solo cambian el nombre y los músculos (REQ-EXERCISE-3). */
-export async function saveExercise(db: MatiasDatabase, id: string, { muscle, helpers, ...input }: ExerciseInput): Promise<void> {
-  const existing = await db.table<ExerciseRow, string>("exercise").get(id);
-  if (existing && existing.scope !== "PERSONAL") return;
-  const fixed = existing && (await isUsed(db, id)) ? { equipmentType: existing.equipmentType, measure: existing.measure, laterality: existing.laterality } : null;
+export const musclesOf = ({ muscle, helpers }: Pick<ExerciseInput, "muscle" | "helpers">): ExerciseRow["muscles"] =>
+  [{ muscle, role: "PRIMARY" }, ...helpers.filter((m) => m !== muscle).map((m) => ({ muscle: m, role: "SECONDARY" as const }))];
+
+/**
+ * Crea o edita un ejercicio propio. Con series guardadas solo cambian el nombre y los músculos (REQ-EXERCISE-3).
+ * `from`: el del catálogo que se está editando. Nace la versión propia y ocupa su lugar en la rutina y el historial.
+ */
+export function saveExercise(db: MatiasDatabase, id: string, input: ExerciseInput, from?: string): Promise<void> {
+  return db.transaction("rw", [...MOVED.map((name) => db.table(name)), db.table("exercise"), db.outbox], async () => {
+    await writeExercise(db, id, input, from);
+    if (from) for (const entity of MOVED) {
+      // La misma fila con otro ejercicio: si algo falla al sincronizar, la serie sigue estando donde estaba.
+      for (const row of await db.table<{ id: string; exerciseId: string }>(entity).filter((r) => r.exerciseId === from).toArray()) {
+        await writeEntity(db, { opId: newId(), entity, entityId: row.id, data: { ...row, exerciseId: id }, now: new Date().toISOString() });
+      }
+    }
+  });
+}
+const MOVED = ["routineExercise", "exerciseSettings", "setEntry"] as const;
+
+async function writeExercise(db: MatiasDatabase, id: string, { muscle, helpers, ...input }: ExerciseInput, from?: string): Promise<void> {
+  const table = db.table<ExerciseRow, string>("exercise");
+  const current = await table.get(id);
+  if (current && current.scope !== "PERSONAL") return;
+  const existing = current ?? (from ? await table.get(from) : undefined);
+  const fixed = existing && (await isUsed(db, existing.id)) ? { equipmentType: existing.equipmentType, measure: existing.measure, laterality: existing.laterality } : null;
   await writeEntity(db, {
     opId: newId(), entity: "personalExercise", entityId: id, now: new Date().toISOString(),
     data: {
       loadDirection: "ADDED", bodyweightFactor: null, defaultIncrement: null, archivedAt: null, ...(existing && { loadDirection: existing.loadDirection, bodyweightFactor: existing.bodyweightFactor, defaultIncrement: existing.defaultIncrement }),
       scope: "PERSONAL", ...input, ...fixed,
-      muscles: [{ muscle, role: "PRIMARY" }, ...helpers.filter((m) => m !== muscle).map((m) => ({ muscle: m, role: "SECONDARY" }))],
+      muscles: musclesOf({ muscle, helpers }),
     },
   });
 }

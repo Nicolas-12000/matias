@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
+import Dexie from "dexie";
 import type { PrecacheEntry, SerwistGlobalConfig } from "serwist";
 import { NetworkOnly, Serwist } from "serwist";
+import { databaseName } from "../packages/local-db/src/database-name";
+import { readAccount } from "../src/lib/auth/account";
+import { GENERIC, reminderText, type Reminder } from "../src/lib/reminder-text";
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
@@ -29,6 +33,30 @@ const serwist = new Serwist({
 
 self.addEventListener("message", (event) => {
   if (event.data?.type === "SKIP_WAITING") void self.skipWaiting();
+});
+
+/** Se abre sin esquema y solo para leer: una app en otra versión no se bloquea ni se migra desde aquí. */
+async function reminder(): Promise<Reminder> {
+  const account = await readAccount();
+  if (!account) return GENERIC;
+  const db = await new Dexie(databaseName(account.userId)).open();
+  try { return await reminderText(db); } finally { db.close(); }
+}
+
+// El navegador exige mostrar algo en cada push: si los datos no se pueden leer, va el texto general.
+self.addEventListener("push", (event) => {
+  event.waitUntil(reminder().catch(() => GENERIC).then(({ title, body }) =>
+    self.registration.showNotification(title, { body, tag: "daily", icon: "/brand/icon-192.png", lang: "es" })));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(self.clients.matchAll({ type: "window" }).then(async ([open]) => {
+    if (!open) return void (await self.clients.openWindow("/app"));
+    await open.focus();
+    // Una pestaña que este service worker no controla no se puede mover: basta con traerla al frente.
+    await open.navigate("/app").catch(() => undefined);
+  }));
 });
 
 serwist.addEventListeners();

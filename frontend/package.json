@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build && node scripts/security-headers.mjs && node scripts/build-sw.mjs",
-    "build:e2e": "NEXT_PUBLIC_API_URL=https://api.matias.test NEXT_PUBLIC_AUTH_URL=https://auth.matias.test NEXT_PUBLIC_AUTH_CLIENT_ID=web pnpm build",
+    "build:e2e": "NEXT_PUBLIC_API_URL=https://api.matias.test NEXT_PUBLIC_AUTH_URL=https://auth.matias.test NEXT_PUBLIC_AUTH_CLIENT_ID=web NEXT_PUBLIC_VAPID_PUBLIC_KEY=BAAA pnpm build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit && tsc -p sw && pnpm -r --if-present typecheck",

@@ -4,10 +4,12 @@
 import { adoptDemoData, databaseName, newId, type MatiasDatabase } from "@matias/local-db";
 import Dexie from "dexie";
 import { getDb, openAccountDb, openDemo } from "@/lib/db";
+import { readReminder } from "@/lib/daily-reminder";
 import { createSync } from "@/lib/sync";
 import { forgetAccount, readAccount, saveAccount } from "./account";
 import { provider, session, transport, type Me } from "./client";
 import type { Tokens } from "./provider";
+import { turnOff } from "./push";
 
 const syncOf = (db: MatiasDatabase) => createSync({ db, transport, session, locks: navigator.locks });
 let current: { sync: ReturnType<typeof syncOf>; stop: () => void } | undefined;
@@ -49,6 +51,9 @@ export async function moveDemoData(): Promise<void> {
 export async function signOut(): Promise<void> {
   current?.stop();
   const [account, db] = [await readAccount(), await getDb()];
+  // Quien use después este dispositivo no debe recibir los avisos de otra persona.
+  const reminder = await readReminder(db);
+  if (reminder) await turnOff(db, reminder).catch(() => undefined);
   await forgetAccount();
   await db.delete();
   if (account?.refreshToken) await provider.revoke(account.refreshToken).catch(() => undefined);

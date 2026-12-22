@@ -14,7 +14,8 @@ import { SignOutSheet, syncText } from "@/components/account/account-section";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/choice";
 import { Panel } from "@/components/ui/panel";
-import { ACCOUNTS_ENABLED } from "@/lib/auth/provider";
+import { ACCOUNTS_ENABLED, PUSH_KEY } from "@/lib/auth/provider";
+import { readReminder } from "@/lib/daily-reminder";
 import { getDb, useLive } from "@/lib/db";
 import { endPeriod, exportData, loadProfile, setPhase, type Period, type PeriodKind, type Profile } from "@/lib/profile-data";
 import { loadConsistency, type Consistency } from "@/lib/progress-data";
@@ -24,6 +25,7 @@ import { useBusy } from "@/lib/use-busy";
 import { setTrainingLevel, trainingLevel } from "@/lib/training-level";
 import { setWeighInReminder, weighInReminder } from "@/lib/weigh-in";
 import { formatDate, localDate } from "@/lib/workout-text";
+import { DailyReminderSetting } from "./daily-reminder";
 import { EraseSheet, GoalSheet, PeriodSheet } from "./profile-sheets";
 
 const t = es.profile;
@@ -44,8 +46,8 @@ async function download() {
 export function ProfileScreen() {
   const today = localDate();
   const profile = useLive(async (db) => {
-    const [own, consistency, reminds, level] = await Promise.all([loadProfile(db, today), loadConsistency(db, today), weighInReminder(db), trainingLevel(db)]);
-    return { ...own, consistency, reminds, level };
+    const [own, consistency, reminds, level, reminder] = await Promise.all([loadProfile(db, today), loadConsistency(db, today), weighInReminder(db), trainingLevel(db), readReminder(db)]);
+    return { ...own, consistency, reminds, level, reminder };
   }, [today]);
   const theme = useSyncExternalStore(subscribeTheme, readTheme, () => null);
   const [sheet, setSheet] = useState<OpenSheet>(null);
@@ -99,6 +101,7 @@ export function ProfileScreen() {
               <h3>{t.theme.title}</h3>
               <Segmented label={t.theme.title} options={THEMES} value={theme} onChange={saveTheme} />
             </div>
+            {sync.account && PUSH_KEY && <DailyReminderSetting reminder={profile.reminder} />}
             {sync.account && <LinkRow href="/app/coaches" title={es.coaching.title} detail={t.coachingDetail} />}
             {sync.account?.role === "ADMIN" && <LinkRow href="/app/admin/users" title={es.people.title} detail={t.peopleDetail} />}
             <LinkRow href="/about" title={t.about} />

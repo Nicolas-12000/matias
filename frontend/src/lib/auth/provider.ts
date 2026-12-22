@@ -26,3 +26,5 @@ const clientId = process.env.NEXT_PUBLIC_AUTH_CLIENT_ID ?? "";
 export const AUTH_CONFIG = { apiUrl, url, clientId };
 /** Sin proveedor configurado la app es solo la de sin cuenta: no se muestra nada de iniciar sesión. */
 export const ACCOUNTS_ENABLED = Boolean(apiUrl && url && clientId);
+/** Llave pública VAPID. Sin ella no se ofrece el aviso diario (REQ-PUSH-7). */
+export const PUSH_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";

@@ -53,6 +53,10 @@ async function fakeServers(page: Page, { first = false, consented = true, disabl
       return route.fulfill({ headers: cors, json: { items: [{ id: "s1", email: "beto@example.com", displayName: "Beto", role: "USER", status: "INVITED", createdAt: "2026-12-01T00:00:00Z" }], nextCursor: null } });
     }
     if (path.startsWith("/v1/admin/catalog/exercises/")) { edits.push(request.postDataJSON()); return route.fulfill({ status: editsFail.shift() ? 503 : 200, headers: cors, json: {} }); }
+    if (path.startsWith("/v1/notifications/")) {
+      if (request.method() !== "DELETE") edits.push(request.postDataJSON());
+      return request.method() === "POST" ? route.fulfill({ status: 201, headers: cors, json: { id: "n1" } }) : route.fulfill({ status: 204, headers: cors });
+    }
     const { operations: sent } = request.postDataJSON() as { operations: Array<{ opId: string }> };
     sent.forEach((op) => operations.add(op.opId));
     return route.fulfill({ headers: cors, json: { results: sent.map((op) => ({ opId: op.opId, status: "APPLIED" })) } });
@@ -220,4 +224,52 @@ test("a person gives their coach a code and authorizes the request", async ({ pa
   await page.getByRole("button", { name: es.coaching.accept, exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: es.coaching.authorize }).click();
   await expect.poll(() => server.edits).toEqual([{ authorizationVersion: "2026-12" }]);
+});
+
+/** Chromium sin interfaz no tiene servicio de push: el navegador es de mentira, lo demás no. */
+async function fakePush(page: Page, permission: "granted" | "denied") {
+  await page.addInitScript((answer) => {
+    let current: unknown = null;
+    const pushManager = {
+      getSubscription: async () => current,
+      subscribe: async () => (current = { unsubscribe: async () => { current = null; return true; }, toJSON: () => ({ endpoint: "https://fcm.googleapis.com/x", keys: { p256dh: "p", auth: "a" } }) }),
+    };
+    Object.defineProperty(navigator, "serviceWorker", { configurable: true, value: { getRegistration: async () => ({ pushManager }), register: async () => ({ addEventListener() {} }), addEventListener() {} } });
+    Notification.requestPermission = async () => answer;
+  }, permission);
+}
+
+test("the daily notice is turned on once with a double tap, changes its hour, and leaves with the person", async ({ page }) => {
+  const server = await fakeServers(page);
+  await fakePush(page, "granted");
+  await signIn(page);
+  await expect(page).toHaveURL(/\/app$/);
+  await page.goto("/app/profile");
+  const notice = page.getByRole("checkbox", { name: /^Aviso diario/ });
+  await notice.dblclick();
+  await expect(notice).toBeChecked();
+  expect(server.edits).toEqual([
+    { localTime: "06:00", timeZone: expect.any(String), enabled: true },
+    { endpoint: "https://fcm.googleapis.com/x", p256dh: "p", auth: "a" },
+  ]);
+  await page.getByLabel("Hora del aviso").selectOption("18:00");
+  await expect.poll(() => server.edits.at(-1)).toMatchObject({ localTime: "18:00" });
+  await expect(page.getByLabel("Hora del aviso")).toHaveValue("18:00");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: /^Cerrar sesión/ }).click();
+  await expect.poll(() => server.calls).toContain("DELETE /v1/notifications/subscriptions/n1");
+});
+
+test("a blocked permission is said and the daily notice stays off", async ({ page }) => {
+  const server = await fakeServers(page);
+  await fakePush(page, "denied");
+  await signIn(page);
+  await expect(page).toHaveURL(/\/app$/);
+  await page.goto("/app/profile");
+  const notice = page.getByRole("checkbox", { name: /^Aviso diario/ });
+  await notice.click();
+  await expect(page.getByRole("alert").filter({ hasText: "bloqueados" })).toBeVisible();
+  await expect(notice).not.toBeChecked();
+  expect(server.calls.some((c) => c.includes("notifications"))).toBe(false);
 });

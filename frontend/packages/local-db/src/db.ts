@@ -101,7 +101,7 @@ export type MatiasDatabase = Dexie & {
 };
 
 // Una base por persona: iniciar sesión con otra cuenta nunca lee la anterior (plan: caché por usuario).
-export const databaseName = (userId: string | null): string => `matias-${userId ?? "demo"}`;
+export { databaseName } from "./database-name";
 
 export function openDatabase(name: string, options: { queueOperations?: boolean } = {}): MatiasDatabase {
   const db = new Dexie(name) as MatiasDatabase;

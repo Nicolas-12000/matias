@@ -9,7 +9,7 @@ type Group = { id: string; done: boolean[] };
 const STRANDS = ["M0 2 C5 2 5 10 10 10", "M0 10 C5 10 5 2 10 2"];
 
 /** Más ancho, el cruce se estira y deja de leerse como trenza. */
-const CROSSING_MAX_PX = 40;
+const CROSSING_MAX_PX = 48;
 
 /** La correa de Matías como progreso: un cruce por serie, un tramo por ejercicio (DESIGN.md §6.1.1). */
 export function Braid({ groups, label, className = "h-12" }: { groups: Group[]; label?: string; className?: string }) {
@@ -32,8 +32,3 @@ export function Braid({ groups, label, className = "h-12" }: { groups: Group[]; 
     </div>
   );
 }
-
-/** La correa en reposo, para descansos y estados vacíos. */
-export const RestingBraid = () => (
-  <Braid groups={[{ id: "rest", done: Array<boolean>(9).fill(false) }]} className="h-32" />
-);

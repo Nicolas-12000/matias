@@ -4,14 +4,14 @@
 import { es } from "@matias/i18n";
 import type { Metadata } from "next";
 import { Emblem } from "@/components/ui/matias";
-import { BraidRule } from "@/components/site/site-chrome";
+import { BraidRule, siteWidth } from "@/components/site/site-chrome";
 
 const t = es.site.about;
 export const metadata: Metadata = { title: es.site.matias.title, description: t.description, other: { "share-title": es.site.hero.title } };
 
 export default function AboutPage() {
   return (
-    <article className="mx-auto flex w-full max-w-[1200px] flex-col gap-48 px-margin py-48 expanded:py-64">
+    <article className={`${siteWidth} flex flex-col gap-48 py-48 expanded:py-64`}>
       <div className="grid items-center gap-48 expanded:grid-cols-[minmax(0,1fr)_auto] expanded:gap-64">
         <div className="flex flex-col gap-24">
           <h1 className="max-w-[12ch] text-display expanded:text-hero">{es.site.matias.title}</h1>

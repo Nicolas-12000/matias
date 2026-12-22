@@ -25,5 +25,5 @@ The web is a static export (ADR-007). The Serwist integrations for Next.js eithe
 ## Consequences
 
 - The worker is compiled by a second step of `pnpm build`, so a static build without that step has no offline support.
-- Offline pages are found by clean URL (`/app/about`), the form a static host serves; a URL with a trailing slash is not matched.
+- Offline pages are found by clean URL (`/about`), the form a static host serves; a URL with a trailing slash is not matched.
 - Dependencies added: `serwist`, `@serwist/build` and `esbuild` (build time).

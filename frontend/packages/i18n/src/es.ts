@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
+import { notFound, profile, progress } from "./insights";
 import { app, gym, routines, today } from "./screens";
 import { site } from "./site";
 
@@ -11,6 +12,9 @@ export const es = {
   today,
   routines,
   gym,
+  progress,
+  profile,
+  notFound,
   about: {
     title: "Acerca de",
     story: "La app lleva el nombre de Matías, un caniche toy blanco. Su correa trenzada, en blanco y negro, es la línea que ves mientras entrenas: cada serie que guardas trenza un cruce.",

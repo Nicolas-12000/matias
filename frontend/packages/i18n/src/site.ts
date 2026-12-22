@@ -10,10 +10,12 @@ export const site = {
   hero: {
     title: "Entrena con datos, no con memoria.",
     body: "Anota cada serie con un toque y llega al siguiente entreno sabiendo qué peso toca.",
-    demo: "Demostración: tres series de press de banca que se guardan una por una con un toque.",
+    demo: "Demostración que puedes usar: guarda, corrige y cambia de unidad",
     pause: "Pausar demostración",
     play: "Reproducir demostración",
     day: "Tren superior",
+    tryIt: "Pruébala: toca cualquier número.",
+    again: "Empezar de nuevo",
   },
   progression: {
     title: "Sabe cuándo subir",
@@ -38,6 +40,13 @@ export const site = {
     done: "Entreno",
     rest: "Descanso",
   },
+  progress: {
+    title: "Mira si de verdad avanzas",
+    body: "Tu fuerza estimada, tu peso corporal y tu constancia, cada uno en su gráfico y con la conclusión escrita arriba. Desliza sobre la línea para ver cada día.",
+    pick: "Qué mirar",
+    views: { strength: "Fuerza", weight: "Peso corporal" },
+    titles: { strength: "Press de banca subió 20 % en 11 semanas", weight: "Bajas 0,3 kg por semana" },
+  },
   offline: {
     title: "El gimnasio sin señal no es problema",
     points: [
@@ -58,6 +67,10 @@ export const site = {
       { q: "¿Dónde quedan mis datos si no tengo cuenta?", a: "Solo en el navegador donde la usas. Si borras los datos del navegador, se borran también." },
     ],
   },
-  closing: { title: "Arma tu primera rutina en un minuto" },
+  closing: { title: "Arma tu primera rutina en un minuto", body: "Sin cuenta y sin instalar nada. Tus series se quedan en tu celular." },
+  footer: {
+    links: "Enlaces del sitio",
+    letters: [["M", "Monitor de"], ["A", "Avance para"], ["T", "Tu"], ["I", "Intensidad,"], ["A", "Aproximaciones y"], ["S", "Series"]],
+  },
   about: { description: "Por qué la app se llama M.A.T.I.A.S. y quién la hizo.", name: "Qué significa el nombre", acronym: "Monitor de Avance para Tu Intensidad, Aproximaciones y Series", made: "Quién la hizo" },
 } as const;

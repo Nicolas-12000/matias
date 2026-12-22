@@ -6,7 +6,7 @@ export const app = {
   name: "M.A.T.I.A.S.",
   shortName: "Matías",
   description: "Registra tu entreno, aunque no haya señal, y sabe cuánto peso toca la próxima vez.",
-  nav: { label: "Principal", today: "Hoy", routines: "Rutinas", progress: "Progreso", profile: "Perfil", gym: "Mi gimnasio", about: "Acerca de", back: "Volver a {name}" },
+  nav: { label: "Principal", today: "Hoy", routines: "Rutinas", progress: "Progreso", profile: "Perfil", data: "Tus datos", dataWhere: "En este navegador", back: "Volver a {name}" },
   update: { text: "Hay una versión nueva de la app.", action: "Actualizar", later: "Después" },
   loading: "Cargando",
   close: "Cerrar",
@@ -25,6 +25,7 @@ export const app = {
 export const today = {
   title: "Hoy",
   changeDay: "Cambiar",
+  week: { label: "Tu semana", done: "{day}, entrenado", rest: "{day}, descanso", planned: "{day}, entreno", today: "hoy", progress: "{done} de {planned} esta semana" },
   progress: "{done} de {total} series",
   exercisePosition: "Ejercicio {n} de {total}",
   exercises: "Ejercicios",
@@ -104,7 +105,8 @@ export const today = {
 
 export const routines = {
   title: "Rutinas",
-  setup: { title: "Arma tu semana", name: "Nombre de la rutina", defaultName: "Mi rutina", days: "¿Qué días entrenas?", create: "Crear rutina", needDay: "Elige al menos un día." },
+  setup: { title: "Arma tu semana", name: "Nombre de la rutina", defaultName: "Mi rutina", days: "¿Qué días entrenas?", create: "Crear rutina", needDay: "Elige al menos un día.", presets: "Repartos comunes", preset: "{n} días", split: "{days} de entreno, {rest} de descanso" },
+  volume: { title: "Lo que suma tu semana", days: "Entrenos", exercises: "Ejercicios", sets: "Series", empty: "Agrega ejercicios y aquí verás cuánto trabaja cada músculo." },
   dayTitle: "Nombre del día",
   dayTitleHint: "Ej.: Tren superior",
   workout: "Entreno",

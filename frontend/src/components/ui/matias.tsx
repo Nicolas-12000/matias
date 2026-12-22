@@ -5,11 +5,21 @@ import { es } from "@matias/i18n";
 
 const FINE_FROM_PX = 64;
 
+/** El dibujo ocupa esta parte del lienzo de 200: recortado aquí, `size` es su alto real y queda centrado. */
+const BOUNDS = "22 35 156 164";
+
 /** Monograma de Matías. Por debajo de 64 px usa el trazo grueso: el fino se pierde (DESIGN.md §1.3). */
 export const Matias = ({ size, className = "" }: { size: number; className?: string }) => (
-  <svg width={size} height={size} viewBox="0 0 200 200" className={`shrink-0 ${className}`} aria-hidden>
-    <use href={`/brand/matias.svg#${size < FINE_FROM_PX ? "bold" : "fine"}`} />
+  <svg width={Math.round((size * 156) / 164)} height={size} viewBox={BOUNDS} className={`shrink-0 ${className}`} aria-hidden>
+    <use href={`/brand/matias.svg#${size < FINE_FROM_PX ? "bold" : "fine"}`} width="200" height="200" />
   </svg>
+);
+
+/** Matías y su nombre: la única forma de ponerlos juntos, con el centro de las mayúsculas en el centro del dibujo. */
+export const Wordmark = ({ size, className = "" }: { size: number; className?: string }) => (
+  <span className={`inline-flex items-center gap-12 font-serif tracking-[0.08em] ${className}`}>
+    <Matias size={size} /><span className="wordmark leading-none">{es.app.name}</span>
+  </span>
 );
 
 /** Sello completo, desde 160 px: anillo de correa trenzada, nombre y lema en arco. */

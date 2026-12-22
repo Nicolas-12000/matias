@@ -1,27 +1,36 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
-const PLATE_GAP = 1.5;
-const SHAFT = 72;
-const MIN_SLEEVE = 56;
-const CENTER = 40;
+import { toKg, type WeightUnit } from "@matias/engine";
+import { formatNumber } from "@matias/i18n";
 
-/** La barra con sus discos, a escala relativa. El texto que la acompaña dice lo mismo: aquí es solo apoyo visual. */
-export function Barbell({ plates, className = "" }: { plates: number[]; className?: string }) {
-  const largest = Math.max(1, ...plates);
-  const sized = plates.map((plate) => { const share = Math.sqrt(plate / largest); return { plate, height: 22 + 50 * share, width: 4 + 6 * share }; });
-  const used = sized.reduce((sum, p) => sum + p.width + PLATE_GAP, 0);
-  const sleeve = Math.max(MIN_SLEEVE, used + 12);
-  const half = SHAFT + 5 + sleeve;
-  const placed = sized.map((p, i) => ({ ...p, x: SHAFT + 5 + PLATE_GAP + sized.slice(0, i).reduce((sum, q) => sum + q.width + PLATE_GAP, 0) }));
+const PLATE_GAP = 2;
+const PLATE_WIDTH = 14;
+const SHAFT = 36;
+const COLLAR = 5;
+const MIN_SLEEVE = 56;
+const CENTER = 38;
+/** El disco olímpico más grande: los demás se miden contra él, así un 5 siempre se ve más chico que un 20. */
+const FULL_SIZE_KG = 25;
+
+/** La barra con sus discos, cada uno con su tamaño y su número. El texto que la acompaña dice lo mismo. */
+export function Barbell({ plates, unit = "KG", className = "" }: { plates: number[]; unit?: WeightUnit; className?: string }) {
+  const placed = plates.map((plate, i) => ({
+    plate, height: 10 + 62 * Math.min(1, toKg(plate, unit) / FULL_SIZE_KG) ** 0.6, x: SHAFT + COLLAR + PLATE_GAP + i * (PLATE_WIDTH + PLATE_GAP),
+  }));
+  const sleeve = Math.max(MIN_SLEEVE, plates.length * (PLATE_WIDTH + PLATE_GAP) + 12);
+  const half = SHAFT + COLLAR + sleeve;
   return (
-    <svg viewBox={`${-half} 0 ${2 * half} 80`} className={`w-full ${className}`} aria-hidden>
+    <svg viewBox={`${-half} 0 ${2 * half} 88`} className={`w-full ${className}`} aria-hidden>
       <rect x={-SHAFT} y={CENTER - 1.5} width={2 * SHAFT} height={3} className="fill-text-muted" />
       {[1, -1].map((side) => (
-        <g key={side} transform={`scale(${side} 1)`}>
-          <rect x={SHAFT} y={CENTER - 7} width={5} height={14} rx={1} className="fill-text-muted" />
-          <rect x={SHAFT + 5} y={CENTER - 3} width={sleeve} height={6} rx={1} className="fill-border" />
-          {placed.map((p, i) => <rect key={`${p.plate}-${i}`} x={p.x} y={CENTER - p.height / 2} width={p.width} height={p.height} rx={1.5} className="plate fill-accent" />)}
+        <g key={side}>
+          <g transform={`scale(${side} 1)`}>
+            <rect x={SHAFT} y={CENTER - 7} width={COLLAR} height={14} rx={1} className="fill-text-muted" />
+            <rect x={SHAFT + COLLAR} y={CENTER - 3} width={sleeve} height={6} rx={1} className="fill-border" />
+            {placed.map((p, i) => <rect key={`${p.plate}-${i}`} x={p.x} y={CENTER - p.height / 2} width={PLATE_WIDTH} height={p.height} rx={2} className="plate fill-accent" />)}
+          </g>
+          {placed.map((p, i) => <text key={`${p.plate}-${i}`} x={side * (p.x + PLATE_WIDTH / 2)} y={85} textAnchor="middle" fontSize={8} className="fill-text-muted">{formatNumber(p.plate)}</text>)}
         </g>
       ))}
     </svg>

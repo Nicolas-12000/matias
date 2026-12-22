@@ -11,6 +11,8 @@ import { MiniStepper } from "@/components/ui/mini-stepper";
 
 const t = es.site.progression;
 const DONE_WEIGHT = 60;
+/** Se puede probar por fuera del rango: ahí es donde el motor decide algo distinto. */
+const REPS_LIMIT = { min: 4, max: 20 };
 const RANGE = { min: 8, max: 12 };
 const PROFILE: Extract<EquipmentProfile, { equipment: "BARBELL" }> = { equipment: "BARBELL", unit: "KG", barWeight: 20, plates: [2.5, 5, 10, 15, 20] };
 const CONFIG: RoutineExerciseConfig = {
@@ -33,18 +35,18 @@ export function ProgressionDemo() {
     <div className="grid w-full overflow-hidden rounded-sheet border border-border bg-surface medium:grid-cols-2">
       <div className="flex flex-col gap-8 p-16 medium:p-24">
         <h3 className="text-label text-text-muted">{interpolate(t.did, { weight: formatNumber(DONE_WEIGHT), unit: es.app.units.KG })}</h3>
-        <div className="divide-y divide-border">
+        <div className="flex flex-1 flex-col divide-y divide-border [&>*]:flex-1">
           {reps.map((value, i) => (
-            <MiniStepper key={i} label={interpolate(t.set, { n: i + 1 })} value={value} min={RANGE.min} max={RANGE.max} onChange={(next) => setReps(reps.map((r, j) => (j === i ? next : r)))} />
+            <MiniStepper key={i} label={interpolate(t.set, { n: i + 1 })} value={value} min={REPS_LIMIT.min} max={REPS_LIMIT.max} onChange={(next) => setReps(reps.map((r, j) => (j === i ? next : r)))} />
           ))}
         </div>
       </div>
-      <div aria-live="polite" className="flex flex-col gap-16 border-t border-border bg-surface-2 p-16 medium:border-t-0 medium:border-l medium:p-24">
+      <div aria-live="polite" className="flex flex-col gap-16 text-center border-t border-border bg-surface-2 p-16 medium:border-t-0 medium:border-l medium:p-24">
         <h3 className="text-label text-text-muted">{t.next}</h3>
         <p className="font-serif text-display"><span key={weight} className="value-roll">{formatNumber(weight)}</span> <span className="text-title-2 text-text-muted">{es.app.units.KG}</span></p>
-        <Barbell plates={plateBreakdown(weight, PROFILE) ?? []} className="max-w-[320px]" />
+        <Barbell plates={plateBreakdown(weight, PROFILE) ?? []} className="mx-auto max-w-[440px]" />
         <p className="text-body tabular-nums">{target.sets.map((s) => s.repGoal).join(" · ")} <span className="text-text-muted">{es.app.amount.REPS}</span></p>
-        <p className="min-h-[72px] text-text-muted">{why}</p>
+        <p className="mx-auto min-h-[72px] max-w-[44ch] text-text-muted">{why}</p>
       </div>
     </div>
   );

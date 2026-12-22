@@ -17,6 +17,12 @@ export const colors = {
 } as const;
 export type ColorToken = keyof (typeof colors)["light"];
 
+// Capas de Matías (§1.3): siempre un perro blanco con ojos y nariz oscuros; en oscuro solo se suaviza el blanco.
+export const brand = {
+  light: { fur: "#FFFDFA", ink: "#1C1B19", seal: "#1C1B19" },
+  dark: { fur: "#EDE7DC", ink: "#1C1B19", seal: "#E8E3DA" },
+} as const;
+
 // Paletas de datos (§2.3): separadas de la marca para que un gráfico no se confunda con un botón.
 export const dataPalettes = {
   categorical: ["#4C6A92", "#C07A3E", "#5E8F6E", "#8A5A8C", "#B8A040", "#3F8A8C", "#A9574F", "#6F6A64"],

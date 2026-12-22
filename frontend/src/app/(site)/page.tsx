@@ -6,6 +6,7 @@ import { es } from "@matias/i18n";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Emblem } from "@/components/ui/matias";
 import { HeroDemo } from "@/components/site/hero-demo";
 import { ProgressionDemo } from "@/components/site/progression-demo";
 import { BraidRule } from "@/components/site/site-chrome";
@@ -58,9 +59,10 @@ export default function Home() {
 
           <section className="flex flex-col gap-32">
             <BraidRule />
-            <div className="grid gap-16 expanded:grid-cols-2 expanded:gap-64">
-              <h2 className="text-title-1 expanded:text-display">{t.matias.title}</h2>
-              <div className="flex flex-col items-start gap-8">
+            <div className="grid items-center gap-32 expanded:grid-cols-2 expanded:gap-64">
+              <Emblem className="mx-auto w-full max-w-[280px] expanded:max-w-[360px]" />
+              <div className="flex flex-col items-start gap-12">
+                <h2 className="text-title-1 expanded:text-display">{t.matias.title}</h2>
                 <p className="max-w-[60ch]">{es.about.story}</p>
                 <Link href="/about" className="inline-flex min-h-touch items-center text-label text-accent underline underline-offset-4">{t.matias.link}</Link>
               </div>

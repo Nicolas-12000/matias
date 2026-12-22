@@ -12,6 +12,9 @@
   --warning: #955E1A;
   --danger: #A63D2F;
   --focus-ring: #24364F;
+  --fur: #FFFDFA;
+  --ink: #1C1B19;
+  --seal: #1C1B19;
   --motion-fast: 120ms cubic-bezier(0.2, 0, 0, 1);
   --motion-base: 200ms cubic-bezier(0.2, 0, 0, 1);
   --motion-slow: 320ms cubic-bezier(0.2, 0, 0, 1);
@@ -32,6 +35,9 @@
     --warning: #E0A55C;
     --danger: #E08A7C;
     --focus-ring: #9FB4D1;
+    --fur: #EDE7DC;
+    --ink: #1C1B19;
+    --seal: #E8E3DA;
   }
 }
 
@@ -48,6 +54,9 @@
   --warning: #E0A55C;
   --danger: #E08A7C;
   --focus-ring: #9FB4D1;
+  --fur: #EDE7DC;
+  --ink: #1C1B19;
+  --seal: #E8E3DA;
 }
 
 @media (prefers-reduced-motion: reduce) {

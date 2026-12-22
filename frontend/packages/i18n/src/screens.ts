@@ -4,8 +4,10 @@
 // Textos de las pantallas de la app. Voz de DESIGN.md §11: tuteo, frases cortas, sin culpas.
 export const app = {
   name: "M.A.T.I.A.S.",
+  shortName: "Matías",
   description: "Registra tu entreno, aunque no haya señal, y sabe cuánto peso toca la próxima vez.",
-  nav: { label: "Principal", today: "Hoy", routines: "Rutinas", gym: "Gimnasio", about: "Acerca de" },
+  nav: { label: "Principal", today: "Hoy", routines: "Rutinas", progress: "Progreso", profile: "Perfil", gym: "Mi gimnasio", about: "Acerca de", back: "Volver a {name}" },
+  update: { text: "Hay una versión nueva de la app.", action: "Actualizar", later: "Después" },
   loading: "Cargando",
   close: "Cerrar",
   saveFailed: "No se pudo guardar. Revisa si tu celular tiene espacio libre y vuelve a intentarlo.",

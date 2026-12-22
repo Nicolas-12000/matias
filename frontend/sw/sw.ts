@@ -16,6 +16,8 @@ declare const self: ServiceWorkerGlobalScope;
 const serwist = new Serwist({
   precacheEntries: self.__SW_MANIFEST,
   // Sin skipWaiting automático: la versión nueva se activa al reabrir o cuando la persona lo acepta.
+  // Los filtros van en la URL (?rango=…): la página guardada es la misma con o sin ellos.
+  precacheOptions: { ignoreURLParametersMatching: [/.*/] },
   skipWaiting: false,
   clientsClaim: false,
   navigationPreload: false,

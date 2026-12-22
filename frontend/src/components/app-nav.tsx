@@ -7,6 +7,7 @@ import { Barbell } from "@phosphor-icons/react/dist/ssr/Barbell";
 import { CalendarCheck } from "@phosphor-icons/react/dist/ssr/CalendarCheck";
 import { ClipboardText } from "@phosphor-icons/react/dist/ssr/ClipboardText";
 import { es } from "@matias/i18n";
+import { Matias } from "@/components/ui/matias";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -25,7 +26,7 @@ export function AppNav() {
       aria-label={t.nav.label}
       className="fixed inset-x-0 bottom-0 z-10 flex border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] expanded:sticky expanded:top-0 expanded:h-dvh expanded:w-[96px] expanded:flex-col expanded:gap-8 expanded:border-t-0 expanded:border-r expanded:py-24 large:w-[208px] large:px-12"
     >
-      <Link href="/" className="hidden min-h-touch items-center px-12 pb-16 font-serif text-body tracking-[0.12em] large:flex">{t.name}</Link>
+      <Link href="/" className="mb-16 hidden min-h-touch items-center gap-8 px-12 font-serif text-body tracking-[0.12em] large:flex"><Matias size={32} />{t.name}</Link>
       {ITEMS.map(({ href, label, Icon }) => {
         const current = path.replace(/\/$/, "") === href;
         return (

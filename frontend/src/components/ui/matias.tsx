@@ -45,16 +45,21 @@ export const RestingMatias = ({ asleep = false }: { asleep?: boolean }) => (
   </svg>
 );
 
-/** Matías sentado de espaldas, mirando la puerta: algo no está o no se puede llegar (DESIGN.md §1.5). */
+/** Matías sentado de perfil frente a la puerta: algo no está o no se puede llegar (DESIGN.md §1.5). */
 export const MatiasAtTheDoor = () => (
-  <svg viewBox="-20 -14 280 282" className="pose w-full max-w-[260px]" aria-hidden>
+  <svg viewBox="-12 -2 364 280" className="pose w-full max-w-[340px]" aria-hidden>
     <g className="door">
-      <path d="M-14 262H254M58 262V-6H222V262M70 262V6H210V262M88 26H192V104H88ZM88 150H192V240H88Z" />
-      <circle cx="197" cy="128" r="4.5" />
+      <path d="M-6 262H346M212 262V6H332V262" />
+      <path className="doorway" d="M223 262V17H321V262Z" />
+      {/* La hoja gira sobre la bisagra: ese punto queda en el origen. */}
+      <g transform="translate(321 262)"><g className="door-leaf">
+        <path d="M-98 0V-245H0V0ZM-81 -224H-17V-150H-81ZM-81 -106H-17V-22H-81Z" />
+        <circle cx="-88" cy="-128" r="4.5" />
+      </g></g>
     </g>
-    <g transform="translate(160 224)"><g className="tail-wag"><g transform="translate(-160 -224)"><Piece id="tail" width={240} height={280} /></g></g></g>
-    <Piece id="sitting-back" width={240} height={280} />
-    <Piece id="head-back" /><Piece id="ear-left" /><Piece id="ear-right" />
+    <g transform="translate(40 214)"><g className="tail-wag"><g transform="translate(-40 -214)"><Piece id="tail" width={240} height={280} /></g></g></g>
+    <Piece id="sitting-side" width={240} height={280} />
+    <Piece id="head-side" width={240} height={280} />
   </svg>
 );
 

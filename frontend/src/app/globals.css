@@ -134,8 +134,11 @@
 .doze { animation: doze var(--motion-celebrate) 320ms backwards; }
 .eyes-open { opacity: 0; animation: eyes var(--motion-celebrate) 320ms backwards step-end; }
 .eyes-closed { animation: eyelids var(--motion-celebrate) 320ms backwards step-end; }
-.tail-wag { animation: wag var(--motion-celebrate) 320ms; }
+.tail-wag { animation: wag var(--motion-celebrate) 400ms; }
 .door { fill: none; stroke: var(--text-muted); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.doorway { fill: var(--surface-2); }
+.door-leaf { fill: var(--bg); transform: skewY(-8deg) scaleX(0.8); animation: ajar var(--motion-celebrate) 160ms backwards; }
+@keyframes ajar { from { transform: none; } }
 @keyframes wag { 30%, 80% { rotate: 14deg; } 55% { rotate: -4deg; } }
 @keyframes wonder { 40%, 60% { rotate: -5deg; } }
 @keyframes doze { from { translate: 0 -5px; } }
@@ -164,7 +167,7 @@
   .braid .done { transition: none; animation: none; }
   .set-saved, .value-roll { animation: none; }
   .check-draw path, .fresh .day-filled .check-mark path { stroke-dasharray: none; animation: none; }
-  .fresh :is(.record-mark, .ear-raised, .fill), .fresh .record-mark::after, .set-saved .record-mark::after, .wonder, .tail-wag, .doze, .eyes-open, .eyes-closed, .rolling > * { animation: none; }
+  .fresh :is(.record-mark, .ear-raised, .fill), .fresh .record-mark::after, .set-saved .record-mark::after, .wonder, .tail-wag, .door-leaf, .doze, .eyes-open, .eyes-closed, .rolling > * { animation: none; }
   .rolling-from { display: none; }
   .fresh { animation: fade var(--motion-base); }
   .sheet, .sheet[open] { translate: 0 0; }

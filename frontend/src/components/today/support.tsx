@@ -3,7 +3,7 @@
 
 "use client";
 
-import { es } from "@matias/i18n";
+import { es, formatNumber } from "@matias/i18n";
 import { Link } from "@/components/ui/link";
 import { HistoryList } from "@/components/progress/history-list";
 import { LineChart } from "@/components/progress/line-chart";
@@ -36,7 +36,9 @@ export function Support({ exercise }: { exercise: { id: string; name: string } |
       {name && (
         <Panel about={s.title} title={strength ? strengthTitle(strength) : name}>
           {points.length > 0 && <p className="-mb-12 text-label text-text-muted">{seconds ? s.seconds : s.oneRepMax}</p>}
-          {points.length > 0 && <LineChart key={id} points={points} unit={seconds ? es.app.amount.SECONDS : es.app.units.KG} name={`${seconds ? s.seconds : s.oneRepMax}, ${name}`} height={160} table={false} />}
+          {points.length > 1 && <LineChart key={id} points={points} unit={seconds ? es.app.amount.SECONDS : es.app.units.KG} name={`${seconds ? s.seconds : s.oneRepMax}, ${name}`} height={160} table={false} />}
+          {/* Con un solo punto no hay línea que mirar: el número basta. */}
+          {points.length === 1 && <p className="text-metric">{formatNumber(points[0]!.value)} <span className="text-label font-normal text-text-muted">{seconds ? es.app.amount.SECONDS : es.app.units.KG}</span></p>}
           {points.length < 3 && <p className="text-text-muted">{strength?.needsBodyWeight ? s.needsBodyWeight : s.needsMore}</p>}
         </Panel>
       )}

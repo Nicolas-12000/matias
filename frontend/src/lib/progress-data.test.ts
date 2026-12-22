@@ -73,6 +73,9 @@ describe("strength", () => {
     const input = { today: TODAY, exerciseId: null };
     expect((await loadStrength(db, { ...input, range: "12w" })).points).toEqual([{ date: "2026-12-01", value: 84 }]);
     expect((await loadStrength(db, { ...input, range: "all" })).points).toHaveLength(2);
+    // Dos entrenos el mismo día son un punto, con el mejor de los dos.
+    await train("2026-12-01", [[70, 10]]);
+    expect((await loadStrength(db, { ...input, range: "12w" })).points).toEqual([{ date: "2026-12-01", value: 93.3 }]);
   });
 
   it("asks for body weight when the exercise moves the body, then uses it", async () => {
@@ -109,7 +112,7 @@ it("lists sessions newest first and correcting a set keeps its date", async () =
   await train("2026-12-14", [[60, 10]]);
   const id = await train("2026-12-21", [[60, 10], [60, 9]]);
   const history = await loadHistory(db, { today: TODAY, range: "12w", limit: 1 });
-  expect(history).toMatchObject({ total: 2, rows: [{ title: "Empuje", sets: 2, exercises: 1 }] });
+  expect(history).toMatchObject({ total: 2, rows: [{ title: "Empuje", sets: 2, exercises: ["Press"], muscles: ["CHEST", "TRICEPS"] }] });
   const set = (await loadSession(db, id))!.groups[0]!.sets[1]!;
   await correctSet(db, set.id, { weight: 62.5, amount: 8 }, "2026-12-23T10:00:00.000Z", newId());
   expect((await loadSession(db, id))!.groups[0]!.sets[1]).toMatchObject({ id: set.id, weight: 62.5, reps: 8, performedAt: set.performedAt });

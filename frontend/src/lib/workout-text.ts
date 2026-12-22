@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
-import type { RoutineExerciseConfig } from "@matias/engine";
+import type { RoutineExerciseConfig, WeightUnit } from "@matias/engine";
 import { es, formatNumber, interpolate } from "@matias/i18n";
 import type { WorkoutExercise } from "@matias/local-db";
 
@@ -32,6 +32,22 @@ export const formatDate = (date: string, style: "short" | "long" = "short"): str
 
 export const planText = (config: Pick<RoutineExerciseConfig, "sets" | "repRange">): string =>
   interpolate(es.today.plan, { sets: config.sets, min: config.repRange.min, max: config.repRange.max });
+
+type DoneSet = { setNumber: number; side: "LEFT" | "RIGHT" | null; weight: number; unit: WeightUnit; reps: number | null; durationSeconds: number | null };
+
+/** Series hechas en una línea: «60 kg × 12, 10 · 55 kg × 12». En unilaterales, izquierda/derecha. */
+export function setsText(sets: DoneSet[], measure: "REPS" | "SECONDS"): string {
+  const groups: Array<{ load: string; amounts: string[]; last: number }> = [];
+  for (const s of [...sets].sort((a, b) => a.setNumber - b.setNumber || (a.side === "LEFT" ? -1 : 1))) {
+    const amount = String(s.reps ?? s.durationSeconds ?? 0);
+    const load = s.weight > 0 ? `${formatNumber(s.weight)} ${es.app.units[s.unit]}` : "";
+    const group = groups.at(-1);
+    if (group?.load !== load) groups.push({ load, amounts: [amount], last: s.setNumber });
+    else if (s.side && group.last === s.setNumber) group.amounts.push(`${group.amounts.pop()}/${amount}`);
+    else { group.amounts.push(amount); group.last = s.setNumber; }
+  }
+  return groups.map(({ load, amounts }) => (load ? `${load} × ${amounts.join(", ")}` : `${amounts.join(", ")} ${es.app.amount[measure]}`)).join(" · ");
+}
 
 type ChipReason = keyof typeof es.today.chips;
 export type Reason = { code: ChipReason; chip: string; why: string };

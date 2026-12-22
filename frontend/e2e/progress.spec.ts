@@ -45,7 +45,7 @@ test("a past set can be corrected from its workout", async ({ page }) => {
   await page.getByRole("button", { name: "Finalizar igual" }).click();
   await expect(page.getByText("¡Eso es! Entreno guardado")).toBeVisible();
   await page.goto("/app/progress");
-  await page.getByRole("button", { name: /1 serie · 1 ejercicio/ }).click();
+  await page.getByRole("button", { name: /1 serie · Press de banca con barra/ }).click();
   await page.getByRole("button", { name: /^Corregir serie 1/ }).click();
   await page.getByLabel("Peso (kg)").fill("62,5");
   await page.getByRole("button", { name: "Guardar cambios" }).dblclick();

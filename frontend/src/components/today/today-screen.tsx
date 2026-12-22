@@ -23,13 +23,14 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { getDb, useLive, write } from "@/lib/db";
 import { loadToday, type TodayData } from "@/lib/today-data";
 import { useViewState } from "@/lib/use-view-state";
-import { dayOfWeek, localDate } from "@/lib/workout-text";
+import { localDate } from "@/lib/workout-text";
 import { useBusy } from "@/lib/use-busy";
 import { useIdleClose, useWakeLock } from "@/lib/use-idle-close";
 import { RecordNote, withRecord } from "./record";
 import { DayPicker, UnfinishedSheet } from "./day-picker";
 import { ExerciseCard, type CardActions, type Warmup } from "./exercise-card";
-import { IncompleteSheet, SessionSummary, type IncompleteReason } from "./session-sheets";
+import { IncompleteSheet, type IncompleteReason } from "./session-sheets";
+import { SessionSummary } from "./session-summary";
 import { WeekOverview } from "./week-overview";
 import { SetSheet } from "./set-sheet";
 import { Support } from "./support";
@@ -171,21 +172,18 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
 
       {data.autoClosed && <AutoClosedNotice sessionId={data.autoClosed} />}
 
-      {!training && (
-        <div className="flex flex-1 gap-24">
-          <div className="flex min-w-0 flex-1 flex-col large:rounded-card large:border large:border-border large:bg-surface large:p-24">
-      {resting && <EmptyState title={t.rest.title} body={t.rest.body} asleep><Button variant="secondary" onClick={() => setSheet({ kind: "days" })}>{t.rest.action}</Button></EmptyState>}
-
       {summary && !resting && (
         <SessionSummary
-          next={exercises} notes={notes} fresh={notes.length > 0} week={data.week} days={data.days} trainedDays={data.trainedDays} today={dayOfWeek()} canReopen={finished.canReopen} busy={busy} onAgain={() => { setAgain(true); setPicked(null); }}
+          data={data} finished={finished} notes={notes} fresh={notes.length > 0} busy={busy} onPickDay={onPickDay} onAgain={() => { setAgain(true); setPicked(null); }}
           onReopen={() => { const opId = newId(); void act((db, now) => reopenSession(db, finished.session.id, now, opId)); }}
         />
       )}
 
-      {!resting && !summary && !exercise && (
-        <EmptyState title={t.emptyDay.title} body={t.emptyDay.body}><Link href="/app/routines" className={linkButton}>{t.emptyDay.action}</Link></EmptyState>
-      )}
+      {!training && (!summary || resting) && (
+        <div className="flex flex-1 gap-24">
+          <div className="flex min-w-0 flex-1 flex-col large:rounded-card large:border large:border-border large:bg-surface large:p-24">
+            {resting && <EmptyState title={t.rest.title} body={t.rest.body} asleep><Button variant="secondary" onClick={() => setSheet({ kind: "days" })}>{t.rest.action}</Button></EmptyState>}
+            {!resting && !exercise && <EmptyState title={t.emptyDay.title} body={t.emptyDay.body}><Link href="/app/routines" className={linkButton}>{t.emptyDay.action}</Link></EmptyState>}
           </div>
           <Support exercise={null} />
         </div>

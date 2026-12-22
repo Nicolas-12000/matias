@@ -9,12 +9,14 @@ import { useId } from "react";
 type Option<T extends string> = { value: T; label: string };
 
 /** Opciones excluyentes. Son radios nativos: flechas del teclado y lector de pantalla sin código extra. */
-export function Segmented<T extends string>({ label, options, value, onChange, small = false, compact = false }: {
+export function Segmented<T extends string>({ label, options, value, onChange, small = false, compact = false, pairs = false }: {
   label: string; options: ReadonlyArray<Option<T>>; value: T | null; onChange: (value: T) => void; small?: boolean; compact?: boolean;
+  /** Dos por fila cuando el espacio es angosto. Quien lo usa pone el `@container`. */
+  pairs?: boolean;
 }) {
   const name = useId();
   return (
-    <fieldset className="flex rounded-card bg-surface-2 p-4">
+    <fieldset className={`rounded-card bg-surface-2 p-4 ${pairs ? "grid grid-cols-2 @min-[420px]:flex" : "flex"}`}>
       <legend className="sr-only">{label}</legend>
       {options.map((o) => (
         <label

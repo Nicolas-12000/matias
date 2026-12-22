@@ -8,7 +8,7 @@ export const progress = {
   ranges: { "4w": "4 sem", "12w": "12 sem", "6m": "6 meses", all: "Todo" },
   empty: { title: "Aquí vas a ver tu avance", body: "Guarda tu primer entreno y esta pantalla empieza a llenarse: constancia, fuerza y peso corporal.", action: "Ir a entrenar" },
   tiles: { label: "Resumen", week: "Esta semana", of: "{done} de {planned}", sessions: "Entrenos", sets: "Series", weight: "Peso, promedio de 7 días" },
-  chart: { data: "Ver los datos", date: "Fecha", value: "Valor", average: "Promedio de 7 días", hint: "Desliza sobre la línea para ver cada sesión." },
+  chart: { data: "Ver los datos", back: "Ver la gráfica", date: "Fecha", value: "Valor", average: "Promedio de 7 días", hint: "Desliza sobre la línea para ver cada sesión." },
   consistency: {
     title: "Constancia",
     streak: "{n} semanas cumpliendo tu plan",
@@ -64,7 +64,7 @@ export const progress = {
   muscles: { title: "Músculos esta semana", lastWeek: "Músculos la semana pasada", unit: "series", none: "Aún no guardas series esta semana.", help: "Cada serie suma 1 al músculo principal y 0,5 al que ayuda." },
   bands: { CUT: "Definición", MAINTAIN: "Mantenimiento", BULK: "Volumen", DELOAD: "Descarga", PAUSE: "Pausa" },
   history: {
-    title: "Entrenos", recent: "Últimos entrenos", all: "Ver todo el progreso", free: "Entreno", line: "{sets} · {exercises}", more: "Ver más",
+    title: "Entrenos", recent: "Últimos entrenos", all: "Ver todo el progreso", free: "Entreno", and: " y ", line: "{sets} · {exercises}", more: "Ver más",
     status: { INCOMPLETE: "Incompleto", AUTO_CLOSED: "Se cerró solo", IN_PROGRESS: "En curso" },
     correct: "Corregir serie {n} de {name}", correctTitle: "Serie {n}", empty: "No hay entrenos en este periodo.",
     recalculates: "Si corriges una serie, tus próximas sugerencias se ajustan.",

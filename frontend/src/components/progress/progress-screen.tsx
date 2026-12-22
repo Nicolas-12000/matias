@@ -24,7 +24,7 @@ import { LogWeightSheet } from "./weight-sheet";
 
 const t = es.progress;
 const QUICK_EXERCISES = 5;
-const PAGE = 4;
+const PAGE = 10;
 const RANGE_OPTIONS = (Object.keys(RANGES) as Range[]).map((value) => ({ value, label: t.ranges[value] }));
 const STRENGTH_VIEWS = [{ value: "absolute", label: t.strength.absolute }, { value: "relative", label: t.strength.relativeShort }] as const;
 const isRange = (value: string | null): value is Range => value !== null && value in RANGES;
@@ -168,8 +168,13 @@ function HistoryPanel({ today, range }: { today: string; range: Range }) {
   return (
     <Panel about={h.title} title={h.title} className="expanded:col-span-6 large:col-span-4">
       {history?.total === 0 && <p className="text-text-muted">{h.empty}</p>}
-      {history && history.total > 0 && <HistoryList rows={history.rows} />}
-      {history && history.total > limit && <Button variant="secondary" className="self-start" onClick={() => setLimit(limit + PAGE)}>{h.more}</Button>}
+      {/* Alto fijo: con años de entrenos el panel sigue igual y la lista se desplaza por dentro. */}
+      {history && history.total > 0 && (
+        <div className="scroll-pane flex max-h-[320px] flex-col py-8">
+          <HistoryList rows={history.rows} />
+          {history.total > limit && <Button variant="secondary" className="mt-16 shrink-0 self-start" onClick={() => setLimit(limit + PAGE)}>{h.more}</Button>}
+        </div>
+      )}
     </Panel>
   );
 }

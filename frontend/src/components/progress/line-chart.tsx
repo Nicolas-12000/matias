@@ -38,13 +38,14 @@ export function LineChart({ points, dots = [], goal = null, bands = [], unit, na
   const clip = useId();
   const [width, setWidth] = useState(0);
   const [active, setActive] = useState<number | null>(null);
+  const [asTable, setAsTable] = useState(false);
   useEffect(() => {
     const el = frame.current;
     if (!el) return;
     const observer = new ResizeObserver(([entry]) => setWidth(Math.floor(entry!.contentRect.width)));
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [asTable]);
 
   const values = [...points, ...dots].map((p) => p.value).concat(goal ?? []);
   const spread = Math.max(...values) - Math.min(...values) || Math.max(1, Math.abs(values[0] ?? 1) * 0.05);
@@ -78,7 +79,7 @@ export function LineChart({ points, dots = [], goal = null, bands = [], unit, na
         <span className="text-metric">{formatNumber(shown.value)}</span>
         <span className="text-label text-text-muted">{unit} · {formatDate(shown.date)}</span>
       </p>
-      <div
+      {asTable ? <DataTable points={points} unit={unit} name={name} height={height} /> : <div
         ref={frame} role="slider" tabIndex={0} aria-label={name} aria-valuemin={0} aria-valuemax={points.length - 1} aria-valuenow={active ?? points.length - 1}
         aria-valuetext={`${formatNumber(shown.value)} ${unit}, ${formatDate(shown.date, "long")}`}
         onPointerDown={pick} onPointerMove={pick} onPointerLeave={() => setActive(null)} onKeyDown={onKeyDown} onBlur={() => setActive(null)}
@@ -109,24 +110,22 @@ export function LineChart({ points, dots = [], goal = null, bands = [], unit, na
             {points.length > 1 && x(points.at(-1)!.date) > left + 96 && <text x={x(points.at(-1)!.date)} y={height - 4} textAnchor="end">{formatDate(points.at(-1)!.date)}</text>}
           </svg>
         )}
-      </div>
-      {table && <DataTable points={points} unit={unit} name={name} />}
+      </div>}
+      {table && <button type="button" onClick={() => setAsTable(!asTable)} className="inline-flex min-h-touch items-center self-start rounded-field text-label text-text-muted underline underline-offset-4">{asTable ? t.chart.back : t.chart.data}</button>}
     </figure>
   );
 }
 
-function DataTable({ points, unit, name }: { points: Point[]; unit: string; name: string }) {
+/** Ocupa el mismo lugar que la gráfica: ver los números nunca mueve el resto de la pantalla. */
+function DataTable({ points, unit, name, height }: { points: Point[]; unit: string; name: string; height: number }) {
   return (
-    <details className="faq">
-      <summary className="inline-flex rounded-field min-h-touch cursor-pointer items-center text-label text-text-muted underline underline-offset-4">{t.chart.data}</summary>
-      <div tabIndex={0} role="region" aria-label={name} className="scroll-pane max-h-[240px]">
-        <table className="w-full text-left text-label">
-          <thead className="text-text-muted"><tr><th className="py-8 font-medium">{t.chart.date}</th><th className="py-8 text-right font-medium">{unit}</th></tr></thead>
-          <tbody>
-            {[...points].reverse().map((p, i) => <tr key={i} className="border-t border-border"><td className="py-8">{formatDate(p.date)}</td><td className="py-8 text-right">{formatNumber(p.value)}</td></tr>)}
-          </tbody>
-        </table>
-      </div>
-    </details>
+    <div tabIndex={0} role="region" aria-label={name} className="scroll-pane" style={{ height }}>
+      <table className="w-full text-left text-label">
+        <thead className="sticky top-0 bg-surface text-text-muted"><tr><th className="py-8 font-medium">{t.chart.date}</th><th className="py-8 text-right font-medium">{unit}</th></tr></thead>
+        <tbody>
+          {[...points].reverse().map((p) => <tr key={p.date} className="border-t border-border"><td className="py-8">{formatDate(p.date)}</td><td className="py-8 text-right">{formatNumber(p.value)}</td></tr>)}
+        </tbody>
+      </table>
+    </div>
   );
 }

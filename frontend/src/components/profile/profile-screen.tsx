@@ -55,7 +55,7 @@ export function ProfileScreen() {
         <Group title={t.training}>
           <div className="flex flex-col gap-12 pb-24">
             <h3 id="phase">{t.phase.title}</h3>
-            <Segmented label={t.phase.title} options={PHASES} value={phase} onChange={setPhaseChoice} compact />
+            <div className="@container"><Segmented label={t.phase.title} options={PHASES} value={phase} onChange={setPhaseChoice} pairs /></div>
             <p className="text-label font-normal text-text-muted">{t.phase.help[phase]}</p>
           </div>
           <Row title={t.goal.title} detail={profile.goalKg === null ? t.goal.none : `${formatNumber(profile.goalKg)} ${es.app.units.KG}`}>

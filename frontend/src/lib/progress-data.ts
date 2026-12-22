@@ -80,7 +80,7 @@ export type Strength = {
   /** Los más usados primero. */
   options: ExerciseOption[];
   exercise: (ExerciseOption & { measure: "REPS" | "SECONDS" }) | null;
-  /** Mejor 1RM estimado por sesión en kg, o los segundos más largos si va por tiempo. */
+  /** Mejor 1RM estimado por día en kg, o los segundos más largos si va por tiempo. */
   points: Point[];
   relative: Point[];
   needsBodyWeight: boolean;
@@ -122,10 +122,16 @@ export async function loadStrength(db: MatiasDatabase, input: { today: string; r
   let needsBodyWeight = false;
   const points: Point[] = [];
   const relative: Point[] = [];
+  // Entrenar dos veces el mismo día es un solo punto: el mejor.
+  const keepBest = (list: Point[], date: string, value: number) => {
+    const last = list.at(-1);
+    if (last?.date === date) last.value = Math.max(last.value, value);
+    else list.push({ date, value });
+  };
   for (const session of sessions) {
     const own = bySession.get(session.id)!;
     if (exercise.measure === "SECONDS") {
-      points.push({ date: session.localDate, value: Math.max(...own.map((s) => s.durationSeconds ?? 0)) });
+      keepBest(points, session.localDate, Math.max(...own.map((s) => s.durationSeconds ?? 0)));
       continue;
     }
     const bodyWeight = averageOn(body, session.localDate, BODY_FRESH_DAYS);
@@ -135,9 +141,9 @@ export async function loadStrength(db: MatiasDatabase, input: { today: string; r
     }).filter((v): v is number => v !== null);
     if (loads.length === 0) { needsBodyWeight = true; continue; }
     const best = Math.max(...loads);
-    points.push({ date: session.localDate, value: best });
+    keepBest(points, session.localDate, best);
     const week = averageOn(body, session.localDate, 7);
-    if (week !== null) relative.push({ date: session.localDate, value: relativeStrength(best, week) });
+    if (week !== null) keepBest(relative, session.localDate, relativeStrength(best, week));
   }
   const bands: Band[] = [
     ...deloads.map((p) => ({ from: p.startsOn, to: p.endsOn, kind: "DELOAD" as const })),
@@ -183,7 +189,7 @@ export async function loadTotals(db: MatiasDatabase, { today, range }: { today: 
   return { sessions: sessions.length, sets: (await workSets(db, sessions)).filter((s) => s.side !== "RIGHT").length };
 }
 
-export type SessionSummaryRow = { session: SessionRow; title: string | null; sets: number; exercises: number };
+export type SessionSummaryRow = { session: SessionRow; title: string | null; sets: number; exercises: string[]; muscles: Muscle[] };
 
 export async function loadHistory(db: MatiasDatabase, input: { today: string; range: Range; limit: number }): Promise<{ rows: SessionSummaryRow[]; total: number }> {
   const sessions = (await sessionsFrom(db, since(input.range, input.today))).sort((a, b) => (a.startedAt < b.startedAt ? 1 : -1));
@@ -192,11 +198,16 @@ export async function loadHistory(db: MatiasDatabase, input: { today: string; ra
     workSets(db, page),
     db.table<{ id: string; title: string | null }, string>("routineDay").bulkGet(page.map((s) => s.routineDayId ?? "")),
   ]);
+  const exercises = new Map((await db.table<ExerciseRow, string>("exercise").bulkGet([...new Set(sets.map((s) => s.exerciseId))])).flatMap((e) => (e ? [[e.id, e] as const] : [])));
   return {
     total: sessions.length,
     rows: page.map((session, i) => {
-      const own = sets.filter((s) => s.sessionId === session.id);
-      return { session, title: days[i]?.title || null, sets: own.length, exercises: new Set(own.map((s) => s.exerciseId)).size };
+      const own = sets.filter((s) => s.sessionId === session.id && s.side !== "RIGHT").sort((a, b) => (a.performedAt < b.performedAt ? -1 : 1));
+      const totals = weeklyEffectiveSets(own, new Map([...exercises].map(([id, e]) => [id, e.muscles])));
+      return {
+        session, title: days[i]?.title || null, sets: own.length, exercises: [...new Set(own.map((s) => s.exerciseId))].flatMap((id) => exercises.get(id)?.name ?? []),
+        muscles: [...totals].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([muscle]) => muscle),
+      };
     }),
   };
 }

@@ -75,7 +75,7 @@ class JdbcTrainingSyncStore implements TrainingSyncStore {
   static final String SET_UPDATE =
       """
       UPDATE training_set_entries
-      SET side = :side, weight = :weight, unit = :unit, weight_kg = :weightKg, reps = :reps, duration_seconds = :durationSeconds,
+      SET exercise_id = :exerciseId, side = :side, weight = :weight, unit = :unit, weight_kg = :weightKg, reps = :reps, duration_seconds = :durationSeconds,
           performed_at = :performedAt, is_warmup = :isWarmup, deleted_at = NULL,
           client_updated_at = :clientAt, updated_at = now()
       WHERE id = :id AND owner_id = :owner AND client_updated_at <= :clientAt
@@ -205,7 +205,7 @@ class JdbcTrainingSyncStore implements TrainingSyncStore {
   static final String SETTINGS_UPDATE =
       """
       UPDATE training_exercise_settings
-      SET gym_id = :gymId, unit = :unit, increment = :increment, bar_weight = :barWeight, deleted_at = NULL, client_updated_at = :clientAt, updated_at = now()
+      SET exercise_id = :exerciseId, gym_id = :gymId, unit = :unit, increment = :increment, bar_weight = :barWeight, deleted_at = NULL, client_updated_at = :clientAt, updated_at = now()
       WHERE id = :id AND owner_id = :owner AND client_updated_at <= :clientAt
       """;
   static final String SETTINGS_OWNER =

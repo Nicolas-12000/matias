@@ -165,6 +165,50 @@ class TrainingSyncApiTest {
   }
 
   @Test
+  void setsAndSettingsFollowTheOwnVersionOfACatalogExercise() throws Exception {
+    String sub = "trainer-" + UUID.randomUUID();
+    String exercise = globalExercise();
+    UUID version = UUID.randomUUID();
+    UUID session = UUID.randomUUID();
+    UUID set = UUID.randomUUID();
+    UUID settings = UUID.randomUUID();
+    Instant t0 = Instant.now().minusSeconds(120);
+    String own = "{\"exerciseId\":\"%s\",\"unit\":\"LB\",\"increment\":5}";
+    push(
+        sub,
+        op("workoutSession", session, t0, session(t0)),
+        op("setEntry", set, t0, set(session, exercise, 1, null, "80", "\"reps\":10")),
+        op("exerciseSettings", settings, t0, own.formatted(exercise)));
+    push(
+            sub,
+            op(
+                "personalExercise",
+                version,
+                t0.plusSeconds(30),
+                "{\"name\":\"My press\",\"equipmentType\":\"MACHINE\",\"measure\":\"REPS\",\"loadDirection\":\"ADDED\",\"laterality\":\"BILATERAL\",\"muscles\":[{\"muscle\":\"CHEST\",\"role\":\"PRIMARY\"}]}"),
+            op(
+                "setEntry",
+                set,
+                t0.plusSeconds(30),
+                set(session, version.toString(), 1, null, "80", "\"reps\":10")),
+            op("exerciseSettings", settings, t0.plusSeconds(30), own.formatted(version)))
+        .andExpect(jsonPath("$.results[0].status").value("APPLIED"))
+        .andExpect(jsonPath("$.results[1].status").value("APPLIED"))
+        .andExpect(jsonPath("$.results[2].status").value("APPLIED"));
+    for (String table : new String[] {"training_set_entries", "training_exercise_settings"}) {
+      assertThat(
+              jdbc.sql(
+                      "SELECT exercise_id FROM "
+                          + table
+                          + " WHERE owner_id = :o AND deleted_at IS NULL")
+                  .param("o", owner(sub))
+                  .query(UUID.class)
+                  .list())
+          .containsExactly(version);
+    }
+  }
+
+  @Test
   void rejectsBadSetsWithoutStoppingTheRest() throws Exception {
     String sub = "trainer-" + UUID.randomUUID();
     String exercise = globalExercise();

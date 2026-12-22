@@ -164,3 +164,4 @@ Stories: US-30, US-31. Architecture decision: [ADR-012](../adr/ADR-012-coach-rel
 - REQ-COACH-8: no active link (never, pending, ended or unknown person) is always `404 COACH_LINK_NOT_ACTIVE`.
 - REQ-COACH-9: many to many, without a cap. Ending one link does not affect the others, and coaches do not see each other.
 - REQ-COACH-10: links and the change list are part of the export. Deleting the athlete's account deletes them. Deleting the coach's account ends the links; the athlete keeps the change list without the name.
+- REQ-COACH-11: the web screen `/app/coaches` (signed-in only; otherwise not found) creates and redeems codes, accepts, rejects and ends links, and lists the changes. The authorization text there is version 2026-12 and is a draft pending legal review. Seeing and editing the athlete's routine from the coach's side has no screen yet.

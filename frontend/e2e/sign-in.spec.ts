@@ -44,6 +44,10 @@ async function fakeServers(page: Page, { first = false, consented = true, disabl
     if (path === "/v1/me/consent") { accepted = true; return route.fulfill({ status: 204, headers: cors }); }
     if (path === "/v1/me") return route.fulfill({ headers: cors, json: { id: USER_ID, displayName: "Ana", timeZone: "America/Bogota", role, consent: { accepted, requiredVersion: "2026-12" } } });
     if (path === "/v1/sync/pull") return route.fulfill({ headers: cors, json: { changes: [], nextCursor: "c1", hasMore: false } });
+    if (path === "/v1/coaching/links" && request.method() === "GET") return route.fulfill({ headers: cors, json: { links: [{ id: "l1", role: "ATHLETE", personId: "p1", personName: "Caro", status: "PENDING", createdAt: "2026-12-01T00:00:00Z", acceptedAt: null }] } });
+    if (path === "/v1/coaching/changes") return route.fulfill({ headers: cors, json: { items: [], nextCursor: null } });
+    if (path === "/v1/coaching/invite-code") return route.fulfill({ status: 201, headers: cors, json: { code: "ABCD2345", expiresAt: "2026-12-23T12:00:00Z" } });
+    if (path === "/v1/coaching/links/l1/accept") { edits.push(request.postDataJSON()); return route.fulfill({ status: 204, headers: cors }); }
     if (path.startsWith("/v1/admin/users")) {
       if (request.method() === "POST") { edits.push(request.postDataJSON(), request.headers()["idempotency-key"]); return route.fulfill({ status: 201, headers: cors, json: {} }); }
       return route.fulfill({ headers: cors, json: { items: [{ id: "s1", email: "beto@example.com", displayName: "Beto", role: "USER", status: "INVITED", createdAt: "2026-12-01T00:00:00Z" }], nextCursor: null } });
@@ -179,7 +183,7 @@ test("an admin edits the catalog exercise itself, and a failure is said without 
 test("typing an admin or sign-up address gets nobody in (REQ-ACCOUNT-9)", async ({ page }) => {
   const server = await fakeServers(page);
   const missing = page.getByRole("heading", { name: es.notFound.title });
-  for (const path of ["/app/admin/users", "/register", "/app/register"]) {
+  for (const path of ["/app/admin/users", "/app/coaches", "/register", "/app/register"]) {
     await page.goto(path);
     await expect(missing).toBeVisible();
   }
@@ -204,4 +208,16 @@ test("an admin sees the accounts and invites someone", async ({ page }) => {
   await expect(page.getByText("Invitación enviada a caro@example.com.")).toBeVisible();
   expect(server.edits[0]).toEqual({ email: "caro@example.com", displayName: "Caro", role: "USER" });
   expect(server.edits[1]).toMatch(/^[0-9a-f-]{36}$/);
+});
+
+test("a person gives their coach a code and authorizes the request", async ({ page }) => {
+  const server = await fakeServers(page);
+  await signIn(page);
+  await expect(page).toHaveURL(/\/app$/);
+  await page.goto("/app/coaches");
+  await page.getByRole("button", { name: es.coaching.createCode }).click();
+  await expect(page.getByText("ABCD-2345")).toBeVisible();
+  await page.getByRole("button", { name: es.coaching.accept, exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: es.coaching.authorize }).click();
+  await expect.poll(() => server.edits).toEqual([{ authorizationVersion: "2026-12" }]);
 });

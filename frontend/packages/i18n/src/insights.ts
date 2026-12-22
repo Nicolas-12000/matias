@@ -108,6 +108,7 @@ export const progress = {
 } as const;
 
 export const profile = {
+  coachingDetail: "Dar o recibir acceso a una rutina",
   peopleDetail: "Invitar, desactivar y borrar cuentas",
   title: "Perfil",
   training: "Tu entrenamiento",

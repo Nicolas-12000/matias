@@ -4,7 +4,7 @@
 import { account } from "./account";
 import { notFound, profile, progress } from "./insights";
 import { guides } from "./guides";
-import { app, exercises, gym, people, routines, today } from "./screens";
+import { app, coaching, exercises, gym, people, routines, today } from "./screens";
 import { site } from "./site";
 
 // Textos visibles para el usuario (español). Nunca se escriben dentro de los componentes.
@@ -18,6 +18,7 @@ export const es = {
   exercises,
   gym,
   people,
+  coaching,
   progress,
   profile,
   notFound,

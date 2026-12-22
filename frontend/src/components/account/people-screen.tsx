@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/choice";
 import { Sheet } from "@/components/ui/sheet";
 import type { Invite, Person } from "@/lib/auth/admin";
-import { AuthError } from "@/lib/auth/provider";
+import { errorText } from "@/lib/error-text";
 import { useSyncState } from "@/lib/sync-state";
 import { useBusy } from "@/lib/use-busy";
 
@@ -23,11 +23,6 @@ const ROLES = [{ value: "USER", label: t.roles.USER }, { value: "ADMIN", label: 
 const inputClass = "min-h-touch rounded-field border border-border bg-surface px-12";
 // Solo quien administra descarga esto, y solo al entrar aquí.
 const api = () => import("@/lib/auth/admin");
-
-function errorText(error: unknown): string {
-  const code = error instanceof AuthError ? error.api : undefined;
-  return (code && es.errors[code as keyof typeof es.errors]) || t.failed;
-}
 
 /** Quien no administra ve lo mismo que en una dirección que no existe (REQ-ACCOUNT-9). */
 export function PeopleScreen() {
@@ -43,7 +38,7 @@ function People({ own }: { own: string }) {
   const [inviting, setInviting] = useState(false);
   const [picked, setPicked] = useState<Person | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const load = useCallback(() => api().then((a) => a.listPeople()).then((list) => { setPeople(list); setFailure(null); }, (e) => setFailure(errorText(e))), []);
+  const load = useCallback(() => api().then((a) => a.listPeople()).then((list) => { setPeople(list); setFailure(null); }, (e) => setFailure(errorText(e, t.failed))), []);
   useEffect(() => { void load(); }, [load]);
   const done = (message: string) => { setNotice(message); setInviting(false); setPicked(null); void load(); };
 
@@ -101,7 +96,7 @@ function InviteSheet({ onClose, onDone }: { onClose: () => void; onDone: (messag
       try {
         await (await api()).invite({ ...person, displayName: person.displayName.trim() }, key);
         onDone(interpolate(t.sent, { email: person.email }));
-      } catch (error) { setFailure(errorText(error)); }
+      } catch (error) { setFailure(errorText(error, t.failed)); }
     });
   };
   return (
@@ -131,7 +126,7 @@ function PersonSheet({ person, onClose, onDone }: { person: Person; onClose: () 
   const [key] = useState(newId);
   const act = (action: (a: Awaited<ReturnType<typeof api>>) => Promise<void>, message: string) =>
     void run(async () => {
-      try { await action(await api()); onDone(message); } catch (error) { setFailure(errorText(error)); }
+      try { await action(await api()); onDone(message); } catch (error) { setFailure(errorText(error, t.failed)); }
     });
   const name = { name: person.displayName };
   const disabled = person.status === "DISABLED";

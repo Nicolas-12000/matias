@@ -92,6 +92,7 @@ export function ProfileScreen() {
               <h3>{t.theme.title}</h3>
               <Segmented label={t.theme.title} options={THEMES} value={theme} onChange={saveTheme} />
             </div>
+            {sync.account && <LinkRow href="/app/coaches" title={es.coaching.title} detail={t.coachingDetail} />}
             {sync.account?.role === "ADMIN" && <LinkRow href="/app/admin/users" title={es.people.title} detail={t.peopleDetail} />}
             <LinkRow href="/about" title={t.about} />
           </Group>

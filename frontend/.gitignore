@@ -41,3 +41,7 @@ next-env.d.ts
 .stryker-tmp/
 .stryker-incremental.json
 reports/
+
+# Playwright
+/test-results/
+/playwright-report/

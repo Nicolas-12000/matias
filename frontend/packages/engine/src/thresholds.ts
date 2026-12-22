@@ -34,6 +34,9 @@ export const EXPECTED_WEEKLY_PERCENT = {
   BULK: { from: 0.25, to: 0.5 },
 } as const;
 
+/** Cada cuántos días lo esperado vuelve a partir del peso real; lo ya pasado no se reescribe. */
+export const EXPECTED_REVIEW_DAYS = 28;
+
 /** Margen de agua y comida del día alrededor de lo esperado, en %. */
 export const EXPECTED_TOLERANCE_PERCENT = 1;
 

@@ -93,10 +93,8 @@ function BodyPanel({ body, range, today, beside = false }: { body: Body; range: 
   // Solo se proyecta desde hoy: con la ventana en el pasado ya se sabe lo que vino después.
   const projection = view.at.to === today ? projectionEnd(average.at(-1), trend.weeklyChangeKg, trend.projectedGoalDate) : null;
   const plan = body.expected;
-  // La línea llega hasta donde llega la proyección, para compararlas.
-  const expected = plan && view.at.to === today
-    ? [...plan.points, ...(projection ? [{ date: projection.date, value: plan.at(projection.date) }] : [])]
-    : plan ? view.inside(plan.points) : [];
+  // Lo esperado va un mes por delante; con la ventana en el pasado se recorta a lo que se está viendo.
+  const expected = !plan ? [] : view.at.to === today ? plan.points : view.inside(plan.points);
   const now = average.at(-1)?.value;
   const off = plan && now !== undefined && view.at.to === today ? (now > plan.maxKg ? "above" : now < plan.minKg ? "below" : "within") : null;
   return (
@@ -104,12 +102,8 @@ function BodyPanel({ body, range, today, beside = false }: { body: Body; range: 
       {average.length > 0
         ? <LineChart fill points={average} dots={view.inside(body.daily)} goal={body.goal} projection={projection} expected={expected} bands={body.bands} unit={`${es.app.units.KG}, ${t.chart.average.toLowerCase()}`} name={b.title} height={260} />
         : <p className="max-w-[65ch] text-text-muted">{body.latest ? b.noneInRange : b.none}</p>}
-      {plan && expected.length > 1 && average.length > 0 && (
+      {plan && average.length > 0 && (
         <div className="flex flex-col gap-4">
-          <p aria-hidden className="flex flex-wrap gap-x-16 text-label font-normal text-text-muted">
-            <span className="inline-flex items-center gap-8"><span className="h-[2px] w-16 bg-data" />{b.yours}</span>
-            <span className="inline-flex items-center gap-8"><span className="h-[2px] w-16 bg-text-muted" />{b.expected}</span>
-          </p>
           {off && <p role="status" className={off === "within" ? "text-text-muted" : "text-warning"}>{interpolate(b.status[off], { phase: es.progress.bands[plan.phase].toLowerCase(), kg: formatNumber(plan.at(today)) })}</p>}
         </div>
       )}

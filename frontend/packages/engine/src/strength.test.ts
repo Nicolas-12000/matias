@@ -14,7 +14,7 @@ import {
   strengthChangeSince,
   strengthNumbers,
   strengthVerdict,
-  weeklyEffectiveSets, expectedBodyWeight } from "./strength";
+  weeklyEffectiveSets, expectedBodyWeight, reviewedExpectedWeight } from "./strength";
 import { estimateOneRepMax } from "./warmup";
 import type { RoutineExerciseConfig, SessionResult } from "./types";
 
@@ -237,5 +237,24 @@ describe("expectedBodyWeight (REQ-WEIGH-7)", () => {
   it("stops at the goal", () => {
     expect(expectedBodyWeight(start, "CUT", "2027-03-01", 76).kg).toBe(76);
     expect(expectedBodyWeight(start, "BULK", "2027-03-01", 84).kg).toBe(84);
+  });
+});
+
+describe("reviewedExpectedWeight (REQ-WEIGH-7)", () => {
+  const entries = [{ localDate: "2026-10-01", weightKg: 80 }, { localDate: "2026-10-29", weightKg: 79 }, { localDate: "2026-11-05", weightKg: 78 }];
+  const at = (date: string, list = entries) => reviewedExpectedWeight(list, "2026-10-01", "CUT", date, "2026-11-10", null)!;
+
+  it("restarts from the real weight every four weeks", () => {
+    expect([at("2026-10-22").since, at("2026-10-22").kg]).toEqual(["2026-10-01", 78.2]);
+    expect([at("2026-10-29").since, at("2026-10-29").kg]).toEqual(["2026-10-29", 79]);
+  });
+
+  it("never rewrites the past when new weigh-ins arrive", () => {
+    expect(at("2026-10-22", [...entries, { localDate: "2026-11-09", weightKg: 70 }])).toEqual(at("2026-10-22"));
+  });
+
+  it("does not review ahead of today", () => {
+    expect(at("2027-01-15").since).toBe("2026-10-29");
+    expect(reviewedExpectedWeight([], "2026-10-01", "CUT", "2026-10-22", "2026-11-10", null)).toBeNull();
   });
 });

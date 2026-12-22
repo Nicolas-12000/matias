@@ -67,7 +67,8 @@ export function LineChart({ points, dots = [], goal = null, projection = null, e
   const label = (v: number) => (short.length <= MAX_SUFFIX ? `${formatNumber(v)} ${short}` : formatNumber(v));
   const left = 12 + 7 * Math.max(...ticks.map((v) => label(v).length), 1);
   const start = dayNumber(points[0]!.date);
-  const end = projection ?? points.at(-1)!;
+  // El eje llega hasta lo último que se dibuja: el dato, la proyección o lo esperado.
+  const end = [projection, expected.at(-1)].reduce<Point>((far, p) => (p && p.date > far.date ? p : far), points.at(-1)!);
   const span = Math.max(MIN_SPAN_DAYS, dayNumber(end.date) - start);
   const x = (date: string) => left + ((dayNumber(date) - start) / span) * (width - left - RIGHT);
   const y = (value: number) => TOP + (1 - (value - low) / (high - low)) * (height - TOP - BOTTOM);
@@ -116,10 +117,10 @@ export function LineChart({ points, dots = [], goal = null, projection = null, e
             })}
             {ticks.map((v) => <g key={v}><line x1={left} x2={width - RIGHT} y1={y(v)} y2={y(v)} className="chart-grid" /><text x={left - 8} y={y(v) + 4} textAnchor="end">{label(v)}</text></g>)}
             {goal !== null && <><line x1={left} x2={width - RIGHT} y1={y(goal)} y2={y(goal)} className="chart-goal" /><text x={left + 4} y={y(goal) - 6}>{t.body.goal.replace("{kg}", formatNumber(goal))}</text></>}
-            <g clipPath={`url(#${clip})`}>{dots.length <= MAX_DOTS && dots.map((p) => <circle key={p.date} cx={x(p.date)} cy={y(p.value)} r={2} className="chart-dot" />)}</g>
+            <g clipPath={`url(#${clip})`}>{dots.length <= MAX_DOTS && dots.map((p) => <circle key={p.date} cx={x(p.date)} cy={y(p.value)} r={3} className="chart-dot" />)}</g>
             {/* El área solo desde el 0 %: bajo un eje que no parte de cero exageraría el cambio. */}
             {percent && points.length > 1 && <path d={`${path}L${x(points.at(-1)!.date).toFixed(1)} ${y(0).toFixed(1)}L${x(points[0]!.date).toFixed(1)} ${y(0).toFixed(1)}Z`} className="chart-area" />}
-            {expected.length > 1 && <path d={expected.map((p, i) => `${i ? "L" : "M"}${x(p.date).toFixed(1)} ${y(p.value).toFixed(1)}`).join("")} clipPath={`url(#${clip})`} className="chart-expected" />}
+            {expected.length > 1 && <path d={expected.map((p, i) => `${i && !p.restart ? "L" : "M"}${x(p.date).toFixed(1)} ${y(p.value).toFixed(1)}`).join("")} clipPath={`url(#${clip})`} className="chart-expected" />}
             {points.length > 1 && <path d={path} className="chart-line" />}
             {projection && <line x1={x(points.at(-1)!.date)} y1={y(points.at(-1)!.value)} x2={x(projection.date)} y2={y(projection.value)} className="chart-projection" />}
             <circle cx={x(shown.date)} cy={y(shown.value)} r={5} className="chart-point" />
@@ -127,10 +128,16 @@ export function LineChart({ points, dots = [], goal = null, projection = null, e
             {points.length > 1 && dots.length === 0 && [points[0]!, points.at(-1)!].map((p, i) => (!i && percent ? null : <text key={i} x={x(p.date)} y={y(p.value) - 12} textAnchor={i ? "end" : "start"} className="chart-value">{label(p.value)}</text>))}
             {active !== null && <line x1={x(shown.date)} x2={x(shown.date)} y1={TOP} y2={height - BOTTOM} className="chart-guide" />}
             <text x={left} y={height - 4}>{formatDate(points[0]!.date)}</text>
-            {(points.length > 1 || projection) && x(end.date) > left + 96 && <text x={x(end.date)} y={height - 4} textAnchor="end">{formatDate(end.date)}</text>}
+            {end.date !== points[0]!.date && x(end.date) > left + 96 && <text x={x(end.date)} y={height - 4} textAnchor="end">{formatDate(end.date)}</text>}
           </svg>
         )}
       </div>}
+      {expected.length > 1 && !asTable && (
+        <p aria-hidden className="flex flex-wrap gap-x-16 text-label font-normal text-text-muted">
+          <span className="inline-flex items-center gap-8"><span className="h-[2px] w-16 bg-data" />{t.body.yours}</span>
+          <span className="inline-flex items-center gap-8"><span className="h-[2px] w-16 bg-text-muted" />{t.body.expected}</span>
+        </p>
+      )}
       {table && <button type="button" onClick={() => setAsTable(!asTable)} className="inline-flex min-h-touch items-center self-start rounded-field text-label text-text-muted underline underline-offset-4">{asTable ? t.chart.back : t.chart.data}</button>}
     </figure>
   );

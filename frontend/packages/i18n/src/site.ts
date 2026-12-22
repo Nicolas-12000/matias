@@ -47,17 +47,23 @@ export const site = {
     body: "Tu fuerza estimada, tu peso corporal y tu constancia, cada uno en su gráfico y con la conclusión escrita arriba. Desliza sobre la línea para ver cada día.",
     pick: "Qué mirar",
     views: { strength: "Fuerza", weight: "Peso corporal" },
+    sample: "Datos de ejemplo",
     titles: { strength: "Press de banca subió 20 % en 11 semanas", weight: "Bajas 0,3 kg por semana" },
+    expectedNote: "Junto a tu peso va lo esperado para tu fase. Se revisa cada cuatro semanas desde lo que de verdad pesas.",
   },
-  offline: {
-    title: "El gimnasio sin señal no es problema",
+  more: {
+    title: "Y además",
     points: [
-      { title: "Guarda al instante", body: "Cada serie queda en tu celular en el momento. No espera a la red." },
-      { title: "Tu entreno sigue ahí", body: "Cierra la app o reinicia el celular: al volver está donde lo dejaste." },
-      { title: "Sin anuncios ni rastreadores", body: "Sin cuenta, lo que registras no sale de tu navegador." },
+      { title: "Semana de descarga", body: "La activas con dos fechas: mismos pesos, la mitad de las series, y no cuenta como estancamiento." },
+      { title: "Vuelta de una pausa", body: "Si dejaste un ejercicio dos semanas o más, arrancas más liviano." },
+      { title: "Récords", body: "Te avisa cuando superas tu mejor marca, sin celebraciones que estorben." },
+      { title: "Kilos, libras y varios gimnasios", body: "Cada gimnasio guarda sus discos, su barra y sus mancuernas." },
+      { title: "Fuerza en definición", body: "Si bajas de peso y mueves lo mismo, lo cuenta como avance." },
+      { title: "Sin conexión y sin anuncios", body: "Cada serie se guarda al instante en tu celular. No hay rastreadores." },
     ],
   },
-  matias: { title: "Por Matías", link: "Conoce el proyecto" },
+  guides: { title: "Guías cortas", all: "Ver todas las guías" },
+  matias: { title: "Por Matías", question: "¿Por qué Matías?", body: "El nombre, la historia y quién la hizo.", link: "Conoce el proyecto" },
   faq: {
     title: "Preguntas frecuentes",
     items: [

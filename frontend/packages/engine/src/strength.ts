@@ -14,6 +14,7 @@ import {
   STRENGTH_DROP_PERCENT,
   STRENGTH_STEADY_PERCENT,
   EXPECTED_TOLERANCE_PERCENT,
+  EXPECTED_REVIEW_DAYS,
   EXPECTED_WEEKLY_PERCENT,
 } from "./thresholds";
 import type {
@@ -319,4 +320,27 @@ export function expectedBodyWeight(start: { date: string; kg: number }, phase: B
   };
   const margin = (start.kg * EXPECTED_TOLERANCE_PERCENT) / 100;
   return { kg: round(at((from + to) / 2), 1), minKg: round(at(from) - margin, 1), maxKg: round(at(to) + margin, 1) };
+}
+
+export type ReviewedWeight = ExpectedWeight & { since: string };
+
+/**
+ * Lo esperado en `date` partiendo de la última revisión: cada `EXPECTED_REVIEW_DAYS` desde que empezó la
+ * fase se vuelve a partir del promedio real de ese momento. Una revisión solo mira pesajes hasta su fecha,
+ * así que lo esperado en el pasado no cambia al pesarse de nuevo. Las revisiones posteriores a `today` no
+ * existen todavía. @complexity O(r · n) con r revisiones y n pesajes
+ */
+export function reviewedExpectedWeight(
+  entries: BodyEntry[], startedOn: string, phase: BodyPhase, date: string, today: string, goalKg: number | null,
+): ReviewedWeight | null {
+  const first = entries.filter((e) => e.localDate >= startedOn).sort((a, b) => (a.localDate < b.localDate ? -1 : 1))[0];
+  const initial = averageAt(entries, startedOn);
+  let anchor = initial !== null ? { date: startedOn, kg: initial } : first && { date: first.localDate, kg: first.weightKg };
+  if (!anchor) return null;
+  const last = date < today ? date : today;
+  for (let at = addDays(startedOn, EXPECTED_REVIEW_DAYS); at <= last; at = addDays(at, EXPECTED_REVIEW_DAYS)) {
+    if (at <= anchor.date) continue;
+    anchor = { date: at, kg: averageAt(entries, at) ?? expectedBodyWeight(anchor, phase, at, goalKg).kg };
+  }
+  return { ...expectedBodyWeight(anchor, phase, date, goalKg), since: anchor.date };
 }

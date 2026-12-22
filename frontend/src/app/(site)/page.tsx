@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 import { Link } from "@/components/ui/link";
 import type { ReactNode } from "react";
 import { Emblem } from "@/components/ui/matias";
+import { GuideList } from "@/components/site/guide-list";
 import { JsonLd } from "@/components/site/json-ld";
 import { HeroDemo } from "@/components/site/hero-demo";
 import { ProgressionDemo } from "@/components/site/progression-demo";
@@ -53,9 +54,9 @@ export default function Home() {
           <Feature copy={<Copy title={t.progress.title} body={t.progress.body} />}><ProgressDemo /></Feature>
 
           <section className="flex flex-col gap-32">
-            <h2 className="text-title-1 expanded:text-center expanded:text-display">{t.offline.title}</h2>
-            <dl className="grid gap-24 expanded:grid-cols-3 expanded:gap-48">
-              {t.offline.points.map((point) => (
+            <h2 className="text-title-1 expanded:text-center expanded:text-display">{t.more.title}</h2>
+            <dl className="grid gap-24 medium:grid-cols-2 expanded:grid-cols-3 expanded:gap-48">
+              {t.more.points.map((point) => (
                 <div key={point.title} className="flex flex-col gap-4 border-t border-text pt-16">
                   <dt className="font-medium">{point.title}</dt>
                   <dd className="max-w-[44ch] text-text-muted">{point.body}</dd>
@@ -64,16 +65,10 @@ export default function Home() {
             </dl>
           </section>
 
-          <section className="flex flex-col gap-32">
-            <BraidRule />
-            <div className="grid items-center gap-32 expanded:grid-cols-2 expanded:gap-64">
-              <Emblem className="mx-auto w-full max-w-[280px] expanded:max-w-[360px]" />
-              <div className="flex flex-col items-start gap-12">
-                <h2 className="text-title-1 expanded:text-display">{t.matias.title}</h2>
-                <p className="max-w-[60ch]">{es.about.story}</p>
-                <Link href="/about" className="inline-flex min-h-touch items-center text-label text-accent underline underline-offset-4">{t.matias.link}</Link>
-              </div>
-            </div>
+          <section className="mx-auto flex w-full max-w-[760px] flex-col gap-32">
+            <h2 className="text-title-1 expanded:text-center expanded:text-display">{t.guides.title}</h2>
+            <GuideList guides={es.guides.items.slice(0, 3)} />
+            <Link href="/guides" className="inline-flex min-h-touch items-center self-center text-label text-accent underline underline-offset-4">{t.guides.all}</Link>
           </section>
 
           <section id="questions" className="mx-auto flex w-full max-w-[760px] scroll-mt-[96px] flex-col gap-32">
@@ -88,6 +83,14 @@ export default function Home() {
                 </details>
               ))}
             </div>
+          </section>
+
+          <section className="flex flex-col items-center gap-16 text-center">
+            <BraidRule />
+            <Emblem className="w-full max-w-[160px]" />
+            <h2 className="text-title-1">{t.matias.question}</h2>
+            <p className="text-text-muted">{t.matias.body}</p>
+            <Link href="/about" className="tap inline-flex min-h-touch items-center rounded-card border border-border px-24 text-label">{t.matias.link}</Link>
           </section>
 
           <section className="flex flex-col items-center gap-24 text-center">

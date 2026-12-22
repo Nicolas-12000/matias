@@ -190,20 +190,20 @@ html { scroll-behavior: smooth; }
 /* Gráficos (DESIGN.md §7.3): una sola línea fuerte y el resto en silencio. */
 .chart text { fill: var(--text-muted); font-size: 12px; }
 .chart-grid { stroke: var(--border); }
-.chart-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; animation: reveal var(--motion-slow); }
+.chart-line { fill: none; stroke: var(--data); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; animation: reveal var(--motion-slow); }
 /* Se descubre de izquierda a derecha y al terminar no queda ningún recorte puesto. */
 @keyframes reveal { from { clip-path: inset(-8px 100% -8px -8px); } to { clip-path: inset(-8px); } }
-.chart-point { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+.chart-point { fill: var(--data); stroke: var(--surface); stroke-width: 2; }
 .chart-dot { fill: var(--text-muted); opacity: 0.45; }
 .chart-guide { stroke: var(--text-muted); }
 .chart-goal { stroke: var(--text-muted); stroke-dasharray: 2 4; }
 .chart-band { fill: var(--surface-2); }
 .chart-band-alt { fill: var(--surface); }
 
-/* Constancia: secuencial de un solo tono, del fondo hundido al acento. */
-.heat[data-level="1"] { background: color-mix(in oklab, var(--accent) 35%, var(--surface-2)); }
-.heat[data-level="2"] { background: color-mix(in oklab, var(--accent) 55%, var(--surface-2)); }
-.heat[data-level="3"] { background: color-mix(in oklab, var(--accent) 78%, var(--surface-2)); }
-.heat[data-level="4"] { background: var(--accent); }
+/* Constancia: secuencial de un solo tono, del fondo hundido al azul de datos. */
+.heat[data-level="1"] { background: color-mix(in oklab, var(--data) 35%, var(--surface-2)); }
+.heat[data-level="2"] { background: color-mix(in oklab, var(--data) 55%, var(--surface-2)); }
+.heat[data-level="3"] { background: color-mix(in oklab, var(--data) 78%, var(--surface-2)); }
+.heat[data-level="4"] { background: var(--data); }
 .heat-rest { background-image: repeating-linear-gradient(135deg, var(--border) 0 1px, transparent 1px 4px); }
 @media (prefers-reduced-motion: reduce) { .chart-line { animation: none; } }

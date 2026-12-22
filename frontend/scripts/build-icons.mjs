@@ -6,7 +6,7 @@
 import { chromium } from "@playwright/test";
 import { readFileSync, writeFileSync } from "node:fs";
 
-const NAVY = "#24364F"; // tokens: accent claro, el fondo del ícono en el emblema aprobado
+const BLUE = "#2F5F78"; // tokens: `data` claro
 const art = readFileSync("public/brand/matias.svg", "utf8");
 const bold = art.match(/<symbol id="bold"[\s\S]*?<\/symbol>/)[0].replace(/<\/?symbol[^>]*>/g, "");
 const vars = "--fur:#F7F4EF;--ink:#1C1B19";
@@ -15,7 +15,7 @@ const vars = "--fur:#F7F4EF;--ink:#1C1B19";
 const tile = ({ scale, radius }) => {
   const size = 200 * scale;
   const at = (200 - size) / 2;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" style="${vars}"><rect width="200" height="200" rx="${radius}" fill="${NAVY}"/><svg x="${at}" y="${at}" width="${size}" height="${size}" viewBox="17 32 166 168">${bold}</svg></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" style="${vars}"><rect width="200" height="200" rx="${radius}" fill="${BLUE}"/><svg x="${at}" y="${at}" width="${size}" height="${size}" viewBox="17 32 166 168">${bold}</svg></svg>`;
 };
 
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH });
@@ -46,7 +46,7 @@ function ico(images) {
 }
 
 // La pestaña mide 16 px: ahí solo cabe la cara, sin collar, y el pelaje sale por abajo del marco.
-const tab = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" style="${vars}"><clipPath id="t"><rect width="200" height="200" rx="44"/></clipPath><g clip-path="url(#t)"><rect width="200" height="200" fill="${NAVY}"/><svg x="6" y="12" width="188" height="188" viewBox="28 34 144 144" overflow="visible">${bold}</svg></g></svg>`;
+const tab = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" style="${vars}"><clipPath id="t"><rect width="200" height="200" rx="44"/></clipPath><g clip-path="url(#t)"><rect width="200" height="200" fill="${BLUE}"/><svg x="6" y="12" width="188" height="188" viewBox="28 34 144 144" overflow="visible">${bold}</svg></g></svg>`;
 const rounded = tile({ scale: 0.88, radius: 44 });
 writeFileSync("src/app/icon.svg", `${tab}\n`);
 const favicons = [];

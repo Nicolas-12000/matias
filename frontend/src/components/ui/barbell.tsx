@@ -28,7 +28,7 @@ export function Barbell({ plates, unit = "KG", className = "" }: { plates: numbe
           <g transform={`scale(${side} 1)`}>
             <rect x={SHAFT} y={CENTER - 7} width={COLLAR} height={14} rx={1} className="fill-text-muted" />
             <rect x={SHAFT + COLLAR} y={CENTER - 3} width={sleeve} height={6} rx={1} className="fill-border" />
-            {placed.map((p, i) => <rect key={`${p.plate}-${i}`} x={p.x} y={CENTER - p.height / 2} width={PLATE_WIDTH} height={p.height} rx={2} className="plate fill-accent" />)}
+            {placed.map((p, i) => <rect key={`${p.plate}-${i}`} x={p.x} y={CENTER - p.height / 2} width={PLATE_WIDTH} height={p.height} rx={2} className="plate fill-data" />)}
           </g>
           {placed.map((p, i) => <text key={`${p.plate}-${i}`} x={side * (p.x + PLATE_WIDTH / 2)} y={85} textAnchor="middle" fontSize={8} className="fill-text-muted">{formatNumber(p.plate)}</text>)}
         </g>

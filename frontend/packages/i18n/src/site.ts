@@ -29,7 +29,9 @@ export const site = {
   warmup: {
     title: "Las aproximaciones ya están calculadas",
     body: "Salen de tu peso de trabajo y de los discos que hay en tu gimnasio. También te dice qué poner en cada lado de la barra.",
-    work: "Peso de trabajo",
+    work: "¿Con cuánto vas a entrenar?",
+    steps: "Sube así hasta llegar. Toca un paso y mira qué discos poner.",
+    goal: "meta",
     pick: "Aproximaciones para {weight} {unit}",
   },
   week: {

@@ -6,13 +6,13 @@
 export const colors = {
   light: {
     bg: "#F7F4EF", surface: "#FFFDFA", "surface-2": "#EFEBE4", border: "#E2DDD4",
-    text: "#1C1B19", "text-muted": "#6B665E", accent: "#24364F", "accent-contrast": "#FFFFFF",
-    success: "#4F7A5C", warning: "#955E1A", danger: "#A63D2F", "focus-ring": "#24364F",
+    text: "#1C1B19", "text-muted": "#6B665E", accent: "#1C1B19", "accent-contrast": "#FFFDFA",
+    success: "#4F7A5C", warning: "#955E1A", danger: "#A63D2F", "focus-ring": "#1C1B19", data: "#2F5F78",
   },
   dark: {
     bg: "#131211", surface: "#1B1A18", "surface-2": "#242320", border: "#2F2D2A",
-    text: "#EEEAE3", "text-muted": "#A39D93", accent: "#9FB4D1", "accent-contrast": "#0F1620",
-    success: "#8DB89A", warning: "#E0A55C", danger: "#E08A7C", "focus-ring": "#9FB4D1",
+    text: "#EEEAE3", "text-muted": "#A39D93", accent: "#EDE7DC", "accent-contrast": "#1C1B19",
+    success: "#8DB89A", warning: "#E0A55C", danger: "#E08A7C", "focus-ring": "#EDE7DC", data: "#8FB5C4",
   },
 } as const;
 export type ColorToken = keyof (typeof colors)["light"];

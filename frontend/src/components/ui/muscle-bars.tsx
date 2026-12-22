@@ -14,7 +14,7 @@ export function MuscleBars({ muscles }: { muscles: MuscleSets[] }) {
       {muscles.map(({ muscle, sets }) => (
         <li key={muscle} className="grid grid-cols-[96px_minmax(0,1fr)_auto] items-center gap-12 text-label">
           <span>{es.routines.muscles[muscle]}</span>
-          <span aria-hidden className="h-8 rounded-r-[4px] bg-surface-2"><span className="block h-full rounded-r-[4px] bg-accent transition-[width] duration-[200ms]" style={{ width: `${(sets / most) * 100}%` }} /></span>
+          <span aria-hidden className="h-8 rounded-r-[4px] bg-surface-2"><span className="block h-full rounded-r-[4px] bg-data transition-[width] duration-[200ms]" style={{ width: `${(sets / most) * 100}%` }} /></span>
           <span className="min-w-[24px] text-right text-text-muted">{formatNumber(sets)}<span className="sr-only"> {es.progress.muscles.unit}</span></span>
         </li>
       ))}

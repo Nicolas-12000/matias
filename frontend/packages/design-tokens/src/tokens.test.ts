@@ -37,6 +37,10 @@ describe.each(modes)("colors in %s mode (DESIGN.md §2.2)", (mode) => {
   it("success reaches 3:1 as an interface element on every surface", () => {
     for (const s of surfaces) expect(contrastRatio(c.success, c[s])).toBeGreaterThanOrEqual(3);
   });
+  it("data blue reaches 3:1 on every surface and carries the accent contrast text", () => {
+    for (const s of surfaces) expect(contrastRatio(c.data, c[s])).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(c["accent-contrast"], c.data)).toBeGreaterThanOrEqual(4.5);
+  });
   it("the text on the accent reaches 4.5:1", () => {
     expect(contrastRatio(c["accent-contrast"], c.accent)).toBeGreaterThanOrEqual(4.5);
   });

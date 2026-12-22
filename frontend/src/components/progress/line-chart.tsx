@@ -34,8 +34,8 @@ function ticksOf(low: number, high: number): number[] {
  * Línea en el tiempo. El valor exacto se lee arriba, no en un globo: así el dedo nunca lo tapa. Se recorre
  * deslizando, con el mouse o con las flechas; la tabla de abajo trae los mismos números.
  */
-export function LineChart({ points, dots = [], goal = null, projection = null, bands = [], unit, name, height: least =  200, table = true, fill = false }: {
-  points: Point[]; dots?: Point[]; goal?: number | null; projection?: Point | null; bands?: Band[]; unit: string; name: string; height?: number; table?: boolean;
+export function LineChart({ points, dots = [], goal = null, projection = null, expected = [], bands = [], unit, name, height: least =  200, table = true, fill = false }: {
+  points: Point[]; dots?: Point[]; goal?: number | null; projection?: Point | null; expected?: Point[]; bands?: Band[]; unit: string; name: string; height?: number; table?: boolean;
   /** `height` pasa a ser el mínimo: la gráfica crece hasta llenar su panel. */
   fill?: boolean;
 }) {
@@ -52,7 +52,7 @@ export function LineChart({ points, dots = [], goal = null, projection = null, b
     return () => observer.disconnect();
   }, [asTable]);
 
-  const values = [...points, ...dots, ...(projection ? [projection] : [])].map((p) => p.value).concat(goal ?? []);
+  const values = [...points, ...dots, ...(projection ? [projection] : []), ...expected].map((p) => p.value).concat(goal ?? []);
   const percent = unit === "%";
   const lowest = Math.min(...values);
   const most = Math.max(...values);
@@ -119,6 +119,7 @@ export function LineChart({ points, dots = [], goal = null, projection = null, b
             <g clipPath={`url(#${clip})`}>{dots.length <= MAX_DOTS && dots.map((p) => <circle key={p.date} cx={x(p.date)} cy={y(p.value)} r={2} className="chart-dot" />)}</g>
             {/* El área solo desde el 0 %: bajo un eje que no parte de cero exageraría el cambio. */}
             {percent && points.length > 1 && <path d={`${path}L${x(points.at(-1)!.date).toFixed(1)} ${y(0).toFixed(1)}L${x(points[0]!.date).toFixed(1)} ${y(0).toFixed(1)}Z`} className="chart-area" />}
+            {expected.length > 1 && <path d={expected.map((p, i) => `${i ? "L" : "M"}${x(p.date).toFixed(1)} ${y(p.value).toFixed(1)}`).join("")} clipPath={`url(#${clip})`} className="chart-expected" />}
             {points.length > 1 && <path d={path} className="chart-line" />}
             {projection && <line x1={x(points.at(-1)!.date)} y1={y(points.at(-1)!.value)} x2={x(projection.date)} y2={y(projection.value)} className="chart-projection" />}
             <circle cx={x(shown.date)} cy={y(shown.value)} r={5} className="chart-point" />

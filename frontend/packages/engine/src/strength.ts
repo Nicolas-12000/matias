@@ -13,6 +13,8 @@ import {
   SECONDARY_SET_WEIGHT,
   STRENGTH_DROP_PERCENT,
   STRENGTH_STEADY_PERCENT,
+  EXPECTED_TOLERANCE_PERCENT,
+  EXPECTED_WEEKLY_PERCENT,
 } from "./thresholds";
 import type {
   Alert,
@@ -298,4 +300,23 @@ export function muscleProgress(
   const result = new Map<Muscle, number>();
   for (const [muscle, changes] of byMuscle) result.set(muscle, median(changes)!);
   return result;
+}
+
+export type ExpectedWeight = { kg: number; minKg: number; maxKg: number };
+
+/**
+ * Peso que cabría esperar en `date` si la fase va como se recomienda, con su franja. Con meta, ninguno
+ * de los tres la sobrepasa. @complexity O(1)
+ */
+export function expectedBodyWeight(start: { date: string; kg: number }, phase: BodyPhase, date: string, goalKg: number | null): ExpectedWeight {
+  const weeks = Math.max(0, daysBetween(start.date, date)) / 7;
+  const { from, to } = EXPECTED_WEEKLY_PERCENT[phase];
+  const at = (percent: number) => {
+    const kg = start.kg * (1 + (percent / 100) * weeks);
+    if (goalKg !== null && phase === "CUT") return Math.max(kg, Math.min(goalKg, start.kg));
+    if (goalKg !== null && phase === "BULK") return Math.min(kg, Math.max(goalKg, start.kg));
+    return kg;
+  };
+  const margin = (start.kg * EXPECTED_TOLERANCE_PERCENT) / 100;
+  return { kg: round(at((from + to) / 2), 1), minKg: round(at(from) - margin, 1), maxKg: round(at(to) + margin, 1) };
 }

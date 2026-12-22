@@ -27,6 +27,16 @@ export const WARMUP_HEAVY_REPS = 5;
 /** Cuanto más cerca del peso de trabajo, menos repeticiones: por encima de `over` (fracción), como mucho `reps`. */
 export const WARMUP_REP_CAPS = [{ over: 0.75, reps: 3 }, { over: 0.6, reps: 5 }] as const;
 
+/** Cambio semanal esperado del peso por fase, en % del peso al empezarla (REQ-WEIGH-7). */
+export const EXPECTED_WEEKLY_PERCENT = {
+  CUT: { from: -1, to: -0.5 },
+  MAINTAIN: { from: 0, to: 0 },
+  BULK: { from: 0.25, to: 0.5 },
+} as const;
+
+/** Margen de agua y comida del día alrededor de lo esperado, en %. */
+export const EXPECTED_TOLERANCE_PERCENT = 1;
+
 /** Días sin hacer un ejercicio para tratarlo como vuelta de pausa. */
 export const RETURN_BREAK_DAYS = 14;
 

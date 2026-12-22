@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
 import {
-  bodyWeightLookup, bodyWeightTrend, computeLongestStreak, computeStreak, computeWeeklyAdherence, effectiveLoad, estimateOneRepMax, medianChangeByWeek, relativeStrength, toKg, weeklyEffectiveSets,
+  bodyWeightLookup, bodyWeightTrend, computeLongestStreak, computeStreak, computeWeeklyAdherence, effectiveLoad, expectedBodyWeight, estimateOneRepMax, medianChangeByWeek, relativeStrength, toKg, weeklyEffectiveSets,
   type BodyPhase, type BodyWeightTrend, type Muscle, type WeekAdherence, type WeightUnit,
 } from "@matias/engine";
 import type { ExerciseRow, MatiasDatabase, SessionRow } from "@matias/local-db";
@@ -215,7 +215,22 @@ export function generalTrend(rows: Array<Pick<OverviewRow, "points">>): Point[] 
   return medianChangeByWeek(table).flatMap((value, i) => (value === null || (step === 1 && !trained.has(slots[i]!)) ? [] : [{ date: slots[i]!, value: Math.round(value * 10) / 10 }]));
 }
 
-export type Body = { daily: Point[]; average: Point[]; goal: number | null; trend: BodyWeightTrend; latest: BodyRow | null; bands: Band[] };
+export type Body = { daily: Point[]; average: Point[]; goal: number | null; trend: BodyWeightTrend; latest: BodyRow | null; bands: Band[]; expected: Expected | null };
+/** Lo esperado desde que empezó la fase en curso, y la franja de hoy (REQ-WEIGH-7). */
+export type Expected = { points: Point[]; minKg: number; maxKg: number; phase: BodyPhase; at: (date: string) => number };
+
+function expectedFrom(entries: BodyRow[], phase: PhaseRow | undefined, goalKg: number | null, from: string, today: string): Expected | null {
+  if (!phase) return null;
+  // El punto de partida es el peso de esos días o, si no se había pesado, el primero que hubo después.
+  const first = entries.find((e) => e.localDate >= phase.startedOn);
+  const startKg = averageOn(entries, phase.startedOn, 7);
+  const start = startKg !== null ? { date: phase.startedOn, kg: startKg } : first && { date: first.localDate, kg: first.weightKg };
+  if (!start) return null;
+  const on = (date: string) => expectedBodyWeight(start, phase.phase, date, goalKg);
+  const dates = [...new Set([...entries.map((e) => e.localDate), today])].filter((d) => d >= start.date && d >= from);
+  const { minKg, maxKg } = on(today);
+  return { points: dates.map((date) => ({ date, value: on(date).kg })), minKg, maxKg, phase: phase.phase, at: (date) => on(date).kg };
+}
 
 export async function loadBody(db: MatiasDatabase, { today, range }: { today: string; range: Range }): Promise<Body> {
   const [entries, goal, phases] = await Promise.all([
@@ -232,6 +247,7 @@ export async function loadBody(db: MatiasDatabase, { today, range }: { today: st
     goal: goal?.targetKg ?? null,
     trend: bodyWeightTrend(entries, goal?.targetKg ?? null, today),
     latest: entries.at(-1) ?? null,
+    expected: expectedFrom(entries, phases.find((ph) => ph.endedOn === null), goal?.targetKg ?? null, from, today),
     bands: phases.map((p) => ({ from: p.startedOn, to: p.endedOn ?? today, kind: p.phase })),
   };
 }

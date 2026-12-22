@@ -14,8 +14,7 @@ import {
   strengthChangeSince,
   strengthNumbers,
   strengthVerdict,
-  weeklyEffectiveSets,
-} from "./strength";
+  weeklyEffectiveSets, expectedBodyWeight } from "./strength";
 import { estimateOneRepMax } from "./warmup";
 import type { RoutineExerciseConfig, SessionResult } from "./types";
 
@@ -224,5 +223,19 @@ describe("muscle statistics", () => {
     const progress = muscleProgress(changes, primary);
     expect(progress.get("CHEST")).toBe(6);
     expect(progress.get("BACK")).toBe(40);
+  });
+});
+
+describe("expectedBodyWeight (REQ-WEIGH-7)", () => {
+  const start = { date: "2026-10-01", kg: 80 };
+  it("follows the middle of the phase rate, with a band", () => {
+    expect(expectedBodyWeight(start, "CUT", "2026-10-29", null)).toEqual({ kg: 77.6, minKg: 76, maxKg: 79.2 });
+    expect(expectedBodyWeight(start, "BULK", "2026-10-29", null).kg).toBe(81.2);
+    expect(expectedBodyWeight(start, "MAINTAIN", "2026-12-01", null)).toEqual({ kg: 80, minKg: 79.2, maxKg: 80.8 });
+  });
+
+  it("stops at the goal", () => {
+    expect(expectedBodyWeight(start, "CUT", "2027-03-01", 76).kg).toBe(76);
+    expect(expectedBodyWeight(start, "BULK", "2027-03-01", 84).kg).toBe(84);
   });
 });

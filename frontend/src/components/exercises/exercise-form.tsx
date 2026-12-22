@@ -107,10 +107,10 @@ export function ExerciseForm({ exercise, name: initialName = "", locked, note, s
           <div className="flex flex-wrap gap-8">
             {days.map((d) => <ToggleChip key={d.id} label={es.app.days[d.dayOfWeek - 1]!} pressed={chosen.includes(d.id)} onToggle={() => setChosen(chosen.includes(d.id) ? chosen.filter((c) => c !== d.id) : [...chosen, d.id])} />)}
           </div>
-          {chosen.length === 0 && <p className="mt-8 text-label font-normal text-text-muted">{t.noDay}</p>}
         </fieldset>
       )}
-      {chosen.length > 0 && <section aria-label={t.plan} className="flex flex-col gap-4"><h3 className="text-label text-text-muted">{t.plan}</h3><PlanFields plan={plan} measure={measure} onChange={(changes) => setPlan({ ...plan, ...changes })} /></section>}
+      {/* Series y aproximaciones a la vista desde el principio: se guardan en los días elegidos. */}
+      {days.length > 0 && <section aria-label={t.plan} className="flex flex-col gap-4"><h3 className="text-label text-text-muted">{t.plan}</h3>{chosen.length === 0 && <p className="text-label font-normal text-warning">{t.planNeedsDay}</p>}<PlanFields plan={plan} measure={measure} onChange={(changes) => setPlan({ ...plan, ...changes })} /></section>}
       {failed && <p role="alert" className="text-label font-normal text-danger">{t.notSaved}</p>}
       <Button busy={busy} disabled={!ready} onClick={save}>{submit}</Button>
     </Sheet>

@@ -69,7 +69,7 @@ test("an own exercise is created once, joins a day, and an empty day can copy an
   await expect(dialog.getByRole("button", { name: "Crear ejercicio" })).toBeDisabled();
   await dialog.getByRole("button", { name: "Espalda" }).click();
   // Las series y las aproximaciones se deciden aquí, para los días que se elijan.
-  await expect(dialog.getByRole("spinbutton", { name: "Series" })).toHaveCount(0);
+  await expect(dialog.getByText("Elige al menos un día")).toBeVisible();
   const day = dialog.getByRole("group", { name: "Días en los que lo haces" }).getByRole("button").first();
   await day.click();
   await dialog.getByRole("button", { name: "Más series" }).click();
@@ -81,7 +81,7 @@ test("an own exercise is created once, joins a day, and an empty day can copy an
   expect(await count(page, "exercise")).toBe(before + 1);
   expect(await count(page, "routineExercise")).toBe(2);
   await day.click();
-  await expect(dialog.getByText("Elige un día")).toBeVisible();
+  await expect(dialog.getByText("Elige un día y aquí")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: /^Remo con apoyo/ })).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);

@@ -122,3 +122,17 @@ for (const path of ["/", "/about", "/guides", "/guides/double-progression", "/gu
     expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
   });
 }
+
+test("an open workout shows what is left, also from the notices", async ({ page }) => {
+  await (await saveFirstSetWith60(page)).click();
+  await page.getByRole("button", { name: /^1 de \d/ }).click();
+  await expect(page.getByRole("dialog").getByRole("button", { name: /Press de banca/ })).toContainText("1/");
+  await page.keyboard.press("Escape");
+  await page.goto("/app/progress");
+  await page.getByRole("navigation").getByRole("button", { name: /^Avisos/ }).click();
+  // axe no debe medir el contraste a mitad del fundido de la hoja.
+  await expect(page.getByRole("dialog")).toHaveCSS("opacity", "1");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.getByRole("dialog").getByRole("link", { name: /Tienes un entreno abierto/ }).click();
+  await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
+});

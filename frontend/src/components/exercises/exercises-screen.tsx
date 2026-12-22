@@ -103,8 +103,8 @@ function ExerciseSheet({ exercise, onClose, onEdit }: { exercise: ExerciseRow; o
   const days = live?.routine?.days.filter((d) => d.kind === "WORKOUT") ?? [];
   const mine = exercise.scope === "PERSONAL";
   const planned = days.flatMap((d) => d.items.filter((i) => i.exercise.id === exercise.id).map(({ plan }) => ({ day: d, plan })));
-  // Con un solo día no hay nada que elegir: su plan ya está abierto.
-  const shown = openDay === undefined && planned.length === 1 ? planned[0]!.day.id : openDay;
+  // El primero ya viene abierto: series y aproximaciones se editan sin buscar cómo.
+  const shown = openDay === undefined ? planned[0]?.day.id : openDay;
   return (
     <Sheet title={exercise.name} onClose={onClose}>
       <p className="-mt-12 text-text-muted">

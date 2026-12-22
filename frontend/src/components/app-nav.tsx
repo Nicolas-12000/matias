@@ -9,6 +9,7 @@ import { ClipboardText } from "@phosphor-icons/react/dist/ssr/ClipboardText";
 import { HardDrive } from "@phosphor-icons/react/dist/ssr/HardDrive";
 import { UserCircle } from "@phosphor-icons/react/dist/ssr/UserCircle";
 import { es } from "@matias/i18n";
+import { Notices } from "@/components/notices";
 import { syncText } from "@/components/account/account-section";
 import { useSyncState } from "@/lib/sync-state";
 import { Wordmark } from "@/components/ui/matias";
@@ -16,6 +17,7 @@ import { Link } from "@/components/ui/link";
 import { usePathname } from "next/navigation";
 
 const t = es.app;
+const itemClass = "tap flex min-h-[56px] flex-1 flex-col items-center justify-center gap-4 text-caption expanded:flex-none large:min-h-touch large:flex-row large:justify-start large:gap-12 large:rounded-card large:px-12 large:text-label";
 const ITEMS: Array<{ href: string; label: string; Icon: typeof CalendarCheck; also: string[] }> = [
   { href: "/app", label: t.nav.today, Icon: CalendarCheck, also: [] },
   { href: "/app/routines", label: t.nav.routines, Icon: ClipboardText, also: ["/app/exercises"] },
@@ -40,13 +42,14 @@ export function AppNav() {
         return (
           <Link
             key={href} href={href} aria-current={here ? "page" : current ? "true" : undefined}
-            className={`tap flex min-h-[56px] flex-1 flex-col items-center justify-center gap-4 text-caption expanded:flex-none large:min-h-touch large:flex-row large:justify-start large:gap-12 large:rounded-card large:px-12 large:text-label ${current ? "text-accent large:bg-surface-2" : "text-text-muted hover:text-text"}`}
+            className={`${itemClass} ${current ? "text-accent large:bg-surface-2" : "text-text-muted hover:text-text"}`}
           >
             <Icon size={24} weight={current ? "regular" : "light"} aria-hidden />
             {label}
           </Link>
         );
       })}
+      <Notices className={itemClass} />
       <Link href="/app/profile#data" className="mt-auto hidden min-h-[56px] items-center gap-12 rounded-card border border-border px-12 text-label transition-colors duration-[120ms] hover:bg-surface-2 large:flex">
         <HardDrive size={24} weight="light" className="shrink-0 text-text-muted" aria-hidden />
         <span className="flex flex-col">{sync.account ? (sync.account.displayName ?? es.account.title) : t.nav.data}<span className="text-caption text-text-muted">{sync.account ? syncText(sync) : t.nav.dataWhere}</span></span>

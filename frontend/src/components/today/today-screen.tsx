@@ -21,11 +21,12 @@ import { flushSync } from "react-dom";
 import { Braid } from "@/components/ui/braid";
 import { Button, IconButton } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Sheet } from "@/components/ui/sheet";
 import { getDb, useLive, write } from "@/lib/db";
 import { loadToday, type TodayData } from "@/lib/today-data";
 import { useViewState } from "@/lib/use-view-state";
 import { skipWeighIn } from "@/lib/weigh-in";
-import { localDate } from "@/lib/workout-text";
+import { dayOfWeek, localDate } from "@/lib/workout-text";
 import { useBusy } from "@/lib/use-busy";
 import { useIdleClose, useWakeLock } from "@/lib/use-idle-close";
 import { RecordNote, withRecord } from "./record";
@@ -42,7 +43,7 @@ const SWIPE_MIN_PX = 64;
 const linkButton = "braided inline-flex min-h-touch items-center justify-center rounded-card bg-accent px-24 text-label text-accent-contrast";
 
 const isDone = (e: WorkoutExercise) => e.rows.every((r) => r.saved);
-type OpenSheet = { kind: "set"; row: WorkoutRow } | { kind: "days" } | { kind: "weight" } | { kind: "incomplete" } | { kind: "unfinished" } | null;
+type OpenSheet = { kind: "set"; row: WorkoutRow } | { kind: "days" } | { kind: "weight" } | { kind: "incomplete" } | { kind: "unfinished" } | { kind: "pending" } | null;
 
 export function TodayScreen() {
   useIdleClose();
@@ -145,7 +146,8 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
   const recordSet = marked?.rows.find((row) => row.saved && marked.record.setIds.includes(row.saved.id));
   const total = exercises.flatMap((e) => e.rows);
   const doneCount = total.filter((r) => r.saved).length;
-  const resting = day?.kind === "REST" && !session && !chosen;
+  // Un descanso sin ejercicios no pide agregarlos: se descansa, aunque se haya elegido a mano.
+  const resting = day?.kind === "REST" && !session && (!chosen || exercises.length === 0);
   const summary = finished !== null && !again;
   const training = !resting && !summary && exercise !== undefined;
 
@@ -159,14 +161,16 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
               <CaretDown size={16} aria-label={t.changeDay} className="shrink-0 text-text-muted" />
             </button>
           </h1>
-          {session && training && <Button variant="ghost" onClick={tryFinish} className="-mr-16 shrink-0">{t.finishShort}</Button>}
+          {session && training && <Button variant="ghost" onClick={tryFinish} className="outlined shrink-0 border border-accent"><Check size={16} aria-hidden />{t.finishShort}</Button>}
         </div>
         {!session && !summary && <WeekOverview data={data} onPick={onPickDay} />}
         {session && training && (
           <div className="flex flex-col gap-8">
             <Braid groups={exercises.map((e) => ({ id: e.exerciseId, done: e.rows.map((r) => r.saved !== null) }))} label={interpolate(t.progress, { done: doneCount, total: total.length })} />
-            <p className="flex justify-between gap-12 text-caption text-text-muted">
-              <span>{interpolate(t.progress, { done: doneCount, total: total.length })}</span>
+            <p className="flex items-center justify-between gap-12 text-caption text-text-muted">
+              <button type="button" aria-haspopup="dialog" onClick={() => setSheet({ kind: "pending" })} className="-my-12 flex min-h-touch items-center gap-4 underline underline-offset-4">
+                {interpolate(t.progress, { done: doneCount, total: total.length })}<CaretDown size={12} aria-label={t.pendingList} />
+              </button>
               <span><SavedWhere /></span>
             </p>
           </div>
@@ -186,7 +190,7 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
       {!training && (!summary || resting) && (
         <div className="flex flex-1 gap-24">
           <div className="flex min-w-0 flex-1 flex-col large:rounded-card large:border large:border-border large:bg-surface large:p-24">
-            {resting && <EmptyState title={t.rest.title} body={t.rest.body} asleep><Button variant="secondary" onClick={() => setSheet({ kind: "days" })}>{t.rest.action}</Button></EmptyState>}
+            {resting && <EmptyState title={day.dayOfWeek === dayOfWeek() ? t.rest.title : t.rest.otherTitle} body={t.rest.body} asleep><Button variant="secondary" onClick={() => setSheet({ kind: "days" })}>{t.rest.action}</Button><Link href="/app/routines" className="inline-flex min-h-touch items-center text-label text-accent underline underline-offset-4">{t.rest.edit}</Link></EmptyState>}
             {!resting && !exercise && <EmptyState title={t.emptyDay.title} body={t.emptyDay.body}><Link href="/app/routines" className={linkButton}>{t.emptyDay.action}</Link></EmptyState>}
           </div>
           <Support exercise={null} />
@@ -228,6 +232,11 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
           exercise={exercise} row={sheet.row} busy={busy} onClose={() => setSheet(null)} onSave={(weight, amount) => save(sheet.row, weight, amount)}
           onRemove={() => { const { saved } = sheet.row; const opId = newId(); setPicked(index); if (saved) void act(async (db, now) => { await removeSet(db, saved.id, now, opId); setSheet(null); }); }}
         />
+      )}
+      {sheet?.kind === "pending" && (
+        <Sheet title={t.exercises} onClose={() => setSheet(null)}>
+          <ol className="flex flex-col"><ExerciseRows exercises={exercises} current={index} onPick={(i) => { setSheet(null); goTo(i); }} /></ol>
+        </Sheet>
       )}
       {sheet?.kind === "incomplete" && <IncompleteSheet exercises={exercises} busy={busy} onClose={() => setSheet(null)} onFinish={(reason) => finish(true, reason)} />}
       {sheet?.kind === "weight" && <LogWeightSheet latest={data.weighIn?.latest ?? null} today={localDate()} onClose={() => setSheet(null)} />}
@@ -282,23 +291,28 @@ function ExerciseList({ exercises, current, onPick }: { exercises: WorkoutExerci
   return (
     <nav aria-label={t.exercises} className="hidden w-[240px] shrink-0 expanded:block">
       <ol ref={pane} className="scroll-pane sticky top-32 flex max-h-[min(560px,calc(100dvh-64px))] flex-col rounded-card border border-border bg-surface p-8">
-        {exercises.map((e, i) => {
-          const saved = e.rows.filter((r) => r.saved).length;
-          return (
-            <li key={e.exerciseId}>
-              <button
-                type="button" aria-current={i === current ? "true" : undefined} onClick={() => onPick(i)}
-                className={`flex min-h-[56px] w-full items-center justify-between gap-12 rounded-card px-12 py-8 text-left ${i === current ? "bg-surface-2" : "text-text-muted"}`}
-              >
-                <span>{e.name}</span>
-                {saved === e.rows.length ? <Check size={16} weight="bold" className="shrink-0 text-success" aria-label={t.columns.done} /> : <span className="shrink-0 text-label">{saved}/{e.rows.length}</span>}
-              </button>
-            </li>
-          );
-        })}
+        <ExerciseRows exercises={exercises} current={current} onPick={onPick} />
       </ol>
     </nav>
   );
+}
+
+/** Cada ejercicio con las series que lleva. */
+function ExerciseRows({ exercises, current, onPick }: { exercises: WorkoutExercise[]; current: number; onPick: (index: number) => void }) {
+  return exercises.map((e, i) => {
+    const saved = e.rows.filter((r) => r.saved).length;
+    return (
+      <li key={e.exerciseId}>
+        <button
+          type="button" aria-current={i === current ? "true" : undefined} onClick={() => onPick(i)}
+          className={`flex min-h-[56px] w-full items-center justify-between gap-12 rounded-card px-12 py-8 text-left ${i === current ? "bg-surface-2" : "text-text-muted"}`}
+        >
+          <span>{e.name}</span>
+          {saved === e.rows.length ? <Check size={16} weight="bold" className="shrink-0 text-success" aria-label={t.columns.done} /> : <span className="shrink-0 text-label">{saved}/{e.rows.length}</span>}
+        </button>
+      </li>
+    );
+  });
 }
 
 function AutoClosedNotice({ sessionId }: { sessionId: string }) {

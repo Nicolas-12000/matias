@@ -15,3 +15,5 @@ One file per decision: context, decision, alternatives considered, consequences.
 | [009](ADR-009-service-worker-after-export.md) | Service worker built with Serwist and esbuild after the static export |
 | [010](ADR-010-host-headers-and-strict-csp.md) | Host headers and a strict CSP with script hashes |
 | [011](ADR-011-native-ui-primitives.md) | Native UI primitives before libraries (proposed) |
+| [012](ADR-012-coach-relationship.md) | Coach access as a revocable link between two accounts (proposed) |
+| [013](ADR-013-web-sign-in-and-session.md) | In-app sign-in, tokens in memory and a rotating refresh token on the device (proposed) |

@@ -70,6 +70,8 @@ describe("computeWarmupSets", () => {
 
   it("drops duplicates and anything not below the working weight", () => {
     expect(computeWarmupSets(20, "SHORT", ladder([10, 20]))).toEqual([{ weight: 10, reps: 8 }]);
+    // 2,5 kg en una máquina: la mitad redondea a 0, y eso no es una aproximación.
+    expect(computeWarmupSets(2.5, "SHORT", ladder([2.5]))).toEqual([]);
     expect(computeWarmupSets(0, "SHORT", ladder([]))).toEqual([]);
     expect(computeWarmupSets(100, "NONE", ladder([100]))).toEqual([]);
   });

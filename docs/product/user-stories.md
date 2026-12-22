@@ -56,6 +56,9 @@ Format: *As a (who), I want (what), so that (why).* Each story lists acceptance 
 **US-16 Get in by invitation.** As a person invited to the app, I want to sign in with the temporary password I received, choose my own and accept the data policy, so that my account is mine from the first minute.
 - There is no sign-up button; I can change my name, email and password, and recover my password by code, whenever I need to.
 
+**US-17 Keep my body weight up to date.** As a lifter, I want a weekly reminder to weigh in, and my pull-ups and dips measured with the weight I had that day, so that my progression stays true when my body changes.
+- One tap to log it or to skip this week; I can turn the reminder off.
+
 ## Admin
 
 **US-20 Maintain the catalog.** As an admin, I want to create, edit and archive global exercises, so that everyone starts from a good catalog.

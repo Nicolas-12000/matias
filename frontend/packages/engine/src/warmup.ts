@@ -37,7 +37,7 @@ function roundWarmup(value: number, ladder: WeightLadder, profile: EquipmentProf
 }
 
 /**
- * Aproximaciones sobre el peso de trabajo, en lo que el equipo permite, sin duplicados y siempre por debajo.
+ * Aproximaciones sobre el peso de trabajo, en lo que el equipo permite, sin duplicados, nunca en cero y siempre por debajo.
  * @complexity O(k · p · n) con k fijo (máximo 4 aproximaciones), p discos y n peso total
  */
 export function computeWarmupSets(
@@ -52,7 +52,7 @@ export function computeWarmupSets(
   for (const { percent, reps } of plan) {
     const weight = roundWarmup((workWeight * percent) / 100, ladder, profile);
     const last = result[result.length - 1];
-    if (weight !== null && weight < workWeight && (last === undefined || weight > last.weight)) {
+    if (weight !== null && weight > 0 && weight < workWeight && (last === undefined || weight > last.weight)) {
       result.push({ weight, reps });
     }
   }

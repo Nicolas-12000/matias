@@ -81,13 +81,40 @@ Stories: US-12, US-13. Architecture decision: [ADR-013](../adr/ADR-013-web-sign-
 - REQ-SIGNIN-6: an expired or rejected session keeps the local data and the pending changes, lets the person keep training and asks to sign in again.
 - REQ-SIGNIN-7: if this browser has data from before signing in, the person chooses whether to move it to the account. Signing out warns about pending changes and deletes the account data from the device.
 
+## Exercises of one's own (REQ-EXERCISE)
+
+- REQ-EXERCISE-1: the library (`/app/exercises`) lists the catalog and the person's own exercises by body part (chest, back, shoulders, arm, leg, abs) and, inside it, by muscle. The body part comes from the main muscle and is not stored. Searching for a body part or a muscle finds its exercises. It opens from the routine and from the profile, and an exercise can be added to a workout day from there.
+- REQ-EXERCISE-2: a personal exercise has a name, equipment, one main muscle, optional helper muscles, a measure (reps or seconds) and whether it is done one side at a time.
+- REQ-EXERCISE-3: once it has logged sets, only the name and the muscles can change: another equipment, measure or side would make the old sets mean something else.
+- REQ-EXERCISE-4: it can be deleted only while it is in no day of the routine and has no logged sets, so the history never loses a name.
+- REQ-EXERCISE-5: an empty workout day can be filled with a copy of another day, with its sets and ranges. Copying never touches a day that already has exercises.
+
+## Progress, from general to specific (REQ-PROGRESS)
+
+- REQ-PROGRESS-1: strength is read in three levels: the whole body, a body part and an exercise. A filter with every body part is always visible, and a list beside the chart opens each exercise. The level stays in the URL.
+- REQ-PROGRESS-2: kilograms of different exercises are never added or averaged. The whole body and a body part show the median percentage change of their exercises against their first time in the period, week by week; during the first week, day by day. An exercise counts from its second time, so a new one does not pull the line towards zero. While no exercise has been repeated on another day there is nothing to compare: no line and no 0 %, but bars with the sets of each body part (which open it), of each muscle of the part, or of each day for an exercise, beside the current mark of each exercise.
+- REQ-PROGRESS-7: an exercise done with body weight alone, and with no known fraction of it (hanging leg raises), is measured by its most reps in a set. An estimated 1RM of 0 kg is never shown.
+- REQ-PROGRESS-3: an exercise and the body weight keep their whole history in a strip under the chart. Dragging the window moves the period and dragging its edges widens or narrows it; the arrow keys do the same. The title is calculated from what is visible.
+- REQ-PROGRESS-4: panels keep their height, and charts and lists fill the panel they are in. Workouts, exercises (also the list of the day in "Hoy", which keeps the current one in view) and raw numbers scroll inside their panel, however many there are.
+- REQ-PROGRESS-5: body weight is one record per day, shared by the routine setup, the profile and the progress screen: changing it in one place changes it everywhere.
+- REQ-PROGRESS-6: the profile shows the streak of met weeks, the longest one, this week and the calendar, with the rules of the streak: rest days never break it and a declared pause freezes it.
+
+## Body weight in exercises, and the weekly weigh-in (REQ-WEIGH)
+
+Story: US-17.
+- REQ-WEIGH-1: in exercises that move body weight (pull-ups, dips, assisted machines), each session uses the body weight the person had then: the 7-day average that ends on the last weigh-in on or before that day. With no earlier weigh-in, the first later one is used. A gap between weigh-ins never breaks the progression line, however long it is.
+- REQ-WEIGH-2: only when the person has never logged a weight are those sessions left out of the statistics, and the screen asks for it. The suggestion of the day never waits for a weight: it progresses by reps and added load.
+- REQ-WEIGH-3: "Hoy" reminds the person to weigh in when the last weigh-in is 7 days old or older, or missing. One line with two actions: log it there, or not this week, which hides it for 7 days. It never shows during an open workout and never blocks anything.
+- REQ-WEIGH-4: the reminder can be turned off in the profile. This choice and "not this week" stay on the device.
+- REQ-WEIGH-5 (with REQ-PUSH, not built yet): on a day when the weigh-in is due, the daily push adds it to its text. The service worker decides it from local data, so the push still carries no payload.
+
 ## Personal records (REQ-RECORD)
 
 - REQ-RECORD-1: a set is a record when its estimated 1RM (Epley, in kg) is strictly above the best of every earlier session of that exercise. Timed exercises compare seconds. Machines and cables compare inside the same gym (REQ-GYM-5).
 - REQ-RECORD-2: the first session of an exercise sets no record: there is nothing to beat. Warm-ups and discarded sessions never count; `INCOMPLETE` and `AUTO_CLOSED` sessions do.
 - REQ-RECORD-3: at most one record per exercise and session, on its best set. On a tie, the first one.
 - REQ-RECORD-4: single-side exercises use the weaker side and wait until both sides are logged.
-- REQ-RECORD-5: exercises that move body weight use the same body weight (the last one of the past 14 days) for old and new sets, so gaining weight is never a record. Without that weight, or when assistance cannot be converted into load, no record is announced.
+- REQ-RECORD-5: exercises that move body weight use the same body weight (the last one logged, however old) for old and new sets, so gaining weight is never a record. Without that weight, or when assistance cannot be converted into load, no record is announced.
 - REQ-RECORD-6: records are calculated from the logged sets and never stored, so correcting or removing a set also corrects the record. The celebration takes under a second, plays only right after the set is saved, and never moves the next button.
 
 ## Daily reminder (REQ-PUSH)

@@ -66,8 +66,6 @@ const ALERT_PRIORITY: readonly AlertCode[] = ["FAILED_JUMP", "BELOW_RANGE", "STA
 const perGym = (type: string) => type === "MACHINE" || type === "CABLE";
 const amountOf = (set: SetRow) => set.reps ?? set.durationSeconds ?? 0;
 const logged = (set: SetRow): LoggedSet => ({ weight: set.weight, unit: set.unit, amount: amountOf(set) });
-const BODY_FRESH_DAYS = 14;
-const shiftDays = (date: string, days: number) => new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10);
 const dayGap = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 
 export const openSession = (db: MatiasDatabase): Promise<SessionRow | undefined> =>
@@ -281,7 +279,7 @@ function availableWeights(profile: EquipmentProfile | null, step: number, upTo: 
 export async function loadWorkout(db: MatiasDatabase, input: { today: string; routineDayId: string; gymId: string | null; finished?: SessionRow }): Promise<WorkoutExercise[]> {
   const planned = (await db.table<PlannedRow>("routineExercise").where("routineDayId").equals(input.routineDayId).toArray())
     .sort((a, b) => a.position - b.position);
-  const [exercises, open, gyms, phases, deloads, choices, weights] = await Promise.all([
+  const [exercises, open, gyms, phases, deloads, choices, lastWeight] = await Promise.all([
     db.table<ExerciseRow, string>("exercise").bulkGet(planned.map((p) => p.exerciseId)),
     openSession(db),
     db.table<GymRow>("gym").toArray(),
@@ -289,11 +287,11 @@ export async function loadWorkout(db: MatiasDatabase, input: { today: string; ro
     db.table<{ startsOn: string; endsOn: string }>("deloadPeriod").toArray(),
     readChoices(db, input.today),
     // La llave natural del peso corporal es la fecha.
-    db.table<{ localDate: string; weightKg: number }>("bodyWeightEntry").where("naturalKey").above(shiftDays(input.today, -BODY_FRESH_DAYS)).toArray(),
+    db.table<{ localDate: string; weightKg: number }>("bodyWeightEntry").orderBy("naturalKey").last(),
   ]);
   const shared: Shared = {
     today: input.today, gymId: input.gymId, open, gyms, deloads, choices, phase: phases.find((p) => p.endedOn === null)?.phase ?? null,
-    recordOf: open ?? input.finished, bodyWeightKg: weights.sort((a, b) => (a.localDate < b.localDate ? 1 : -1))[0]?.weightKg ?? null,
+    recordOf: open ?? input.finished, bodyWeightKg: lastWeight?.weightKg ?? null,
   };
   const seen = new Set<string>();
   return Promise.all(planned.flatMap((plan, i) => {

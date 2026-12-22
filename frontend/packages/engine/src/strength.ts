@@ -53,6 +53,28 @@ export function effectiveLoad(
   return config.loadDirection === "ASSISTED" ? moved - weight : moved + weight;
 }
 
+/**
+ * El peso corporal que se tenía en una fecha (REQ-WEIGH-1): el promedio de 7 días que termina en el último
+ * registro hasta ese día, o el primer registro posterior si no hay ninguno antes. Null si nunca se registró.
+ * @complexity O(log n) por fecha, después de ordenar una vez
+ */
+export function bodyWeightLookup(entries: BodyEntry[]): (date: string) => number | null {
+  const sorted = [...entries].sort((a, b) => (a.localDate < b.localDate ? -1 : 1));
+  return (date) => {
+    let low = 0;
+    let high = sorted.length;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (sorted[middle]!.localDate <= date) low = middle + 1;
+      else high = middle;
+    }
+    const last = sorted[low - 1];
+    if (!last) return sorted[0]?.weightKg ?? null;
+    // Hay un registro por día, así que la semana cabe en los últimos siete.
+    return averageAt(sorted.slice(Math.max(0, low - BODY_AVERAGE_DAYS), low), last.localDate);
+  };
+}
+
 /** 1RM estimado ÷ peso corporal promedio de 7 días. Solo se compara un ejercicio consigo mismo. */
 export function relativeStrength(oneRepMax: number, bodyWeightAvgKg: number): number {
   return round(oneRepMax / bodyWeightAvgKg, 2);
@@ -210,6 +232,18 @@ export function computeStreak(
   return streak;
 }
 
+/** La racha más larga de la historia, con las mismas reglas. Recibe las semanas ya terminadas, en orden. */
+export function computeLongestStreak(weeks: Array<{ met: boolean; paused: boolean }>): number {
+  let run = 0;
+  let longest = 0;
+  for (const { met, paused } of weeks) {
+    if (paused) continue;
+    run = met ? run + 1 : 0;
+    longest = Math.max(longest, run);
+  }
+  return longest;
+}
+
 /** Cada serie suma 1 al músculo primario y 0,5 al secundario. */
 export function weeklyEffectiveSets(
   entries: Array<{ exerciseId: string }>,
@@ -222,6 +256,28 @@ export function weeklyEffectiveSets(
     }
   }
   return totals;
+}
+
+/**
+ * Cambio mediano, en %, de varios ejercicios semana a semana contra su primera semana. Cada fila es un
+ * ejercicio y `null` es una semana sin hacerlo. Uno recién agregado no cuenta hasta su segunda semana:
+ * su 0 % solo diría que es nuevo. `null` mientras no haya ningún dato.
+ * @complexity O(w · e log e) con w semanas y e ejercicios
+ */
+export function medianChangeByWeek(rows: Array<Array<number | null>>): Array<number | null> {
+  const seen = rows.map(() => ({ base: null as number | null, change: null as number | null }));
+  return Array.from({ length: rows[0]?.length ?? 0 }, (_, week) => {
+    rows.forEach((row, i) => {
+      const value = row[week];
+      const state = seen[i]!;
+      if (value === null || value === undefined || value <= 0) return;
+      if (state.base === null) state.base = value;
+      else state.change = (value / state.base - 1) * 100;
+    });
+    const changes = seen.flatMap(({ change }) => (change === null ? [] : [change]));
+    if (changes.length > 0) return median(changes);
+    return seen.some(({ base }) => base !== null) ? 0 : null;
+  });
 }
 
 /** Mediana del % de cambio del 1RM de los ejercicios cuyo músculo primario es ese. Nunca suma kg. */

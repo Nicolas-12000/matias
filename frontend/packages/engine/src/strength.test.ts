@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import {
+  bodyWeightLookup,
   bodyWeightTrend,
   computeStreak,
   computeWeeklyAdherence,
@@ -100,6 +101,21 @@ describe("strengthChangeSince", () => {
   });
   it("is null with fewer than two sessions in the window", () => {
     expect(strengthChangeSince(sessions, config(), "2026-12-05")).toBeNull();
+  });
+});
+
+describe("bodyWeightLookup", () => {
+  const at = bodyWeightLookup([
+    { localDate: "2026-12-10", weightKg: 78 }, { localDate: "2026-10-01", weightKg: 80 }, { localDate: "2026-12-08", weightKg: 79 },
+  ]);
+  it("averages the week that ends on the last weigh-in, however old it is", () => {
+    expect(at("2026-12-10")).toBe(78.5);
+    expect(at("2027-05-01")).toBe(78.5);
+    expect(at("2026-12-07")).toBe(80);
+  });
+  it("uses the first later weigh-in when there is none before, and null without any", () => {
+    expect(at("2026-01-01")).toBe(80);
+    expect(bodyWeightLookup([])("2026-12-10")).toBeNull();
   });
 });
 

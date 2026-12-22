@@ -19,7 +19,7 @@ export function Segmented<T extends string>({ label, options, value, onChange, s
       {options.map((o) => (
         <label
           key={o.value}
-          className={`flex flex-1 cursor-pointer items-center justify-center rounded-field text-center text-label text-text-muted has-checked:bg-surface has-checked:text-text has-focus-visible:outline-2 has-focus-visible:outline-focus-ring ${compact ? "min-h-touch px-4" : small ? "min-h-[40px] min-w-[44px] px-8" : "min-h-touch px-12"}`}
+          className={`flex flex-1 cursor-pointer items-center justify-center rounded-field text-center text-label text-text-muted transition-colors duration-[120ms] hover:text-text has-checked:bg-surface has-checked:text-text has-focus-visible:outline-2 has-focus-visible:outline-focus-ring ${compact ? "min-h-touch px-4" : small ? "min-h-[40px] min-w-[44px] px-8" : "min-h-touch px-12"}`}
         >
           <input type="radio" name={name} className="sr-only" checked={value === o.value} onChange={() => onChange(o.value)} />
           {o.label}
@@ -34,7 +34,7 @@ export function ToggleChip({ label, pressed, onToggle }: { label: string; presse
   return (
     <button
       type="button" aria-pressed={pressed} onClick={onToggle}
-      className={`inline-flex min-h-touch min-w-touch shrink-0 items-center justify-center gap-4 rounded-card border px-12 text-label ${pressed ? "border-accent bg-surface text-text" : "border-border text-text-muted"}`}
+      className={`inline-flex min-h-touch min-w-touch shrink-0 items-center justify-center gap-4 rounded-card border px-12 text-label ${pressed ? "border-accent bg-surface text-text" : "border-border text-text-muted hover:border-text-muted hover:text-text"}`}
     >
       {pressed && <Check size={14} weight="bold" aria-hidden />}
       {label}

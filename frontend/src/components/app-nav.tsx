@@ -37,7 +37,7 @@ export function AppNav() {
         return (
           <Link
             key={href} href={href} aria-current={here ? "page" : current ? "true" : undefined}
-            className={`flex min-h-[56px] flex-1 flex-col items-center justify-center gap-4 text-caption expanded:flex-none large:min-h-touch large:flex-row large:justify-start large:gap-12 large:rounded-card large:px-12 large:text-label ${current ? "text-accent large:bg-surface-2" : "text-text-muted"}`}
+            className={`tap flex min-h-[56px] flex-1 flex-col items-center justify-center gap-4 text-caption expanded:flex-none large:min-h-touch large:flex-row large:justify-start large:gap-12 large:rounded-card large:px-12 large:text-label ${current ? "text-accent large:bg-surface-2" : "text-text-muted hover:text-text"}`}
           >
             <Icon size={24} weight={current ? "regular" : "light"} aria-hidden />
             {label}

@@ -71,7 +71,7 @@ export function ProfileScreen() {
           </Group>
           <div id="data" className="scroll-mt-32"><Group title={t.data}>
             <p className="pb-16 text-text-muted">{es.app.localOnlyDetail}</p>
-            <Row title={t.export.title} detail={t.export.detail}><Button variant="secondary" busy={exporting} onClick={() => void runExport(download)}>JSON</Button></Row>
+            <Row title={t.export.title} detail={t.export.detail}><Button variant="secondary" busy={exporting} onClick={() => void runExport(download)}>{t.export.action}</Button></Row>
             <Row title={t.erase.title} detail={t.erase.detail}><Button variant="danger" className="-mr-16" aria-label={t.erase.title} onClick={() => setSheet("erase")}>{t.erase.action}</Button></Row>
           </Group></div>
         </div>
@@ -95,7 +95,7 @@ const Row = ({ title, detail, children }: { title: string; detail: string; child
   <div className={rowClass}><RowText title={title} detail={detail} /><div className="flex shrink-0">{children}</div></div>
 );
 const LinkRow = ({ href, title, detail }: { href: string; title: string; detail?: string }) => (
-  <Link href={href} className={rowClass}><RowText title={title} detail={detail} /><CaretRight size={16} className="shrink-0 text-text-muted" aria-hidden /></Link>
+  <Link href={href} className={`group ${rowClass}`}><RowText title={title} detail={detail} /><CaretRight size={16} className="shrink-0 text-text-muted transition-[translate,color] group-hover:translate-x-4 group-hover:text-text" aria-hidden /></Link>
 );
 
 function PeriodRow({ kind, period, today, onEdit }: { kind: PeriodKind; period: Period | null; today: string; onEdit: (kind: PeriodKind) => void }) {

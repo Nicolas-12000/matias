@@ -86,7 +86,7 @@ export const profile = {
   theme: { title: "Tema", options: { light: "Claro", dark: "Oscuro" } },
   about: "Acerca de Matías",
   data: "Tus datos",
-  export: { title: "Descargar mis datos", detail: "Un archivo JSON con todo lo que registraste." },
+  export: { title: "Descargar mis datos", action: "Descargar", detail: "Un archivo JSON con todo lo que registraste." },
   erase: {
     title: "Borrar mis datos", action: "Borrar", detail: "Vacía este navegador. No se puede deshacer.", sheetTitle: "¿Borrar todo?",
     body: "Se borran tus rutinas, tus entrenos y tu peso de este navegador. No hay copia en otro lugar.",

@@ -167,6 +167,17 @@ html { scroll-behavior: smooth; }
   clip-path: inset(0 100% 0 0); transition: clip-path var(--motion-slow);
 }
 .braided:is(:active, :focus-visible):not([aria-disabled="true"], :disabled)::after { clip-path: inset(0); }
+/* Todo lo que se toca responde al cursor: mano, un velo del color del texto y, si estaba apagado, el texto se enciende. */
+button, summary, label:has(> input) { cursor: pointer; }
+:is(button, a, summary, label, input):disabled, [aria-disabled="true"] { cursor: default; }
+:is(button, .tap) { transition: box-shadow var(--motion-fast), background-color var(--motion-fast), border-color var(--motion-fast), color var(--motion-fast), opacity var(--motion-fast); }
+@media (hover: hover) {
+  :is(button, .tap):not(.braided, .outlined, .underline, .bare, :disabled, [aria-disabled="true"]):hover {
+    box-shadow: inset 0 0 0 100vmax color-mix(in srgb, currentColor 10%, transparent);
+  }
+}
+/* La barra de desplazamiento no se pega a los números. */
+.scroll-pane { overflow-y: auto; padding-right: 12px; }
 /* Los enlaces de texto sueltan su línea y los botones se aclaran un poco al apuntarlos. */
 :is(a, button, summary).underline { transition: text-underline-offset var(--motion-base), text-decoration-color var(--motion-base), color var(--motion-base); }
 .outlined { transition: background-color var(--motion-base), color var(--motion-base); }

@@ -45,12 +45,12 @@ export function ExercisePicker({ dayId, added, onClose }: { dayId: string; added
         <ToggleChip label={t.allMuscles} pressed={muscle === null} onToggle={() => setMuscle(null)} />
         {MUSCLES.map(([value, label]) => <ToggleChip key={value} label={label} pressed={muscle === value} onToggle={() => setMuscle(muscle === value ? null : value)} />)}
       </div>
-      <ul className="flex h-[44dvh] flex-col overflow-y-auto overscroll-contain">
+      <ul className="scroll-pane -ml-8 flex h-[44dvh] flex-col overscroll-contain">
         {found.map((e) => {
           const isAdded = added.has(e.id);
           return (
             <li key={e.id} className="border-t border-border first:border-t-0">
-              <button type="button" aria-disabled={isAdded || undefined} onClick={() => { if (!isAdded) void getDb().then((db) => addExercise(db, dayId, e)); }} className="flex min-h-[56px] w-full items-center justify-between gap-12 text-left">
+              <button type="button" aria-disabled={isAdded || undefined} onClick={() => { if (!isAdded) void getDb().then((db) => addExercise(db, dayId, e)); }} className="flex min-h-[56px] w-full items-center justify-between gap-12 px-8 text-left">
                 <span className="flex min-w-0 flex-col">
                   <span>{e.name}</span>
                   <span className="text-label font-normal text-text-muted">{isAdded ? t.added : `${primary(e).map((m) => t.muscles[m]).join(", ")} · ${t.equipments[e.equipmentType]}`}</span>

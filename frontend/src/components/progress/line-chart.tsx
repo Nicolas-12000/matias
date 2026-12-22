@@ -118,8 +118,8 @@ export function LineChart({ points, dots = [], goal = null, bands = [], unit, na
 function DataTable({ points, unit, name }: { points: Point[]; unit: string; name: string }) {
   return (
     <details className="faq">
-      <summary className="inline-flex min-h-touch cursor-pointer items-center text-label text-text-muted underline underline-offset-4">{t.chart.data}</summary>
-      <div tabIndex={0} role="region" aria-label={name} className="max-h-[240px] overflow-y-auto">
+      <summary className="inline-flex rounded-field min-h-touch cursor-pointer items-center text-label text-text-muted underline underline-offset-4">{t.chart.data}</summary>
+      <div tabIndex={0} role="region" aria-label={name} className="scroll-pane max-h-[240px]">
         <table className="w-full text-left text-label">
           <thead className="text-text-muted"><tr><th className="py-8 font-medium">{t.chart.date}</th><th className="py-8 text-right font-medium">{unit}</th></tr></thead>
           <tbody>

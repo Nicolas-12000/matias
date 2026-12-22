@@ -5,7 +5,7 @@ import type { ComponentProps } from "react";
 
 const VARIANTS = {
   primary: "braided bg-accent text-accent-contrast active:opacity-80",
-  secondary: "border border-border bg-surface text-text active:bg-surface-2",
+  secondary: "border border-border bg-surface text-text hover:border-text-muted active:bg-surface-2",
   ghost: "text-accent active:bg-surface-2",
   danger: "text-danger active:bg-surface-2",
 } as const;
@@ -19,7 +19,7 @@ export function Button({ variant = "primary", busy = false, className = "", onCl
       type="button"
       aria-disabled={busy || undefined}
       onClick={busy ? (e) => e.preventDefault() : onClick}
-      className={`inline-flex min-h-touch items-center justify-center gap-8 rounded-card px-16 text-label transition-[opacity,background-color] duration-[120ms] disabled:opacity-50 ${VARIANTS[variant]} ${className}`}
+      className={`inline-flex min-h-touch items-center justify-center gap-8 rounded-card px-16 text-label disabled:opacity-50 ${VARIANTS[variant]} ${className}`}
       {...props}
     />
   );

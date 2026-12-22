@@ -68,7 +68,7 @@ test("a record is announced once, does not move the next button and shows in the
   await page.reload();
   const thumb = page.getByRole("button", { name: /^Guardar serie \d ·/ });
   await expect(thumb).toHaveText("Guardar serie 1 · 65 kg × 8");
-  // La primera serie cambia la pantalla (se van las aproximaciones), así que el récord se mide en la segunda.
+  // La primera serie cambia la pantalla (se pliegan las aproximaciones), así que el récord se mide en la segunda.
   await thumb.click();
   await expect(thumb).toHaveText(/^Guardar serie 2/);
   await expect(page.getByText(/^Récord en/)).toHaveCount(0);
@@ -135,4 +135,22 @@ test("an open workout shows what is left, also from the notices", async ({ page 
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.getByRole("dialog").getByRole("link", { name: /Tienes un entreno abierto/ }).click();
   await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
+});
+
+test("the warm-ups fold after the first set and can still be corrected", async ({ page }) => {
+  await expect(page.getByText("aquí salen tus aproximaciones")).toBeVisible();
+  await seedLastWeek(page, [[60, 12], [60, 12], [60, 12]]);
+  await page.reload();
+  const first = page.getByRole("checkbox", { name: /^Aproximación de/ }).first();
+  // Al marcarla cambia de nombre: no se puede volver a buscar por el de antes.
+  await first.click();
+  await page.getByRole("button", { name: /^Guardar serie 1 ·/ }).click();
+  const line = page.getByText(/^1 de \d hechas$/);
+  await expect(line).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: /^Quitar aproximación/ })).toBeHidden();
+  await line.click();
+  // El bloqueo de 600 ms contra el doble toque sigue activo tras guardar.
+  await page.waitForTimeout(700);
+  await page.getByRole("checkbox", { name: /^Quitar aproximación/ }).click();
+  await expect(page.getByText(/^0 de \d hechas$/)).toBeVisible();
 });

@@ -158,3 +158,13 @@ test("the weekly weigh-in is asked in Hoy, shows in profile and can be turned of
   await reminder.click();
   await expect(reminder).not.toBeChecked();
 });
+
+test("each period counts the workouts inside it", async ({ page }) => {
+  await createRoutineWithBench(page);
+  for (const days of [10, 60, 150, 400]) await seedLastWeek(page, [[60, 10], [60, 10], [60, 10]], days);
+  await page.goto("/app/progress");
+  for (const [range, sessions] of [["4 sem", 1], ["12 sem", 2], ["6 meses", 3], ["Todo", 4]] as const) {
+    await page.getByText(range, { exact: true }).click();
+    await expect(page.getByLabel("Resumen").getByText(`Entrenos, ${range}`).locator("..")).toContainText(new RegExp(`(^|\\D)${sessions}(\\D|$)`));
+  }
+});

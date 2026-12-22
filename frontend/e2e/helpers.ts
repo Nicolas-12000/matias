@@ -35,9 +35,9 @@ export const count = (page: Page, table: string) =>
   );
 
 /** Un entreno terminado hace una semana, para que hoy haya algo que superar. */
-export const seedLastWeek = (page: Page, sets: Array<[number, number]>) =>
+export const seedLastWeek = (page: Page, sets: Array<[number, number]>, daysAgo = 7) =>
   page.evaluate(
-    (list) =>
+    ([list, days]) =>
       new Promise<void>((resolve, reject) => {
         const open = indexedDB.open("matias-demo");
         open.onerror = () => reject(open.error);
@@ -46,18 +46,19 @@ export const seedLastWeek = (page: Page, sets: Array<[number, number]>) =>
           const plan = tx.objectStore("routineExercise").getAll();
           plan.onsuccess = () => {
             const [{ exerciseId, routineDayId }] = plan.result;
-            const at = new Date(Date.now() - 7 * 86_400_000);
+            const at = new Date(Date.now() - days * 86_400_000);
             const date = `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, "0")}-${String(at.getDate()).padStart(2, "0")}`;
             const stamp = at.toISOString();
+            const session = `${days}-days-ago`;
             const common = { clientUpdatedAt: stamp, updatedAt: null };
-            tx.objectStore("workoutSession").put({ ...common, id: "last-week", routineDayId, gymId: null, localDate: date, startedAt: stamp, finishedAt: stamp, status: "COMPLETED", incompleteReason: null });
+            tx.objectStore("workoutSession").put({ ...common, id: session, routineDayId, gymId: null, localDate: date, startedAt: stamp, finishedAt: stamp, status: "COMPLETED", incompleteReason: null });
             list.forEach(([weight, reps], i) => tx.objectStore("setEntry").put({
-              ...common, id: `last-week-${i}`, naturalKey: `last-week-${i}`, sessionId: "last-week", exerciseId, setNumber: i + 1, side: null, weight, unit: "KG", reps, durationSeconds: null, performedAt: stamp, isWarmup: false,
+              ...common, id: `${session}-${i}`, naturalKey: `${session}-${i}`, sessionId: session, exerciseId, setNumber: i + 1, side: null, weight, unit: "KG", reps, durationSeconds: null, performedAt: stamp, isWarmup: false,
             }));
           };
           tx.oncomplete = () => { open.result.close(); resolve(); };
           tx.onerror = () => reject(tx.error);
         };
       }),
-    sets,
+    [sets, daysAgo] as const,
   );

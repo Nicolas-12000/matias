@@ -1,0 +1,107 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
+// Copyright (c) 2026 Nicolás Alejandro García Pasmiño
+
+import { CaretDown } from "@phosphor-icons/react/dist/ssr/CaretDown";
+import { es } from "@matias/i18n";
+import type { Metadata } from "next";
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { HeroDemo } from "@/components/site/hero-demo";
+import { ProgressionDemo } from "@/components/site/progression-demo";
+import { BraidRule } from "@/components/site/site-chrome";
+import { WarmupDemo } from "@/components/site/warmup-demo";
+import { WeekGrid } from "@/components/site/week-grid";
+
+const t = es.site;
+export const metadata: Metadata = { title: { absolute: `${es.app.name} · ${t.hero.title}` }, description: es.app.description };
+
+const container = "mx-auto w-full max-w-[1200px] px-margin";
+const StartLink = ({ className = "" }: { className?: string }) => (
+  <Link href="/app" className={`inline-flex min-h-[56px] items-center justify-center rounded-card bg-accent px-32 text-body text-accent-contrast active:opacity-80 ${className}`}>{t.start}</Link>
+);
+
+export default function Home() {
+  return (
+    <>
+      <section className={`${container} grid items-center gap-48 py-48 expanded:min-h-[calc(100dvh-64px)] expanded:grid-cols-[minmax(0,1fr)_400px] expanded:gap-64`}>
+        <div className="flex flex-col items-start gap-24">
+          <h1 className="max-w-[18ch] font-serif text-display expanded:text-hero">{t.hero.title}</h1>
+          <p className="max-w-[44ch] text-text-muted expanded:text-title-2 expanded:font-normal">{t.hero.body}</p>
+          <StartLink />
+          <p className="max-w-[44ch] text-label font-normal text-text-muted">{t.invite}</p>
+        </div>
+        <div className="flex justify-center"><HeroDemo /></div>
+      </section>
+
+      {/* El botón fijo acompaña en el celular desde aquí hasta el cierre (DESIGN.md §6.5). */}
+      <div className="relative">
+        <div id="how" className={`${container} flex scroll-mt-64 flex-col gap-64 pb-64 expanded:gap-[128px] expanded:pb-[128px]`}>
+          <BraidRule />
+          <section className="flex flex-col gap-32">
+            <Copy title={t.progression.title} body={t.progression.body} />
+            <ProgressionDemo />
+          </section>
+          <Feature copy={<Copy title={t.warmup.title} body={t.warmup.body} />}><WarmupDemo /></Feature>
+          <Feature flip copy={<Copy title={t.week.title} body={t.week.body} />}><WeekGrid /></Feature>
+
+          <section className="flex flex-col gap-32">
+            <h2 className="max-w-[20ch] text-title-1 expanded:text-display">{t.offline.title}</h2>
+            <dl className="grid gap-24 expanded:grid-cols-3 expanded:gap-48">
+              {t.offline.points.map((point) => (
+                <div key={point.title} className="flex flex-col gap-4 border-t border-text pt-16">
+                  <dt className="font-medium">{point.title}</dt>
+                  <dd className="max-w-[44ch] text-text-muted">{point.body}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          <section className="flex flex-col gap-32">
+            <BraidRule />
+            <div className="grid gap-16 expanded:grid-cols-2 expanded:gap-64">
+              <h2 className="text-title-1 expanded:text-display">{t.matias.title}</h2>
+              <div className="flex flex-col items-start gap-8">
+                <p className="max-w-[60ch]">{es.about.story}</p>
+                <Link href="/about" className="inline-flex min-h-touch items-center text-label text-accent underline underline-offset-4">{t.matias.link}</Link>
+              </div>
+            </div>
+          </section>
+
+          <section id="questions" className="grid scroll-mt-[96px] gap-24 expanded:grid-cols-2 expanded:gap-64">
+            <h2 className="text-title-1 expanded:text-display">{t.faq.title}</h2>
+            <div className="border-b border-border">
+              {t.faq.items.map((item) => (
+                <details key={item.q} name="faq" className="faq group border-t border-border">
+                  <summary className="flex min-h-64 cursor-pointer list-none items-center justify-between gap-16 [&::-webkit-details-marker]:hidden">
+                    {item.q}<CaretDown size={20} aria-hidden className="shrink-0 text-text-muted transition-transform group-open:rotate-180" />
+                  </summary>
+                  <p className="max-w-[60ch] pb-24 text-text-muted">{item.a}</p>
+                </details>
+              ))}
+            </div>
+          </section>
+
+          <section className="flex flex-col items-start gap-24">
+            <h2 className="max-w-[20ch] text-title-1 expanded:text-display">{t.closing.title}</h2>
+            <StartLink className="hidden! expanded:inline-flex!" />
+          </section>
+        </div>
+        <div className="sticky bottom-0 border-t border-border bg-bg px-margin pt-12 pb-[max(12px,env(safe-area-inset-bottom))] expanded:hidden"><StartLink className="w-full" /></div>
+      </div>
+    </>
+  );
+}
+
+const Copy = ({ title, body }: { title: string; body: string }) => (
+  <div className="flex flex-col gap-12">
+    <h2 className="max-w-[20ch] text-title-1 expanded:text-display">{title}</h2>
+    <p className="max-w-[56ch] text-text-muted">{body}</p>
+  </div>
+);
+
+const Feature = ({ copy, flip = false, children }: { copy: ReactNode; flip?: boolean; children: ReactNode }) => (
+  <section className="grid items-center gap-32 expanded:grid-cols-2 expanded:gap-64">
+    <div className={flip ? "expanded:order-last" : ""}>{copy}</div>
+    {children}
+  </section>
+);

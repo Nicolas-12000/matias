@@ -205,17 +205,17 @@ class JdbcTrainingSyncStore implements TrainingSyncStore {
   static final String SETTINGS_UPDATE =
       """
       UPDATE training_exercise_settings
-      SET gym_id = :gymId, unit = :unit, increment = :increment, deleted_at = NULL, client_updated_at = :clientAt, updated_at = now()
+      SET gym_id = :gymId, unit = :unit, increment = :increment, bar_weight = :barWeight, deleted_at = NULL, client_updated_at = :clientAt, updated_at = now()
       WHERE id = :id AND owner_id = :owner AND client_updated_at <= :clientAt
       """;
   static final String SETTINGS_OWNER =
       "SELECT owner_id FROM training_exercise_settings WHERE id = :id";
   static final String SETTINGS_INSERT =
       """
-      INSERT INTO training_exercise_settings (id, owner_id, exercise_id, gym_id, unit, increment, client_updated_at)
-      VALUES (:id, :owner, :exerciseId, :gymId, :unit, :increment, :clientAt)
+      INSERT INTO training_exercise_settings (id, owner_id, exercise_id, gym_id, unit, increment, bar_weight, client_updated_at)
+      VALUES (:id, :owner, :exerciseId, :gymId, :unit, :increment, :barWeight, :clientAt)
       ON CONFLICT (owner_id, exercise_id, COALESCE(gym_id, '00000000-0000-0000-0000-000000000000'::uuid)) WHERE deleted_at IS NULL
-      DO UPDATE SET unit = EXCLUDED.unit, increment = EXCLUDED.increment, client_updated_at = EXCLUDED.client_updated_at,
+      DO UPDATE SET unit = EXCLUDED.unit, increment = EXCLUDED.increment, bar_weight = EXCLUDED.bar_weight, client_updated_at = EXCLUDED.client_updated_at,
           updated_at = now()
       WHERE training_exercise_settings.client_updated_at <= EXCLUDED.client_updated_at
       """;
@@ -428,6 +428,7 @@ class JdbcTrainingSyncStore implements TrainingSyncStore {
     f.put("gymId", d.gymId());
     f.put("unit", d.effectiveUnit());
     f.put("increment", d.increment());
+    f.put("barWeight", d.barWeight());
     rows.upsert(SETTINGS_UPDATE, SETTINGS_OWNER, SETTINGS_INSERT, owner, id, clientAt, f);
   }
 

@@ -95,13 +95,13 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
     });
   };
 
-  const saveSettings = (changes: { unit?: WeightUnit; increment?: number | null }) => act(async (db) => {
+  const saveSettings = (changes: { unit?: WeightUnit; increment?: number | null; barWeight?: number }) => act(async (db) => {
     if (!exercise) return;
     const existing = await db.table("exerciseSettings").where("naturalKey").equals(`${exercise.exerciseId}|${data.gymId ?? "-"}`).first();
     await write("exerciseSettings", existing?.id ?? newId(), {
       exerciseId: exercise.exerciseId, gymId: data.gymId, unit: exercise.unit,
-      // El salto está en la unidad anterior: al cambiarla deja de valer.
-      increment: changes.unit ? null : (existing?.increment ?? null), ...changes,
+      // El salto y la barra están en la unidad anterior: al cambiarla dejan de valer.
+      increment: changes.unit ? null : (existing?.increment ?? null), barWeight: changes.unit ? null : (existing?.barWeight ?? null), ...changes,
     });
   });
 
@@ -127,6 +127,7 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
     skipWarmups: () => exercise && void act((db) => skipWarmups(db, data.date, exercise.exerciseId)),
     acceptOffer: () => exercise && void act((db) => acceptOffer(db, data.date, exercise.exerciseId)),
     setUnit: (unit) => void saveSettings({ unit }),
+    setBar: (barWeight) => void saveSettings({ barWeight }),
     setIncrement: (increment) => void saveSettings({ increment }),
   };
 

@@ -693,6 +693,8 @@ export interface components {
             /** @enum {string} */
             unit: "KG" | "LB";
             increment: number | null;
+            /** @description Bar used in this exercise, in `unit`. Null means the usual bar of the gym. */
+            barWeight: number | null;
         };
         SyncDataBodyWeightEntry: {
             /** Format: date */

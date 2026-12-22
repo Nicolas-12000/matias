@@ -75,7 +75,7 @@ type Json = Record<string, unknown>;
 const V2_DEFAULTS: Partial<Record<OutboxOperation["entity"], (data: Json) => Json>> = {
   workoutSession: (d) => ({ gymId: null, incompleteReason: null, status: d.finishedAt ? "COMPLETED" : "IN_PROGRESS", ...d }),
   setEntry: (d) => ({ unit: "KG", isWarmup: false, ...d }),
-  exerciseSettings: (d) => ({ gymId: null, unit: "KG", increment: null, ...d }),
+  exerciseSettings: (d) => ({ gymId: null, unit: "KG", increment: null, barWeight: null, ...d }),
 };
 
 function upgradeToV2(tx: Transaction): Promise<unknown> {

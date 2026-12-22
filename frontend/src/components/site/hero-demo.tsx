@@ -26,7 +26,7 @@ type Logged = { weight: number; amount: number } | null;
 type State = { sets: Logged[]; rest: number };
 const START: State = { sets: REPS.map(() => null), rest: 0 };
 
-const exerciseOf = (sets: Logged[], unit: WeightUnit): WorkoutExercise => {
+const exerciseOf = (sets: Logged[], unit: WeightUnit, bar: number | null): WorkoutExercise => {
   const { now, before } = WEIGHTS[unit];
   return {
     exerciseId: "demo", name: "Press de banca con barra", unit, step: 2.5, reason: "INCREASE", offerAccepted: false, alerts: [], elsewhere: null, needsIncrement: false,
@@ -34,7 +34,7 @@ const exerciseOf = (sets: Logged[], unit: WeightUnit): WorkoutExercise => {
       exerciseId: "demo", sets: REPS.length, repRange: { min: 8, max: 12 }, setScheme: "STRAIGHT", backoffPercent: 10, warmupEnabled: false,
       equipmentType: "BARBELL", measure: "REPS", loadDirection: "ADDED", laterality: "BILATERAL", bodyweightFactor: null,
     },
-    profile: TYPICAL_BARBELL[unit], target: { sets: REPS.map(() => ({ weight: now, repGoal: GOAL })), reason: "INCREASE" }, warmups: [],
+    profile: { ...TYPICAL_BARBELL[unit], barWeight: bar ?? TYPICAL_BARBELL[unit].barWeight }, target: { sets: REPS.map(() => ({ weight: now, repGoal: GOAL })), reason: "INCREASE" }, warmups: [],
     rows: sets.map((set, i) => ({
       setNumber: i + 1, side: null, weight: set?.weight ?? now, goal: GOAL, previous: { weight: before, unit, amount: 12 },
       saved: set && { id: String(i), performedAt: "", unit, ...set },
@@ -47,6 +47,7 @@ export function HeroDemo() {
   const ref = useRef<HTMLDivElement>(null);
   const [{ sets }, setState] = useState<State>(START);
   const [unit, setUnit] = useState<WeightUnit>("KG");
+  const [bar, setBar] = useState<number | null>(null);
   const [editing, setEditing] = useState<WorkoutRow | null>(null);
   const [paused, setPaused] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -67,13 +68,14 @@ export function HeroDemo() {
     return () => clearInterval(timer);
   }, [paused, visible, unit]);
 
-  const exercise = exerciseOf(sets, unit);
+  const exercise = exerciseOf(sets, unit, bar);
   const next = exercise.rows.find((r) => !r.saved);
   const put = (row: WorkoutRow, value: Logged) => { setState((s) => ({ sets: s.sets.with(row.setNumber - 1, value), rest: 0 })); setEditing(null); };
   const actions: CardActions = {
     save: (row) => put(row, { weight: row.weight ?? 0, amount: row.goal }),
     edit: setEditing,
-    setUnit: (to) => { setUnit(to); setState(START); },
+    setUnit: (to) => { setUnit(to); setBar(null); setState(START); },
+    setBar,
     // La demo no trae aproximaciones, ofertas ni saltos por definir: esos controles no se dibujan.
     toggleWarmup() {}, skipWarmups() {}, acceptOffer() {}, setIncrement() {},
   };

@@ -459,6 +459,27 @@ class GymsAndSessionStatusSyncTest {
   }
 
   @Test
+  void anExerciseRemembersItsOwnBarWithinLimits() throws Exception {
+    String sub = "bar-" + UUID.randomUUID();
+    String exercise = exercise();
+    UUID id = UUID.randomUUID();
+    Instant t0 = Instant.now().minusSeconds(60);
+    String settings = "{\"exerciseId\":\"%s\",\"unit\":\"KG\",\"barWeight\":%s}";
+    push(
+            sub,
+            op("exerciseSettings", id, t0, settings.formatted(exercise, "10")),
+            op("exerciseSettings", UUID.randomUUID(), t0, settings.formatted(exercise, "51")))
+        .andExpect(jsonPath("$.results[0].status").value("APPLIED"))
+        .andExpect(jsonPath("$.results[1].code").value("VALIDATION_FAILED"));
+    assertThat(
+            jdbc.sql("SELECT bar_weight FROM training_exercise_settings WHERE id = :id")
+                .param("id", id)
+                .query(java.math.BigDecimal.class)
+                .single())
+        .isEqualByComparingTo("10");
+  }
+
+  @Test
   void aGymKeepsABarbellProfileInEachUnit() throws Exception {
     String sub = "unit-" + UUID.randomUUID();
     UUID gym = UUID.randomUUID();

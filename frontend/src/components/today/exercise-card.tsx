@@ -9,9 +9,11 @@ import { plateBreakdown, type WeightUnit } from "@matias/engine";
 import { alertMessage, es, formatNumber, interpolate, parseNumber } from "@matias/i18n";
 import type { WorkoutExercise, WorkoutRow } from "@matias/local-db";
 import { useState } from "react";
+import { BarChoice } from "@/components/gym/bar-choice";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/choice";
 import { Sheet } from "@/components/ui/sheet";
+import { barName } from "@/lib/gym-data";
 import { planText, reasonOf } from "@/lib/workout-text";
 
 const t = es.today;
@@ -26,6 +28,7 @@ export type CardActions = {
   acceptOffer: () => void;
   setUnit: (unit: WeightUnit) => void;
   setIncrement: (increment: number) => void;
+  setBar: (bar: number) => void;
 };
 
 export const platesText = (exercise: Pick<WorkoutExercise, "profile">, weight: number): string | null => {
@@ -38,7 +41,9 @@ export const platesText = (exercise: Pick<WorkoutExercise, "profile">, weight: n
 /** Un ejercicio: encabezado, aproximaciones, series y como máximo un aviso (DESIGN.md §6.1). */
 export function ExerciseCard({ exercise, busy, actions }: { exercise: WorkoutExercise; busy: boolean; actions: CardActions }) {
   const [showWhy, setShowWhy] = useState(false);
-  const { config, rows, unit } = exercise;
+  const [showBars, setShowBars] = useState(false);
+  const { config, rows, unit, profile } = exercise;
+  const bar = profile?.equipment === "BARBELL" ? profile.barWeight : null;
   const reason = reasonOf(exercise);
   const active = rows.find((r) => r.saved === null);
   const firstTime = exercise.reason === "FIRST_TIME";
@@ -52,6 +57,11 @@ export function ExerciseCard({ exercise, busy, actions }: { exercise: WorkoutExe
           {reason && (
             <button type="button" onClick={() => setShowWhy(true)} aria-haspopup="dialog" className="inline-flex min-h-touch items-center gap-4 text-label text-accent">
               <span className="inline-flex items-center gap-4 rounded-card border border-accent px-8 py-4">{reason.chip}<Question size={16} aria-hidden /></span>
+            </button>
+          )}
+          {bar !== null && (
+            <button type="button" onClick={() => setShowBars(true)} aria-haspopup="dialog" className="-mx-8 inline-flex min-h-touch items-center gap-4 rounded-card px-8 text-label text-text-muted">
+              {interpolate(t.bar.button, { bar: barName(bar, unit) })}<CaretDown size={14} aria-hidden />
             </button>
           )}
           <div className="ml-auto">
@@ -75,6 +85,12 @@ export function ExerciseCard({ exercise, busy, actions }: { exercise: WorkoutExe
 
       {showWhy && reason && (
         <Sheet title={t.why.title} onClose={() => setShowWhy(false)}><p className="max-w-[65ch] pb-8">{reason.why}</p></Sheet>
+      )}
+      {showBars && bar !== null && (
+        <Sheet title={t.bar.title} onClose={() => setShowBars(false)}>
+          <p className="max-w-[65ch] text-text-muted">{t.bar.help}</p>
+          <BarChoice unit={unit} value={bar} onChange={(next) => { actions.setBar(next); setShowBars(false); }} />
+        </Sheet>
       )}
     </article>
   );

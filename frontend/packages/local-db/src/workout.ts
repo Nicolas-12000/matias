@@ -129,7 +129,9 @@ async function loadExercise(db: MatiasDatabase, planned: PlannedRow, exercise: E
   const unit: WeightUnit = settings?.unit ?? gyms.find((g) => g.id === profileGym)?.unit ?? "KG";
   const profileRow = profileGym === undefined ? undefined
     : await db.table<ProfileRow>("equipmentProfile").where("naturalKey").equals(`${profileGym}|${type}|${unit}`).first();
-  const profile = toEngineProfile(type, unit, profileRow);
+  const usual = toEngineProfile(type, unit, profileRow);
+  // `??` también cubre las filas guardadas antes de que existiera la barra por ejercicio.
+  const profile = usual?.equipment === "BARBELL" ? { ...usual, barWeight: settings?.barWeight ?? usual.barWeight } : usual;
   const inUnit = (weight: number, from: WeightUnit) => convertWorkingWeight(weight, from, unit, profile);
 
   // Sesiones anteriores, la más reciente primero, separadas por contexto de progresión.

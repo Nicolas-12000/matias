@@ -5,15 +5,16 @@
 
 import { es, formatNumber, interpolate } from "@matias/i18n";
 import { TYPICAL_BARBELL } from "@matias/local-db";
-import { validateBarWeight, validatePlate } from "@matias/engine";
+import { validatePlate } from "@matias/engine";
 import { Plus } from "@phosphor-icons/react/dist/ssr/Plus";
 import { BackLink } from "@/components/ui/back-link";
 import { useId, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Segmented, ToggleChip } from "@/components/ui/choice";
 import { getDb, useLive } from "@/lib/db";
-import { BAR_OPTIONS, loadGym, PLATE_OPTIONS, RACK_STEPS, rackOf, rackStepOf, setGymUnit, updateEquipment, type GymView } from "@/lib/gym-data";
+import { loadGym, PLATE_OPTIONS, RACK_STEPS, rackOf, rackStepOf, setGymUnit, updateEquipment, type GymView } from "@/lib/gym-data";
 import { AddValue } from "./add-value";
+import { BarChoice } from "./bar-choice";
 import { NewGym } from "./new-gym";
 import { Preview } from "./preview";
 
@@ -69,11 +70,6 @@ function BarbellFields({ view: { unit, plates, barWeight } }: { view: GymView })
   const [error, setError] = useState<string | null>(null);
   const typical = TYPICAL_BARBELL[unit];
   const isTypical = barWeight === typical.barWeight && ascending(plates).join() === typical.plates.join();
-  const barLabel = (bar: number) => {
-    if (bar === 0) return t.noBar;
-    const weight = `${formatNumber(bar)} ${es.app.units[unit]}`;
-    return unit === "KG" && bar === 10 ? interpolate(t.ez, { weight }) : weight;
-  };
   const togglePlate = (plate: number) => {
     const isLast = plates.length === 1 && plates[0] === plate;
     setError(isLast ? t.errors.LAST_PLATE : null);
@@ -86,13 +82,8 @@ function BarbellFields({ view: { unit, plates, barWeight } }: { view: GymView })
   };
   return (
     <>
-      <Group title={t.bar}>
-        <div className="flex flex-wrap gap-8">
-          {[...new Set([...BAR_OPTIONS[unit], barWeight])].sort((a, b) => b - a).map((bar) => (
-            <ToggleChip key={bar} label={barLabel(bar)} pressed={bar === barWeight} onToggle={() => void saveBarbell(() => ({ barWeight: bar }))} />
-          ))}
-          <AddValue label={t.otherBar} validate={validateBarWeight} onAdd={(value) => void saveBarbell(() => ({ barWeight: value }))} />
-        </div>
+      <Group title={t.bar} help={t.barHelp}>
+        <BarChoice unit={unit} value={barWeight} onChange={(bar) => void saveBarbell(() => ({ barWeight: bar }))} />
       </Group>
       <Group title={t.plates} error={error}>
         <div className="flex flex-wrap gap-8">

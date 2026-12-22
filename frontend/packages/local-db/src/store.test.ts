@@ -63,7 +63,7 @@ describe("writeEntity", () => {
   it("exercise settings are one row per exercise and gym", async () => {
     const exerciseId = newId();
     const gymId = newId();
-    const settings = (over: Record<string, unknown>) => ({ exerciseId, gymId: null, unit: "KG", increment: null, ...over });
+    const settings = (over: Record<string, unknown>) => ({ exerciseId, gymId: null, unit: "KG", increment: null, barWeight: null, ...over });
     for (const data of [settings({}), settings({ unit: "LB" }), settings({ gymId })]) {
       await writeEntity(db, { opId: newId(), entity: "exerciseSettings", entityId: newId(), data, now: NOW });
     }

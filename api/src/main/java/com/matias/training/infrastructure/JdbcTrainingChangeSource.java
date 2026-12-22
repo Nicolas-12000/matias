@@ -43,7 +43,7 @@ public class JdbcTrainingChangeSource implements SyncChangeSource {
            WHERE owner_id = :owner AND (updated_at, id) > (:ts, :id)
            ORDER BY updated_at, id LIMIT :limit)
           UNION ALL
-          (SELECT 'exerciseSettings' AS entity, id AS id, updated_at, deleted_at IS NOT NULL AS deleted, jsonb_build_object('exerciseId', t.exercise_id, 'gymId', t.gym_id, 'unit', t.unit, 'increment', t.increment) AS data
+          (SELECT 'exerciseSettings' AS entity, id AS id, updated_at, deleted_at IS NOT NULL AS deleted, jsonb_build_object('exerciseId', t.exercise_id, 'gymId', t.gym_id, 'unit', t.unit, 'increment', t.increment, 'barWeight', t.bar_weight) AS data
            FROM training_exercise_settings t
            WHERE owner_id = :owner AND (updated_at, id) > (:ts, :id)
            ORDER BY updated_at, id LIMIT :limit)

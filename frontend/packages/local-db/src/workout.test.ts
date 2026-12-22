@@ -114,7 +114,7 @@ describe("loadWorkout", () => {
   it("asks once for the jump of a machine that is ready to go up (case 4)", async () => {
     await pastSession("2026-12-14", PRESS, [[80, 12], [80, 12], [80, 12]]);
     expect((await load())[1]!.needsIncrement).toBe(true);
-    await put("exerciseSettings", newId(), { exerciseId: PRESS, gymId: null, unit: "KG", increment: 5 });
+    await put("exerciseSettings", newId(), { exerciseId: PRESS, gymId: null, unit: "KG", increment: 5, barWeight: null });
     const press = (await load())[1]!;
     expect([press.needsIncrement, press.rows[0]!.weight]).toEqual([false, 85]);
   });
@@ -123,10 +123,20 @@ describe("loadWorkout", () => {
     await pastSession("2026-12-14", BENCH, [[60, 10], [60, 10], [60, 10]]);
     await put("gym", GYM, { name: "Mi gimnasio", unit: "KG", isDefault: true });
     await put("equipmentProfile", newId(), { gymId: GYM, equipmentType: "BARBELL", unit: "LB", barWeight: 45, plates: [2.5, 5, 10, 25, 35, 45], rack: [], addedLoads: [] });
-    await put("exerciseSettings", newId(), { exerciseId: BENCH, gymId: null, unit: "LB", increment: null });
+    await put("exerciseSettings", newId(), { exerciseId: BENCH, gymId: null, unit: "LB", increment: null, barWeight: null });
     const [bench] = await load();
     expect(bench!.target.reason).toBe("HOLD");
     expect(bench!.rows[0]).toMatchObject({ weight: 130, previous: { weight: 60, unit: "KG" } });
+  });
+
+  it("an exercise can use its own bar: plates, warmups and jumps start from it (REQ-GYM-10)", async () => {
+    await pastSession("2026-12-14", BENCH, [[30, 12], [30, 12], [30, 12]]);
+    await put("exerciseSettings", newId(), { exerciseId: BENCH, gymId: null, unit: "KG", increment: null, barWeight: 10 });
+    const [bench] = await load();
+    expect(bench!.profile).toMatchObject({ barWeight: 10, plates: [2.5, 5, 10, 15, 20] });
+    expect(bench!.rows[0]!.weight).toBe(35);
+    expect(bench!.warmups[0]!.weight).toBeLessThan(20);
+    expect(bench!.warmups[0]!.weight).toBeGreaterThanOrEqual(10);
   });
 
   it("a unilateral exercise has one row per side", async () => {

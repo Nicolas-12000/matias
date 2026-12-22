@@ -1089,12 +1089,13 @@ components:
     SyncDataExerciseSettings:
       type: object
       additionalProperties: false
-      required: [exerciseId, gymId, unit, increment]
+      required: [exerciseId, gymId, unit, increment, barWeight]
       properties:
         exerciseId: { type: string, format: uuid }
         gymId: { type: [string, "null"], format: uuid, description: Null means the default gym. }
         unit: { type: string, enum: [KG, LB] }
         increment: { type: [number, "null"] }
+        barWeight: { type: [number, "null"], minimum: 0, maximum: 50, description: "Bar used in this exercise, in `unit`. Null means the usual bar of the gym." }
     SyncDataBodyWeightEntry:
       type: object
       additionalProperties: false

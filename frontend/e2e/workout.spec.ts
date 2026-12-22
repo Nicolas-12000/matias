@@ -44,6 +44,25 @@ test("a saved set survives a reload and going offline", async ({ page, context }
   expect(await count(page, "setEntry")).toBe(2);
 });
 
+test("an exercise keeps its own bar, and the gym keeps the usual one", async ({ page }) => {
+  await page.getByRole("button", { name: "Barra: 20 kg" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Barra Z · 10 kg" }).dblclick();
+  await expect(page.getByRole("button", { name: "Barra: Barra Z · 10 kg" })).toBeVisible();
+  expect(await count(page, "exerciseSettings")).toBe(1);
+  await page.goto("/app/gym");
+  await expect(page.getByRole("button", { name: "20 kg", exact: true })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("buttons answer to the cursor", async ({ page, hasTouch }) => {
+  test.skip(hasTouch, "a phone has no cursor");
+  const button = page.getByRole("button", { name: "Barra: 20 kg" });
+  const veil = () => button.evaluate((el) => getComputedStyle(el).boxShadow);
+  expect(await veil()).toBe("none");
+  await button.hover();
+  await expect.poll(veil).not.toBe("none");
+  expect(await button.evaluate((el) => getComputedStyle(el).cursor)).toBe("pointer");
+});
+
 for (const path of ["/", "/about", "/guides", "/guides/double-progression", "/guides/relative-strength", "/app", "/app/routines", "/app/gym", "/app/progress", "/app/profile"]) {
   test(`no accessibility violations on ${path}`, async ({ page }) => {
     await page.goto(path);

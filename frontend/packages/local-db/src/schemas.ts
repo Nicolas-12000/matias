@@ -114,6 +114,7 @@ const exerciseSettingsData: z.ZodType<Schemas["SyncDataExerciseSettings"]> = z.o
   gymId: nullable(uuid),
   unit: z.enum(["KG", "LB"]),
   increment: nullable(z.number().positive()),
+  barWeight: nullable(z.number().min(0).max(50)),
 });
 
 const bodyWeightEntryData: z.ZodType<Schemas["SyncDataBodyWeightEntry"]> = z.object({

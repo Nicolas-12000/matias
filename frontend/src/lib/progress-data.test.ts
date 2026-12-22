@@ -4,7 +4,7 @@
 import { correctSet, logSet, newId, openDatabase, writeEntity, type MatiasDatabase, type WritableEntity } from "@matias/local-db";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { endPeriod, exportData, loadProfile, savePeriod, setGoal, setPhase } from "./profile-data";
-import { generalTrend, loadBody, loadConsistency, loadHistory, loadMuscles, loadOverview, loadSession, loadStrength, loadTotals, metWeeks, weeklyChange } from "./progress-data";
+import { generalTrend, loadBody, loadConsistency, loadHistory, loadMuscles, loadOverview, loadSession, loadStrength, loadTotals, metWeeks, projectionEnd, weeklyChange } from "./progress-data";
 
 const TODAY = "2026-12-23"; // miércoles
 const bench = newId();
@@ -188,7 +188,14 @@ it("met weeks follow the period and skip the paused ones", () => {
 });
 
 it("the weight rate comes from what is visible, and needs two weeks", () => {
-  expect(weeklyChange([{ date: "2026-12-01", value: 80 }, { date: "2026-12-15", value: 79 }])).toBe(-0.5);
+  expect(weeklyChange([{ date: "2026-12-01", value: 80 }, { date: "2026-12-08", value: 79.5 }, { date: "2026-12-15", value: 79 }])).toBe(-0.5);
   expect(weeklyChange([{ date: "2026-12-10", value: 80 }, { date: "2026-12-15", value: 79 }])).toBeNull();
   expect(weeklyChange([])).toBeNull();
+});
+
+it("the dashed projection stops at the goal date or after 4 weeks", () => {
+  const last = { date: "2026-12-15", value: 78 };
+  expect(projectionEnd(last, -0.5, "2026-12-29")).toEqual({ date: "2026-12-29", value: 77 });
+  expect(projectionEnd(last, -0.5, "2027-06-01")).toEqual({ date: "2027-01-12", value: 76 });
+  expect(projectionEnd(last, null, null)).toBeNull();
 });

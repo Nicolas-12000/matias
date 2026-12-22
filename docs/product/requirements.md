@@ -110,6 +110,7 @@ Story: US-17.
 - REQ-WEIGH-2: only when the person has never logged a weight are those sessions left out of the statistics, and the screen asks for it. The suggestion of the day never waits for a weight: it progresses by reps and added load.
 - REQ-WEIGH-3: "Hoy" reminds the person to weigh in when the last weigh-in is 7 days old or older, or missing. One line with two actions: log it there, or not this week, which hides it for 7 days. It never shows during an open workout and never blocks anything.
 - REQ-WEIGH-4: the reminder can be turned off in the profile. This choice and "not this week" stay on the device.
+- REQ-WEIGH-6: one weigh-in a week is enough, and the app never asks for more. The weekly rate is the straight line that best fits the weigh-ins of the last 6 weeks, and needs 3 of them across 14 days or more. From it come the estimated date of the goal and a dashed projection of up to 4 weeks on the chart. Weighing more often is welcome and only makes it steadier.
 - REQ-WEIGH-5 (with REQ-PUSH, not built yet): on a day when the weigh-in is due, the daily push adds it to its text. The service worker decides it from local data, so the push still carries no payload.
 
 ## Personal records (REQ-RECORD)

@@ -13,7 +13,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { MuscleBars, type MuscleSets } from "@/components/ui/muscle-bars";
 import { Panel, panelClass } from "@/components/ui/panel";
 import { useLive } from "@/lib/db";
-import { generalTrend, loadBody, loadConsistency, loadHistory, loadMuscles, loadOverview, loadTotals, metWeeks, RANGES, weeklyChange, type Body, type Consistency, type Point, type Range } from "@/lib/progress-data";
+import { generalTrend, loadBody, loadConsistency, loadHistory, loadMuscles, loadOverview, loadTotals, metWeeks, projectionEnd, RANGES, weeklyChange, type Body, type Consistency, type Point, type Range } from "@/lib/progress-data";
 import { useChartWindow } from "@/lib/use-chart-window";
 import { useViewState } from "@/lib/use-view-state";
 import { formatDate, localDate } from "@/lib/workout-text";
@@ -90,10 +90,12 @@ function BodyPanel({ body, range, today, beside = false }: { body: Body; range: 
   const { trend } = body;
   const view = useChartWindow(body.average, RANGES[range], today);
   const average = view.inside(body.average);
+  // Solo se proyecta desde hoy: con la ventana en el pasado ya se sabe lo que vino después.
+  const projection = view.at.to === today ? projectionEnd(average.at(-1), trend.weeklyChangeKg, trend.projectedGoalDate) : null;
   return (
     <Panel about={b.title} title={bodyTitle(body, average)} className={`expanded:col-span-12 ${beside ? "large:col-span-4" : ""}`}>
       {average.length > 0
-        ? <LineChart fill points={average} dots={view.inside(body.daily)} goal={body.goal} bands={body.bands} unit={`${es.app.units.KG}, ${t.chart.average.toLowerCase()}`} name={b.title} height={260} />
+        ? <LineChart fill points={average} dots={view.inside(body.daily)} goal={body.goal} projection={projection} bands={body.bands} unit={`${es.app.units.KG}, ${t.chart.average.toLowerCase()}`} name={b.title} height={260} />
         : <p className="max-w-[65ch] text-text-muted">{body.latest ? b.noneInRange : b.none}</p>}
       {body.average.length > 2 && <HistoryStrip points={body.average} at={view.at} bounds={view.bounds} name={b.title} onChange={view.set} />}
       {body.average.length > 0 && trend.weeklyChangeKg === null && <p className="text-text-muted">{b.needsMore}</p>}

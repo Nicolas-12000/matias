@@ -120,24 +120,25 @@ describe("bodyWeightLookup", () => {
 });
 
 describe("bodyWeightTrend", () => {
-  it("has no rate with fewer than 7 entries in 14 days", () => {
-    const t = bodyWeightTrend(daily("2026-12-12", [80, 80, 80, 80, 80]), null, "2026-12-16");
+  const weekly = (weights: number[]) => weights.map((weightKg, i) => ({ localDate: `2026-12-${String(1 + i * 7).padStart(2, "0")}`, weightKg }));
+
+  it("has no rate with fewer than 3 weigh-ins or less than 14 days between them", () => {
+    expect(bodyWeightTrend(weekly([80, 79]), 75, "2026-12-08").weeklyChangeKg).toBeNull();
+    const t = bodyWeightTrend(daily("2026-12-12", [80, 79, 78, 77, 76]), 75, "2026-12-16");
     expect(t.weeklyChangePercent).toBeNull();
     expect(t.projectedGoalDate).toBeNull();
   });
 
-  it("computes the weekly change as today's average minus the average of 7 days ago", () => {
-    const entries = daily("2026-12-01", [80, 80, 80, 80, 80, 80, 80, 79, 79, 79, 79, 79, 79, 79, 78, 78, 78, 78, 78, 78, 78]);
-    const t = bodyWeightTrend(entries, 75, "2026-12-21");
-    expect(t.averageKg).toBeCloseTo(78, 1);
-    expect(t.weeklyChangeKg).toBeCloseTo(-1, 1);
-    expect(t.weeklyChangePercent).toBeCloseTo(-1.27, 1);
-    expect(t.projectedGoalDate).toBe("2027-01-11"); // 3 kg a 1 kg por semana
+  it("one weigh-in a week is enough for the rate and the date of the goal", () => {
+    const t = bodyWeightTrend(weekly([80, 79, 78]), 75, "2026-12-15");
+    expect(t.weeklyChangeKg).toBeCloseTo(-1, 2);
+    expect(t.weeklyChangePercent).toBeCloseTo(-1.27, 2);
+    expect(t.projectedGoalDate).toBe("2027-01-05"); // 3 kg a 1 kg por semana
   });
 
-  it("projects nothing when the trend goes against the goal", () => {
-    const entries = daily("2026-12-01", [78, 78, 78, 78, 78, 78, 78, 79, 79, 79, 79, 79, 79, 79, 80, 80, 80, 80, 80, 80, 80]);
-    expect(bodyWeightTrend(entries, 75, "2026-12-21").projectedGoalDate).toBeNull();
+  it("projects nothing when the trend goes against the goal or stands still", () => {
+    expect(bodyWeightTrend(weekly([78, 79, 80]), 75, "2026-12-15").projectedGoalDate).toBeNull();
+    expect(bodyWeightTrend(weekly([78, 78, 78]), 75, "2026-12-15").projectedGoalDate).toBeNull();
   });
 });
 

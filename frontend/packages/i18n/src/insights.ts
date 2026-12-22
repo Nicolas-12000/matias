@@ -75,7 +75,7 @@ export const progress = {
     up: "Subes {kg} kg por semana",
     steady: "Tu peso se mantiene",
     average: "Tu promedio es {kg} kg",
-    needsMore: "Pésate al menos 7 días de cada 14 para ver tu ritmo.",
+    needsMore: "Con un pesaje por semana, a la tercera verás tu ritmo y hacia dónde vas.",
     none: "Registra tu peso cuando quieras. Con varios días verás el promedio, que dice más que un solo número.",
     noneInRange: "No te pesaste en este periodo.",
     log: "Registrar peso",

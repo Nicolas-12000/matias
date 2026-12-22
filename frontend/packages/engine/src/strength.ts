@@ -6,6 +6,7 @@ import {
   ALLOMETRIC_EXPONENT,
   BODY_AVERAGE_DAYS,
   BODY_TREND_MIN_ENTRIES,
+  BODY_TREND_MIN_SPAN_DAYS,
   BODY_TREND_WINDOW_DAYS,
   FAST_LOSS_WEEKLY_PERCENT,
   PRIMARY_SET_WEIGHT,
@@ -146,23 +147,26 @@ function averageAt(entries: BodyEntry[], date: string): number | null {
   return window.length === 0 ? null : window.reduce((sum, e) => sum + e.weightKg, 0) / window.length;
 }
 
-function hasEnoughEntries(entries: BodyEntry[], date: string): boolean {
+/** Cambio semanal en kg y en % según la recta que mejor ajusta los pesajes recientes; null si faltan. */
+function weeklyChange(entries: BodyEntry[], date: string): { kg: number; percent: number; at: number } | null {
   const from = addDays(date, -(BODY_TREND_WINDOW_DAYS - 1));
-  return entries.filter((e) => e.localDate >= from && e.localDate <= date).length >= BODY_TREND_MIN_ENTRIES;
-}
-
-/** Cambio semanal en kg y en % del peso de hace una semana; null si faltan registros. */
-function weeklyChange(entries: BodyEntry[], date: string): { kg: number; percent: number } | null {
-  if (!hasEnoughEntries(entries, date)) return null;
-  const now = averageAt(entries, date);
-  const before = averageAt(entries, addDays(date, -BODY_AVERAGE_DAYS));
-  if (now === null || before === null) return null;
-  return { kg: now - before, percent: ((now - before) / before) * 100 };
+  // Días relativos a `date`: el valor de la recta en 0 es el de ese día.
+  const points = entries
+    .filter((e) => e.localDate >= from && e.localDate <= date)
+    .map((e) => ({ x: daysBetween(date, e.localDate), y: e.weightKg }));
+  const xs = points.map((p) => p.x);
+  if (points.length < BODY_TREND_MIN_ENTRIES || Math.max(...xs) - Math.min(...xs) < BODY_TREND_MIN_SPAN_DAYS) return null;
+  const meanX = xs.reduce((a, b) => a + b, 0) / points.length;
+  const meanY = points.reduce((a, p) => a + p.y, 0) / points.length;
+  const slope = points.reduce((a, p) => a + (p.x - meanX) * (p.y - meanY), 0) / points.reduce((a, p) => a + (p.x - meanX) ** 2, 0);
+  const at = meanY - slope * meanX;
+  const kg = slope * BODY_AVERAGE_DAYS;
+  return { kg, percent: (kg / (at - kg)) * 100, at };
 }
 
 /**
- * Promedio móvil de 7 días y ritmo semanal. Con menos de 7 registros en los últimos 14 días no se
- * calcula ritmo.
+ * Promedio móvil de 7 días y ritmo semanal. El ritmo sirve con un solo pesaje por semana: pide 3 en
+ * al menos 14 días de las últimas 6 semanas.
  * @complexity O(n) en los registros de peso corporal
  */
 export function bodyWeightTrend(entries: BodyEntry[], goalKg: number | null, today: string): BodyWeightTrend {
@@ -170,8 +174,9 @@ export function bodyWeightTrend(entries: BodyEntry[], goalKg: number | null, tod
   const current = weeklyChange(entries, today);
   const previous = weeklyChange(entries, addDays(today, -BODY_AVERAGE_DAYS));
   let projectedGoalDate: string | null = null;
-  if (goalKg !== null && averageKg !== null && current !== null && current.kg !== 0) {
-    const remaining = goalKg - averageKg;
+  // Redondeado: un ritmo de gramos no lleva a ninguna parte.
+  if (goalKg !== null && current !== null && round(current.kg, 2) !== 0) {
+    const remaining = goalKg - (averageKg ?? current.at);
     if (Math.sign(remaining) === Math.sign(current.kg)) {
       projectedGoalDate = addDays(today, Math.ceil((remaining / current.kg) * 7));
     }

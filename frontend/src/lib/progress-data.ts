@@ -254,11 +254,20 @@ export function metWeeks(past: PastWeek[], { today, range }: { today: string; ra
   return { met: inside.filter((w) => w.met).length, of: inside.length };
 }
 
-/** Ritmo del peso en lo que se está viendo, en kg por semana. Con menos de dos semanas no dice nada. */
+/** La proyección punteada llega como mucho a 4 semanas: más allá el ritmo de hoy no dice mucho. */
+export function projectionEnd(last: Point | undefined, weeklyKg: number | null, goalDate: string | null): Point | null {
+  if (!last || weeklyKg === null) return null;
+  const limit = shiftDate(last.date, 28);
+  const date = goalDate && goalDate < limit && goalDate > last.date ? goalDate : limit;
+  const days = (Date.parse(date) - Date.parse(last.date)) / 86_400_000;
+  return { date, value: Math.round((last.value + (weeklyKg * days) / 7) * 10) / 10 };
+}
+
+/** Ritmo del peso en lo que se está viendo, en kg por semana. Con menos de 3 pesajes en 2 semanas no dice nada. */
 export function weeklyChange(points: Point[]): number | null {
   const [first, last] = [points[0], points.at(-1)];
   const days = first && last ? (Date.parse(last.date) - Date.parse(first.date)) / 86_400_000 : 0;
-  return days < 14 ? null : ((last!.value - first!.value) / days) * 7;
+  return points.length < 3 || days < 14 ? null : ((last!.value - first!.value) / days) * 7;
 }
 
 /** Entrenos y series de trabajo del periodo. Izquierda y derecha son una sola serie. */

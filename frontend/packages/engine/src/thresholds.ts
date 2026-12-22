@@ -50,10 +50,11 @@ export const ALLOMETRIC_EXPONENT = 0.67;
 export const STRENGTH_STEADY_PERCENT = 1;
 
 /** Días de registros de peso corporal que se miran para calcular el ritmo. */
-export const BODY_TREND_WINDOW_DAYS = 14;
+export const BODY_TREND_WINDOW_DAYS = 42;
 
 /** Registros mínimos de esa ventana para calcular el ritmo. */
-export const BODY_TREND_MIN_ENTRIES = 7;
+export const BODY_TREND_MIN_ENTRIES = 3;
+export const BODY_TREND_MIN_SPAN_DAYS = 14;
 
 /** Días del promedio móvil del peso corporal. */
 export const BODY_AVERAGE_DAYS = 7;

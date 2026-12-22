@@ -256,6 +256,7 @@ button, summary, label:has(> input) { cursor: pointer; }
 .chart-point { fill: var(--data); stroke: var(--surface); stroke-width: 2; }
 .chart-dot { fill: var(--text-muted); opacity: 0.35; }
 .chart-guide { stroke: var(--text-muted); }
+.chart-projection { stroke: var(--data); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 2 6; }
 .chart-goal { stroke: var(--text-muted); stroke-dasharray: 2 4; }
 .chart-band { fill: var(--surface-2); }
 .chart-band-alt { fill: var(--surface); }

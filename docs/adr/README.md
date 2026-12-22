@@ -14,3 +14,4 @@ One file per decision: context, decision, alternatives considered, consequences.
 | [008](ADR-008-web-push-without-library.md) | Web Push with the JDK only and no payload |
 | [009](ADR-009-service-worker-after-export.md) | Service worker built with Serwist and esbuild after the static export |
 | [010](ADR-010-host-headers-and-strict-csp.md) | Host headers and a strict CSP with script hashes |
+| [011](ADR-011-native-ui-primitives.md) | Native UI primitives before libraries (proposed) |

@@ -19,6 +19,7 @@ What exists today is the local environment. The AWS side (Terraform, Lambda, gua
 | --- | --- | --- |
 | `MATIAS_DB_URL`, `MATIAS_DB_USER`, `MATIAS_DB_PASSWORD` | Database | local Postgres, password required |
 | `MATIAS_ISSUER_URI` | OIDC issuer | local mock |
+| `MATIAS_CLIENT_ID` | App client of the web; tokens issued to any other client get 401. Required with an `https` issuer: without it the API does not start | empty |
 | `MATIAS_ROLES_CLAIM` | Claim with the roles | `cognito:groups` |
 | `MATIAS_ALLOWED_ORIGIN` | Web origin for CORS (empty = no CORS) | empty |
 | `MATIAS_MIN_CLIENT_VERSION` | Oldest web version accepted (older gets 426) | `0.0.0` |

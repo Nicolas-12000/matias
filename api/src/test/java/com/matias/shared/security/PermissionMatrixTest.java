@@ -8,6 +8,8 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
 import com.matias.TestcontainersConfiguration;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -15,15 +17,19 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.http.server.PathContainer;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+import org.springframework.web.util.pattern.PathPattern;
 
 /**
  * Matriz de permisos de AGENTS.md §9: cada ruta contra cada rol (sin token, USER y ADMIN). "Dentro"
@@ -47,6 +53,10 @@ class PermissionMatrixTest {
   }
 
   @Autowired MockMvc mvc;
+
+  @Autowired
+  @Qualifier("requestMappingHandlerMapping")
+  RequestMappingHandlerMapping mappings;
 
   private static RequestPostProcessor as(Who who) {
     String sub = "matrix-" + who + "-" + UUID.randomUUID();
@@ -88,6 +98,7 @@ class PermissionMatrixTest {
         row(HttpMethod.POST, "/v1/admin/catalog/exercises/" + id + "/archive", no, denied, in),
         row(HttpMethod.POST, "/v1/admin/routines/" + id + "/unpublish", no, denied, in),
         row(HttpMethod.PATCH, "/v1/me", no, in, in),
+        row(HttpMethod.PUT, "/v1/me/consent", no, in, in),
         row(HttpMethod.GET, "/v1/admin/users", no, denied, in),
         row(HttpMethod.POST, "/v1/admin/users", no, denied, in),
         row(HttpMethod.POST, "/v1/admin/users/" + id + "/resend-invitation", no, denied, in),
@@ -116,6 +127,31 @@ class PermissionMatrixTest {
     assertThat(outcomeOf(method, path, Who.ANONYMOUS)).as("anonymous").isEqualTo(anonymous);
     assertThat(outcomeOf(method, path, Who.USER)).as("user").isEqualTo(user);
     assertThat(outcomeOf(method, path, Who.ADMIN)).as("admin").isEqualTo(admin);
+  }
+
+  /** Una ruta nueva sin fila en la matriz rompe el build: nadie abre una puerta sin decirlo. */
+  @Test
+  void everyMappedRouteIsInTheMatrix() {
+    // Tienen su propia prueba: borrar la cuenta (abajo) y los trabajos, que piden un secreto.
+    Set<String> elsewhere = Set.of("DELETE /v1/me", "POST /internal/jobs/{jobName}");
+    List<String> missing =
+        mappings.getHandlerMethods().entrySet().stream()
+            .filter(e -> e.getValue().getBeanType().getPackageName().startsWith("com.matias"))
+            .flatMap(e ->
+                e.getKey().getPathPatternsCondition().getPatterns().stream()
+                    .flatMap(pattern ->
+                        e.getKey().getMethodsCondition().getMethods().stream()
+                            .filter(method ->
+                                routes().noneMatch(r -> covers(r, method.asHttpMethod(), pattern)))
+                            .map(method -> method + " " + pattern)))
+            .filter(route -> !elsewhere.contains(route))
+            .toList();
+    assertThat(missing).isEmpty();
+  }
+
+  private static boolean covers(Arguments row, HttpMethod method, PathPattern pattern) {
+    Object[] cells = row.get();
+    return method.equals(cells[0]) && pattern.matches(PathContainer.parsePath((String) cells[1]));
   }
 
   @Test

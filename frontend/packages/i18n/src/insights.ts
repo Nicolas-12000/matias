@@ -108,6 +108,7 @@ export const progress = {
 } as const;
 
 export const profile = {
+  peopleDetail: "Invitar, desactivar y borrar cuentas",
   title: "Perfil",
   training: "Tu entrenamiento",
   body: "Tu cuerpo",

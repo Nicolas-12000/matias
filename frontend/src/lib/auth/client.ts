@@ -17,16 +17,16 @@ export async function call(path: string, { accessToken }: Pick<Tokens, "accessTo
   let response: Response;
   try {
     response = await fetch(`${AUTH_CONFIG.apiUrl}${path}`, {
-      ...init, cache: "no-store", headers: { "Content-Type": "application/json", "X-Client-Version": APP_VERSION, Authorization: `Bearer ${accessToken}` },
+      ...init, cache: "no-store", headers: { "Content-Type": "application/json", "X-Client-Version": APP_VERSION, Authorization: `Bearer ${accessToken}`, ...(init.headers as Record<string, string> | undefined) },
     });
   } catch {
     throw new AuthError("OFFLINE");
   }
   if (response.ok) return response;
-  if (response.status >= 500) throw new AuthError("OFFLINE");
-  if (response.status === 429) throw new AuthError("TOO_MANY");
   const { code } = (await response.json().catch(() => ({}))) as { code?: string };
-  throw new AuthError(code === "USER_DISABLED" ? "DISABLED" : "UNKNOWN");
+  if (response.status >= 500) throw new AuthError("OFFLINE", code);
+  if (response.status === 429) throw new AuthError("TOO_MANY", code);
+  throw new AuthError(code === "USER_DISABLED" ? "DISABLED" : "UNKNOWN", code);
 }
 
 export type Me = Schemas["Me"];

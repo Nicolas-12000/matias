@@ -70,6 +70,8 @@ Stories: US-12, US-13, US-16, US-22. Architecture decision: [ADR-006](../adr/ADR
 - REQ-ACCOUNT-7: any person can change their display name, units, gym profile and reminders; change their password; recover it with an emailed code (also while sign-up is closed); change their email with verification sent to the new address (the old one keeps working until verified); and delete their account and data. Nobody can change their own role.
 - REQ-ACCOUNT-8: account creation lives behind one port (`AccountProvisioning`) with a single implementation, and `MATIAS_SIGNUP_MODE=ADMIN_ONLY` is the only valid value; the user pool allows admin creation only. The web hides every sign-up element from that setting. Only the identity module's infrastructure may call the provider's administration APIs.
 
+- REQ-ACCOUNT-9: the web screen for accounts is `/app/admin/users`. Anyone who is not an admin (signed out included) sees the same not-found page as for an address that does not exist, and there is no sign-up address. The server, not the screen, enforces the role on every `/v1/admin/**` call.
+
 ## Sign-in on the web (REQ-SIGNIN)
 
 Stories: US-12, US-13. Architecture decision: [ADR-013](../adr/ADR-013-web-sign-in-and-session.md).

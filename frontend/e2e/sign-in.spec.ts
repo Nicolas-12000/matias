@@ -3,6 +3,7 @@
 
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { es } from "@matias/i18n";
 import { createRoutineWithBench } from "./helpers";
 
 // El service worker haría él las peticiones a la API y se saltaría los servidores de mentira.
@@ -19,7 +20,7 @@ async function fakeServers(page: Page, { first = false, consented = true, disabl
   const editsFail = [true];
   let accepted = consented;
   let sessionOk = true;
-  const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*, Authorization, Content-Type, X-Amz-Target, X-Client-Version", "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH" };
+  const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*, Authorization, Content-Type, X-Amz-Target, X-Client-Version", "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE" };
   const tokens = { AuthenticationResult: { AccessToken: "access", ExpiresIn: 3600, RefreshToken: "refresh" } };
   await page.route("https://auth.matias.test/**", async (route) => {
     const request = route.request();
@@ -43,6 +44,10 @@ async function fakeServers(page: Page, { first = false, consented = true, disabl
     if (path === "/v1/me/consent") { accepted = true; return route.fulfill({ status: 204, headers: cors }); }
     if (path === "/v1/me") return route.fulfill({ headers: cors, json: { id: USER_ID, displayName: "Ana", timeZone: "America/Bogota", role, consent: { accepted, requiredVersion: "2026-12" } } });
     if (path === "/v1/sync/pull") return route.fulfill({ headers: cors, json: { changes: [], nextCursor: "c1", hasMore: false } });
+    if (path.startsWith("/v1/admin/users")) {
+      if (request.method() === "POST") { edits.push(request.postDataJSON(), request.headers()["idempotency-key"]); return route.fulfill({ status: 201, headers: cors, json: {} }); }
+      return route.fulfill({ headers: cors, json: { items: [{ id: "s1", email: "beto@example.com", displayName: "Beto", role: "USER", status: "INVITED", createdAt: "2026-12-01T00:00:00Z" }], nextCursor: null } });
+    }
     if (path.startsWith("/v1/admin/catalog/exercises/")) { edits.push(request.postDataJSON()); return route.fulfill({ status: editsFail.shift() ? 503 : 200, headers: cors, json: {} }); }
     const { operations: sent } = request.postDataJSON() as { operations: Array<{ opId: string }> };
     sent.forEach((op) => operations.add(op.opId));
@@ -169,4 +174,34 @@ test("an admin edits the catalog exercise itself, and a failure is said without 
   await expect(dialog.getByRole("button", { name: "Editar para todos" })).toBeVisible();
   expect(server.edits.at(-1)).toMatchObject({ name: "Press de banca", muscles: expect.arrayContaining([{ muscle: "CHEST", role: "PRIMARY" }, { muscle: "TRICEPS", role: "SECONDARY" }]) });
   expect(server.operations.size).toBe(0);
+});
+
+test("typing an admin or sign-up address gets nobody in (REQ-ACCOUNT-9)", async ({ page }) => {
+  const server = await fakeServers(page);
+  const missing = page.getByRole("heading", { name: es.notFound.title });
+  for (const path of ["/app/admin/users", "/register", "/app/register"]) {
+    await page.goto(path);
+    await expect(missing).toBeVisible();
+  }
+  await signIn(page);
+  await expect(page).toHaveURL(/\/app$/);
+  await page.goto("/app/admin/users");
+  await expect(missing).toBeVisible();
+  expect(server.calls.filter((c) => c.includes("/v1/admin"))).toEqual([]);
+});
+
+test("an admin sees the accounts and invites someone", async ({ page }) => {
+  const server = await fakeServers(page, { role: "ADMIN" });
+  await signIn(page);
+  await expect(page).toHaveURL(/\/app$/);
+  await page.goto("/app/admin/users");
+  await expect(page.getByRole("button", { name: /Beto/ })).toBeVisible();
+  await page.getByRole("button", { name: es.people.invite }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel(es.people.name).fill("Caro");
+  await dialog.getByLabel(es.people.email).fill("caro@example.com");
+  await dialog.getByRole("button", { name: es.people.send }).click();
+  await expect(page.getByText("Invitación enviada a caro@example.com.")).toBeVisible();
+  expect(server.edits[0]).toEqual({ email: "caro@example.com", displayName: "Caro", role: "USER" });
+  expect(server.edits[1]).toMatch(/^[0-9a-f-]{36}$/);
 });

@@ -1,0 +1,100 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
+// Copyright (c) 2026 Nicolás Alejandro García Pasmiño
+
+import { expect, test, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { count, createRoutineWithBench } from "./helpers";
+
+/** Sin historial la app pide el peso: se guarda una serie desde la hoja. */
+async function saveFirstSet(page: Page) {
+  await createRoutineWithBench(page);
+  await page.goto("/app");
+  await page.getByRole("button", { name: "Elegir peso de la serie 1" }).last().click();
+  await page.getByRole("dialog").getByRole("button", { name: "Guardar serie 1" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+}
+
+test("filters survive leaving the screen and reloading", async ({ page }) => {
+  await saveFirstSet(page);
+  await page.goto("/app/progress");
+  await page.getByText("6 meses").click();
+  await expect(page).toHaveURL(/range=6m/);
+  await page.getByRole("link", { name: "Hoy" }).click();
+  await page.getByRole("link", { name: "Progreso" }).click();
+  await expect(page.getByRole("radio", { name: "6 meses" })).toBeChecked();
+  await page.reload();
+  await expect(page.getByRole("radio", { name: "6 meses" })).toBeChecked();
+});
+
+test("a double tap on today's weight keeps one entry, and saving again corrects it (category A)", async ({ page }) => {
+  await page.goto("/app/progress");
+  for (const weight of ["78,4", "78,2"]) {
+    await page.getByRole("button", { name: "Registrar peso" }).click();
+    await page.getByLabel("Peso (kg)").fill(weight);
+    await page.getByRole("dialog").getByRole("button", { name: "Guardar", exact: true }).dblclick();
+    await expect(page.getByRole("dialog")).toBeHidden();
+  }
+  await expect(page.getByText("Tu promedio es 78,2 kg")).toBeVisible();
+  expect(await count(page, "bodyWeightEntry")).toBe(1);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test("a past set can be corrected from its workout", async ({ page }) => {
+  await saveFirstSet(page);
+  await page.getByRole("button", { name: "Terminar", exact: true }).click();
+  await page.getByRole("button", { name: "Finalizar igual" }).click();
+  await expect(page.getByText("¡Eso es! Entreno guardado")).toBeVisible();
+  await page.goto("/app/progress");
+  await page.getByRole("button", { name: /1 serie · 1 ejercicio/ }).click();
+  await page.getByRole("button", { name: /^Corregir serie 1/ }).click();
+  await page.getByLabel("Peso (kg)").fill("62,5");
+  await page.getByRole("button", { name: "Guardar cambios" }).dblclick();
+  await expect(page.getByRole("button", { name: /^Corregir serie 1 de .*62,5 kg/ })).toBeVisible();
+  expect(await count(page, "setEntry")).toBe(1);
+});
+
+test("a deload week is created once, and erasing takes two steps", async ({ page }) => {
+  await page.goto("/app/profile");
+  await page.getByRole("button", { name: "Programar: Semana de descarga" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Guardar" }).dblclick();
+  await expect(page.getByRole("button", { name: "Terminar: Semana de descarga" })).toBeVisible();
+  expect(await count(page, "deloadPeriod")).toBe(1);
+  await page.getByRole("button", { name: "Borrar mis datos" }).click();
+  // El segundo toque de un doble toque cae en «Conservar mis datos»: cierra y no borra.
+  await page.getByRole("button", { name: "Quiero borrar todo" }).dblclick();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  expect(await count(page, "deloadPeriod")).toBe(1);
+  await page.getByRole("button", { name: "Borrar mis datos" }).click();
+  await page.getByRole("button", { name: "Quiero borrar todo" }).click();
+  await page.getByRole("button", { name: "Sí, borrar para siempre" }).click();
+  await page.waitForURL("**/app");
+  await page.goto("/app/profile");
+  await expect(page.getByRole("button", { name: "Programar: Semana de descarga" })).toBeVisible();
+});
+
+test("without a choice the theme follows the system", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/app/profile");
+  await expect(page.getByRole("radio", { name: "Oscuro" })).toBeChecked();
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(page.getByRole("radio", { name: "Claro" })).toBeChecked();
+});
+
+test("the chosen theme applies before paint and survives a reload", async ({ page }) => {
+  await page.goto("/app/profile");
+  await page.getByText("Oscuro").click();
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.getByRole("radio", { name: "Oscuro" })).toBeChecked();
+});
+
+test("the landing demo is usable, not a picture", async ({ page }) => {
+  await page.goto("/");
+  const demo = page.getByRole("group", { name: /^Demostración/ });
+  await demo.getByText("lb", { exact: true }).click();
+  await demo.getByRole("button", { name: /^Guardar serie 1 · 145 lb/ }).click();
+  await demo.getByRole("button", { name: /^Corregir serie 1: 145/ }).click();
+  await page.getByLabel("Peso (lb)").fill("150");
+  await page.getByRole("dialog").getByRole("button", { name: "Guardar serie 1" }).click();
+  await expect(demo.getByRole("button", { name: /^Corregir serie 1: 150/ })).toBeVisible();
+});

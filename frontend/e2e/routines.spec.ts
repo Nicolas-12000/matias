@@ -6,7 +6,7 @@ import { count } from "./helpers";
 
 test("creating the routine twice quickly makes one routine with seven days (category B)", async ({ page }) => {
   await page.goto("/app/routines");
-  await page.getByRole("button", { name: "Lunes" }).click();
+  await page.getByText("4 días").click();
   await page.getByRole("button", { name: "Crear rutina" }).dblclick();
   await expect(page.getByRole("button", { name: "Agregar ejercicio" })).toBeVisible();
   expect(await count(page, "routine")).toBe(1);
@@ -20,4 +20,21 @@ test("gym plates can be toggled and survive a reload", async ({ page }) => {
   await expect(plate()).toHaveAttribute("aria-pressed", "true");
   await page.reload();
   await expect(plate()).toHaveAttribute("aria-pressed", "true");
+});
+
+test("a short number can be typed, and a number out of range goes back to the nearest allowed one", async ({ page }) => {
+  await page.goto("/");
+  const reps = page.getByRole("spinbutton").first();
+  await reps.fill("11");
+  await reps.press("Enter");
+  await expect(reps).toHaveValue("11");
+  await reps.fill("999");
+  await reps.press("Enter");
+  const top = await reps.getAttribute("aria-valuemax");
+  await expect(reps).toHaveValue(top!);
+  await reps.fill("");
+  await reps.press("Enter");
+  await expect(reps).toHaveValue(top!);
+  await reps.press("ArrowDown");
+  await expect(reps).toHaveValue(String(Number(top) - 1));
 });

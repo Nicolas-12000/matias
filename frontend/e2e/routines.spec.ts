@@ -38,3 +38,13 @@ test("a short number can be typed, and a number out of range goes back to the ne
   await reps.press("ArrowDown");
   await expect(reps).toHaveValue(String(Number(top) - 1));
 });
+
+test("the split selector follows how many days are chosen, whichever they are", async ({ page }) => {
+  await page.goto("/app/routines");
+  await page.getByText("5 días").click();
+  await page.getByRole("button", { name: "Miércoles" }).click();
+  await expect(page.getByRole("radio", { name: "4 días" })).toBeChecked();
+  await page.getByRole("button", { name: "Jueves" }).click();
+  await expect(page.getByRole("radio", { name: "5 días" })).toBeChecked();
+  await expect(page.getByText("5 de entreno, 2 de descanso")).toBeVisible();
+});

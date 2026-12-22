@@ -18,7 +18,7 @@ const t = es.routines;
 /** Repartos con descanso entre medio: un punto de partida, cada día se cambia con un toque. */
 const PRESETS = [[1, 3, 5], [1, 2, 4, 5], [1, 2, 3, 5, 6], [1, 2, 3, 4, 5, 6]];
 const WEEK = 7;
-const PRESET_OPTIONS = PRESETS.map((days) => ({ value: days.join(), label: interpolate(t.setup.preset, { n: days.length }) }));
+const PRESET_OPTIONS = PRESETS.map((days) => ({ value: String(days.length), label: interpolate(t.setup.preset, { n: days.length }) }));
 
 /** Primera vez: solo los días. Todo lo demás tiene un valor que sirve y se cambia después. */
 export function RoutineSetup() {
@@ -54,7 +54,7 @@ export function RoutineSetup() {
           <p aria-hidden className="font-serif text-title-2">{t.setup.days}</p>
           <p aria-live="polite" className="text-label font-normal text-text-muted">{interpolate(t.setup.split, { days: days.size, rest: WEEK - days.size })}</p>
         </div>
-        <Segmented compact label={t.setup.presets} options={PRESET_OPTIONS} value={[...days].sort().join()} onChange={(preset) => choose(new Set(preset.split(",").map(Number)))} />
+        <Segmented compact label={t.setup.presets} options={PRESET_OPTIONS} value={String(days.size)} onChange={(n) => choose(new Set(PRESETS.find((preset) => preset.length === Number(n))))} />
         <div className="flex gap-4 expanded:flex-col expanded:gap-0">
           {es.app.days.map((label, i) => {
             const on = days.has(i + 1);

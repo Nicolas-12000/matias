@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
+// Copyright (c) 2026 Nicolás Alejandro García Pasmiño
+
+"use client";
+
+import { es } from "@matias/i18n";
+import { useState } from "react";
+import { InlineTitle } from "@/components/ui/inline-title";
+import { getDb, useLive, write } from "@/lib/db";
+import { loadRoutine, type RoutineView } from "@/lib/routine-data";
+import { dayOfWeek } from "@/lib/workout-text";
+import { DayEditor } from "./day-editor";
+import { RoutineSetup } from "./routine-setup";
+import { WeekList, WeekStrip } from "./week";
+
+const t = es.routines;
+
+export function RoutinesScreen() {
+  const routine = useLive(loadRoutine, []);
+  if (routine === undefined) return <h1 className="text-title-1">{t.title}</h1>;
+  return routine ? <Editor routine={routine} /> : <RoutineSetup />;
+}
+
+function Editor({ routine }: { routine: RoutineView }) {
+  const { days } = routine;
+  // Se abre en el primer día por armar; si no falta ninguno, en hoy.
+  const [selected, setSelected] = useState(() => (days.find((d) => d.kind === "WORKOUT" && d.items.length === 0) ?? days.find((d) => d.dayOfWeek === dayOfWeek()) ?? days[0]!).id);
+  const day = days.find((d) => d.id === selected) ?? days[0]!;
+  return (
+    <div className="flex flex-col gap-24">
+      <h1 className="sr-only">{t.title}</h1>
+      <InlineTitle
+        label={t.setup.name} value={routine.name} required className="max-w-[640px] text-title-1"
+        onSave={(name) => void getDb().then(async (db) => {
+          const row = await db.table("routine").get(routine.id);
+          if (row) await write("routine", routine.id, { visibility: row.visibility, copiedFromId: row.copiedFromId, isActive: row.isActive, name });
+        })}
+      />
+      <WeekStrip days={days} selected={day.id} onSelect={setSelected} />
+      <div className="flex gap-48">
+        <WeekList days={days} selected={day.id} onSelect={setSelected} />
+        <DayEditor key={day.id} day={day} />
+      </div>
+    </div>
+  );
+}

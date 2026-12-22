@@ -1,0 +1,43 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
+// Copyright (c) 2026 Nicolás Alejandro García Pasmiño
+
+import type { Transport, TransportResult } from "@matias/local-db";
+
+type Options = {
+  baseUrl: string;
+  /** Token vigente de la sesión; `null` si no hay (el servidor responderá 401). */
+  token: () => string | null | Promise<string | null>;
+  version: string;
+  fetcher?: typeof fetch;
+};
+
+/** Sync por HTTPS (AGENTS.md §7). Offline no es un error: red caída o 5xx se reintentan sin mostrar nada. */
+export function createFetchTransport({ baseUrl, token, version, fetcher = fetch }: Options): Transport {
+  async function call<T>(path: string, init: RequestInit, read: (body: unknown) => T): Promise<TransportResult<T>> {
+    let response: Response;
+    try {
+      const jwt = await token();
+      response = await fetcher(`${baseUrl}${path}`, {
+        ...init,
+        cache: "no-store",
+        headers: { "Content-Type": "application/json", "X-Client-Version": version, ...(jwt && { Authorization: `Bearer ${jwt}` }) },
+      });
+    } catch {
+      return { kind: "retry" };
+    }
+    if (response.ok) return { kind: "ok", body: read(await response.json()) };
+    if (response.status === 401) return { kind: "auth" };
+    if (response.status === 426) return { kind: "update" };
+    if (response.status === 429 || response.status >= 500) {
+      const seconds = Number(response.headers.get("Retry-After"));
+      return Number.isFinite(seconds) && seconds > 0 ? { kind: "retry", retryAfterSeconds: seconds } : { kind: "retry" };
+    }
+    // Un 4xx inesperado es un error de código: reintentar no lo arregla y ocultarlo perdería la operación.
+    throw new Error(`Unexpected response ${response.status} from ${path}`);
+  }
+
+  return {
+    push: (operations) => call("/v1/sync/push", { method: "POST", body: JSON.stringify({ operations }) }, (body) => (body as { results: never[] }).results),
+    pull: (cursor) => call(`/v1/sync/pull${cursor === null ? "" : `?cursor=${encodeURIComponent(cursor)}`}`, { method: "GET" }, (body) => body),
+  };
+}

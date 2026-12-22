@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/choice";
 import { CheckMark } from "@/components/ui/check-mark";
 import { Sheet } from "@/components/ui/sheet";
-import { barName } from "@/lib/gym-data";
+import { barName } from "@/lib/bars";
 import { planText, reasonOf } from "@/lib/workout-text";
 
 const t = es.today;

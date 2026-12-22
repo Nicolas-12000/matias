@@ -3,7 +3,7 @@
 
 import { ArrowLeft } from "@phosphor-icons/react/dist/ssr/ArrowLeft";
 import { es, interpolate } from "@matias/i18n";
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 
 /** Salida de una pantalla de segundo nivel: instalada como app no hay botón «atrás» del navegador. */
 export const BackLink = ({ href, name }: { href: string; name: string }) => (

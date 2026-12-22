@@ -4,7 +4,7 @@
 "use client";
 
 import { es } from "@matias/i18n";
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { HistoryList } from "@/components/progress/history-list";
 import { LineChart } from "@/components/progress/line-chart";
 import { strengthTitle } from "@/components/progress/strength-title";

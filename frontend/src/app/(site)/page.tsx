@@ -4,7 +4,7 @@
 import { CaretDown } from "@phosphor-icons/react/dist/ssr/CaretDown";
 import { es } from "@matias/i18n";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import type { ReactNode } from "react";
 import { Emblem } from "@/components/ui/matias";
 import { JsonLd } from "@/components/site/json-ld";

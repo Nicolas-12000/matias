@@ -4,7 +4,7 @@
 import { validateBarWeight, type WeightUnit } from "@matias/engine";
 import { es } from "@matias/i18n";
 import { ToggleChip } from "@/components/ui/choice";
-import { BAR_OPTIONS, barName } from "@/lib/gym-data";
+import { BAR_OPTIONS, barName } from "@/lib/bars";
 import { AddValue } from "./add-value";
 
 /** Elegir una barra: la habitual del gimnasio o la de un ejercicio. */

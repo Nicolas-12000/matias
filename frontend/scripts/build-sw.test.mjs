@@ -11,14 +11,21 @@ import { buildServiceWorker } from "./build-sw.mjs";
 test("precaches the static build and keeps the API and login out of any cache", async () => {
   const out = mkdtempSync(join(tmpdir(), "sw-"));
   mkdirSync(join(out, "_next", "static"), { recursive: true });
-  writeFileSync(join(out, "index.html"), "<html></html>");
+  mkdirSync(join(out, "_next", "static", "media"));
+  writeFileSync(join(out, "index.html"), '<script src="/_next/static/old.js" integrity="x" noModule=""></script>');
+  writeFileSync(join(out, "_next", "static", "old.js"), "polyfills");
+  writeFileSync(join(out, "opengraph-image.png"), "x");
+  writeFileSync(join(out, "_next", "static", "media", "a-s.p.1.woff2"), "latin");
+  writeFileSync(join(out, "_next", "static", "media", "b-s.2.woff2"), "cyrillic");
   writeFileSync(join(out, "_next", "static", "app.js"), "console.log(1)");
   writeFileSync(join(out, "_headers"), "x");
 
   const { count } = await buildServiceWorker(out);
   const sw = readFileSync(join(out, "sw.js"), "utf8");
 
-  assert.equal(count, 2);
+  assert.equal(count, 3);
+  assert.match(sw, /a-s\.p\.1\.woff2/);
+  assert.doesNotMatch(sw, /old\.js|opengraph|b-s\.2/);
   assert.match(sw, /index\.html/);
   assert.match(sw, /_next\/static\/app\.js/);
   assert.doesNotMatch(sw, /"url":"\/?_headers"|url:"_headers"/);

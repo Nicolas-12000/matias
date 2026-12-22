@@ -3,7 +3,7 @@
 
 import { es } from "@matias/i18n";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { MatiasAtTheDoor } from "@/components/ui/matias";
 
 const t = es.notFound;

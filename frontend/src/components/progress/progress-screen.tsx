@@ -5,7 +5,7 @@
 
 import { Plus } from "@phosphor-icons/react/dist/ssr/Plus";
 import { es, formatNumber, interpolate } from "@matias/i18n";
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Segmented, ToggleChip } from "@/components/ui/choice";

@@ -6,7 +6,7 @@
 import { CaretRight } from "@phosphor-icons/react/dist/ssr/CaretRight";
 import type { BodyPhase } from "@matias/engine";
 import { es, formatNumber, interpolate } from "@matias/i18n";
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/choice";

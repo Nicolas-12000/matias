@@ -13,7 +13,7 @@ import {
   acceptOffer, discardSession, finishSession, logSet, newId, removeSet, reopenSession, skipWarmups,
   type MatiasDatabase, type WorkoutExercise, type WorkoutRow,
 } from "@matias/local-db";
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Braid } from "@/components/ui/braid";

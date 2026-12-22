@@ -10,7 +10,7 @@ import { HardDrive } from "@phosphor-icons/react/dist/ssr/HardDrive";
 import { UserCircle } from "@phosphor-icons/react/dist/ssr/UserCircle";
 import { es } from "@matias/i18n";
 import { Wordmark } from "@/components/ui/matias";
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { usePathname } from "next/navigation";
 
 const t = es.app;

@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
 import { es } from "@matias/i18n";
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { PROJECT_LINKS } from "@/lib/project-links";
 import { Matias, Wordmark } from "@/components/ui/matias";
 import { Braid } from "@/components/ui/braid";

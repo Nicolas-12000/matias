@@ -3,7 +3,7 @@
 
 import type { WeightUnit } from "@matias/engine";
 import { newId, TYPICAL_BARBELL, writeEntity, type MatiasDatabase } from "@matias/local-db";
-import { es, formatNumber, interpolate } from "@matias/i18n";
+import { es } from "@matias/i18n";
 
 export type Gym = { id: string; name: string; unit: WeightUnit; isDefault: boolean };
 type Kind = "BARBELL" | "DUMBBELL";
@@ -12,13 +12,6 @@ export type GymView = { gym: Gym | null; gyms: Gym[]; unit: WeightUnit; barWeigh
 
 /** Opciones que se muestran para marcar; las típicas ya vienen marcadas (AGENTS.md §6). */
 export const PLATE_OPTIONS: Record<WeightUnit, number[]> = { KG: [1.25, 2.5, 5, 10, 15, 20, 25], LB: [2.5, 5, 10, 25, 35, 45, 100] };
-export const BAR_OPTIONS: Record<WeightUnit, number[]> = { KG: [20, 15, 10, 0], LB: [45, 35, 0] };
-/** Cómo se nombra una barra: la Z se reconoce por su nombre, no por sus kilos. */
-export function barName(bar: number, unit: WeightUnit): string {
-  if (bar === 0) return es.gym.noBar;
-  const weight = `${formatNumber(bar)} ${es.app.units[unit]}`;
-  return unit === "KG" && bar === 10 ? interpolate(es.gym.ez, { weight }) : weight;
-}
 export const RACK_STEPS: Record<WeightUnit, number[]> = { KG: [2, 2.5], LB: [5] };
 const RACK_LIMIT: Record<WeightUnit, number> = { KG: 60, LB: 100 };
 

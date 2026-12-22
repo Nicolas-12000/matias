@@ -3,7 +3,7 @@
 
 import { CaretRight } from "@phosphor-icons/react/dist/ssr/CaretRight";
 import { es } from "@matias/i18n";
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 
 export type Guide = (typeof es.guides.items)[number];
 

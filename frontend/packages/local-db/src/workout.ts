@@ -13,6 +13,7 @@ import type { EntityRow, MatiasDatabase } from "./db";
 import { rowData } from "./db";
 import { startSession, updateSession } from "./sessions";
 import { deleteEntity, writeEntity } from "./store";
+import { TYPICAL_BARBELL } from "./weights";
 
 type Row<T> = T & { id: string };
 export type ExerciseRow = Row<Schemas["SyncDataExercise"]>;
@@ -58,11 +59,6 @@ export type WorkoutExercise = {
   record: { setIds: string[]; setNumber: number; best: LoggedSet; previous: LoggedSet } | null;
 };
 
-/** Valores típicos: valen mientras la persona no configure su gimnasio (AGENTS.md §6). */
-export const TYPICAL_BARBELL: Record<WeightUnit, Extract<EquipmentProfile, { equipment: "BARBELL" }>> = {
-  KG: { equipment: "BARBELL", unit: "KG", barWeight: 20, plates: [2.5, 5, 10, 15, 20] },
-  LB: { equipment: "BARBELL", unit: "LB", barWeight: 45, plates: [2.5, 5, 10, 25, 35, 45] },
-};
 const DEFAULT_STEP: Record<WeightUnit, number> = { KG: 2.5, LB: 5 };
 /** Lo no listado va al final, en el orden del motor. */
 const ALERT_PRIORITY: readonly AlertCode[] = ["FAILED_JUMP", "BELOW_RANGE", "STALL", "STRENGTH_HELD"];
@@ -279,14 +275,6 @@ function buildRows({ config, targets, work, previousSets, calibrates, profile, l
 function availableWeights(profile: EquipmentProfile | null, step: number, upTo: number): number[] {
   const known = profile ? possibleWeights(profile, upTo) : [];
   return known.length > 0 ? known : Array.from({ length: Math.floor(upTo / step) }, (_, i) => (i + 1) * step);
-}
-
-/** Peso vecino para los botones − y +. Sin lista del equipo se mueve por el salto. */
-export function adjacentWeight(exercise: Pick<WorkoutExercise, "profile" | "step">, weight: number, direction: 1 | -1): number {
-  const reach = weight + 4 * exercise.step + 200;
-  const known = exercise.profile ? possibleWeights(exercise.profile, reach) : [];
-  if (known.length === 0) return Math.max(0, Math.round((weight + direction * exercise.step) * 100) / 100);
-  return (direction === 1 ? known.find((w) => w > weight) : known.filter((w) => w < weight).at(-1)) ?? weight;
 }
 
 /** Ejercicios de un día con la sugerencia, lo guardado hoy, aproximaciones y avisos. */

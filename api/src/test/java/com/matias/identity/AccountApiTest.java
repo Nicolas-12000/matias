@@ -74,6 +74,18 @@ class AccountApiTest {
         .single();
   }
 
+  private void saveNotifications(UUID owner) {
+    jdbc.sql("INSERT INTO notifications_preferences (owner_id) VALUES (:o)")
+        .param("o", owner)
+        .update();
+    jdbc.sql(
+            "INSERT INTO notifications_subscriptions (id, owner_id, endpoint, p256dh, auth)"
+                + " VALUES (:id, :o, 'https://push.example/1', 'k', 'a')")
+        .param("id", UUID.randomUUID())
+        .param("o", owner)
+        .update();
+  }
+
   @Test
   void exportHoldsOnlyTheCallersLiveData() throws Exception {
     String sub = "export-" + UUID.randomUUID();
@@ -118,8 +130,15 @@ class AccountApiTest {
     UUID id = owner(sub);
     UUID otherId = owner(other);
 
+    saveNotifications(id);
+    saveNotifications(otherId);
+
     mvc.perform(delete("/v1/me").with(user(sub))).andExpect(status().isNoContent());
 
+    assertThat(rows("notifications_preferences", id)).isZero();
+    assertThat(rows("notifications_subscriptions", id)).isZero();
+    assertThat(rows("notifications_preferences", otherId)).isEqualTo(1);
+    assertThat(rows("notifications_subscriptions", otherId)).isEqualTo(1);
     assertThat(rows("body_entries", id)).isZero();
     assertThat(rows("routines", id)).isZero();
     assertThat(rows("sync_applied_operations", id)).isZero();

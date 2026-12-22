@@ -196,3 +196,42 @@ describe("choices for today", () => {
     expect([bench!.warmups.length, bench!.rows[0]!.weight]).toEqual([0, 65]);
   });
 });
+
+describe("records", () => {
+  it("marks the set that beats every earlier session, and follows a correction", async () => {
+    await pastSession("2026-12-14", BENCH, [[60, 12], [60, 10], [60, 9]]);
+    expect((await load())[0]!.record).toBeNull();
+    const setId = newId();
+    await log({ setId, weight: 65, amount: 10 });
+    expect((await load())[0]!.record).toEqual({
+      setIds: [setId], setNumber: 1, best: { weight: 65, unit: "KG", amount: 10 }, previous: { weight: 60, unit: "KG", amount: 12 },
+    });
+    await removeSet(db, setId, at(TODAY, 5), newId());
+    expect((await load())[0]!.record).toBeNull();
+  });
+
+  it("compares pounds with kilos by their real load", async () => {
+    await pastSession("2026-12-14", BENCH, [[60, 10]]);
+    await log({ weight: 130, unit: "LB", amount: 10 });
+    expect((await load())[0]!.record).toBeNull();
+    await log({ weight: 135, unit: "LB", amount: 10, setNumber: 2 });
+    expect((await load())[0]!.record?.setNumber).toBe(2);
+  });
+
+  it("does not compare a machine with the one of another gym", async () => {
+    await put("gym", GYM, { name: "Viaje", unit: "KG", isDefault: false });
+    await pastSession("2026-12-14", PRESS, [[40, 10]], { gymId: GYM });
+    await log({ exerciseId: PRESS, weight: 60, amount: 10 });
+    expect((await load())[1]!.record).toBeNull();
+  });
+
+  it("still knows the records of the session that just finished", async () => {
+    await pastSession("2026-12-14", BENCH, [[60, 10]]);
+    const sessionId = await log({ weight: 65, amount: 10 });
+    const session = (await db.table("workoutSession").get(sessionId))!;
+    await db.table("workoutSession").put({ ...session, status: "COMPLETED", finishedAt: at(TODAY, 30) });
+    const [bench] = await loadWorkout(db, { today: TODAY, routineDayId: DAY, gymId: null, finished: session });
+    expect(bench!.record?.best.weight).toBe(65);
+    expect((await load())[0]!.record).toBeNull();
+  });
+});

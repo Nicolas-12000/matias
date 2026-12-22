@@ -70,6 +70,15 @@ Stories: US-12, US-13, US-16, US-22. Architecture decision: [ADR-006](../adr/ADR
 - REQ-ACCOUNT-7: any person can change their display name, units, gym profile and reminders; change their password; recover it with an emailed code (also while sign-up is closed); change their email with verification sent to the new address (the old one keeps working until verified); and delete their account and data. Nobody can change their own role.
 - REQ-ACCOUNT-8: account creation lives behind one port (`AccountProvisioning`) with a single implementation, and `MATIAS_SIGNUP_MODE=ADMIN_ONLY` is the only valid value; the user pool allows admin creation only. The web hides every sign-up element from that setting. Only the identity module's infrastructure may call the provider's administration APIs.
 
+## Personal records (REQ-RECORD)
+
+- REQ-RECORD-1: a set is a record when its estimated 1RM (Epley, in kg) is strictly above the best of every earlier session of that exercise. Timed exercises compare seconds. Machines and cables compare inside the same gym (REQ-GYM-5).
+- REQ-RECORD-2: the first session of an exercise sets no record: there is nothing to beat. Warm-ups and discarded sessions never count; `INCOMPLETE` and `AUTO_CLOSED` sessions do.
+- REQ-RECORD-3: at most one record per exercise and session, on its best set. On a tie, the first one.
+- REQ-RECORD-4: single-side exercises use the weaker side and wait until both sides are logged.
+- REQ-RECORD-5: exercises that move body weight use the same body weight (the last one of the past 14 days) for old and new sets, so gaining weight is never a record. Without that weight, or when assistance cannot be converted into load, no record is announced.
+- REQ-RECORD-6: records are calculated from the logged sets and never stored, so correcting or removing a set also corrects the record. The celebration takes under a second, plays only right after the set is saved, and never moves the next button.
+
 ## Daily reminder (REQ-PUSH)
 
 Story: US-11. Architecture decision: [ADR-008](../adr/ADR-008-web-push-without-library.md).

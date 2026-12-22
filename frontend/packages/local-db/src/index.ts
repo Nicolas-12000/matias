@@ -12,5 +12,5 @@ export { closeIdleSessions, finishSession, reopenSession, startSession } from ".
 export { backoffDelayMs, createSyncScheduler, runSync, withSyncLock } from "./sync-engine";
 export type { SyncResult, Transport, TransportResult } from "./sync-engine";
 export { deleteEntity, pendingCount, removeApplied, takeBatch, writeEntity } from "./store";
-export { acceptOffer, adjacentWeight, discardSession, loadWorkout, logSet, openSession, removeSet, skipWarmups, TYPICAL_BARBELL } from "./workout";
+export { acceptOffer, adjacentWeight, correctSet, discardSession, loadWorkout, logSet, openSession, removeSet, skipWarmups, TYPICAL_BARBELL } from "./workout";
 export type { ExerciseRow, LoggedSet, LogSet, PlannedRow, SessionRow, WorkoutExercise, WorkoutRow } from "./workout";

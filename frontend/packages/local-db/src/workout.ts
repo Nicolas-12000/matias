@@ -9,7 +9,8 @@ import {
 } from "@matias/engine";
 import Dexie from "dexie";
 import type { Schemas } from "@matias/api-client";
-import type { MatiasDatabase } from "./db";
+import type { EntityRow, MatiasDatabase } from "./db";
+import { rowData } from "./db";
 import { startSession, updateSession } from "./sessions";
 import { deleteEntity, writeEntity } from "./store";
 
@@ -310,6 +311,14 @@ export function logSet(db: MatiasDatabase, input: LogSet): Promise<string> {
     });
     return session.id;
   });
+}
+
+/** Corrige peso y reps de una serie ya guardada. Conserva unidad, hora y sesión: la fecha del entreno no cambia. */
+export async function correctSet(db: MatiasDatabase, setId: string, values: { weight: number; amount: number }, now: string, opId: string): Promise<void> {
+  const row = await db.table<EntityRow & SetRow, string>("setEntry").get(setId);
+  if (!row) return;
+  const amount = row.reps === null ? { durationSeconds: values.amount } : { reps: values.amount };
+  await writeEntity(db, { opId, entity: "setEntry", entityId: setId, now, data: { ...rowData(row), weight: values.weight, ...amount } });
 }
 
 export const removeSet = (db: MatiasDatabase, setId: string, now: string, opId: string): Promise<void> =>

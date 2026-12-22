@@ -5,12 +5,13 @@ import type { Table } from "dexie";
 import type { EntityRow, MatiasDatabase } from "./db";
 import { tableName } from "./db";
 import type { WritableEntity } from "./schemas";
-import { naturalKeyOf, writeEntity } from "./store";
+import { naturalKeyOf } from "./natural-key";
+import { writeEntity } from "./store";
 
 // Los padres van antes que los hijos: el servidor aplica el lote en orden y las llaves foráneas
 // de un módulo (rutina → día → ejercicio) exigen que el padre exista.
 const ADOPTION_ORDER: readonly WritableEntity[] = [
-  "personalExercise", "routine", "routineDay", "routineExercise", "exerciseSettings",
+  "personalExercise", "gym", "equipmentProfile", "routine", "routineDay", "routineExercise", "exerciseSettings",
   "workoutSession", "setEntry", "deloadPeriod", "pausePeriod",
   "bodyWeightEntry", "weightGoal", "bodyPhase",
 ];

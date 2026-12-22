@@ -27,7 +27,7 @@ describe("adoptDemoData", () => {
     const r = newId();
     const d = newId();
     await writeEntity(demo, { opId: newId(), entity: "workoutSession", entityId: newId(), now: T1,
-      data: { routineDayId: d, localDate: "2026-12-01", startedAt: T1, finishedAt: null } });
+      data: { routineDayId: d, localDate: "2026-12-01", startedAt: T1, finishedAt: null, gymId: null, status: "IN_PROGRESS", incompleteReason: null } });
     await writeEntity(demo, { opId: newId(), entity: "routineDay", entityId: d, data: day(r), now: T1 });
     await writeEntity(demo, { opId: newId(), entity: "routine", entityId: r, data: routine("Mi rutina"), now: T1 });
 

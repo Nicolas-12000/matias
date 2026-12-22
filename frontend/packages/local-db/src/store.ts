@@ -3,6 +3,7 @@
 
 import type { EntityRow, MatiasDatabase, OutboxOperation } from "./db";
 import { tableName } from "./db";
+import { naturalKeyOf } from "./natural-key";
 import { dataSchemas, type WritableEntity } from "./schemas";
 
 export type WriteInput = {
@@ -22,14 +23,6 @@ const PUSH_OMIT: Partial<Record<WritableEntity, readonly string[]>> = {
 export function toPushPayload(entity: WritableEntity, data: Record<string, unknown>): Record<string, unknown> {
   const omit = new Set(PUSH_OMIT[entity] ?? []);
   return Object.fromEntries(Object.entries(data).filter(([key]) => !omit.has(key)));
-}
-
-export function naturalKeyOf(entity: WritableEntity, data: Record<string, unknown>): string | undefined {
-  if (entity === "setEntry") {
-    return [data.sessionId, data.exerciseId, data.setNumber, data.side ?? "-"].join("|");
-  }
-  if (entity === "bodyWeightEntry") return String(data.localDate);
-  return undefined;
 }
 
 // Escribe la fila y encola la operación en UNA transacción: nunca queda una sin la otra.

@@ -36,7 +36,8 @@ export interface paths {
         delete: operations["deleteMe"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Change your display name or time zone. Never the role or the email. */
+        patch: operations["updateMe"];
         trace?: never;
     };
     "/v1/me/consent": {
@@ -85,6 +86,109 @@ export interface paths {
         /** Make a public routine private (ADMIN only). Repeating it returns the same result. */
         post: operations["unpublishRoutine"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the accounts (ADMIN only): name, email, role, status. Never training data. */
+        get: operations["listAccounts"];
+        put?: never;
+        /** Invite an account (ADMIN only); sign-up is closed. Idempotent by `Idempotency-Key`. */
+        post: operations["inviteAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{id}/resend-invitation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resend the invitation; only while the account is INVITED. Idempotent by `Idempotency-Key`. */
+        post: operations["resendInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{id}/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Disable the account and close its sessions (ADMIN only). */
+        post: operations["disableAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{id}/enable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enable the account again (ADMIN only). */
+        post: operations["enableAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{id}/role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change the role (ADMIN only). Never your own. */
+        put: operations["changeAccountRole"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete the account and its data, as DELETE /v1/me does (ADMIN only). Irreversible. */
+        delete: operations["deleteAccount"];
         options?: never;
         head?: never;
         patch?: never;
@@ -298,6 +402,39 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        UpdateMe: {
+            displayName?: string;
+            /** @description IANA zone */
+            timeZone?: string;
+        };
+        /** @enum {string} */
+        AccountStatus: "INVITED" | "ACTIVE" | "DISABLED";
+        InviteAccount: {
+            /** Format: email */
+            email: string;
+            displayName: string;
+            /** @enum {string} */
+            role: "USER" | "ADMIN";
+        };
+        ChangeRole: {
+            /** @enum {string} */
+            role: "USER" | "ADMIN";
+        };
+        Account: {
+            /** @description The identity provider `sub`. */
+            id: string;
+            email: string;
+            displayName: string;
+            /** @enum {string} */
+            role: "USER" | "ADMIN";
+            status: components["schemas"]["AccountStatus"];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AccountPage: {
+            items: components["schemas"]["Account"][];
+            nextCursor: string | null;
+        };
         MuscleEntry: {
             /** @enum {string} */
             muscle: "CHEST" | "BACK" | "SHOULDERS" | "BICEPS" | "TRICEPS" | "FOREARMS" | "QUADS" | "HAMSTRINGS" | "GLUTES" | "CALVES" | "ABS";
@@ -392,7 +529,7 @@ export interface components {
             /** Format: uuid */
             opId: string;
             /** @enum {string} */
-            entity: "routine" | "routineDay" | "routineExercise" | "personalExercise" | "workoutSession" | "setEntry" | "deloadPeriod" | "pausePeriod" | "bodyWeightEntry" | "weightGoal" | "bodyPhase" | "exerciseSettings";
+            entity: "routine" | "routineDay" | "routineExercise" | "personalExercise" | "workoutSession" | "setEntry" | "deloadPeriod" | "pausePeriod" | "bodyWeightEntry" | "weightGoal" | "bodyPhase" | "exerciseSettings" | "gym" | "equipmentProfile";
             /** @enum {string} */
             action: "UPSERT" | "DELETE";
             /** Format: uuid */
@@ -474,6 +611,18 @@ export interface components {
             startedAt: string;
             /** Format: date-time */
             finishedAt: string | null;
+            /**
+             * Format: uuid
+             * @description Null means the default gym ("Mi gimnasio").
+             */
+            gymId: string | null;
+            /** @enum {string} */
+            status: "IN_PROGRESS" | "COMPLETED" | "INCOMPLETE" | "AUTO_CLOSED" | "DISCARDED";
+            /**
+             * @description Only for INCOMPLETE sessions.
+             * @enum {string|null}
+             */
+            incompleteReason: "NO_TIME" | "FATIGUE" | "OTHER" | null;
         };
         SyncDataSetEntry: {
             /** Format: uuid */
@@ -483,11 +632,41 @@ export interface components {
             setNumber: number;
             /** @enum {string|null} */
             side: "LEFT" | "RIGHT" | null;
+            /** @description As logged */
             weight: number;
+            /**
+             * @description Unit the weight was logged in.
+             * @enum {string}
+             */
+            unit: "KG" | "LB";
             reps: number | null;
             durationSeconds: number | null;
             /** Format: date-time */
             performedAt: string;
+            /** @description A ticked warm-up set; kept apart from working sets. */
+            isWarmup: boolean;
+        };
+        SyncDataGym: {
+            name: string;
+            /** @enum {string} */
+            unit: "KG" | "LB";
+            isDefault: boolean;
+        };
+        SyncDataEquipmentProfile: {
+            /** Format: uuid */
+            gymId: string;
+            /** @enum {string} */
+            equipmentType: "BARBELL" | "DUMBBELL" | "MACHINE" | "CABLE" | "BODYWEIGHT";
+            /** @enum {string} */
+            unit: "KG" | "LB" | "MACHINE_UNITS";
+            /** @description Only for BARBELL. */
+            barWeight: number | null;
+            /** @description Only for BARBELL; at most two decimals */
+            plates: number[];
+            /** @description Only for DUMBBELL; weight per dumbbell. */
+            rack: number[];
+            /** @description Only for BODYWEIGHT. */
+            addedLoads: number[];
         };
         SyncDataDeloadPeriod: {
             /** Format: date */
@@ -506,7 +685,14 @@ export interface components {
         SyncDataExerciseSettings: {
             /** Format: uuid */
             exerciseId: string;
-            increment: number;
+            /**
+             * Format: uuid
+             * @description Null means the default gym.
+             */
+            gymId: string | null;
+            /** @enum {string} */
+            unit: "KG" | "LB";
+            increment: number | null;
         };
         SyncDataBodyWeightEntry: {
             /** Format: date */
@@ -525,7 +711,7 @@ export interface components {
             endedOn: string | null;
         };
         /** @description One changed row. `entity` says which data schema applies. `globalExercise` is pull-only and read-only. */
-        SyncChange: components["schemas"]["SyncChangeRoutine"] | components["schemas"]["SyncChangeRoutineDay"] | components["schemas"]["SyncChangeRoutineExercise"] | components["schemas"]["SyncChangePersonalExercise"] | components["schemas"]["SyncChangeGlobalExercise"] | components["schemas"]["SyncChangeWorkoutSession"] | components["schemas"]["SyncChangeSetEntry"] | components["schemas"]["SyncChangeDeloadPeriod"] | components["schemas"]["SyncChangePausePeriod"] | components["schemas"]["SyncChangeExerciseSettings"] | components["schemas"]["SyncChangeBodyWeightEntry"] | components["schemas"]["SyncChangeWeightGoal"] | components["schemas"]["SyncChangeBodyPhase"];
+        SyncChange: components["schemas"]["SyncChangeRoutine"] | components["schemas"]["SyncChangeRoutineDay"] | components["schemas"]["SyncChangeRoutineExercise"] | components["schemas"]["SyncChangePersonalExercise"] | components["schemas"]["SyncChangeGlobalExercise"] | components["schemas"]["SyncChangeWorkoutSession"] | components["schemas"]["SyncChangeSetEntry"] | components["schemas"]["SyncChangeDeloadPeriod"] | components["schemas"]["SyncChangePausePeriod"] | components["schemas"]["SyncChangeExerciseSettings"] | components["schemas"]["SyncChangeBodyWeightEntry"] | components["schemas"]["SyncChangeWeightGoal"] | components["schemas"]["SyncChangeBodyPhase"] | components["schemas"]["SyncChangeGym"] | components["schemas"]["SyncChangeEquipmentProfile"];
         SyncChangeRoutine: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -656,6 +842,32 @@ export interface components {
             deleted: boolean;
             data: components["schemas"]["SyncDataExerciseSettings"];
         };
+        SyncChangeGym: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            entity: "gym";
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            updatedAt: string;
+            deleted: boolean;
+            data: components["schemas"]["SyncDataGym"];
+        };
+        SyncChangeEquipmentProfile: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            entity: "equipmentProfile";
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            updatedAt: string;
+            deleted: boolean;
+            data: components["schemas"]["SyncDataEquipmentProfile"];
+        };
         SyncChangeBodyWeightEntry: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -741,7 +953,7 @@ export interface components {
             };
         };
         /** @enum {string} */
-        ErrorCode: "AUTH_TOKEN_EXPIRED" | "AUTH_FORBIDDEN" | "RESOURCE_NOT_FOUND" | "ROUTINE_NOT_FOUND" | "CATALOG_EXERCISE_ARCHIVED" | "VALIDATION_FAILED" | "SYNC_OPERATION_REJECTED" | "SYNC_RETRY_LATER" | "CLIENT_UPDATE_REQUIRED" | "CONSENT_REQUIRED" | "IDEMPOTENCY_KEY_REUSED" | "TEMPORARILY_BLOCKED" | "SERVICE_BUSY" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+        ErrorCode: "AUTH_TOKEN_EXPIRED" | "AUTH_FORBIDDEN" | "RESOURCE_NOT_FOUND" | "ROUTINE_NOT_FOUND" | "CATALOG_EXERCISE_ARCHIVED" | "VALIDATION_FAILED" | "SYNC_OPERATION_REJECTED" | "SYNC_RETRY_LATER" | "CLIENT_UPDATE_REQUIRED" | "CONSENT_REQUIRED" | "USER_ALREADY_EXISTS" | "USER_NOT_FOUND" | "USER_DISABLED" | "ADMIN_SELF_ACTION_FORBIDDEN" | "INVITATION_NOT_RESENDABLE" | "INVITATION_DELIVERY_FAILED" | "IDEMPOTENCY_KEY_REUSED" | "TEMPORARILY_BLOCKED" | "SERVICE_BUSY" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
         FieldError: {
             field: string;
             code: string;
@@ -849,6 +1061,35 @@ export interface operations {
             503: components["responses"]["Problem"];
         };
     };
+    updateMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMe"];
+            };
+        };
+        responses: {
+            /** @description The updated profile. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            426: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
     acceptConsent: {
         parameters: {
             query?: never;
@@ -924,6 +1165,221 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
+            426: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    listAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountPage"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            426: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    inviteAccount: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID created when the user taps the button. A retry reuses the same key. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteAccount"];
+            };
+        };
+        responses: {
+            /** @description Invited. Repeating the same key and body returns the same response. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            426: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    resendInvitation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID created when the user taps the button. A retry reuses the same key. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description The account `sub`. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            426: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    disableAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account `sub`. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            426: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    enableAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account `sub`. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            426: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    changeAccountRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account `sub`. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeRole"];
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            426: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    deleteAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account `sub`. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
             426: components["responses"]["Problem"];
             429: components["responses"]["Problem"];
             503: components["responses"]["Problem"];

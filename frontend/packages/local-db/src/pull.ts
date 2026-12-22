@@ -3,7 +3,7 @@
 
 import type { EntityRow, MatiasDatabase } from "./db";
 import { tableName } from "./db";
-import { naturalKeyOf } from "./store";
+import { naturalKeyOf } from "./natural-key";
 import { pullResponseSchema } from "./schemas";
 
 // Aplica una página del pull en una sola transacción, con el cursor dentro de ella: un fallo a mitad

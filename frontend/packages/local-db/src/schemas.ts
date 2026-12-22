@@ -63,6 +63,9 @@ const workoutSessionData: z.ZodType<Schemas["SyncDataWorkoutSession"]> = z.objec
   localDate: date,
   startedAt: instant,
   finishedAt: nullable(instant),
+  gymId: nullable(uuid),
+  status: z.enum(["IN_PROGRESS", "COMPLETED", "INCOMPLETE", "AUTO_CLOSED", "DISCARDED"]),
+  incompleteReason: nullable(z.enum(["NO_TIME", "FATIGUE", "OTHER"])),
 });
 
 const setEntryData: z.ZodType<Schemas["SyncDataSetEntry"]> = z.object({
@@ -71,9 +74,28 @@ const setEntryData: z.ZodType<Schemas["SyncDataSetEntry"]> = z.object({
   setNumber: z.number().int().min(1),
   side: nullable(z.enum(["LEFT", "RIGHT"])),
   weight: z.number().min(0).max(1000),
+  unit: z.enum(["KG", "LB"]),
   reps: nullable(z.number().int().min(0).max(200)),
   durationSeconds: nullable(z.number().int().min(0)),
   performedAt: instant,
+  isWarmup: z.boolean(),
+});
+
+const gymData: z.ZodType<Schemas["SyncDataGym"]> = z.object({
+  name: z.string().max(200),
+  unit: z.enum(["KG", "LB"]),
+  isDefault: z.boolean(),
+});
+
+const loads = z.array(z.number().min(0.25).max(100)).max(50);
+const equipmentProfileData: z.ZodType<Schemas["SyncDataEquipmentProfile"]> = z.object({
+  gymId: uuid,
+  equipmentType: z.enum(["BARBELL", "DUMBBELL", "MACHINE", "CABLE", "BODYWEIGHT"]),
+  unit: z.enum(["KG", "LB", "MACHINE_UNITS"]),
+  barWeight: nullable(z.number().min(0).max(50)),
+  plates: loads,
+  rack: loads,
+  addedLoads: loads,
 });
 
 const deloadPeriodData: z.ZodType<Schemas["SyncDataDeloadPeriod"]> = z.object({
@@ -89,7 +111,9 @@ const pausePeriodData: z.ZodType<Schemas["SyncDataPausePeriod"]> = z.object({
 
 const exerciseSettingsData: z.ZodType<Schemas["SyncDataExerciseSettings"]> = z.object({
   exerciseId: uuid,
-  increment: z.number().positive(),
+  gymId: nullable(uuid),
+  unit: z.enum(["KG", "LB"]),
+  increment: nullable(z.number().positive()),
 });
 
 const bodyWeightEntryData: z.ZodType<Schemas["SyncDataBodyWeightEntry"]> = z.object({
@@ -122,6 +146,8 @@ export const syncChangeSchema = z.discriminatedUnion("entity", [
   change("deloadPeriod", deloadPeriodData),
   change("pausePeriod", pausePeriodData),
   change("exerciseSettings", exerciseSettingsData),
+  change("gym", gymData),
+  change("equipmentProfile", equipmentProfileData),
   change("bodyWeightEntry", bodyWeightEntryData),
   change("weightGoal", weightGoalData),
   change("bodyPhase", bodyPhaseData),
@@ -146,6 +172,8 @@ export const dataSchemas = {
   deloadPeriod: deloadPeriodData,
   pausePeriod: pausePeriodData,
   exerciseSettings: exerciseSettingsData,
+  gym: gymData,
+  equipmentProfile: equipmentProfileData,
   bodyWeightEntry: bodyWeightEntryData,
   weightGoal: weightGoalData,
   bodyPhase: bodyPhaseData,

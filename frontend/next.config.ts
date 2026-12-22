@@ -6,7 +6,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // Exportación estática: el mismo build sirve en Amplify, Vercel, Cloudflare Pages o S3 (AGENTS.md §11).
   output: "export",
-  transpilePackages: ["@matias/i18n", "@matias/engine", "@matias/local-db", "@matias/api-client"],
+  transpilePackages: ["@matias/i18n", "@matias/engine", "@matias/local-db", "@matias/api-client", "@matias/design-tokens"],
   // Sin nonces posibles en un sitio estático: SRI pone un hash en cada script y permite un CSP estricto.
   experimental: { sri: { algorithm: "sha256" } },
   turbopack: {

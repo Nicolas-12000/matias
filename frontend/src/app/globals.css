@@ -1,26 +1,134 @@
 @import "tailwindcss";
-
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@import "./tokens.css";
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-*: initial;
+  --font-sans: var(--font-inter);
+  --font-serif: var(--font-newsreader);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    color-scheme: light dark;
+    -webkit-tap-highlight-color: transparent;
   }
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    accent-color: var(--accent);
+    font-family: var(--font-inter), system-ui, sans-serif;
+    font-size: 1rem;
+    line-height: 1.5rem;
+    font-variant-numeric: tabular-nums;
+  }
+  h1, h2 {
+    font-family: var(--font-newsreader), Georgia, serif;
+    text-wrap: balance;
+  }
+  ::selection { background: var(--accent); color: var(--accent-contrast); }
+  input { caret-color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+  button { touch-action: manipulation; }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Hoja inferior (panel centrado desde 600 px). `<dialog>` trae foco, Escape y capa superior. */
+.sheet {
+  width: 100%;
+  max-width: 480px;
+  max-height: 88dvh;
+  margin: auto auto 0;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  overscroll-behavior: contain;
+  transition: translate var(--motion-exit), opacity var(--motion-exit), display var(--motion-exit) allow-discrete, overlay var(--motion-exit) allow-discrete;
+  translate: 0 32px;
+  opacity: 0;
+}
+.sheet[open] {
+  translate: 0 0;
+  opacity: 1;
+  transition: translate var(--motion-slow), opacity var(--motion-slow), display var(--motion-slow) allow-discrete, overlay var(--motion-slow) allow-discrete;
+}
+@starting-style {
+  .sheet[open] { translate: 0 64px; opacity: 0; }
+}
+.sheet::backdrop { background: color-mix(in srgb, var(--scrim) 45%, transparent); }
+@media (min-width: 600px) {
+  .sheet { margin: auto; }
+}
+
+/* Correa trenzada: cada serie guardada trenza un cruce (DESIGN.md §6.1.1). */
+.braid path {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.braid .rest { stroke: var(--border); }
+/* Se descubre con un recorte: el guion de SVG se deforma cuando el dibujo se estira. */
+.braid .done {
+  stroke: var(--text);
+  clip-path: inset(-50% 100% -50% -10%);
+  transition: clip-path var(--motion-slow);
+}
+.braid [data-done="true"] .done { clip-path: inset(-50% -10% -50% -10%); }
+
+/* Separador del sitio: la correa se trenza a medida que se baja. Sin soporte, ya está trenzada. */
+@supports (animation-timeline: view()) {
+  .braid-scroll .done {
+    animation: braid-in linear both;
+    animation-timeline: --braid;
+    animation-range: cover calc(12% + var(--i) * 1.6%) cover calc(20% + var(--i) * 1.6%);
+  }
+  .braid-scroll { view-timeline: --braid; }
+}
+@keyframes braid-in { from { clip-path: inset(-50% 100% -50% -10%); } }
+
+.set-saved { animation: settle var(--motion-slow); }
+@keyframes settle { from { background: var(--surface-2); } }
+.check-draw { stroke-dasharray: 1; animation: draw var(--motion-base) both; }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.value-roll { display: inline-block; animation: roll var(--motion-base); }
+@keyframes roll { from { translate: 0 0.4em; opacity: 0; } }
+.fade-note { animation: note 2s linear forwards; }
+@keyframes note { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Cambio de ejercicio: el panel se desliza hacia donde va la persona. */
+.exercise-panel { view-transition-name: exercise; }
+::view-transition-group(root) { animation: none; }
+::view-transition-old(root) { display: none; }
+::view-transition-new(root) { animation: none; }
+::view-transition-old(exercise) { animation: var(--motion-exit) both leave; }
+::view-transition-new(exercise) { animation: var(--motion-slow) both enter; }
+@keyframes leave { to { translate: calc(var(--direction, 1) * -24px) 0; opacity: 0; } }
+@keyframes enter { from { translate: calc(var(--direction, 1) * 32px) 0; opacity: 0; } }
+
+/* Día de descanso: rayado diagonal fino (DESIGN.md §6.2). Es textura de datos, no un degradado de color. */
+.rest-hatch { background-image: repeating-linear-gradient(135deg, var(--border) 0 1px, transparent 1px 8px); }
+
+@keyframes fade { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .braid .done { transition: none; animation: none; }
+  .set-saved, .value-roll, .check-draw { animation: none; }
+  .check-draw { stroke-dasharray: none; }
+  .sheet, .sheet[open] { translate: 0 0; }
+  @starting-style { .sheet[open] { translate: 0 0; } }
+  ::view-transition-old(exercise), ::view-transition-new(exercise) { animation-name: fade; }
+}
+
+.skeleton { animation: fade var(--motion-base) 150ms backwards; }
+.no-scrollbar { scrollbar-width: none; }
+.plate { transition: height var(--motion-slow), y var(--motion-slow), x var(--motion-slow), width var(--motion-slow); }
+
+html { scroll-behavior: smooth; }
+.faq::details-content { block-size: 0; overflow: clip; transition: block-size var(--motion-base), content-visibility var(--motion-base) allow-discrete; }
+.faq[open]::details-content { block-size: auto; }
+.faq { interpolate-size: allow-keywords; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .faq::details-content { transition: none; }
 }

@@ -8,19 +8,28 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit && tsc -p sw && pnpm -r --if-present typecheck",
-    "test": "pnpm -r --if-present test && node --test scripts/*.test.mjs",
-    "contract:check": "pnpm --filter @matias/api-client check"
+    "test": "pnpm -r --if-present test && vitest run && node --test scripts/*.test.mjs",
+    "contract:check": "pnpm --filter @matias/api-client check",
+    "tokens": "node scripts/build-tokens.mjs",
+    "catalog": "node scripts/build-catalog.mjs",
+    "e2e": "playwright test"
   },
   "dependencies": {
+    "@matias/api-client": "workspace:*",
+    "@matias/design-tokens": "workspace:*",
+    "@matias/engine": "workspace:*",
     "@matias/i18n": "workspace:*",
+    "@matias/local-db": "workspace:*",
+    "@phosphor-icons/react": "^2.1.10",
+    "dexie": "^4.4.7",
+    "dexie-react-hooks": "^4.4.0",
     "next": "16.5.2",
     "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "@matias/engine": "workspace:*",
-    "@matias/local-db": "workspace:*",
-    "@matias/api-client": "workspace:*"
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "@serwist/build": "^9.6.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
@@ -29,9 +38,11 @@
     "esbuild": "^0.28.2",
     "eslint": "^10",
     "eslint-config-next": "16.5.2",
+    "fake-indexeddb": "^6.2.9",
     "serwist": "^9.6.0",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.1.2"
   },
   "packageManager": "pnpm@11.5.0",
   "license": "SEE LICENSE IN LICENSE"

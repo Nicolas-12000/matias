@@ -1,0 +1,296 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
+// Copyright (c) 2026 Nicolás Alejandro García Pasmiño
+
+"use client";
+
+import { ArrowLeft } from "@phosphor-icons/react/dist/ssr/ArrowLeft";
+import { ArrowRight } from "@phosphor-icons/react/dist/ssr/ArrowRight";
+import { CaretDown } from "@phosphor-icons/react/dist/ssr/CaretDown";
+import { Check } from "@phosphor-icons/react/dist/ssr/Check";
+import type { WeightUnit } from "@matias/engine";
+import { es, formatNumber, interpolate } from "@matias/i18n";
+import {
+  acceptOffer, discardSession, finishSession, logSet, newId, removeSet, reopenSession, skipWarmups,
+  type MatiasDatabase, type WorkoutExercise, type WorkoutRow,
+} from "@matias/local-db";
+import Link from "next/link";
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { Braid } from "@/components/ui/braid";
+import { Button, IconButton } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { getDb, useLive, write } from "@/lib/db";
+import { loadToday, type TodayData } from "@/lib/today-data";
+import { useBusy } from "@/lib/use-busy";
+import { useIdleClose, useWakeLock } from "@/lib/use-idle-close";
+import { DayPicker, UnfinishedSheet } from "./day-picker";
+import { ExerciseCard, type CardActions, type Warmup } from "./exercise-card";
+import { IncompleteSheet, SessionSummary, type IncompleteReason } from "./session-sheets";
+import { SetSheet } from "./set-sheet";
+
+const t = es.today;
+const SWIPE_MIN_PX = 64;
+const linkButton = "inline-flex min-h-touch items-center justify-center rounded-card bg-accent px-24 text-label text-accent-contrast";
+
+const isDone = (e: WorkoutExercise) => e.rows.every((r) => r.saved);
+type OpenSheet = { kind: "set"; row: WorkoutRow } | { kind: "days" } | { kind: "incomplete" } | { kind: "unfinished" } | null;
+
+export function TodayScreen() {
+  useIdleClose();
+  const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  const data = useLive((db) => loadToday(db, selectedDay), [selectedDay]);
+  if (data === undefined) return <TodaySkeleton />;
+  if (data === null) {
+    return <><h1 className="sr-only">{t.title}</h1><EmptyState title={t.noRoutine.title} body={t.noRoutine.body}><Link href="/app/routines" className={linkButton}>{t.noRoutine.action}</Link></EmptyState></>;
+  }
+  // El día es la llave: al cambiarlo se olvida en qué ejercicio se estaba.
+  return <Day key={data.day?.id} data={data} chosen={selectedDay !== null} onPickDay={setSelectedDay} />;
+}
+
+function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; onPickDay: (id: string) => void }) {
+  const { day, session, exercises, finished } = data;
+  const [picked, setPicked] = useState<number | null>(null);
+  const [sheet, setSheet] = useState<OpenSheet>(null);
+  const [again, setAgain] = useState(false);
+  const [notes, setNotes] = useState<WorkoutExercise[]>([]);
+  const [busy, run] = useBusy();
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  useWakeLock(session !== null);
+
+  const firstPending = exercises.findIndex((e) => !isDone(e));
+  const index = Math.min(picked ?? Math.max(firstPending, 0), Math.max(exercises.length - 1, 0));
+  const exercise = exercises[index];
+  const act = (action: (db: MatiasDatabase, now: string) => Promise<unknown>) => run(async () => action(await getDb(), new Date().toISOString()));
+
+  const goTo = (target: number) => {
+    if (target === index || !exercises[target]) return;
+    const change = () => flushSync(() => setPicked(target));
+    document.documentElement.style.setProperty("--direction", target > index ? "1" : "-1");
+    if (document.startViewTransition) document.startViewTransition(change);
+    else change();
+    window.scrollTo({ top: 0 });
+  };
+
+  const save = (row: WorkoutRow, weight: number, amount: number, warmup = false) => {
+    if (!exercise) return;
+    // Las llaves nacen en el toque; el ejercicio queda fijo: nunca se cambia solo al completar.
+    const ids = { opId: newId(), sessionOpId: newId(), sessionId: newId(), setId: row.saved?.id ?? newId() };
+    setPicked(index);
+    navigator.vibrate?.(10);
+    void act(async (db, now) => {
+      await logSet(db, {
+        ...ids, now, localDate: data.date, routineDayId: day?.id ?? null, gymId: data.gymId, exerciseId: exercise.exerciseId, setNumber: row.setNumber, side: row.side,
+        weight, unit: exercise.unit, amount, measure: exercise.config.measure, isWarmup: warmup, ...(row.saved && { performedAt: row.saved.performedAt }),
+      });
+      setSheet(null);
+      setAgain(false);
+    });
+  };
+
+  const saveSettings = (changes: { unit?: WeightUnit; increment?: number | null }) => act(async (db) => {
+    if (!exercise) return;
+    const existing = await db.table("exerciseSettings").where("naturalKey").equals(`${exercise.exerciseId}|${data.gymId ?? "-"}`).first();
+    await write("exerciseSettings", existing?.id ?? newId(), {
+      exerciseId: exercise.exerciseId, gymId: data.gymId, unit: exercise.unit,
+      // El salto está en la unidad anterior: al cambiarla deja de valer.
+      increment: changes.unit ? null : (existing?.increment ?? null), ...changes,
+    });
+  });
+
+  const finish = (incomplete: boolean, reason?: IncompleteReason) => {
+    if (!session) return;
+    const opId = newId();
+    setNotes(exercises);
+    void act(async (db, now) => {
+      if (!(await discardSession(db, session.id, now, opId))) await finishSession(db, session.id, { incomplete, reason }, now, opId);
+      setSheet(null);
+    });
+  };
+  const tryFinish = () => (exercises.every(isDone) ? finish(false) : setSheet({ kind: "incomplete" }));
+
+  const actions: CardActions = {
+    save: (row) => row.weight !== null && save(row, row.weight, row.goal),
+    edit: (row) => setSheet({ kind: "set", row }),
+    toggleWarmup: (w: Warmup) => {
+      const opId = newId();
+      if (w.savedId) void act((db, now) => removeSet(db, w.savedId!, now, opId));
+      else save({ setNumber: w.setNumber, side: null, weight: w.weight, goal: w.reps, previous: null, saved: null }, w.weight, w.reps, true);
+    },
+    skipWarmups: () => exercise && void act((db) => skipWarmups(db, data.date, exercise.exerciseId)),
+    acceptOffer: () => exercise && void act((db) => acceptOffer(db, data.date, exercise.exerciseId)),
+    setUnit: (unit) => void saveSettings({ unit }),
+    setIncrement: (increment) => void saveSettings({ increment }),
+  };
+
+  const total = exercises.flatMap((e) => e.rows);
+  const doneCount = total.filter((r) => r.saved).length;
+  const resting = day?.kind === "REST" && !session && !chosen;
+  const summary = finished !== null && !again;
+  const training = !resting && !summary && exercise !== undefined;
+
+  return (
+    <div className="flex flex-1 flex-col gap-24">
+      <header className="flex flex-col gap-12">
+        <div className="flex items-center justify-between gap-12">
+          <h1 className="min-w-0">
+            <button type="button" aria-haspopup="dialog" onClick={() => setSheet({ kind: session ? "unfinished" : "days" })} className="flex min-h-touch max-w-full items-center gap-8 text-left font-serif text-title-2">
+              <span className="truncate">{day?.title || (day && es.app.days[day.dayOfWeek - 1]) || t.title}</span>
+              <CaretDown size={16} aria-label={t.changeDay} className="shrink-0 text-text-muted" />
+            </button>
+          </h1>
+          {session && training && <Button variant="ghost" onClick={tryFinish} className="-mr-16 shrink-0">{t.finishShort}</Button>}
+        </div>
+        {training && (
+          <div className="flex flex-col gap-8">
+            <Braid groups={exercises.map((e) => ({ id: e.exerciseId, done: e.rows.map((r) => r.saved !== null) }))} label={interpolate(t.progress, { done: doneCount, total: total.length })} />
+            <p className="flex justify-between gap-12 text-caption text-text-muted">
+              <span>{interpolate(t.progress, { done: doneCount, total: total.length })}</span>
+              <span>{es.app.localOnly}</span>
+            </p>
+          </div>
+        )}
+      </header>
+
+      {data.autoClosed && <AutoClosedNotice sessionId={data.autoClosed} />}
+
+      {resting && <EmptyState title={t.rest.title} body={t.rest.body}><Button variant="secondary" onClick={() => setSheet({ kind: "days" })}>{t.rest.action}</Button></EmptyState>}
+
+      {summary && !resting && (
+        <SessionSummary
+          next={exercises} notes={notes} week={data.week} canReopen={finished.canReopen} busy={busy} onAgain={() => { setAgain(true); setPicked(null); }}
+          onReopen={() => { const opId = newId(); void act((db, now) => reopenSession(db, finished.session.id, now, opId)); }}
+        />
+      )}
+
+      {!resting && !summary && !exercise && (
+        <EmptyState title={t.emptyDay.title} body={t.emptyDay.body}><Link href="/app/routines" className={linkButton}>{t.emptyDay.action}</Link></EmptyState>
+      )}
+
+      {training && (
+        <div className="flex flex-1 gap-32 expanded:gap-48">
+          <ExerciseList exercises={exercises} current={index} onPick={goTo} />
+          <div
+            className="flex max-w-[720px] min-w-0 flex-1 flex-col gap-24"
+            onTouchStart={(e) => { const p = e.touches[0]; touch.current = p ? { x: p.clientX, y: p.clientY } : null; }}
+            onTouchEnd={(e) => {
+              const p = e.changedTouches[0];
+              if (!p || !touch.current || sheet) return;
+              const dx = p.clientX - touch.current.x;
+              // Solo un gesto claramente horizontal: desplazarse hacia abajo nunca cambia de ejercicio.
+              if (Math.abs(dx) > SWIPE_MIN_PX && Math.abs(dx) > 2 * Math.abs(p.clientY - touch.current.y)) goTo(index + (dx < 0 ? 1 : -1));
+            }}
+          >
+            {exercises.length > 1 && (
+              <div className="-mb-16 flex items-center justify-between expanded:hidden">
+                <IconButton label={t.previousExercise} className="-ml-12" disabled={index === 0} onClick={() => goTo(index - 1)}><ArrowLeft size={20} /></IconButton>
+                <span className="text-label text-text-muted">{interpolate(t.exercisePosition, { n: index + 1, total: exercises.length })}</span>
+                <IconButton label={t.nextExercise} className="-mr-12" disabled={index === exercises.length - 1} onClick={() => goTo(index + 1)}><ArrowRight size={20} /></IconButton>
+              </div>
+            )}
+            <div className="exercise-panel"><ExerciseCard key={exercise.exerciseId} exercise={exercise} busy={busy} actions={actions} /></div>
+            <PrimaryAction exercises={exercises} index={index} busy={busy} actions={actions} onGo={goTo} onFinish={tryFinish} />
+          </div>
+        </div>
+      )}
+
+      {sheet?.kind === "set" && exercise && (
+        <SetSheet
+          exercise={exercise} row={sheet.row} busy={busy} onClose={() => setSheet(null)} onSave={(weight, amount) => save(sheet.row, weight, amount)}
+          onRemove={() => { const { saved } = sheet.row; const opId = newId(); setPicked(index); if (saved) void act(async (db, now) => { await removeSet(db, saved.id, now, opId); setSheet(null); }); }}
+        />
+      )}
+      {sheet?.kind === "incomplete" && <IncompleteSheet exercises={exercises} busy={busy} onClose={() => setSheet(null)} onFinish={(reason) => finish(true, reason)} />}
+      {sheet?.kind === "days" && <DayPicker data={data} onClose={() => setSheet(null)} onPick={(id) => { setSheet(null); onPickDay(id); }} />}
+      {sheet?.kind === "unfinished" && session && (
+        <UnfinishedSheet
+          title={day?.title || (day && es.app.days[day.dayOfWeek - 1]) || t.title} startedAt={session.startedAt} canDiscard={doneCount === 0 && exercises.every((e) => e.warmups.every((w) => !w.savedId))}
+          busy={busy} onClose={() => setSheet(null)} onFinish={tryFinish} onDiscard={() => finish(true)}
+        />
+      )}
+    </div>
+  );
+}
+
+/** El botón del pulgar: dice exactamente qué va a hacer (DESIGN.md §6.1.1). */
+function PrimaryAction({ exercises, index, busy, actions, onGo, onFinish }: {
+  exercises: WorkoutExercise[]; index: number; busy: boolean; actions: CardActions; onGo: (index: number) => void; onFinish: () => void;
+}) {
+  const exercise = exercises[index]!;
+  const row = exercise.rows.find((r) => !r.saved);
+  // Primero hacia adelante y luego lo que quedó atrás.
+  const next = [...exercises.keys()].map((i) => (index + 1 + i) % exercises.length).find((i) => i !== index && !isDone(exercises[i]!));
+  const params = row && { n: row.setNumber, side: row.side ? es.app.sides[row.side] : "", weight: formatNumber(row.weight ?? 0), unit: es.app.units[exercise.unit], amount: row.goal };
+
+  let label: string;
+  let onClick: () => void;
+  if (row && params) {
+    label = interpolate(row.weight === null ? t.chooseFirst : row.side ? t.saveSetSide : t.saveSet, params);
+    onClick = () => (row.weight === null ? actions.edit(row) : actions.save(row));
+  } else if (next !== undefined) {
+    label = interpolate(t.goNext, { name: exercises[next]!.name });
+    onClick = () => onGo(next);
+  } else {
+    label = t.finish;
+    onClick = onFinish;
+  }
+  return (
+    <div className="sticky bottom-[calc(56px+env(safe-area-inset-bottom))] z-10 -mx-margin mt-auto bg-bg px-margin py-12 expanded:static expanded:mx-0 expanded:mt-0 expanded:px-0">
+      <Button busy={busy} onClick={onClick} className="min-h-[56px] w-full text-body!">{label}</Button>
+    </div>
+  );
+}
+
+/** Desde 840 px, la lista de ejercicios acompaña al detalle (DESIGN.md §4.3). */
+function ExerciseList({ exercises, current, onPick }: { exercises: WorkoutExercise[]; current: number; onPick: (index: number) => void }) {
+  return (
+    <nav aria-label={t.exercises} className="hidden w-[280px] shrink-0 expanded:block">
+      <ol className="sticky top-32 flex flex-col">
+        {exercises.map((e, i) => {
+          const saved = e.rows.filter((r) => r.saved).length;
+          return (
+            <li key={e.exerciseId}>
+              <button
+                type="button" aria-current={i === current ? "true" : undefined} onClick={() => onPick(i)}
+                className={`flex min-h-[56px] w-full items-center justify-between gap-12 rounded-card px-12 text-left ${i === current ? "bg-surface-2" : "text-text-muted"}`}
+              >
+                <span>{e.name}</span>
+                {saved === e.rows.length ? <Check size={16} weight="bold" className="shrink-0 text-success" aria-label={t.columns.done} /> : <span className="shrink-0 text-label">{saved}/{e.rows.length}</span>}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
+
+function AutoClosedNotice({ sessionId }: { sessionId: string }) {
+  const [busy, run] = useBusy();
+  const [expired, setExpired] = useState(false);
+  const dismiss = async () => { await (await getDb()).meta.delete("autoClosed"); };
+  return (
+    <section role="status" className="flex flex-col gap-12 rounded-card border border-border bg-surface p-16">
+      <p className="max-w-[65ch]">{expired ? t.autoClosed.expired : t.autoClosed.text}</p>
+      <div className="flex gap-8">
+        {!expired && (
+          <Button variant="secondary" busy={busy} onClick={() => { const opId = newId(); void run(async () => ((await reopenSession(await getDb(), sessionId, new Date().toISOString(), opId)) ? dismiss() : setExpired(true))); }}>
+            {t.autoClosed.reopen}
+          </Button>
+        )}
+        <Button variant="ghost" onClick={() => void dismiss()}>{t.autoClosed.dismiss}</Button>
+      </div>
+    </section>
+  );
+}
+
+/** Misma forma que la pantalla real; el retraso evita un parpadeo cuando IndexedDB responde al instante. */
+function TodaySkeleton() {
+  return (
+    <div role="status" aria-label={es.app.loading} className="skeleton flex flex-col gap-24">
+      <div className="h-touch w-1/2 rounded-field bg-surface-2" />
+      <div className="h-12 rounded-field bg-surface-2" />
+      <div className="h-32 w-2/3 rounded-field bg-surface-2" />
+      <div className="h-[256px] rounded-card bg-surface-2" />
+    </div>
+  );
+}

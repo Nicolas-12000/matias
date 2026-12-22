@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
+// Copyright (c) 2026 Nicolás Alejandro García Pasmiño
+
+import { computeWeeklyAdherence, canReopen } from "@matias/engine";
+import { loadWorkout, openSession, type MatiasDatabase, type SessionRow, type WorkoutExercise } from "@matias/local-db";
+import { dayOfWeek, localDate, weekStart } from "./workout-text";
+
+export type DayInfo = { id: string; dayOfWeek: number; kind: "WORKOUT" | "REST"; title: string | null; exercises: number };
+export type GymInfo = { id: string; name: string; isDefault: boolean };
+export type TodayData = {
+  days: DayInfo[];
+  day: DayInfo | null;
+  session: SessionRow | null;
+  date: string;
+  exercises: WorkoutExercise[];
+  /** Último entreno de hoy ya terminado de este día, si no hay uno abierto. */
+  finished: { session: SessionRow; canReopen: boolean } | null;
+  week: { done: number; planned: number };
+  gyms: GymInfo[];
+  gymId: string | null;
+  autoClosed: string | null;
+};
+
+const COUNTS = new Set(["COMPLETED", "INCOMPLETE", "AUTO_CLOSED"]);
+
+/** Todo lo que «Hoy» necesita, en una lectura. `null` si no hay rutina activa. */
+export async function loadToday(db: MatiasDatabase, selectedDayId: string | null): Promise<TodayData | null> {
+  const routine = await db.table<{ id: string; isActive: boolean }>("routine").filter((r) => r.isActive).first();
+  if (!routine) return null;
+  const session = (await openSession(db)) ?? null;
+  const today = localDate();
+  const monday = weekStart(today);
+  const [dayRows, gyms, gymChoice, notice, recent] = await Promise.all([
+    db.table<Omit<DayInfo, "exercises">>("routineDay").where("routineId").equals(routine.id).toArray(),
+    db.table<GymInfo>("gym").toArray(),
+    db.meta.get("currentGym"),
+    db.meta.get("autoClosed"),
+    db.table<SessionRow>("workoutSession").where("localDate").aboveOrEqual(monday).toArray(),
+  ]);
+  const counts = await Promise.all(dayRows.map((d) => db.table("routineExercise").where("routineDayId").equals(d.id).count()));
+  const days = dayRows.map((d, i) => ({ ...d, exercises: counts[i]! })).sort((a, b) => a.dayOfWeek - b.dayOfWeek);
+  const wanted = session ? session.routineDayId : selectedDayId;
+  const day = days.find((d) => d.id === wanted) ?? days.find((d) => d.dayOfWeek === dayOfWeek()) ?? null;
+
+  // Sin sesión, el gimnasio es el último que se eligió; el predeterminado se guarda como null.
+  const chosen = gyms.find((g) => g.id === gymChoice?.value && !g.isDefault);
+  const gymId = session ? session.gymId : (chosen?.id ?? null);
+  const date = session?.localDate ?? today;
+  const last = session ? undefined : recent
+    .filter((s) => s.localDate === today && s.routineDayId === day?.id && COUNTS.has(s.status))
+    .sort((a, b) => (a.startedAt < b.startedAt ? 1 : -1))[0];
+
+  return {
+    days, day, session, date, gyms, gymId,
+    exercises: day && (day.kind === "WORKOUT" || selectedDayId || session) ? await loadWorkout(db, { today: date, routineDayId: day.id, gymId }) : [],
+    finished: last ? { session: last, canReopen: canReopen({ ...last, lastSetAt: last.finishedAt }, new Date().toISOString(), recent.some((s) => s.startedAt > last.startedAt)) } : null,
+    week: computeWeeklyAdherence(days.filter((d) => d.kind === "WORKOUT").length, recent.filter((s) => COUNTS.has(s.status)).map((s) => s.localDate), monday),
+    autoClosed: (notice?.value as string | undefined) ?? null,
+  };
+}

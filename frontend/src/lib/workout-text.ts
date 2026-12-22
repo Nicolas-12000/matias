@@ -1,0 +1,40 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
+// Copyright (c) 2026 Nicolás Alejandro García Pasmiño
+
+import type { RoutineExerciseConfig } from "@matias/engine";
+import { es, formatNumber, interpolate } from "@matias/i18n";
+import type { WorkoutExercise } from "@matias/local-db";
+
+export const localDate = (at = new Date()): string =>
+  `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, "0")}-${String(at.getDate()).padStart(2, "0")}`;
+
+/** Lunes = 1 … domingo = 7. */
+export const dayOfWeek = (at = new Date()): number => at.getDay() || 7;
+
+/** Lunes de la semana de una fecha local. */
+export function weekStart(date: string): string {
+  const at = new Date(`${date}T12:00:00`);
+  at.setDate(at.getDate() - (dayOfWeek(at) - 1));
+  return localDate(at);
+}
+
+export const planText = (config: Pick<RoutineExerciseConfig, "sets" | "repRange">): string =>
+  interpolate(es.today.plan, { sets: config.sets, min: config.repRange.min, max: config.repRange.max });
+
+type ChipReason = keyof typeof es.today.chips;
+export type Reason = { code: ChipReason; chip: string; why: string };
+
+/** Chip del encabezado (DESIGN.md §6.1). Mantener es lo normal: sin chip (P40). */
+export function reasonOf(exercise: WorkoutExercise): Reason | null {
+  const { reason, rows, target, config } = exercise;
+  if (!(reason in es.today.chips)) return null;
+  const code = reason as ChipReason;
+  const weights = rows.map((r) => r.weight ?? 0);
+  const top = Math.max(...weights);
+  const offer = target.offer && "sets" in target.offer ? target.offer.sets[0]?.weight : undefined;
+  const params = {
+    n: rows.filter((r) => r.weight === top).length, total: rows.length, weight: formatNumber(offer ?? 0),
+    min: config.repRange.min, max: config.repRange.max,
+  };
+  return { code, chip: interpolate(es.today.chips[code], params), why: interpolate(es.today.why[code], params) };
+}

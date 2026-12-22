@@ -1,6 +1,6 @@
 # ADR-013: Web sign-in and session storage
 
-- **Status:** proposed (waiting for the owner)
+- **Status:** accepted in direction (long session, sign-in inside the app); the one-year value is a proposal
 - **Date:** 2026-12-21
 - **Author:** Nicolás Alejandro García Pasmiño
 
@@ -18,7 +18,8 @@ The idea so far was to keep tokens in memory and sign in silently when online. W
 
 - **Sign-in happens inside the app**, behind an `AuthProvider` port: sign in, set the first password, recover the password, refresh, sign out. The Cognito adapter uses plain HTTPS calls, like the operations in ADR-006. Another provider gets its own adapter.
 - **Access and ID tokens stay in memory.** Only the refresh token is stored on the device, in IndexedDB. This is the one exception to the ADR-007 rule.
-- **[Refresh token rotation](https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-the-refresh-token.html) is enabled**, so each refresh invalidates the previous token. Rotation does not extend the window: with 30 days of validity, the password is typed once a month.
+- **[Refresh token rotation](https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-the-refresh-token.html) is enabled**, so each refresh invalidates the previous token. Rotation does not extend the window, so its length decides how often the password is typed.
+- **The session is long, not endless.** The owner wants people to stay signed in while they use the app. Cognito has no sliding session; a refresh token lasts between 60 minutes and 10 years. Proposed value: **one year**, one Terraform variable. A lost phone is handled by revoking, not by a short expiry: disabling an account signs it out everywhere (ADR-006).
 - Refreshing runs under the same Web Lock as the sync, so two tabs never spend the same token.
 - Signing out revokes the token and deletes the local database, after the existing warning about pending changes.
 - An expired session never blocks training: the app keeps logging locally and asks to sign in only to sync.
@@ -29,6 +30,7 @@ The idea so far was to keep tokens in memory and sign in silently when online. W
 - **Tokens only in memory with a redirect.** Safest against script injection, but the one-hour cookie makes it a password prompt per workout.
 - **A backend that keeps the refresh token in an `HttpOnly` cookie.** Scripts cannot read it, but the API would handle credentials, and the web and the API would need to share a site.
 - **Hosted page with PKCE plus a stored refresh token.** Same storage risk, and the sign-in screen is no longer ours.
+- **Ten years of validity.** Closest to "forever", but a stolen token that nobody notices would work for ten years.
 
 ## Consequences
 

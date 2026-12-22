@@ -85,3 +85,17 @@ Story: US-12 (Ley 1581 de 2012).
 - REQ-CONSENT-3: until the person accepts the required version, every `/v1/**` route except health, `GET /v1/me` and `/v1/me/**` answers `403 CONSENT_REQUIRED`. Export and account deletion never depend on consent.
 - REQ-CONSENT-4: publishing a new policy means changing the required version (`MATIAS_CONSENT_VERSION`); everyone is asked again. An empty value turns the check off (tests only).
 - REQ-CONSENT-5: the acceptance is cached in memory per instance, like the user id, so the check costs no database query after the first request.
+
+## Coach (REQ-COACH)
+
+Stories: US-30, US-31. Architecture decision: [ADR-012](../adr/ADR-012-coach-relationship.md).
+- REQ-COACH-1: linking uses a code. The athlete taps "Generar código": 8 Crockford base32 characters, valid 24 hours, single use. A new code replaces the old one. Lower case, spaces, hyphens and the look-alikes O, I and L are accepted when typing it.
+- REQ-COACH-2: the coach types the code, which creates a `PENDING` request and consumes the code. The athlete sees it in the profile and accepts or rejects it. Only accepting makes the link `ACTIVE`. Redeeming a new code for a link that already exists returns that link.
+- REQ-COACH-3: accepting is the explicit authorization (Ley 1581, health data): the date and the version of the text are stored, and an unknown version is `422 VALIDATION_FAILED`. Either side can end the link at any time (`REVOKED`). The text needs a legal review before the app opens to more people.
+- REQ-COACH-4: a code that does not exist, expired, was used or is one's own answers `404 COACH_CODE_INVALID`. Five well-formed failures per hour and person; the sixth attempt is `429 TEMPORARILY_BLOCKED`, even with a correct code.
+- REQ-COACH-5: with an `ACTIVE` link the coach reads routine, sessions, sets, body weight and progress, and edits `routine`, `routineDay` and `routineExercise`. The coach cannot log sets, sessions or body weight, see other athletes, or export or delete the account. Pause periods are never sent to a coach. A coach cannot change the visibility of a routine: the server keeps the athlete's value, and a routine created by a coach is private.
+- REQ-COACH-6: every coach edit is audited in the same transaction: who, when, and the row before and after. An edit that changes nothing leaves no entry. The athlete reads the list, newest first; a coach cannot. Conflicts follow the normal `clientUpdatedAt` rule.
+- REQ-COACH-7: everything is on demand: 3 requests per link, no polling. Expired codes and old failures are removed by the daily cleanup.
+- REQ-COACH-8: no active link (never, pending, ended or unknown person) is always `404 COACH_LINK_NOT_ACTIVE`.
+- REQ-COACH-9: many to many, without a cap. Ending one link does not affect the others, and coaches do not see each other.
+- REQ-COACH-10: links and the change list are part of the export. Deleting the athlete's account deletes them. Deleting the coach's account ends the links; the athlete keeps the change list without the name.

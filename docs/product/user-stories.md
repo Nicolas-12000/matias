@@ -67,6 +67,14 @@ Format: *As a (who), I want (what), so that (why).* Each story lists acceptance 
 **US-22 Manage accounts.** As an admin, I want to invite, resend, disable, re-enable, change the role of and delete accounts, so that only the people I choose can use the app.
 - I never see or set anyone's password, I cannot give consent for them, and I cannot see their sessions, sets or body weight.
 
+## Coach
+
+**US-30 Coach an athlete.** As a coach, I want to see an athlete's routine and progress and edit their routine, so that I can guide them.
+- Only with a link the athlete accepted; either side can end it at any time. I can have several athletes.
+
+**US-31 Know who changed what.** As an athlete, I want to see every change each of my coaches made to my routine, so that nothing changes behind my back.
+- I can have several coaches and end each link on its own. No coach sees the others or logs anything for me.
+
 ## Owner / operator
 
 **US-40 Never pay.** As the owner, I want the bill to be USD 0.00, so that the project costs nothing to keep alive.

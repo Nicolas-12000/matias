@@ -28,6 +28,7 @@ export const radius = { field: 6, card: 12, sheet: 20 } as const;
 export const minTouchTarget = 48;
 
 export const typography = {
+  hero: { size: 64, line: 66, family: "serif", weight: 500 },
   display: { size: 40, line: 44, family: "serif", weight: 500 },
   "title-1": { size: 28, line: 34, family: "serif", weight: 500 },
   "title-2": { size: 22, line: 28, family: "serif", weight: 500 },

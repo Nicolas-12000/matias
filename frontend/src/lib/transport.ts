@@ -8,11 +8,13 @@ type Options = {
   /** Token vigente de la sesión; `null` si hay que volver a iniciar sesión. */
   token: () => string | null | Promise<string | null>;
   version: string;
+  /** Un entrenador sincroniza la rutina de otra persona por otra ruta. */
+  path?: string;
   fetcher?: typeof fetch;
 };
 
 /** Sync por HTTPS (AGENTS.md §7). Offline no es un error: red caída o 5xx se reintentan sin mostrar nada. */
-export function createFetchTransport({ baseUrl, token, version, fetcher = fetch }: Options): Transport {
+export function createFetchTransport({ baseUrl, token, version, path: base = "/v1/sync", fetcher = fetch }: Options): Transport {
   async function call<T>(path: string, init: RequestInit, read: (body: unknown) => T): Promise<TransportResult<T>> {
     let response: Response;
     try {
@@ -40,7 +42,8 @@ export function createFetchTransport({ baseUrl, token, version, fetcher = fetch 
   }
 
   return {
-    push: (operations) => call("/v1/sync/push", { method: "POST", body: JSON.stringify({ operations }) }, (body) => (body as { results: never[] }).results),
-    pull: (cursor) => call(`/v1/sync/pull${cursor === null ? "" : `?cursor=${encodeURIComponent(cursor)}`}`, { method: "GET" }, (body) => body),
+    // `seq` es el orden de la cola en este dispositivo: el contrato no lo tiene y la API rechaza campos desconocidos.
+    push: (operations) => call(`${base}/push`, { method: "POST", body: JSON.stringify({ operations }, (key, value: unknown) => (key === "seq" ? undefined : value)) }, (body) => (body as { results: never[] }).results),
+    pull: (cursor) => call(`${base}/pull${cursor === null ? "" : `?cursor=${encodeURIComponent(cursor)}`}`, { method: "GET" }, (body) => body),
   };
 }

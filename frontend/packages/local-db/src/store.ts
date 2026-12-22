@@ -25,6 +25,16 @@ export function toPushPayload(entity: WritableEntity, data: Record<string, unkno
   return Object.fromEntries(Object.entries(data).filter(([key]) => !omit.has(key)));
 }
 
+// Armar una rutina son muchos toques sobre lo mismo: sin enviar aún, solo viaja el último estado. Conserva su turno,
+// así una rutina sigue saliendo antes que sus días, y lleva otra llave, así lo que ya va en camino no borra lo nuevo.
+// Solo las rutinas: en una sesión el orden entre sus series y su cierre sí importa.
+const MERGED: ReadonlySet<WritableEntity> = new Set(["routine", "routineDay", "routineExercise"]);
+async function pendingEdit(db: MatiasDatabase, entity: WritableEntity, entityId: string): Promise<{ seq?: number }> {
+  if (!MERGED.has(entity)) return {};
+  const last = (await db.outbox.where("entityId").equals(entityId).sortBy("seq")).at(-1);
+  return last?.action === "UPSERT" ? { seq: last.seq } : {};
+}
+
 // Escribe la fila y encola la operación en UNA transacción: nunca queda una sin la otra.
 export async function writeEntity(db: MatiasDatabase, input: WriteInput): Promise<void> {
   const data = dataSchemas[input.entity].parse(input.data) as Record<string, unknown>;
@@ -36,7 +46,8 @@ export async function writeEntity(db: MatiasDatabase, input: WriteInput): Promis
     const entityId = existing?.id ?? input.entityId;
     await table.put({ ...data, id: entityId, clientUpdatedAt: input.now, ...(naturalKey && { naturalKey }) });
     if (db.queueOperations) {
-      await db.outbox.add({
+      await db.outbox.put({
+        ...(await pendingEdit(db, input.entity, entityId)),
         opId: input.opId, entity: input.entity, action: "UPSERT", entityId, clientUpdatedAt: input.now, payload: toPushPayload(input.entity, data),
       });
     }

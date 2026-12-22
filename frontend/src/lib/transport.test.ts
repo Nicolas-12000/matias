@@ -13,10 +13,12 @@ const op = { opId: "a", entity: "setEntry", action: "UPSERT", entityId: "b", cli
 describe("fetch transport", () => {
   it("sends the token and the client version, and returns the results", async () => {
     const fetcher = vi.fn(() => reply(200, { results: [{ opId: "a", status: "APPLIED" }] }));
-    const result = await make(fetcher as unknown as typeof fetch).push([op]);
+    const result = await make(fetcher as unknown as typeof fetch).push([{ ...op, seq: 7 }]);
     expect(result).toEqual({ kind: "ok", body: [{ opId: "a", status: "APPLIED" }] });
     const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("https://api.test/v1/sync/push");
+    // La API rechaza el lote entero por un campo que el contrato no tiene.
+    expect(JSON.parse(init.body as string)).toEqual({ operations: [op] });
     expect(init.headers).toMatchObject({ Authorization: "Bearer jwt", "X-Client-Version": "0.1.0" });
   });
 

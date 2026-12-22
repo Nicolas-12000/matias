@@ -8,10 +8,12 @@ import { useState } from "react";
 import { InlineTitle } from "@/components/ui/inline-title";
 import { getDb, useLive, write } from "@/lib/db";
 import { loadRoutine, type RoutineView } from "@/lib/routine-data";
+import { useViewState } from "@/lib/use-view-state";
 import { dayOfWeek } from "@/lib/workout-text";
 import { DayEditor } from "./day-editor";
 import { RoutineSetup } from "./routine-setup";
 import { WeekList, WeekStrip } from "./week";
+import { WeekVolume } from "./week-volume";
 
 const t = es.routines;
 
@@ -24,7 +26,9 @@ export function RoutinesScreen() {
 function Editor({ routine }: { routine: RoutineView }) {
   const { days } = routine;
   // Se abre en el primer día por armar; si no falta ninguno, en hoy.
-  const [selected, setSelected] = useState(() => (days.find((d) => d.kind === "WORKOUT" && d.items.length === 0) ?? days.find((d) => d.dayOfWeek === dayOfWeek()) ?? days[0]!).id);
+  const [first] = useState(() => (days.find((d) => d.kind === "WORKOUT" && d.items.length === 0) ?? days.find((d) => d.dayOfWeek === dayOfWeek()) ?? days[0]!).id);
+  const [stored, setSelected] = useViewState("day");
+  const selected = stored ?? first;
   const day = days.find((d) => d.id === selected) ?? days[0]!;
   return (
     <div className="flex flex-col gap-24">
@@ -37,9 +41,10 @@ function Editor({ routine }: { routine: RoutineView }) {
         })}
       />
       <WeekStrip days={days} selected={day.id} onSelect={setSelected} />
-      <div className="flex gap-48">
+      <div className="flex flex-col gap-24 expanded:flex-row expanded:items-start">
         <WeekList days={days} selected={day.id} onSelect={setSelected} />
         <DayEditor key={day.id} day={day} />
+        <div className="shrink-0 expanded:hidden large:block large:w-[340px]"><WeekVolume days={days} /></div>
       </div>
     </div>
   );

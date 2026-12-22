@@ -52,7 +52,7 @@ export function SetSheet({ exercise, row, busy, onClose, onSave, onRemove }: Pro
             label={t.weight} unit={es.app.units[unit]} text={weightText} onText={setWeight} error={checked && !weightOk ? t.invalidWeight : null}
             onStep={(value, direction) => adjacentWeight(exercise, value, direction)}
           />
-          {profile?.equipment === "BARBELL" && <Barbell plates={loaded ?? []} className={`mx-auto max-w-[240px] ${loaded ? "" : "opacity-40"}`} />}
+          {profile?.equipment === "BARBELL" && <Barbell plates={loaded ?? []} unit={profile.unit} className={`mx-auto max-w-[320px] ${loaded ? "" : "opacity-40"}`} />}
           {plates && <p className="text-center text-label text-text-muted" aria-live="polite">{plates}</p>}
         </div>
         <NumberStepper

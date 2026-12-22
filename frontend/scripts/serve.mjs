@@ -19,6 +19,6 @@ const isFile = (path) => existsSync(path) && statSync(path).isFile();
 createServer((request, response) => {
   const path = normalize(decodeURIComponent(new URL(request.url, "http://localhost").pathname)).replace(/\/$/, "");
   const file = [path || "/index.html", `${path}.html`].map((p) => join(root, p)).find((p) => p.startsWith(root) && isFile(p));
-  response.writeHead(file ? 200 : 404, { ...readHeaders(), "Content-Type": TYPES[extname(file ?? ".html")] ?? "application/octet-stream" });
+  response.writeHead(file ? 200 : 404, { ...readHeaders(), "Content-Type": TYPES[extname(file ?? "404.html")] ?? "application/octet-stream" });
   createReadStream(file ?? join(root, "404.html")).pipe(response);
 }).listen(port, "127.0.0.1", () => console.log(`http://127.0.0.1:${port}`));

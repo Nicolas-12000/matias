@@ -16,6 +16,8 @@ export type TodayData = {
   /** Último entreno de hoy ya terminado de este día, si no hay uno abierto. */
   finished: { session: SessionRow; canReopen: boolean } | null;
   week: { done: number; planned: number };
+  /** Días de esta semana (lunes = 1) en que se entrenó. */
+  trainedDays: number[];
   gyms: GymInfo[];
   gymId: string | null;
   autoClosed: string | null;
@@ -50,11 +52,13 @@ export async function loadToday(db: MatiasDatabase, selectedDayId: string | null
     .filter((s) => s.localDate === today && s.routineDayId === day?.id && COUNTS.has(s.status))
     .sort((a, b) => (a.startedAt < b.startedAt ? 1 : -1))[0];
 
+  const trained = recent.filter((s) => COUNTS.has(s.status)).map((s) => s.localDate);
   return {
     days, day, session, date, gyms, gymId,
     exercises: day && (day.kind === "WORKOUT" || selectedDayId || session) ? await loadWorkout(db, { today: date, routineDayId: day.id, gymId }) : [],
     finished: last ? { session: last, canReopen: canReopen({ ...last, lastSetAt: last.finishedAt }, new Date().toISOString(), recent.some((s) => s.startedAt > last.startedAt)) } : null,
-    week: computeWeeklyAdherence(days.filter((d) => d.kind === "WORKOUT").length, recent.filter((s) => COUNTS.has(s.status)).map((s) => s.localDate), monday),
+    week: computeWeeklyAdherence(days.filter((d) => d.kind === "WORKOUT").length, trained, monday),
+    trainedDays: [...new Set(trained)].map((date) => dayOfWeek(new Date(`${date}T12:00:00`))),
     autoClosed: (notice?.value as string | undefined) ?? null,
   };
 }

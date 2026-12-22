@@ -14,14 +14,14 @@ export function ServiceWorker() {
   const [waiting, setWaiting] = useState<globalThis.ServiceWorker | null>(null);
   useEffect(() => {
     if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
-    void navigator.serviceWorker.register("/sw.js").then((registration) => {
+    navigator.serviceWorker.register("/sw.js").then((registration) => {
       const offer = (worker: globalThis.ServiceWorker | null) => { if (worker && navigator.serviceWorker.controller) setWaiting(worker); };
       offer(registration.waiting);
       registration.addEventListener("updatefound", () => {
         const next = registration.installing;
         next?.addEventListener("statechange", () => { if (next.state === "installed") offer(next); });
       });
-    }, () => { /* sin service worker (modo privado) la app funciona igual, solo que con red */ });
+    }).catch(() => { /* sin service worker (modo privado) la app funciona igual, solo que con red */ });
   }, []);
   if (!waiting) return null;
   const update = () => {

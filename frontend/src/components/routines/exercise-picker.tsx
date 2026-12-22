@@ -13,6 +13,7 @@ import { ToggleChip } from "@/components/ui/choice";
 import { Sheet } from "@/components/ui/sheet";
 import { getDb, useLive } from "@/lib/db";
 import { addExercise, createPersonalExercise, matchesSearch } from "@/lib/routine-data";
+import { useViewState } from "@/lib/use-view-state";
 import { useBusy } from "@/lib/use-busy";
 
 const t = es.routines;
@@ -26,7 +27,9 @@ const available = (db: Awaited<ReturnType<typeof getDb>>) => db.table<ExerciseRo
 /** Queda abierta tras agregar: armar un día son varios ejercicios seguidos. */
 export function ExercisePicker({ dayId, added, onClose }: { dayId: string; added: ReadonlySet<string>; onClose: () => void }) {
   const [search, setSearch] = useState("");
-  const [muscle, setMuscle] = useState<Muscle | null>(null);
+  // Un día suele ser de un grupo muscular: el filtro sigue puesto al cerrar y volver a abrir.
+  const [storedMuscle, setMuscle] = useViewState("picker-muscle", { inUrl: false });
+  const muscle = MUSCLES.find(([value]) => value === storedMuscle)?.[0] ?? null;
   const [creating, setCreating] = useState(false);
   const exercises = useLive(available, []);
   if (creating) return <CreateExercise dayId={dayId} initialName={search.trim()} onClose={onClose} onDone={() => { setSearch(""); setCreating(false); }} />;

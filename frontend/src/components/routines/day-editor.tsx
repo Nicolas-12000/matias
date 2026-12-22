@@ -28,7 +28,7 @@ export function DayEditor({ day }: { day: RoutineView["days"][number] }) {
   const edited = items.find((i) => i.plan.id === editing);
   const move = (index: number, direction: 1 | -1) => void getDb().then((db) => movePlan(db, items, index, direction));
   return (
-    <section aria-label={dayName} className="flex max-w-[720px] min-w-0 flex-1 flex-col gap-16">
+    <section aria-label={dayName} className="flex min-w-0 flex-1 flex-col gap-16 expanded:rounded-card expanded:border expanded:border-border expanded:bg-surface expanded:p-24">
       <div className="flex flex-wrap items-center justify-between gap-x-24 gap-y-8">
         <h2 className="text-title-2">{dayName}</h2>
         <div className="w-full medium:w-[240px]"><Segmented label={interpolate(t.kindLabel, { day: dayName })} options={KINDS} value={day.kind} onChange={(kind) => void getDb().then((db) => updateDay(db, day, { kind }))} /></div>
@@ -40,9 +40,9 @@ export function DayEditor({ day }: { day: RoutineView["days"][number] }) {
         </div>
       ) : (
         <>
-          <InlineTitle label={t.dayTitle} value={day.title ?? ""} placeholder={t.dayTitleHint} className="mx-0! border-border! bg-surface! px-16! font-sans! text-body" onSave={(title) => void getDb().then((db) => updateDay(db, day, { title: title || null }))} />
-          {items.length === 0 ? <p className="py-24 text-text-muted">{t.noExercises}</p> : (
-            <ol className="flex flex-col rounded-card border border-border bg-surface">
+          <InlineTitle label={t.dayTitle} value={day.title ?? ""} placeholder={t.dayTitleHint} className="mx-0! border-border! bg-bg! px-16! font-sans! text-body" onSave={(title) => void getDb().then((db) => updateDay(db, day, { title: title || null }))} />
+          {items.length === 0 ? <p className="py-32 text-center text-text-muted">{t.noExercises}</p> : (
+            <ol className="flex flex-col rounded-card border border-border bg-surface expanded:bg-bg">
               {items.map(({ plan, exercise }, i) => (
                 <li key={plan.id} className="flex items-center border-t border-border pr-4 first:border-t-0">
                   <button type="button" aria-haspopup="dialog" aria-label={`${interpolate(t.edit, { name: exercise.name })}, ${planText({ sets: plan.sets, repRange: { min: plan.repMin, max: plan.repMax } })}`} onClick={() => setEditing(plan.id)} className="flex min-h-64 min-w-0 flex-1 flex-col justify-center py-8 pl-16 text-left">

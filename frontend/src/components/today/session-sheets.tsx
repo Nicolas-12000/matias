@@ -62,7 +62,7 @@ export function SessionSummary({ next, notes, week, canReopen, busy, onReopen, o
   });
   const alerts = notes.flatMap((e) => e.alerts.slice(1).map((a) => ({ e, a })));
   return (
-    <section className="flex max-w-[640px] flex-col gap-32 py-16" aria-labelledby="summary">
+    <section className="mx-auto flex w-full max-w-[640px] flex-col gap-32 py-16" aria-labelledby="summary">
       <div className="flex flex-col gap-8">
         <h2 id="summary" className="text-title-1">{t.summary.title}</h2>
         {week && <p className="text-text-muted">{interpolate(t.summary.week, week)}</p>}

@@ -9,8 +9,8 @@ import { useId } from "react";
 type Option<T extends string> = { value: T; label: string };
 
 /** Opciones excluyentes. Son radios nativos: flechas del teclado y lector de pantalla sin código extra. */
-export function Segmented<T extends string>({ label, options, value, onChange, small = false }: {
-  label: string; options: ReadonlyArray<Option<T>>; value: T | null; onChange: (value: T) => void; small?: boolean;
+export function Segmented<T extends string>({ label, options, value, onChange, small = false, compact = false }: {
+  label: string; options: ReadonlyArray<Option<T>>; value: T | null; onChange: (value: T) => void; small?: boolean; compact?: boolean;
 }) {
   const name = useId();
   return (
@@ -19,7 +19,7 @@ export function Segmented<T extends string>({ label, options, value, onChange, s
       {options.map((o) => (
         <label
           key={o.value}
-          className={`flex flex-1 cursor-pointer items-center justify-center rounded-field text-center text-label text-text-muted has-checked:bg-surface has-checked:text-text has-focus-visible:outline-2 has-focus-visible:outline-focus-ring ${small ? "min-h-[40px] min-w-[44px] px-8" : "min-h-touch px-12"}`}
+          className={`flex flex-1 cursor-pointer items-center justify-center rounded-field text-center text-label text-text-muted has-checked:bg-surface has-checked:text-text has-focus-visible:outline-2 has-focus-visible:outline-focus-ring ${compact ? "min-h-touch px-4" : small ? "min-h-[40px] min-w-[44px] px-8" : "min-h-touch px-12"}`}
         >
           <input type="radio" name={name} className="sr-only" checked={value === o.value} onChange={() => onChange(o.value)} />
           {o.label}

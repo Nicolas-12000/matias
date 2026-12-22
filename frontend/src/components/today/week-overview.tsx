@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
+// Copyright (c) 2026 Nicolás Alejandro García Pasmiño
+
+import { Check } from "@phosphor-icons/react/dist/ssr/Check";
+import { es, interpolate } from "@matias/i18n";
+import type { TodayData } from "@/lib/today-data";
+import { dayOfWeek } from "@/lib/workout-text";
+
+const t = es.today.week;
+const detail = (d: TodayData["days"][number]) =>
+  d.kind === "REST" ? es.today.picker.rest : d.title || (d.exercises === 1 ? es.today.picker.oneExercise : interpolate(es.today.picker.exercises, { n: d.exercises }));
+
+/** La semana antes de entrenar: qué va, qué falta y qué toca. Tocar un día lo elige. */
+export function WeekOverview({ data, onPick }: { data: TodayData; onPick: (id: string) => void }) {
+  const now = dayOfWeek();
+  return (
+    <section aria-label={t.label} className="flex flex-col gap-8">
+      <div className="flex gap-4 medium:gap-8">
+        {data.days.map((d) => {
+          const done = data.trainedDays.includes(d.dayOfWeek);
+          const day = es.app.days[d.dayOfWeek - 1]!;
+          const text = interpolate(done ? t.done : d.kind === "REST" ? t.rest : t.planned, { day });
+          return (
+            <button
+              key={d.id} type="button" onClick={() => onPick(d.id)} aria-label={d.dayOfWeek === now ? `${text}, ${t.today}` : text} aria-current={d.id === data.day?.id ? "true" : undefined}
+              className={`flex h-[60px] min-w-0 flex-1 flex-col items-center justify-center gap-4 rounded-card expanded:h-[72px] expanded:items-start expanded:px-16 expanded:hover:bg-surface-2 border transition-colors duration-[120ms] active:bg-surface-2 ${d.id === data.day?.id ? "border-accent" : "border-border"} ${done ? "bg-surface" : d.kind === "REST" ? "rest-hatch" : "bg-surface"}`}
+            >
+              <span className={`rounded-field px-4 text-label ${d.dayOfWeek === now ? "text-text underline decoration-2 underline-offset-4" : "text-text-muted"} ${!done && d.kind === "REST" ? "bg-bg" : ""} expanded:-mx-4`}><span aria-hidden className="expanded:hidden">{es.app.daysShort[d.dayOfWeek - 1]}</span><span className="hidden expanded:inline">{day}</span></span>
+              <span className="flex h-16 max-w-full items-center text-caption text-text-muted">{done ? <Check size={16} weight="bold" className="text-success" aria-hidden /> : d.kind === "WORKOUT" ? <span className="expanded:hidden">{d.exercises}</span> : null}<span className={`hidden max-w-full truncate expanded:inline ${done ? "ml-4" : ""}`}>{detail(d)}</span></span>
+            </button>
+          );
+        })}
+      </div>
+      <p className="flex justify-between gap-12 text-caption text-text-muted"><span>{interpolate(t.progress, data.week)}</span><span className="large:hidden">{es.app.localOnly}</span></p>
+    </section>
+  );
+}

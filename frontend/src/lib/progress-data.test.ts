@@ -1,0 +1,140 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
+// Copyright (c) 2026 Nicolás Alejandro García Pasmiño
+
+import { correctSet, logSet, newId, openDatabase, writeEntity, type MatiasDatabase, type WritableEntity } from "@matias/local-db";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { endPeriod, exportData, loadProfile, savePeriod, setGoal, setPhase } from "./profile-data";
+import { loadBody, loadConsistency, loadHistory, loadMuscles, loadSession, loadStrength, loadTotals } from "./progress-data";
+
+const TODAY = "2026-12-23"; // miércoles
+const bench = newId();
+const pullUp = newId();
+let db: MatiasDatabase;
+let routineDays: string[];
+
+const put = (entity: WritableEntity, data: Record<string, unknown>, id = newId()) =>
+  writeEntity(db, { opId: newId(), entity, entityId: id, data, now: "2026-12-01T00:00:00.000Z" }).then(() => id);
+
+async function train(localDate: string, sets: Array<[number, number]>, exerciseId = bench, day = routineDays[0]!) {
+  const sessionId = newId();
+  let n = 0;
+  for (const [weight, amount] of sets) {
+    n += 1;
+    await logSet(db, {
+      opId: newId(), sessionOpId: newId(), sessionId, setId: newId(), now: `${localDate}T12:0${n}:00.000Z`, localDate, routineDayId: day, gymId: null,
+      exerciseId, setNumber: n, side: null, weight, unit: "KG", amount, measure: "REPS", isWarmup: false,
+    });
+  }
+  await db.table("workoutSession").update(sessionId, { status: "COMPLETED", finishedAt: `${localDate}T13:00:00.000Z` });
+  return sessionId;
+}
+
+beforeEach(async () => {
+  db = openDatabase(`matias-${newId()}`, { queueOperations: false });
+  const exercise = { scope: "PERSONAL", measure: "REPS", loadDirection: "ADDED", laterality: "BILATERAL", defaultIncrement: null, archivedAt: null };
+  await put("personalExercise", { ...exercise, name: "Press", equipmentType: "BARBELL", bodyweightFactor: null, muscles: [{ muscle: "CHEST", role: "PRIMARY" }, { muscle: "TRICEPS", role: "SECONDARY" }] }, bench);
+  await put("personalExercise", { ...exercise, name: "Dominadas", equipmentType: "BODYWEIGHT", bodyweightFactor: 1, muscles: [{ muscle: "BACK", role: "PRIMARY" }] }, pullUp);
+  const routineId = await put("routine", { name: "R", visibility: "PRIVATE", copiedFromId: null, isActive: true });
+  routineDays = await Promise.all([1, 2, 3, 4, 5, 6, 7].map((dayOfWeek) => put("routineDay", { routineId, dayOfWeek, kind: dayOfWeek <= 2 ? "WORKOUT" : "REST", title: dayOfWeek === 1 ? "Empuje" : null })));
+});
+afterEach(() => db.delete());
+
+describe("consistency", () => {
+  it("rest days are never a miss and a paused week does not break the streak", async () => {
+    for (const date of ["2026-11-30", "2026-12-01", "2026-12-14", "2026-12-16", "2026-12-21"]) await train(date, [[60, 10]]);
+    await put("pausePeriod", { startsOn: "2026-12-08", endsOn: "2026-12-10", reason: "TRAVEL" });
+    const c = (await loadConsistency(db, TODAY))!;
+    expect(c.streak).toBe(2);
+    expect(c.week).toEqual({ done: 1, planned: 2, met: false });
+    const week = c.weeks.at(-1)!;
+    expect(week.map((d) => d.kind)).toEqual(["done", "empty", "rest", "future", "future", "future", "future"]);
+    expect(week[0]).toMatchObject({ date: "2026-12-21", sets: 1, title: "Empuje" });
+  });
+
+  it("has nothing to measure without a routine", async () => {
+    await db.table("routine").clear();
+    expect(await loadConsistency(db, TODAY)).toBeNull();
+  });
+});
+
+describe("totals", () => {
+  it("counts sessions and work sets inside the range only", async () => {
+    await train("2026-08-01", [[60, 10]]);
+    await train("2026-12-21", [[60, 10], [60, 9]]);
+    expect(await loadTotals(db, { today: TODAY, range: "4w" })).toEqual({ sessions: 1, sets: 2 });
+    expect(await loadTotals(db, { today: TODAY, range: "all" })).toEqual({ sessions: 2, sets: 3 });
+  });
+});
+
+describe("strength", () => {
+  it("takes the best set of each session and respects the range", async () => {
+    await train("2026-08-01", [[50, 10]]);
+    await train("2026-12-01", [[60, 10], [60, 12]]);
+    const input = { today: TODAY, exerciseId: null };
+    expect((await loadStrength(db, { ...input, range: "12w" })).points).toEqual([{ date: "2026-12-01", value: 84 }]);
+    expect((await loadStrength(db, { ...input, range: "all" })).points).toHaveLength(2);
+  });
+
+  it("asks for body weight when the exercise moves the body, then uses it", async () => {
+    await train("2026-12-01", [[10, 5]], pullUp);
+    const input = { today: TODAY, exerciseId: pullUp, range: "12w" as const };
+    expect(await loadStrength(db, input)).toMatchObject({ needsBodyWeight: true, points: [] });
+    await put("bodyWeightEntry", { localDate: "2026-12-01", weightKg: 75 });
+    const strength = await loadStrength(db, input);
+    expect(strength.points[0]!.value).toBeCloseTo(99.2, 1);
+    expect(strength.relative[0]!.value).toBeCloseTo(1.32, 2);
+  });
+});
+
+it("averages body weight over seven days and keeps the goal", async () => {
+  await put("bodyWeightEntry", { localDate: "2026-12-10", weightKg: 80 });
+  await put("bodyWeightEntry", { localDate: "2026-12-12", weightKg: 78 });
+  await setGoal(db, 75);
+  await setGoal(db, 74);
+  const body = await loadBody(db, { today: TODAY, range: "4w" });
+  expect(body.average.map((p) => p.value)).toEqual([80, 79]);
+  expect(body.goal).toBe(74);
+  expect(await db.table("weightGoal").count()).toBe(1);
+  await setGoal(db, null);
+  expect((await loadBody(db, { today: TODAY, range: "4w" })).goal).toBeNull();
+});
+
+it("counts one set for the primary muscle and half for the secondary, this week only", async () => {
+  await train("2026-12-14", [[60, 10]]);
+  await train("2026-12-21", [[60, 10], [60, 9]]);
+  expect(await loadMuscles(db, TODAY)).toEqual([{ muscle: "CHEST", sets: 2 }, { muscle: "TRICEPS", sets: 1 }]);
+});
+
+it("lists sessions newest first and correcting a set keeps its date", async () => {
+  await train("2026-12-14", [[60, 10]]);
+  const id = await train("2026-12-21", [[60, 10], [60, 9]]);
+  const history = await loadHistory(db, { today: TODAY, range: "12w", limit: 1 });
+  expect(history).toMatchObject({ total: 2, rows: [{ title: "Empuje", sets: 2, exercises: 1 }] });
+  const set = (await loadSession(db, id))!.groups[0]!.sets[1]!;
+  await correctSet(db, set.id, { weight: 62.5, amount: 8 }, "2026-12-23T10:00:00.000Z", newId());
+  expect((await loadSession(db, id))!.groups[0]!.sets[1]).toMatchObject({ id: set.id, weight: 62.5, reps: 8, performedAt: set.performedAt });
+});
+
+describe("profile", () => {
+  it("keeps one open phase and leaves no zero-day phase when corrected the same day", async () => {
+    await setPhase(db, "BULK", "2026-12-01");
+    await setPhase(db, "CUT", TODAY);
+    await setPhase(db, "MAINTAIN", TODAY);
+    const rows = await db.table("bodyPhase").orderBy("startedOn").toArray();
+    expect(rows.map((r) => [r.phase, r.endedOn])).toEqual([["BULK", "2026-12-22"], ["MAINTAIN", null]]);
+  });
+
+  it("ending a period early keeps the days that already happened", async () => {
+    await savePeriod(db, "deloadPeriod", { id: newId(), startsOn: "2026-12-21", endsOn: "2026-12-27" });
+    await endPeriod(db, "deloadPeriod", (await loadProfile(db, TODAY)).deload!, TODAY);
+    expect(await db.table("deloadPeriod").toArray()).toMatchObject([{ startsOn: "2026-12-21", endsOn: "2026-12-22" }]);
+    expect((await loadProfile(db, TODAY)).deload).toBeNull();
+  });
+
+  it("exports the person's data without the global catalogue", async () => {
+    await db.table("exercise").put({ id: newId(), scope: "GLOBAL", name: "Sentadilla", clientUpdatedAt: "" });
+    const { data } = (await exportData(db)) as { data: Record<string, unknown[]> };
+    expect(data.exercise).toHaveLength(2);
+    expect(data).not.toHaveProperty("outbox");
+  });
+});

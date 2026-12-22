@@ -3,61 +3,84 @@
 
 "use client";
 
-import { es } from "@matias/i18n";
+import { Check } from "@phosphor-icons/react/dist/ssr/Check";
+import { es, interpolate } from "@matias/i18n";
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Segmented } from "@/components/ui/choice";
+import { Matias } from "@/components/ui/matias";
+import { panelClass } from "@/components/ui/panel";
 import { getDb } from "@/lib/db";
 import { createRoutine } from "@/lib/routine-data";
 import { useBusy } from "@/lib/use-busy";
 
 const t = es.routines;
+/** Repartos con descanso entre medio: un punto de partida, cada día se cambia con un toque. */
+const PRESETS = [[1, 3, 5], [1, 2, 4, 5], [1, 2, 3, 5, 6], [1, 2, 3, 4, 5, 6]];
+const WEEK = 7;
+const PRESET_OPTIONS = PRESETS.map((days) => ({ value: days.join(), label: interpolate(t.setup.preset, { n: days.length }) }));
 
 /** Primera vez: solo los días. Todo lo demás tiene un valor que sirve y se cambia después. */
 export function RoutineSetup() {
-  const [days, setDays] = useState<ReadonlySet<number>>(new Set());
+  const [days, setDays] = useState<ReadonlySet<number>>(new Set(PRESETS[0]));
   const [name, setName] = useState<string>(t.setup.defaultName);
   const [missing, setMissing] = useState(false);
   const [busy, run] = useBusy();
   const id = useId();
+  const choose = (next: ReadonlySet<number>) => { setDays(next); setMissing(false); };
   const toggle = (day: number) => {
     const next = new Set(days);
     if (!next.delete(day)) next.add(day);
-    setDays(next);
-    setMissing(false);
+    choose(next);
   };
   const create = () => {
     if (days.size === 0) { setMissing(true); return; }
     void run(async () => createRoutine(await getDb(), name.trim() || t.setup.defaultName, days));
   };
   return (
-    <form className="flex max-w-[640px] flex-1 flex-col gap-32" onSubmit={(e) => { e.preventDefault(); if (!busy) create(); }}>
-      <header className="flex flex-col gap-8">
-        <h1 className="text-title-1">{t.setup.title}</h1>
-        <p className="text-text-muted">{es.today.noRoutine.body}</p>
+    <form
+      className="mx-auto grid w-full max-w-[1120px] flex-1 content-start items-center gap-x-64 gap-y-32 expanded:content-center expanded:grid-cols-2"
+      onSubmit={(e) => { e.preventDefault(); if (!busy) create(); }}
+    >
+      <header className="flex flex-col gap-12 expanded:self-end">
+        <Matias size={96} className="mb-12 hidden expanded:block" />
+        <h1 className="text-title-1 expanded:text-display">{t.setup.title}</h1>
+        <p className="max-w-[48ch] text-text-muted">{es.today.noRoutine.body}</p>
       </header>
-      <fieldset className="flex flex-col gap-12" aria-describedby={missing ? `${id}-error` : undefined}>
-        <legend className="mb-12 text-title-2 font-serif">{t.setup.days}</legend>
-        <div className="flex gap-4">
+
+      <fieldset className={`${panelClass} flex min-w-0 flex-col gap-16 expanded:row-span-2`} aria-describedby={missing ? `${id}-error` : undefined}>
+        <legend className="sr-only">{t.setup.days}</legend>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-16 gap-y-4">
+          <p aria-hidden className="font-serif text-title-2">{t.setup.days}</p>
+          <p aria-live="polite" className="text-label font-normal text-text-muted">{interpolate(t.setup.split, { days: days.size, rest: WEEK - days.size })}</p>
+        </div>
+        <Segmented compact label={t.setup.presets} options={PRESET_OPTIONS} value={[...days].sort().join()} onChange={(preset) => choose(new Set(preset.split(",").map(Number)))} />
+        <div className="flex gap-4 expanded:flex-col expanded:gap-0">
           {es.app.days.map((label, i) => {
             const on = days.has(i + 1);
             return (
               <button
                 key={label} type="button" aria-pressed={on} aria-label={label} onClick={() => toggle(i + 1)}
-                className={`flex h-[80px] min-w-0 flex-1 items-center justify-center rounded-card border text-body transition-colors ${on ? "border-accent bg-accent text-accent-contrast" : "rest-hatch border-border text-text-muted"}`}
+                className={`flex h-[72px] min-w-0 flex-1 flex-col items-center justify-center gap-4 rounded-card border transition-colors duration-[120ms] expanded:h-auto expanded:min-h-[56px] expanded:flex-none expanded:flex-row expanded:gap-16 expanded:rounded-none expanded:border-0 expanded:border-t expanded:border-border expanded:px-4 expanded:hover:bg-surface-2 ${on ? "border-accent" : "border-border text-text-muted"}`}
               >
-                <span className={`rounded-field px-4 ${on ? "" : "bg-bg"}`}>{es.app.daysShort[i]}</span>
+                <span aria-hidden className="expanded:hidden">{es.app.daysShort[i]}</span>
+                <span className="hidden expanded:block">{label}</span>
+                <span className="ml-auto hidden text-label font-normal text-text-muted expanded:block">{on ? t.workout : t.rest}</span>
+                <span aria-hidden className={`flex size-24 items-center justify-center rounded-full border transition-colors duration-[120ms] ${on ? "border-accent bg-accent text-accent-contrast" : "border-border"}`}>{on && <Check size={14} weight="bold" />}</span>
               </button>
             );
           })}
         </div>
-        <p className="text-label font-normal text-text-muted">{t.restNote}</p>
         {missing && <p id={`${id}-error`} role="alert" className="text-label text-danger">{t.setup.needDay}</p>}
       </fieldset>
-      <div className="flex flex-col gap-4">
-        <label htmlFor={id} className="text-label text-text-muted">{t.setup.name}</label>
-        <input id={id} value={name} maxLength={200} autoComplete="off" onChange={(e) => setName(e.target.value)} className="min-h-touch rounded-field border border-border bg-surface px-12" />
+
+      <div className="flex flex-col gap-24 expanded:max-w-[440px] expanded:self-start">
+        <div className="flex flex-col gap-4">
+          <label htmlFor={id} className="text-label text-text-muted">{t.setup.name}</label>
+          <input id={id} value={name} maxLength={200} autoComplete="off" onChange={(e) => setName(e.target.value)} className="min-h-touch rounded-field border border-border bg-surface px-12" />
+        </div>
+        <Button type="submit" busy={busy} className="min-h-[56px] text-body!">{t.setup.create}</Button>
       </div>
-      <Button type="submit" busy={busy} className="mt-auto min-h-[56px] medium:mt-0">{t.setup.create}</Button>
     </form>
   );
 }

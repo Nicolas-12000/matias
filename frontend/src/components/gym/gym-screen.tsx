@@ -7,7 +7,7 @@ import { es, formatNumber, interpolate } from "@matias/i18n";
 import { TYPICAL_BARBELL } from "@matias/local-db";
 import { validateBarWeight, validatePlate } from "@matias/engine";
 import { Plus } from "@phosphor-icons/react/dist/ssr/Plus";
-import Link from "next/link";
+import { BackLink } from "@/components/ui/back-link";
 import { useId, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Segmented, ToggleChip } from "@/components/ui/choice";
@@ -30,12 +30,13 @@ export function GymScreen() {
   return (
     <div className="flex flex-col gap-32">
       <header className="flex flex-col gap-8">
+        <BackLink href="/app/profile" name={es.profile.title} />
         <h1 className="text-title-1">{t.title}</h1>
         <p className="max-w-[65ch] text-text-muted">{t.intro} {t.autosave}</p>
       </header>
       {view && (
-        <div className="grid items-start gap-32 expanded:grid-cols-[minmax(0,1fr)_minmax(320px,440px)] expanded:gap-48">
-          <div className="flex max-w-[640px] flex-col gap-32">
+        <div className="grid items-start gap-32 expanded:grid-cols-[minmax(0,1fr)_minmax(320px,440px)] expanded:gap-24">
+          <div className="grid min-w-0 gap-32 expanded:gap-24 large:grid-cols-2 large:[&>*:nth-child(n+3)]:col-span-2">
             <Gyms view={view} />
             <Group title={t.unit}>
               <div className="max-w-[240px]"><Segmented label={t.unit} options={UNITS} value={view.unit} onChange={(next) => void getDb().then((db) => setGymUnit(db, next))} /></div>
@@ -46,8 +47,6 @@ export function GymScreen() {
           <Preview view={view} />
         </div>
       )}
-      {/* En el celular la barra inferior no tiene lugar para este enlace. */}
-      <Link href="/app/about" className="inline-flex min-h-touch items-center self-start text-label text-text-muted underline underline-offset-4 expanded:hidden">{es.about.title}</Link>
     </div>
   );
 }
@@ -135,7 +134,7 @@ function RackFields({ view: { unit, rack } }: { view: GymView }) {
 function Group({ title, help, error, children }: { title: string; help?: string; error?: string | null; children: ReactNode }) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-12">
+    <section aria-labelledby={id} className="flex min-w-0 flex-col gap-12 expanded:rounded-card expanded:border expanded:border-border expanded:bg-surface expanded:p-24">
       <h2 id={id} className="text-title-2">{title}</h2>
       {children}
       {help && <p className="text-label font-normal text-text-muted">{help}</p>}

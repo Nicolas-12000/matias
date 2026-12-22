@@ -35,16 +35,16 @@ export function WeekStrip({ days, selected, onSelect }: Props) {
 
 export function WeekList({ days, selected, onSelect }: Props) {
   return (
-    <nav aria-label={es.routines.dayPicker} className="hidden w-[280px] shrink-0 expanded:block">
+    <nav aria-label={es.routines.dayPicker} className="hidden w-[260px] shrink-0 expanded:block">
       <ul className="sticky top-32 flex flex-col gap-4">
         {days.map((day) => (
           <li key={day.id}>
             <button
               type="button" aria-current={day.id === selected ? "true" : undefined} onClick={() => onSelect(day.id)}
-              className={`flex min-h-64 w-full flex-col justify-center rounded-card border px-16 text-left ${day.id === selected ? "border-accent bg-surface" : "border-border"} ${day.kind === "REST" ? "rest-hatch text-text-muted" : ""}`}
+              className={`flex min-h-64 w-full flex-col justify-center rounded-card border px-16 text-left transition-colors duration-[120ms] ${day.id === selected ? "border-accent bg-surface" : day.kind === "REST" ? "border-transparent hover:bg-surface" : "border-border bg-surface hover:bg-surface-2"} ${day.kind === "REST" ? "text-text-muted" : ""}`}
             >
-              <span className={day.kind === "REST" ? "-mx-4 self-start bg-bg px-4" : ""}>{day.title || dayName(day)}</span>
-              {day.kind === "WORKOUT" && <span className="text-label font-normal text-text-muted">{day.title ? `${dayName(day)} · ` : ""}{summary(day)}</span>}
+              <span>{(day.kind === "WORKOUT" && day.title) || dayName(day)}</span>
+              <span className="text-label font-normal text-text-muted">{day.kind === "WORKOUT" && day.title ? `${dayName(day)} · ` : ""}{summary(day)}</span>
             </button>
           </li>
         ))}

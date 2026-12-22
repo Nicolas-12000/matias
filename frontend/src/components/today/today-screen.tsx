@@ -21,12 +21,16 @@ import { Button, IconButton } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { getDb, useLive, write } from "@/lib/db";
 import { loadToday, type TodayData } from "@/lib/today-data";
+import { useViewState } from "@/lib/use-view-state";
+import { localDate } from "@/lib/workout-text";
 import { useBusy } from "@/lib/use-busy";
 import { useIdleClose, useWakeLock } from "@/lib/use-idle-close";
 import { DayPicker, UnfinishedSheet } from "./day-picker";
 import { ExerciseCard, type CardActions, type Warmup } from "./exercise-card";
 import { IncompleteSheet, SessionSummary, type IncompleteReason } from "./session-sheets";
+import { WeekOverview } from "./week-overview";
 import { SetSheet } from "./set-sheet";
+import { Support } from "./support";
 
 const t = es.today;
 const SWIPE_MIN_PX = 64;
@@ -37,7 +41,11 @@ type OpenSheet = { kind: "set"; row: WorkoutRow } | { kind: "days" } | { kind: "
 
 export function TodayScreen() {
   useIdleClose();
-  const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  // El día elegido vale solo por hoy: mañana vuelve a mandar el calendario.
+  const [stored, setStored] = useViewState("today-day", { inUrl: false });
+  const today = localDate();
+  const selectedDay = stored?.startsWith(`${today}|`) ? stored.slice(today.length + 1) : null;
+  const setSelectedDay = (id: string) => setStored(`${today}|${id}`);
   const data = useLive((db) => loadToday(db, selectedDay), [selectedDay]);
   if (data === undefined) return <TodaySkeleton />;
   if (data === null) {
@@ -140,7 +148,8 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
           </h1>
           {session && training && <Button variant="ghost" onClick={tryFinish} className="-mr-16 shrink-0">{t.finishShort}</Button>}
         </div>
-        {training && (
+        {!session && !summary && <WeekOverview data={data} onPick={onPickDay} />}
+        {session && training && (
           <div className="flex flex-col gap-8">
             <Braid groups={exercises.map((e) => ({ id: e.exerciseId, done: e.rows.map((r) => r.saved !== null) }))} label={interpolate(t.progress, { done: doneCount, total: total.length })} />
             <p className="flex justify-between gap-12 text-caption text-text-muted">
@@ -153,6 +162,9 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
 
       {data.autoClosed && <AutoClosedNotice sessionId={data.autoClosed} />}
 
+      {!training && (
+        <div className="flex flex-1 gap-24">
+          <div className="flex min-w-0 flex-1 flex-col large:rounded-card large:border large:border-border large:bg-surface large:p-24">
       {resting && <EmptyState title={t.rest.title} body={t.rest.body}><Button variant="secondary" onClick={() => setSheet({ kind: "days" })}>{t.rest.action}</Button></EmptyState>}
 
       {summary && !resting && (
@@ -165,12 +177,16 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
       {!resting && !summary && !exercise && (
         <EmptyState title={t.emptyDay.title} body={t.emptyDay.body}><Link href="/app/routines" className={linkButton}>{t.emptyDay.action}</Link></EmptyState>
       )}
+          </div>
+          <Support exercise={null} />
+        </div>
+      )}
 
       {training && (
-        <div className="flex flex-1 gap-32 expanded:gap-48">
+        <div className="flex flex-1 gap-24 expanded:items-start">
           <ExerciseList exercises={exercises} current={index} onPick={goTo} />
           <div
-            className="flex max-w-[720px] min-w-0 flex-1 flex-col gap-24"
+            className="flex min-w-0 flex-1 flex-col gap-24 self-stretch expanded:self-start expanded:rounded-card expanded:border expanded:border-border expanded:bg-surface expanded:p-24"
             onTouchStart={(e) => { const p = e.touches[0]; touch.current = p ? { x: p.clientX, y: p.clientY } : null; }}
             onTouchEnd={(e) => {
               const p = e.changedTouches[0];
@@ -190,6 +206,7 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
             <div className="exercise-panel"><ExerciseCard key={exercise.exerciseId} exercise={exercise} busy={busy} actions={actions} /></div>
             <PrimaryAction exercises={exercises} index={index} busy={busy} actions={actions} onGo={goTo} onFinish={tryFinish} />
           </div>
+          <Support exercise={{ id: exercise.exerciseId, name: exercise.name }} />
         </div>
       )}
 
@@ -234,7 +251,7 @@ function PrimaryAction({ exercises, index, busy, actions, onGo, onFinish }: {
     onClick = onFinish;
   }
   return (
-    <div className="sticky bottom-[calc(56px+env(safe-area-inset-bottom))] z-10 -mx-margin mt-auto bg-bg px-margin py-12 expanded:static expanded:mx-0 expanded:mt-0 expanded:px-0">
+    <div className="sticky bottom-[calc(56px+env(safe-area-inset-bottom))] z-10 -mx-margin mt-auto bg-bg px-margin py-12 expanded:static expanded:mx-0 expanded:mt-0 expanded:bg-transparent expanded:p-0">
       <Button busy={busy} onClick={onClick} className="min-h-[56px] w-full text-body!">{label}</Button>
     </div>
   );
@@ -243,8 +260,8 @@ function PrimaryAction({ exercises, index, busy, actions, onGo, onFinish }: {
 /** Desde 840 px, la lista de ejercicios acompaña al detalle (DESIGN.md §4.3). */
 function ExerciseList({ exercises, current, onPick }: { exercises: WorkoutExercise[]; current: number; onPick: (index: number) => void }) {
   return (
-    <nav aria-label={t.exercises} className="hidden w-[280px] shrink-0 expanded:block">
-      <ol className="sticky top-32 flex flex-col">
+    <nav aria-label={t.exercises} className="hidden w-[240px] shrink-0 expanded:block">
+      <ol className="sticky top-32 flex flex-col rounded-card border border-border bg-surface p-8">
         {exercises.map((e, i) => {
           const saved = e.rows.filter((r) => r.saved).length;
           return (

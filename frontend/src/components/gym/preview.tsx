@@ -28,7 +28,7 @@ export function Preview({ view: { unit, barWeight, plates } }: { view: GymView }
         <h2 className="text-title-2">{t.preview}</h2>
         <p className="text-metric whitespace-nowrap"><span key={weight} className="value-roll">{formatNumber(weight)}</span> <span className="text-label text-text-muted">{es.app.units[unit]}</span></p>
       </div>
-      <Barbell plates={plateBreakdown(weight, profile) ?? []} />
+      <Barbell plates={plateBreakdown(weight, profile) ?? []} unit={unit} />
       <p aria-live="polite" className="text-label text-text-muted">{platesText({ profile }, weight)}</p>
       <div role="group" aria-label={t.buildable} className="grid grid-cols-4 gap-4">
         {weights.map((w) => (

@@ -18,6 +18,18 @@ export function weekStart(date: string): string {
   return localDate(at);
 }
 
+/** Suma días a una fecha local. Al mediodía, para que un cambio de hora no corra el día. */
+export function shiftDate(date: string, days: number): string {
+  const at = new Date(`${date}T12:00:00`);
+  at.setDate(at.getDate() + days);
+  return localDate(at);
+}
+
+const shortDate = new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "short" });
+const longDate = new Intl.DateTimeFormat("es-CO", { weekday: "long", day: "numeric", month: "long" });
+export const formatDate = (date: string, style: "short" | "long" = "short"): string =>
+  (style === "short" ? shortDate : longDate).format(new Date(`${date}T12:00:00`));
+
 export const planText = (config: Pick<RoutineExerciseConfig, "sets" | "repRange">): string =>
   interpolate(es.today.plan, { sets: config.sets, min: config.repRange.min, max: config.repRange.max });
 

@@ -3,7 +3,7 @@
 
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { count, createRoutineWithBench } from "./helpers";
+import { count, createRoutineWithBench, seedLastWeek } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await createRoutineWithBench(page);
@@ -61,6 +61,56 @@ test("buttons answer to the cursor", async ({ page, hasTouch }) => {
   await button.hover();
   await expect.poll(veil).not.toBe("none");
   expect(await button.evaluate((el) => getComputedStyle(el).cursor)).toBe("pointer");
+});
+
+test("a record is announced once, does not move the next button and shows in the summary", async ({ page }) => {
+  await seedLastWeek(page, [[60, 12], [60, 12], [60, 12]]);
+  await page.reload();
+  const thumb = page.getByRole("button", { name: /^Guardar serie \d ·/ });
+  await expect(thumb).toHaveText("Guardar serie 1 · 65 kg × 8");
+  // La primera serie cambia la pantalla (se van las aproximaciones), así que el récord se mide en la segunda.
+  await thumb.click();
+  await expect(thumb).toHaveText(/^Guardar serie 2/);
+  await expect(page.getByText(/^Récord en/)).toHaveCount(0);
+  const before = await thumb.boundingBox();
+  await page.getByRole("button", { name: "Corregir serie 2: 8" }).click();
+  await page.getByRole("textbox", { name: /reps/ }).fill("12");
+  await page.getByRole("dialog").getByRole("button", { name: /Guardar serie 2/ }).click();
+  const note = page.getByRole("status").filter({ hasText: "Récord en press de banca con barra" });
+  await expect(note).toContainText("65 kg × 12");
+  await expect(note).toContainText("Antes: 60 kg × 12");
+  await expect(thumb).toHaveText(/^Guardar serie 3/);
+  expect((await thumb.boundingBox())!.y).toBeCloseTo(before!.y, 0);
+  await page.waitForTimeout(700);
+  await thumb.click();
+  await page.getByRole("button", { name: "Terminar entreno" }).click();
+  await expect(page.getByRole("heading", { name: /Entreno guardado/ })).toBeVisible();
+  await expect(page.getByText("Récord en press de banca con barra")).toBeVisible();
+  // Al volver sigue ahí, pero ya no se vuelve a animar.
+  await page.reload();
+  await expect(page.getByText("Récord en press de banca con barra")).toBeVisible();
+  await expect(page.locator(".fresh")).toHaveCount(0);
+});
+
+test("the summary says which weight goes up and from where", async ({ page }) => {
+  await seedLastWeek(page, [[60, 12], [60, 12], [60, 12]]);
+  await page.reload();
+  for (const n of [1, 2, 3]) {
+    await page.getByRole("button", { name: `Corregir serie ${n}: 8` }).click();
+    await page.getByRole("textbox", { name: /reps/ }).fill("12");
+    await page.getByRole("dialog").getByRole("button", { name: /Guardar serie/ }).click();
+    await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", String(n));
+  }
+  await page.getByRole("button", { name: "Terminar entreno" }).click();
+  const row = page.getByRole("listitem").filter({ hasText: "Press de banca con barra" }).filter({ hasText: "antes 65 kg" });
+  await expect(row).toContainText("70 kg × 8");
+});
+
+test("Matías stays still for people who prefer less motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/app/progress");
+  await expect(page.locator(".pose")).toBeVisible();
+  expect(await page.evaluate(() => document.getAnimations().filter((a) => a.effect?.getTiming().duration as number > 120).length)).toBe(0);
 });
 
 for (const path of ["/", "/about", "/guides", "/guides/double-progression", "/guides/relative-strength", "/app", "/app/routines", "/app/gym", "/app/progress", "/app/profile"]) {

@@ -49,6 +49,7 @@ export const motion = {
   fast: { ms: 120, curve: standard },
   base: { ms: 200, curve: standard },
   slow: { ms: 320, curve: standard },
+  celebrate: { ms: 600, curve: standard },
   exit: { ms: 160, curve: "cubic-bezier(0.4, 0, 1, 1)" },
 } as const;
 

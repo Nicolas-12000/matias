@@ -101,10 +101,44 @@
 
 .set-saved { animation: settle var(--motion-slow); }
 @keyframes settle { from { background: var(--surface-2); } }
-.check-draw { stroke-dasharray: 1; animation: draw var(--motion-base) both; }
+.check-draw path, .fresh .day-filled .check-mark path { stroke-dasharray: 1; animation: draw var(--motion-base) both; }
 @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 .value-roll { display: inline-block; animation: roll var(--motion-base); }
 @keyframes roll { from { translate: 0 0.4em; opacity: 0; } }
+
+/* Récord personal: el número crece, la línea se traza y Matías levanta la oreja (DESIGN.md §5.4). Menos de 1 s. */
+.record-mark { position: relative; display: inline-block; transform-origin: 0 100%; }
+.record-mark::after { content: ""; position: absolute; inset: auto 0 -2px; height: 2px; background: var(--accent); transform-origin: 0 50%; }
+.ear-raised { rotate: 20deg; }
+.fresh .record-mark { animation: grow var(--motion-slow); }
+.fresh .record-mark::after, .set-saved .record-mark::after { animation: trace var(--motion-celebrate) both; }
+.fresh .ear-raised { animation: perk var(--motion-slow) 200ms backwards; }
+@keyframes grow { from { scale: 0.7; opacity: 0; } }
+@keyframes trace { from { scale: 0 1; } }
+@keyframes perk { from { rotate: 0deg; } }
+
+/* Cierre del entreno: el día de hoy se llena y cada peso rueda del viejo al nuevo. */
+.fresh .day-filled .fill { animation: fill var(--motion-slow) 200ms backwards; }
+.fresh .day-filled .check-mark path { animation-delay: 440ms; }
+@keyframes fill { from { scale: 0; } }
+.rolling { display: inline-grid; overflow: clip; vertical-align: bottom; justify-items: end; }
+.rolling > * { grid-area: 1 / 1; }
+.rolling-from { animation: roll-out var(--motion-slow) calc(300ms + var(--i) * 60ms) both; }
+.rolling-to { animation: roll-in var(--motion-slow) calc(300ms + var(--i) * 60ms) both; }
+@keyframes roll-out { to { translate: 0 -100%; visibility: hidden; } }
+@keyframes roll-in { from { translate: 0 100%; } }
+
+/* Matías echado: un solo gesto al llegar y se queda quieto. */
+.wonder, .doze { transform-box: fill-box; transform-origin: 50% 90%; }
+.wonder { animation: wonder var(--motion-celebrate) 320ms; }
+.doze { animation: doze var(--motion-celebrate) 320ms backwards; }
+.eyes-open { opacity: 0; animation: eyes var(--motion-celebrate) 320ms backwards step-end; }
+.eyes-closed { animation: eyelids var(--motion-celebrate) 320ms backwards step-end; }
+@keyframes wonder { 40%, 60% { rotate: -5deg; } }
+@keyframes doze { from { translate: 0 -5px; } }
+@keyframes eyes { from { opacity: 1; } 70% { opacity: 0; } }
+@keyframes eyelids { from { opacity: 0; } 70% { opacity: 1; } }
+
 .fade-note { animation: note 2s linear forwards; }
 @keyframes note { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
 
@@ -125,8 +159,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   .braid .done { transition: none; animation: none; }
-  .set-saved, .value-roll, .check-draw { animation: none; }
-  .check-draw { stroke-dasharray: none; }
+  .set-saved, .value-roll { animation: none; }
+  .check-draw path, .fresh .day-filled .check-mark path { stroke-dasharray: none; animation: none; }
+  .fresh :is(.record-mark, .ear-raised, .fill), .fresh .record-mark::after, .set-saved .record-mark::after, .wonder, .doze, .eyes-open, .eyes-closed, .rolling > * { animation: none; }
+  .rolling-from { display: none; }
+  .fresh { animation: fade var(--motion-base); }
   .sheet, .sheet[open] { translate: 0 0; }
   @starting-style { .sheet[open] { translate: 0 0; } }
   ::view-transition-old(exercise), ::view-transition-new(exercise) { animation-name: fade; }

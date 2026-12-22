@@ -12,6 +12,7 @@ import { useState } from "react";
 import { BarChoice } from "@/components/gym/bar-choice";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/choice";
+import { CheckMark } from "@/components/ui/check-mark";
 import { Sheet } from "@/components/ui/sheet";
 import { barName } from "@/lib/gym-data";
 import { planText, reasonOf } from "@/lib/workout-text";
@@ -111,13 +112,13 @@ function SetTable({ exercise, active, busy, actions }: { exercise: WorkoutExerci
         </tr>
       </thead>
       <tbody>
-        {rows.map((row) => <SetRow key={`${row.setNumber}${row.side}`} row={row} unit={unit} active={row === active} busy={busy} actions={actions} />)}
+        {rows.map((row) => <SetRow key={`${row.setNumber}${row.side}`} row={row} unit={unit} active={row === active} record={row.saved !== null && (exercise.record?.setIds.includes(row.saved.id) ?? false)} busy={busy} actions={actions} />)}
       </tbody>
     </table>
   );
 }
 
-export function SetRow({ row, unit, active, busy, actions }: { row: WorkoutRow; unit: WeightUnit; active: boolean; busy: boolean; actions: Pick<CardActions, "save" | "edit"> }) {
+export function SetRow({ row, unit, active, record = false, busy, actions }: { row: WorkoutRow; unit: WeightUnit; active: boolean; record?: boolean; busy: boolean; actions: Pick<CardActions, "save" | "edit"> }) {
   const { saved, previous } = row;
   const n = row.side ? `${row.setNumber} ${es.app.sides[row.side]}` : String(row.setNumber);
   const weight = row.weight === null ? t.chooseWeight : formatNumber(row.weight);
@@ -134,7 +135,7 @@ export function SetRow({ row, unit, active, busy, actions }: { row: WorkoutRow; 
       </td>
       <td>
         <button type="button" className={`${cell} ${isText ? "text-label! text-accent" : ""}`} onClick={() => actions.edit(row)} aria-label={`${interpolate(t.editSet, { n })}: ${weight} ${isText ? "" : es.app.units[unit]}`}>
-          <span key={weight} className="value-roll">{weight}</span>
+          <span key={weight} className={`value-roll ${record ? "record-mark" : ""}`}>{weight}</span>
         </button>
       </td>
       <td>
@@ -150,9 +151,7 @@ export function SetRow({ row, unit, active, busy, actions }: { row: WorkoutRow; 
           className="mx-auto flex size-touch items-center justify-center"
         >
           <span className={`flex size-32 items-center justify-center rounded-full border ${saved ? "border-success bg-success text-surface" : active ? "border-accent text-accent" : "border-border text-text-muted"}`}>
-            <svg viewBox="0 0 16 16" className="size-16" aria-hidden>
-              <path d="M3 8.5 6.5 12 13 4.5" pathLength={1} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className={saved ? "check-draw" : ""} />
-            </svg>
+            <CheckMark drawn={saved !== null} />
           </span>
         </button>
       </td>

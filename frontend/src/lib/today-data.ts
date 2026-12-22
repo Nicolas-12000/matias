@@ -55,7 +55,7 @@ export async function loadToday(db: MatiasDatabase, selectedDayId: string | null
   const trained = recent.filter((s) => COUNTS.has(s.status)).map((s) => s.localDate);
   return {
     days, day, session, date, gyms, gymId,
-    exercises: day && (day.kind === "WORKOUT" || selectedDayId || session) ? await loadWorkout(db, { today: date, routineDayId: day.id, gymId }) : [],
+    exercises: day && (day.kind === "WORKOUT" || selectedDayId || session) ? await loadWorkout(db, { today: date, routineDayId: day.id, gymId, finished: last }) : [],
     finished: last ? { session: last, canReopen: canReopen({ ...last, lastSetAt: last.finishedAt }, new Date().toISOString(), recent.some((s) => s.startedAt > last.startedAt)) } : null,
     week: computeWeeklyAdherence(days.filter((d) => d.kind === "WORKOUT").length, trained, monday),
     trainedDays: [...new Set(trained)].map((date) => dayOfWeek(new Date(`${date}T12:00:00`))),

@@ -8,10 +8,40 @@ const FINE_FROM_PX = 64;
 /** El dibujo ocupa esta parte del lienzo de 200: recortado aquí, `size` es su alto real y queda centrado. */
 const BOUNDS = "22 35 156 164";
 
+const Piece = ({ id, width = 200 }: { id: string; width?: number }) => <use href={`/brand/matias.svg#${id}`} width={width} height="200" />;
+
+/** La cabeza por piezas, para poder mover una oreja o cerrar los ojos. */
+const Head = ({ raised = false, asleep = false }: { raised?: boolean; asleep?: boolean }) => (
+  <>
+    <Piece id="head" />
+    {raised && <Piece id="cheek" />}
+    <g className={asleep ? "eyes-open" : ""}><Piece id="eyes" /></g>
+    {asleep && <g className="eyes-closed"><Piece id="eyes-closed" /></g>}
+    {/* La oreja gira alrededor de donde nace: ese punto queda en el origen. */}
+    <g transform="translate(62 90)"><g className={raised ? "ear-raised" : ""}><g transform="translate(-62 -90)"><Piece id="ear-left" /></g></g></g>
+    <Piece id="ear-right" />
+  </>
+);
+const Portrait = ({ raised }: { raised?: boolean }) => <><Piece id="bust" /><Head raised={raised} /><Piece id="collar" /></>;
+
 /** Monograma de Matías. Por debajo de 64 px usa el trazo grueso: el fino se pierde (DESIGN.md §1.3). */
 export const Matias = ({ size, className = "" }: { size: number; className?: string }) => (
   <svg width={Math.round((size * 156) / 164)} height={size} viewBox={BOUNDS} className={`matias shrink-0 ${className}`} aria-hidden>
-    <use href={`/brand/matias.svg#${size < FINE_FROM_PX ? "bold" : "fine"}`} width="200" height="200" />
+    {size < FINE_FROM_PX ? <Piece id="bold" /> : <Portrait />}
+  </svg>
+);
+
+/** El monograma de un récord: levanta una oreja (DESIGN.md §5.4). */
+export const ProudMatias = () => (
+  <svg width={68} height={72} viewBox={BOUNDS} className="shrink-0 overflow-visible" aria-hidden><Portrait raised /></svg>
+);
+
+/** Matías echado: espera cuando no hay datos y duerme en el día de descanso (DESIGN.md §1.5). */
+export const RestingMatias = ({ asleep = false }: { asleep?: boolean }) => (
+  <svg viewBox="20 60 276 134" className="pose w-full max-w-[240px]" aria-hidden>
+    <Piece id="lying-body" width={300} />
+    <Piece id="lying-paws" width={300} />
+    <g className={asleep ? "doze" : "wonder"}><g transform="translate(0 26)"><Head asleep={asleep} /></g></g>
   </svg>
 );
 
@@ -34,6 +64,6 @@ export const Emblem = ({ className = "" }: { className?: string }) => (
     <text className="emblem-motto"><textPath href="#emblem-bottom" startOffset="50%" textAnchor="middle">{es.site.about.acronym.toUpperCase()}</textPath></text>
     <circle cx="46" cy="200" r="2.5" className="emblem-dot" />
     <circle cx="354" cy="200" r="2.5" className="emblem-dot" />
-    <use href="/brand/matias.svg#fine" className="matias" x="100" y="96" width="200" height="200" />
+    <g className="matias"><g transform="translate(100 96)"><Portrait /></g></g>
   </svg>
 );

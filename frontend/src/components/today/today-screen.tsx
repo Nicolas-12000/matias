@@ -22,9 +22,10 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { getDb, useLive, write } from "@/lib/db";
 import { loadToday, type TodayData } from "@/lib/today-data";
 import { useViewState } from "@/lib/use-view-state";
-import { localDate } from "@/lib/workout-text";
+import { dayOfWeek, localDate } from "@/lib/workout-text";
 import { useBusy } from "@/lib/use-busy";
 import { useIdleClose, useWakeLock } from "@/lib/use-idle-close";
+import { RecordNote, withRecord } from "./record";
 import { DayPicker, UnfinishedSheet } from "./day-picker";
 import { ExerciseCard, type CardActions, type Warmup } from "./exercise-card";
 import { IncompleteSheet, SessionSummary, type IncompleteReason } from "./session-sheets";
@@ -61,6 +62,8 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
   const [sheet, setSheet] = useState<OpenSheet>(null);
   const [again, setAgain] = useState(false);
   const [notes, setNotes] = useState<WorkoutExercise[]>([]);
+  // La serie recién guardada: solo ella celebra, no la que ya estaba al abrir la pantalla.
+  const [justSaved, setJustSaved] = useState<string | null>(null);
   const [busy, run] = useBusy();
   const touch = useRef<{ x: number; y: number } | null>(null);
   useWakeLock(session !== null);
@@ -72,7 +75,7 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
 
   const goTo = (target: number) => {
     if (target === index || !exercises[target]) return;
-    const change = () => flushSync(() => setPicked(target));
+    const change = () => flushSync(() => { setPicked(target); setJustSaved(null); });
     document.documentElement.style.setProperty("--direction", target > index ? "1" : "-1");
     if (document.startViewTransition) document.startViewTransition(change);
     else change();
@@ -84,6 +87,7 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
     // Las llaves nacen en el toque; el ejercicio queda fijo: nunca se cambia solo al completar.
     const ids = { opId: newId(), sessionOpId: newId(), sessionId: newId(), setId: row.saved?.id ?? newId() };
     setPicked(index);
+    setJustSaved(ids.setId);
     navigator.vibrate?.(10);
     void act(async (db, now) => {
       await logSet(db, {
@@ -131,6 +135,9 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
     setIncrement: (increment) => void saveSettings({ increment }),
   };
 
+  const [marked] = exercise ? withRecord([exercise]) : [];
+  // Mientras se vuelve a entrenar, el récord del entreno ya terminado no es de esta tabla.
+  const recordSet = marked?.rows.find((row) => row.saved && marked.record.setIds.includes(row.saved.id));
   const total = exercises.flatMap((e) => e.rows);
   const doneCount = total.filter((r) => r.saved).length;
   const resting = day?.kind === "REST" && !session && !chosen;
@@ -166,11 +173,11 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
       {!training && (
         <div className="flex flex-1 gap-24">
           <div className="flex min-w-0 flex-1 flex-col large:rounded-card large:border large:border-border large:bg-surface large:p-24">
-      {resting && <EmptyState title={t.rest.title} body={t.rest.body}><Button variant="secondary" onClick={() => setSheet({ kind: "days" })}>{t.rest.action}</Button></EmptyState>}
+      {resting && <EmptyState title={t.rest.title} body={t.rest.body} asleep><Button variant="secondary" onClick={() => setSheet({ kind: "days" })}>{t.rest.action}</Button></EmptyState>}
 
       {summary && !resting && (
         <SessionSummary
-          next={exercises} notes={notes} week={data.week} canReopen={finished.canReopen} busy={busy} onAgain={() => { setAgain(true); setPicked(null); }}
+          next={exercises} notes={notes} fresh={notes.length > 0} week={data.week} days={data.days} trainedDays={data.trainedDays} today={dayOfWeek()} canReopen={finished.canReopen} busy={busy} onAgain={() => { setAgain(true); setPicked(null); }}
           onReopen={() => { const opId = newId(); void act((db, now) => reopenSession(db, finished.session.id, now, opId)); }}
         />
       )}
@@ -205,6 +212,8 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
               </div>
             )}
             <div className="exercise-panel"><ExerciseCard key={exercise.exerciseId} exercise={exercise} busy={busy} actions={actions} /></div>
+            {/* En pantallas anchas va debajo del botón: al aparecer no lo corre de lugar. */}
+            {marked && recordSet && <RecordNote key={marked.record.setIds.join()} exercise={marked} fresh={justSaved !== null && marked.record.setIds.includes(justSaved)} className="expanded:order-last" />}
             <PrimaryAction exercises={exercises} index={index} busy={busy} actions={actions} onGo={goTo} onFinish={tryFinish} />
           </div>
           <Support exercise={{ id: exercise.exerciseId, name: exercise.name }} />

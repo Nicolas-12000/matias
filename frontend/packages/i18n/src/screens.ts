@@ -100,10 +100,11 @@ export const today = {
     confirm: "Finalizar igual", back: "Seguir entrenando",
   },
   summary: {
-    title: "¡Eso es! Entreno guardado", week: "{done} de {planned} sesiones esta semana", next: "Lo que viene",
-    line: "{weight} {unit} × {goal}", noChanges: "La próxima vez mantienes los mismos pesos.", notes: "Para tener en cuenta",
+    title: "¡Eso es! Entreno guardado", week: "{done} de {planned} sesiones esta semana", next: "Lo que viene", was: "antes {weight} {unit}",
+    line: "{unit} × {goal}", noChanges: "La próxima vez mantienes los mismos pesos.", notes: "Para tener en cuenta",
     again: "Entrenar otra vez", reopen: "Reabrir entreno",
   },
+  record: { one: "Récord en {name}", many: "{n} récords hoy", before: "Antes: {mark}", weighted: "{weight} {unit} × {amount}", bare: "{amount} {unit}" },
   autoClosed: { text: "Cerramos tu entreno porque quedó abierto. Si te faltó registrar algo, puedes reabrirlo.", reopen: "Reabrir", dismiss: "Entendido", expired: "Ese entreno ya no se puede reabrir." },
 } as const;
 

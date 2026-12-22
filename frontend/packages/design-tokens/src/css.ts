@@ -12,7 +12,7 @@ export function buildCss(): string {
     `:root {\n${vars({ ...colors.light, ...brand.light })}\n${motionVars}\n}`,
     `@media (prefers-color-scheme: dark) {\n  :root:not([data-theme="light"]) {\n${vars({ ...colors.dark, ...brand.dark }).replace(/^/gm, "  ")}\n  }\n}`,
     `:root[data-theme="dark"] {\n${vars({ ...colors.dark, ...brand.dark })}\n}`,
-    `@media (prefers-reduced-motion: reduce) {\n  :root {\n    --motion-fast: 120ms linear;\n    --motion-base: 120ms linear;\n    --motion-slow: 120ms linear;\n    --motion-exit: 120ms linear;\n  }\n}`,
+    `@media (prefers-reduced-motion: reduce) {\n  :root {\n    --motion-fast: 120ms linear;\n    --motion-base: 120ms linear;\n    --motion-slow: 120ms linear;\n    --motion-celebrate: 120ms linear;\n    --motion-exit: 120ms linear;\n  }\n}`,
   ].join("\n\n") + "\n";
 }
 

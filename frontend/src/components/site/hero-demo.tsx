@@ -29,7 +29,7 @@ const START: State = { sets: REPS.map(() => null), rest: 0 };
 const exerciseOf = (sets: Logged[], unit: WeightUnit, bar: number | null): WorkoutExercise => {
   const { now, before } = WEIGHTS[unit];
   return {
-    exerciseId: "demo", name: "Press de banca con barra", unit, step: 2.5, reason: "INCREASE", offerAccepted: false, alerts: [], elsewhere: null, needsIncrement: false,
+    exerciseId: "demo", name: "Press de banca con barra", unit, step: 2.5, reason: "INCREASE", offerAccepted: false, alerts: [], elsewhere: null, needsIncrement: false, record: null,
     config: {
       exerciseId: "demo", sets: REPS.length, repRange: { min: 8, max: 12 }, setScheme: "STRAIGHT", backoffPercent: 10, warmupEnabled: false,
       equipmentType: "BARBELL", measure: "REPS", loadDirection: "ADDED", laterality: "BILATERAL", bodyweightFactor: null,

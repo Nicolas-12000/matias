@@ -19,24 +19,39 @@ const read = async (stream) => { const parts = []; for await (const part of stre
 const send = (options, body) => new Promise((resolve, reject) => httpRequest({ host: "127.0.0.1", ...options }, resolve).on("error", reject).end(body));
 const refused = (type, message = "") => Object.assign(new Error(type), { reply: { __type: type, message } });
 
-async function tokensFor({ client }) {
+async function tokensFor({ client, subject }) {
   // El emisor firma con el nombre por el que lo llaman, y la API solo acepta ese.
-  const form = new URLSearchParams({ grant_type: "client_credentials", client_id: client, client_secret: "local", scope: "openid" }).toString();
+  const form = new URLSearchParams({ grant_type: "client_credentials", client_id: client, client_secret: "local", scope: "openid", ...(subject && { subject }) }).toString();
   const reply = await send({ port: 9000, path: "/default/token", method: "POST", headers: { Host: "oidc:9000", "Content-Type": "application/x-www-form-urlencoded", "Content-Length": Buffer.byteLength(form) } }, form);
   const { access_token: AccessToken, expires_in: ExpiresIn } = JSON.parse(await read(reply));
-  return { AuthenticationResult: { AccessToken, ExpiresIn, RefreshToken: client } };
+  return { AuthenticationResult: { AccessToken, ExpiresIn, RefreshToken: subject ?? client } };
 }
 const byEmail = (email) => accounts.find((a) => a.email === email?.trim().toLowerCase());
-const byClient = (client) => accounts.find((a) => a.client === client);
+const byClient = (key) => accounts.find((a) => (a.subject ?? a.client) === key);
 async function byToken(token) {
   const { sub } = JSON.parse(Buffer.from(token.split(".")[1], "base64url"));
-  return byClient({ "user-local": "matias-user", "user-local-2": "matias-user-2", "admin-local": "matias-admin" }[sub]);
+  return byClient({ "user-local": "matias-user", "user-local-2": "matias-user-2", "admin-local": "matias-admin" }[sub] ?? sub);
+}
+
+/** Aquí no sale ningún correo: quien se invita entra con la contraseña temporal «local» y elige la suya. */
+function welcome({ id, email, role }) {
+  if (byEmail(email)) return;
+  accounts.push({ email, subject: id, client: role === "ADMIN" ? "invited-admin" : "invited", password: "local", invited: true });
+  console.log(`Cuenta invitada: ${email}. Contraseña temporal: local.`);
 }
 
 const operations = {
   async InitiateAuth({ AuthParameters: { USERNAME, PASSWORD } }) {
     const account = byEmail(USERNAME);
     if (!account || account.password !== PASSWORD) throw refused("NotAuthorizedException", "Incorrect username or password.");
+    if (account.invited) return { ChallengeName: "NEW_PASSWORD_REQUIRED", Session: account.subject };
+    return tokensFor(account);
+  },
+  RespondToAuthChallenge({ Session, ChallengeResponses: { NEW_PASSWORD } }) {
+    const account = byClient(Session);
+    if (!account) throw refused("NotAuthorizedException", "Invalid session.");
+    account.password = NEW_PASSWORD;
+    account.invited = false;
     return tokensFor(account);
   },
   GetTokensFromRefreshToken: ({ RefreshToken }) => tokensFor(byClient(RefreshToken)),
@@ -78,6 +93,11 @@ createServer(async (request, response) => {
       delete headers.origin;
       const reply = await send({ port: 8080, path: request.url, method: request.method, headers }, body);
       response.writeHead(reply.statusCode, { ...reply.headers, ...cors });
+      if (request.method === "POST" && request.url === "/v1/admin/users" && reply.statusCode === 201) {
+        const invitation = await read(reply);
+        welcome(JSON.parse(invitation));
+        return response.end(invitation);
+      }
       return reply.pipe(response);
     }
     const operation = operations[request.headers["x-amz-target"]?.split(".")[1]];

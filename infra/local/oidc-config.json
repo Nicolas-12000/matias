@@ -105,6 +105,23 @@
           "claims": {
             "sub": "load-abuser"
           }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "invited",
+          "claims": {
+            "sub": "${subject}"
+          }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "invited-admin",
+          "claims": {
+            "sub": "${subject}",
+            "cognito:groups": [
+              "admin"
+            ]
+          }
         }
       ]
     }

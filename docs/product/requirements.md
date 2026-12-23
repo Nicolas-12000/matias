@@ -17,7 +17,7 @@ Principles: everything comes from the person's own history; the engine never low
 | REQ-ENG-7 | Drop inside the session: reps falling more than `DROP_EXCESS_POINTS` (15) over the person's own average of the last 6 sessions, or a session 1RM more than 5 % under the median of the last 5, suggests holding the weight today | `HOLD_TODAY` |
 | REQ-ENG-8 | Stall by time: at least `STALL_MIN_SESSIONS` (3) sessions of the context in the last `STALL_WINDOW_DAYS` (21), counted from the latest, and none improves on the first of them. Improving is more weight, a better estimated 1RM, more total reps with the same weights, or more sets at the new weight. A break of 14 days or a lower weight starts the comparison again | none |
 | REQ-ENG-9 | Optional one-tap pre-workout check "Bien / Normal / Cansado" (not RIR or RPE, ignorable, local, off by default); "Cansado" means no increase is suggested that day. The check is kept on the session and never removes data: statistics and records always count it. In stall and worsening detection a tired session that did not beat the previous one is not evidence against the person; one that did improve counts in full | none |
-| REQ-ENG-10 | Deload week worked out for the person: between the two dates every exercise keeps its weight, does half the sets (rounded up) and aims at the range minimum. Programming it shows the whole week first, day by day, with sets, reps and weights. The routine itself is never changed, so the normal one returns alone the day after. An exercise never done before has nothing to unload and keeps its normal sets | none |
+| REQ-ENG-10 | Deload week worked out for the person: between the two dates every exercise keeps its weight, does half the sets and half the warm-ups (rounded up, REQ-WARM-8) and aims at the range minimum. Programming it shows the whole week first, day by day, with sets, reps and weights. The routine itself is never changed, so the normal one returns alone the day after. An exercise never done before has nothing to unload and keeps its normal sets | none |
 
 ### Parameters by age (REQ-AGE)
 
@@ -160,8 +160,8 @@ Story: US-17.
 - REQ-WEIGH-6: one weigh-in a week is enough, and the app never asks for more. The weekly rate is the straight line that best fits the weigh-ins of the last 6 weeks, and needs 3 of them across 14 days or more. From it come the estimated date of the goal and a dashed projection of up to 4 weeks on the chart. Weighing more often is welcome and only makes it steadier.
 - REQ-WEIGH-7: with a phase open, the weight chart draws the expected weight next to the real one, from the weight when the phase started: at the middle of the range of REQ-WEIGH-8. Every 4 weeks of the phase it starts again from the real 7-day average of that moment, so it stays realistic; what was expected before is never rewritten by newer weigh-ins. With a goal it never passes it. Moving over the chart (future included) shows the expected weight of each date. It is information, not a diet prescription.
 - REQ-WEIGH-8: with a phase open, one weight message at a time, about the pace and never about the weight of one day. The pace is the slope of a linear regression (Theil-Sen, so one odd weigh-in does not move it) over the weigh-ins since the phase started, at most the last 21 days, in % of the 7-day average per week, shown also in kg. It needs 6 weigh-ins across 14 days or more since the phase started (and 14 days inside the window); before that it only says there is not enough data. Changing phase starts again. Target ranges in % per week: bulk, beginner and intermediate +0.25 to +0.5 (Iraki, Fitschen, Espinar and Helms 2019, Sports 7(7):154); bulk, advanced +0.1 to +0.25 (app convention, the source only says "more conservative"); cut −0.5 to −1 (Helms, Aragon and Fitschen 2014, JISSN 11:20); maintain −0.25 to +0.25 (app convention). In a cut that is faster than the range, `FAST_LOSS_WITH_STRENGTH_DROP` replaces the message when its conditions hold on adjusted relative strength. The detail holds the 4-week projection (current average plus the range, always as two numbers, to 0.1 kg), the pace in % and the goal date; the panel title stays "Peso corporal". No message uses words of failure or blame, mentions food amounts, calories or macros, or claims to know the diet.
-- REQ-WEIGH-9: the training level (beginner, intermediate, advanced; intermediate by default) is a setting of the profile, never inferred. It stays on the device and only changes the bulk range.
-- REQ-WEIGH-10: the weekly pace of each phase has default values and each person can change them in the profile. The defaults come from the values the owner gave (2026-12-23), taken from the gender in the profile, "Hombre", "Mujer" or "Sin decir" ("Sin decir" is the initial one and keeps the ranges of REQ-WEIGH-8). Man: cut, aim of −0.45 kg a week; bulk, +0.2 to +0.4 kg a week. Woman: cut, "gradual" with no number; bulk, +0.15 to +0.3 kg a week. For everyone: maintain, "stable weight" with the ±0.25 % band. A cut is always judged with −0.5 to −1 %, widened down to the aim when the aim is slower, and never beyond 1 %: a faster aim is not accepted. What the person writes wins; then an advanced level (REQ-WEIGH-9) in a bulk; then the defaults. The choice stays on the device, like the level: it is never sent to the server and no one else sees it.
+- REQ-WEIGH-9: the training level (beginner, intermediate, advanced; intermediate by default) is a setting of the profile (REQ-SETTINGS-3) and only changes the bulk range.
+- REQ-WEIGH-10: the weekly pace of each phase has default values and each person can change them in the profile. The defaults come from the values the owner gave (2026-12-23), taken from the gender in the profile, "Hombre", "Mujer" or "Sin decir" ("Sin decir" is the initial one and keeps the ranges of REQ-WEIGH-8). Man: cut, aim of −0.45 kg a week; bulk, +0.2 to +0.4 kg a week. Woman: cut, "gradual" with no number; bulk, +0.15 to +0.3 kg a week. For everyone: maintain, "stable weight" with the ±0.25 % band. A cut is always judged with −0.5 to −1 %, widened down to the aim when the aim is slower, and never beyond 1 %: a faster aim is not accepted. What the person writes wins; then an advanced level (REQ-WEIGH-9) in a bulk; then the defaults. The choice follows the account (REQ-SETTINGS) and no one else sees it.
 - REQ-WEIGH-11: in a bulk, the message about going up too fast appears only when the pace has been over the range for 3 weeks in a row (checked today, 7 and 14 days ago). Before that the message only says the pace and that it is early to tell.
 - REQ-WEIGH-5: on a day when the weigh-in is due, the daily push adds it to its text. The service worker decides it from local data, so the push still carries no payload.
 
@@ -181,6 +181,9 @@ Story: US-17.
 - REQ-WARM-5: warm-ups are there to prepare, not to tire. A warm-up heavier than 60 % of the work weight asks at most 5 reps, and above 75 % at most 3 (this only happens when the empty bar is the floor). They never count for progression, records, volume or consistency: a session with only warm-ups is `DISCARDED`.
 - These numbers are a practical convention; the evidence on how many warm-up sets are best is limited and the app claims no injury prevention.
 
+- REQ-WARM-7: "Aproximaciones" in the profile says when to show them, in every routine: always (the initial value), only in the first exercise of each muscle of the day, or never. It is a filter over the plan: it hides warm-ups, never adds them.
+- REQ-WARM-8: in a deload week (REQ-ENG-10) an exercise keeps half its warm-ups, rounded up, worked out over the same work weight: 4 or 3 become 2 (50×8, 75×3), 2 become 1, 1 stays, none stays none. The weight does not go down that week, so the body still needs to get there; the volume does. Nothing is ever added to what the routine has.
+
 ## Personal records (REQ-RECORD)
 
 - REQ-RECORD-1: a set is a record when its estimated 1RM (Epley, in kg) is strictly above the best of every earlier session of that exercise. Timed exercises compare seconds. Machines and cables compare inside the same gym (REQ-GYM-5).
@@ -189,6 +192,21 @@ Story: US-17.
 - REQ-RECORD-4: single-side exercises use the weaker side and wait until both sides are logged.
 - REQ-RECORD-5: exercises that move body weight use the same body weight (the last one logged, however old) for old and new sets, so gaining weight is never a record. Without that weight, or when assistance cannot be converted into load, no record is announced.
 - REQ-RECORD-6: records are calculated from the logged sets and never stored, so correcting or removing a set also corrects the record. The celebration takes under a second, plays only right after the set is saved, and never moves the next button.
+
+## Settings of the person (REQ-SETTINGS)
+
+Owner decision, 2026-12-23: what the person tells about themselves follows the account to every device.
+
+- REQ-SETTINGS-1: gender, level, since when they train, the weekly weight pace and when to show warm-ups are one row per person (`profileSettings`), written on the device and synced like everything else; the latest change wins. Without an account they stay in the browser and move to the account on sign-in.
+- REQ-SETTINGS-2: they are in the export and are erased with the account. Neither admins nor coaches receive them.
+- REQ-SETTINGS-3: "Entrenas desde" asks only month and year, optional, also from before using the app. While the person has not chosen a level it gives it: under 6 months beginner, under 24 intermediate, from there advanced. A level chosen by hand wins. Without either, intermediate. The cuts are conventions of the app: no study gives them in months.
+- REQ-SETTINGS-4: the account export also carries the reminder time and how many browsers receive it, without their keys.
+
+## Data check (REQ-DATA)
+
+- REQ-DATA-1: with an account, "Revisar mis datos" in the profile compares how many records of each kind the device and the server have (`GET /v1/sync/stats`). It asks once on opening and on "Volver a comparar", never on its own.
+- REQ-DATA-2: what is waiting to be sent is said apart, so a difference that solves itself is not read as a loss. With a real difference, "Volver a traer todo" downloads the account again without deleting what is not sent.
+- REQ-DATA-3: every record the server rejected is kept with what it was, its reason in words, its date and its support code. Each one can be sent again or removed from the list. The rejected notice goes to that screen. The device keeps the last 50.
 
 ## Daily reminder (REQ-PUSH)
 
@@ -230,6 +248,14 @@ Stories: US-30, US-31. Architecture decision: [ADR-012](../adr/ADR-012-coach-rel
 - REQ-COACH-11: the web screen `/app/coaches` (signed-in only; otherwise not found) creates and redeems codes, accepts, rejects and ends links, and lists the changes. The authorization text there is version 2026-12 and is a draft pending legal review. Each active athlete opens the screen of REQ-COACH-12.
 - REQ-COACH-12: `/app/coaches/athlete` shows the coach one athlete's routine (editable: name, days, exercises and plan) and progress (read only), with the same screens the person uses for their own. It opens only after the server confirms the active link. The coach's device keeps that data in a database of its own, apart from the coach's data, and deletes it when the link ends or on sign-out. A line says whether the changes are already saved in the athlete's account.
 - REQ-COACH-13: a coach's edit is a normal change of the routine and stays until someone changes it again. When a coach has edited it, the routine says who changed it last and when ("Última modificación"), linked to the change list. The change list has no expiry; only deleting the athlete's account removes it.
+
+## Public site: search, assistants and reserved mode (REQ-SITE)
+
+- REQ-SITE-1: a production build needs its public address (`NEXT_PUBLIC_SITE_URL`); without it the build stops, so a local address can never be published in the canonical links, the sitemap or the share image. An address without https is built but asks not to be indexed.
+- REQ-SITE-2: every public page has its own title, description, canonical address, Open Graph data and a share image of 1200×630.
+- REQ-SITE-3: `robots.txt` lets search engines and the assistants that visit for a person read the public pages, and asks the crawlers that collect text to train models to stay out. It also states it as `Content-Signal: search=yes, ai-input=yes, ai-train=no`. The terms forbid training, bulk copying and probing the service. `/llms.txt` sums up the app for assistants, with the same conditions. These are requests that serious companies honour, not a lock: what protects the data is that nothing personal is on the public site and the API asks for a session (AGENTS.md §10).
+- REQ-SITE-4: `/changelog` tells in plain words what changed, newest first.
+- REQ-SITE-5: reserved mode (`SITE_MODE=reserved` at build time) replaces the public pages by a short one with "Iniciar sesión", keeps the terms and the policy, asks not to be indexed, empties the sitemap and asks for a session before opening the app on a device that has never had one. A device that already had an account keeps training offline. It is chosen by hand in the `site-mode` workflow.
 
 ## When a screen fails (REQ-ERROR)
 

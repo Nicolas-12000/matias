@@ -13,7 +13,7 @@ What exists today is the local environment. The AWS side (Terraform, Lambda, gua
 
 - Accounts: `ana@local.test`, `beto@local.test` (both `USER`) and `admin@local.test` (`ADMIN`). Password `local`; every emailed code is `123456`. Passwords and emails changed in the app last until the gateway stops.
 - To try coaching, use two browsers (or one private window): one account generates the code, the other types it.
-- Without Cognito, `/app/admin/users` works on an in-memory list that starts empty, and a person invited there cannot sign in.
+- To try invitations, sign in as `admin@local.test` and invite any address. No email is sent: that person signs in with the temporary password `local` and chooses their own. Invited accounts live in memory: restarting the API or the gateway forgets them, and the list keeps showing them as invited. After changing `infra/local/oidc-config.json` run `docker compose restart oidc`.
 
 ## Test and verify
 - API: `cd api && ./mvnw verify` (needs Docker for Testcontainers). Includes Spotless, architecture rules, contract alignment, query plans and the error-catalog test.

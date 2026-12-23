@@ -33,7 +33,7 @@ Format: *As a (who), I want (what), so that (why).* Each story lists acceptance 
 **US-08 Take a break or a deload week.** As a lifter, I want to declare a deload week or a pause, so that the app adapts and my streak is not punished.
 
 **US-09 Try without an account.** As a visitor, I want to use the app without signing up, so that I can judge it first.
-- Everything stays in the browser, with a visible notice; limits: 1 routine, 30 days of history.
+- Everything stays in the browser, with a visible notice, and nothing reaches the API.
 
 **US-10 Copy a public routine.** As a lifter, I want to copy a routine another person published, so that I can start from something proven.
 - The copy is independent: editing it never changes the original.

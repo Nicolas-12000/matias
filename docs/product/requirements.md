@@ -13,10 +13,23 @@ Principles: everything comes from the person's own history; the engine never low
 | REQ-ENG-3 | Viable jumps: before an increase, estimate reps at the next available weight from the 1RM. At or above the minimum: normal increase. Below it: staged increase, one more set moves each session; `TOP_SET_BACKOFF` raises only the top set | `STAGED_INCREASE` |
 | REQ-ENG-4 | Worsening is not stalling: performance dropping two sessions in a row at the same weight is acted on sooner than a stall | `WORSENING` |
 | REQ-ENG-5 | Staged stall handling: hold; then a confirmable reset of one step (about 5–10 %, `STALL_RESET_PERCENT`); after two resets in the same context, suggest another rep range or a variation | `RESET_SUGGESTED`, `CHANGE_RANGE_OR_VARIANT` |
-| REQ-ENG-6 | General fatigue: `FATIGUE_STALLED_SHARE` (0.35) or more of the week's contexts stalled or worsening suggests a full deload week | `DELOAD_SUGGESTED` |
+| REQ-ENG-6 | General fatigue: `FATIGUE_STALLED_SHARE` (0.35) or more of the week's contexts stalled or worsening, with at least three contexts, suggests a full deload week. Hoy offers it with "Ver mi semana" and "Ahora no" (quiet for 7 days); never with a workout open, together with the weigh-in notice, or within 21 days of another deload | `DELOAD_SUGGESTED` |
 | REQ-ENG-7 | Drop inside the session: reps falling more than `DROP_EXCESS_POINTS` (15) over the person's own average of the last 6 sessions, or a session 1RM more than 5 % under the median of the last 5, suggests holding the weight today | `HOLD_TODAY` |
-| REQ-ENG-8 | Stall by time: the best estimated 1RM of the last `STALL_WINDOW_DAYS` (21) does not beat the previous 21 days, with at least `STALL_MIN_SESSIONS` (3) sessions of the context | none |
+| REQ-ENG-8 | Stall by time: at least `STALL_MIN_SESSIONS` (3) sessions of the context in the last `STALL_WINDOW_DAYS` (21), counted from the latest, and none improves on the first of them. Improving is more weight, a better estimated 1RM, more total reps with the same weights, or more sets at the new weight. A break of 14 days or a lower weight starts the comparison again | none |
 | REQ-ENG-9 | Optional one-tap pre-workout check "Bien / Normal / Cansado" (not RIR or RPE, ignorable, local, off by default); "Cansado" means no increase is suggested that day. The check is kept on the session and never removes data: statistics and records always count it. In stall and worsening detection a tired session that did not beat the previous one is not evidence against the person; one that did improve counts in full | none |
+| REQ-ENG-10 | Deload week worked out for the person: between the two dates every exercise keeps its weight, does half the sets (rounded up) and aims at the range minimum. Programming it shows the whole week first, day by day, with sets, reps and weights. The routine itself is never changed, so the normal one returns alone the day after. An exercise never done before has nothing to unload and keeps its normal sets | none |
+
+### Parameters by age (REQ-AGE)
+
+The owner asked for age to count (2026-12-23). Year of birth is optional; without it the base values apply. Age never sets a load and never compares people: loads come from the person's own history. It only changes how much time the engine gives.
+
+| Band | Weight when returning from a break | Stall window | Sessions to call a stall |
+| --- | --- | --- | --- |
+| under 40, or unknown | 90 % | 21 days | 3 |
+| 40 to 59 | 85 % | 28 days | 4 |
+| 60 or more | 80 % | 42 days | 5 |
+
+Studies support the direction (slower growth response and recovery with age) but publish no numbers per age: these are conventions of the app, to be adjusted with usage data. Without an account the year stays in the browser.
 
 Worked example for ENG-1: body weight 100 → 70 kg, bench 70 → 60 kg: absolute −14 %, simple relative +22 %, adjusted +9 %.
 
@@ -84,7 +97,7 @@ Stories: US-12, US-13, US-16, US-22. Architecture decision: [ADR-006](../adr/ADR
 
 - REQ-ACCOUNT-10: the profile has "Tu cuenta" with the name, email and password, each changed in its own sheet. With an account, "Descargar mis datos" sends what is pending and then downloads the server's export. Deleting the account asks twice, deletes it on the server and then clears the device.
 - REQ-ACCOUNT-11: an admin can invite someone straight from the top of their profile, with the same sheet as the accounts screen. Nobody else sees that button.
-- REQ-ACCOUNT-12: year of birth is optional, set and removed by the person in Perfil, between 1900 and the current year. Only the year is kept, never the full date. It is in the export and is erased with the account; neither admins nor coaches see it. No calculation uses it until the owner approves values by age (REQ-AGE).
+- REQ-ACCOUNT-12: year of birth is optional, set and removed by the person in Perfil, between 1900 and the current year. Only the year is kept, never the full date. It is in the export and is erased with the account; neither admins nor coaches see it. It only feeds the parameters by age (REQ-AGE).
 - REQ-ACCOUNT-13: "Administración" groups three admin screens: accounts, global catalog (create, edit, archive) and public routines (REQ-ROUTINE-9). Archiving asks twice: the exercise leaves the list for new routines and stays where it is already used. Anyone else sees "not found".
 - REQ-ACCOUNT-9: the web screen for accounts is `/app/admin/users`. Anyone who is not an admin (signed out included) sees the same not-found page as for an address that does not exist, and there is no sign-up address. The server, not the screen, enforces the role on every `/v1/admin/**` call.
 
@@ -101,7 +114,7 @@ Stories: US-12, US-13. Architecture decision: [ADR-013](../adr/ADR-013-web-sign-
 - REQ-SIGNIN-9: signing in on another device brings everything the account has: routines, sessions, sets, body weight, goals, phases and gyms. Later opens bring only what changed since the last one.
 - REQ-SIGNIN-10: several edits of the same routine, day or planned exercise that were not sent yet travel as one operation with the last state. The routine is stored once, never as versions: an edit replaces the row. Only a coach's edits keep the row before and after (REQ-COACH-6).
 - REQ-SIGNIN-8: signed out, "Iniciar sesión" is visible without searching: in the sidebar on a computer, at the top of Hoy on a phone (not during a workout), at the top of the profile, and in the site header from tablet width.
-- REQ-SIGNIN-11: signed out, the profile is closed: it says what an account gives and has one button to sign in. What belongs to the browser stays open there (theme, the gym's equipment, downloading and erasing the local data), because without an account nobody else can give it back. An expired session does not close it (REQ-SIGNIN-6), and neither does a build without an identity provider.
+- REQ-SIGNIN-11: signed out, the profile is open and works with the data of this browser: streak, weight, goal, phase, level, weekly pace, year of birth, deload, pause, check-in, gym, exercises, theme, downloading and erasing. None of it calls the API. A card says what an account adds (several devices, community, coach) with a link to sign in; it blocks nothing. On sign-in the device choices (level, pace, weigh-in reminder, check-in) move with the data unless the account already has its own.
 - REQ-SIGNIN-12: the sign-in screen hides the app navigation, offers a way back to the app and lets the person see the password they typed.
 - REQ-SIGNIN-7: if this browser has data from before signing in, the person chooses whether to move it to the account. Signing out warns about pending changes and deletes the account data from the device.
 
@@ -188,6 +201,7 @@ Story: US-12 (Ley 1581 de 2012).
 - REQ-CONSENT-3: until the person accepts the required version, every `/v1/**` route except health, `GET /v1/me` and `/v1/me/**` answers `403 CONSENT_REQUIRED`. Export and account deletion never depend on consent.
 - REQ-CONSENT-4: publishing a new policy means changing the required version (`MATIAS_CONSENT_VERSION`); everyone is asked again. An empty value turns the check off (tests only).
 - REQ-CONSENT-5: the acceptance is cached in memory per instance, like the user id, so the check costs no database query after the first request.
+- REQ-CONSENT-6: the full policy is public at `/privacy`, linked from the footer, the profile and the consent step. The consent names the sensitive data (body weight and training history) and says it is optional, because the app works without an account. While it is a draft the page says so and is not indexed. The contact address comes from `NEXT_PUBLIC_PRIVACY_CONTACT`; real accounts need it set and the text reviewed by a lawyer.
 
 ## Coach (REQ-COACH)
 

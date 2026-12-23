@@ -10,7 +10,7 @@ Format: *As a (who), I want (what), so that (why).* Each story lists acceptance 
 - Tapping the button twice leaves one set.
 
 **US-02 See today's plan.** As a lifter, I want the app to propose today's routine day, so that I start training in one tap.
-- It proposes the day of the week, and lets me pick another day or a free session.
+- It proposes the day of the week, and lets me pick another day.
 - A rest day says so and still lets me train.
 
 **US-03 Know what to lift.** As a lifter, I want a suggested weight and reps for every set, so that I progress without keeping a spreadsheet.

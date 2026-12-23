@@ -7,7 +7,7 @@ import type { Account } from "@/lib/auth/account";
 /** `account` sin definir: todavía no se sabe quién es. En null: se usa sin cuenta. */
 export type SyncState = {
   account: Pick<Account, "email" | "displayName" | "role"> | null | undefined;
-  status: "idle" | "syncing" | "waiting" | "auth" | "update" | "error";
+  status: "idle" | "syncing" | "waiting" | "offline" | "auth" | "update" | "error";
   pending: number;
 };
 let state: SyncState = { account: undefined, status: "idle", pending: 0 };

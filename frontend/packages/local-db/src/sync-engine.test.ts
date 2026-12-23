@@ -98,6 +98,17 @@ describe("runSync", () => {
     expect((await db.table("meta").get("backoff"))?.value).toMatchObject({ failures: 0 });
   });
 
+  it("a manual sync skips its own pause but not the server's Retry-After", async () => {
+    await goal();
+    const failing = transport({ push: async () => ({ kind: "retry" }) });
+    for (let i = 0; i < 3; i++) await runSync(db, failing, options);
+    expect(await runSync(db, transport(), options)).toMatchObject({ status: "waiting" });
+    expect(await runSync(db, transport(), { ...options, manual: true })).toMatchObject({ status: "done", pushed: 1 });
+    await goal();
+    await runSync(db, transport({ push: async () => ({ kind: "retry", retryAfterSeconds: 30 }) }), options);
+    expect(await runSync(db, transport(), { ...options, manual: true })).toMatchObject({ status: "waiting" });
+  });
+
   it("reports an expired session and a required update without dropping anything", async () => {
     await goal();
     expect(await runSync(db, transport({ push: async () => ({ kind: "auth" }) }), options)).toMatchObject({ status: "auth" });

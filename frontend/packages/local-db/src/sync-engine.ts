@@ -25,8 +25,11 @@ export type SyncResult =
   | { status: "auth" }
   | { status: "update" };
 
-/** `pull: false` solo envía: tras cada serie no hace falta preguntar si hay algo nuevo. */
-export type SyncOptions = { now: () => number; random: () => number; pull?: boolean };
+/**
+ * `pull: false` solo envía: tras cada serie no hace falta preguntar si hay algo nuevo.
+ * `manual`: lo pidió la persona; se salta la pausa propia, nunca la que pidió el servidor.
+ */
+export type SyncOptions = { now: () => number; random: () => number; pull?: boolean; manual?: boolean };
 
 const BATCH_SIZE = 100;
 const BACKOFF_FROM_FAILURES = 3;
@@ -35,7 +38,7 @@ const BACKOFF_FACTOR = 3;
 const BACKOFF_MAX_MS = 15 * 60_000;
 const JITTER_SHARE = 0.2;
 
-type Backoff = { failures: number; nextAttemptAt: number };
+type Backoff = { failures: number; nextAttemptAt: number; serverUntil?: number };
 const NO_BACKOFF: Backoff = { failures: 0, nextAttemptAt: 0 };
 
 /** 5 s, 15 s, 45 s… hasta 15 min tras 3 fallos seguidos, más hasta 20 % de margen aleatorio. */
@@ -53,7 +56,7 @@ async function recordFailure(db: MatiasDatabase, previous: Backoff, retryAfterSe
   const failures = previous.failures + 1;
   const server = retryAfterSeconds === undefined ? 0 : Math.round(retryAfterSeconds * 1000 * (1 + JITTER_SHARE * o.random()));
   const until = o.now() + Math.max(server, backoffDelayMs(failures, o.random()));
-  await writeBackoff(db, { failures, nextAttemptAt: until });
+  await writeBackoff(db, { failures, nextAttemptAt: until, serverUntil: o.now() + server });
   return { status: "waiting", until };
 }
 
@@ -71,7 +74,8 @@ async function keepRejected(db: MatiasDatabase, results: PushResult[], at: numbe
 /** Envía la outbox por lotes y luego trae los cambios. Nunca descarta una operación que no se confirmó. */
 export async function runSync(db: MatiasDatabase, transport: Transport, options: SyncOptions): Promise<SyncResult> {
   const backoff = await readBackoff(db);
-  if (options.now() < backoff.nextAttemptAt) return { status: "waiting", until: backoff.nextAttemptAt };
+  const until = options.manual ? (backoff.serverUntil ?? 0) : backoff.nextAttemptAt;
+  if (options.now() < until) return { status: "waiting", until };
 
   let pushed = 0;
   let rejected = 0;

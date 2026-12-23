@@ -21,6 +21,8 @@ export async function startSync(): Promise<void> {
   current = { sync, stop: sync.watch() };
 }
 export const syncNow = async (): Promise<void> => current?.sync.run();
+/** El botón de sincronizar. Si la vigilancia no arrancó, la arranca. */
+export const syncByHand = async (): Promise<void> => { await startSync(); await current?.sync.manual(); };
 /** Cuando algo nació en el servidor y se quiere ver ya. */
 export const pullNow = async (): Promise<void> => current?.sync.pull();
 

@@ -3,7 +3,7 @@
 
 import { newId, openDatabase, pendingCount, writeEntity, type MatiasDatabase, type Transport } from "@matias/local-db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createSync, PULL_EVERY_MS } from "./sync";
+import { createSync, MANUAL_EVERY_MS, PULL_EVERY_MS } from "./sync";
 
 let db: MatiasDatabase;
 let clock = 0;
@@ -50,6 +50,20 @@ describe("sync", () => {
     await sync.run();
     expect(session.expire).not.toHaveBeenCalled();
     expect(await pendingCount(db)).toBe(0);
+  });
+
+  it("by hand it sends and asks right away, but repeated taps are one attempt", async () => {
+    const pull = vi.fn(async () => page);
+    const { sync } = make({ push: pushed, pull });
+    await sync.run();
+    await change();
+    await sync.manual();
+    await sync.manual();
+    expect(await pendingCount(db)).toBe(0);
+    expect(pull).toHaveBeenCalledTimes(2);
+    clock += MANUAL_EVERY_MS;
+    await sync.manual();
+    expect(pull).toHaveBeenCalledTimes(3);
   });
 
   it("sends nothing while offline", async () => {

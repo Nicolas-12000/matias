@@ -31,7 +31,15 @@ class MeController {
 
   record AcceptConsent(@NotBlank @Size(max = 40) String version) {}
 
-  record Me(UUID id, String displayName, String timeZone, Role role, Consent consent) {}
+  record BirthYear(Integer birthYear) {}
+
+  record Me(
+      UUID id,
+      String displayName,
+      Integer birthYear,
+      String timeZone,
+      Role role,
+      Consent consent) {}
 
   /** Solo el nombre visible y la zona horaria; nunca el rol ni el correo. */
   record UpdateMe(@Size(min = 1, max = 60) String displayName, @Size(max = 60) String timeZone) {}
@@ -61,6 +69,12 @@ class MeController {
     return ResponseEntity.noContent().build();
   }
 
+  @PutMapping("/birth-year")
+  ResponseEntity<Void> setBirthYear(Authentication authentication, @RequestBody BirthYear body) {
+    users.setBirthYear(authentication.getName(), body.birthYear());
+    return ResponseEntity.noContent().build();
+  }
+
   @DeleteMapping
   ResponseEntity<Void> deleteAccount(Authentication authentication) {
     deletion.execute(authentication.getName());
@@ -83,6 +97,7 @@ class MeController {
     return new Me(
         user.id(),
         user.displayName(),
+        user.birthYear(),
         user.timeZone(),
         role,
         new Consent(users.hasAccepted(user), user.consentVersion(), users.requiredVersion()));

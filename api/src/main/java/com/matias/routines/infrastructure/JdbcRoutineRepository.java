@@ -35,9 +35,10 @@ class JdbcRoutineRepository implements RoutineRepository {
 
   static final String PUBLIC_PAGE =
       """
-      SELECT r.id, r.name, r.updated_at
+      SELECT r.id, r.owner_id, r.name, r.updated_at
       FROM routines r
       WHERE r.visibility = 'PUBLIC' AND r.deleted_at IS NULL
+        AND r.name ILIKE :pattern ESCAPE '\\'
         AND (CAST(:afterAt AS timestamptz) IS NULL
              OR (r.updated_at, r.id) < (CAST(:afterAt AS timestamptz), CAST(:afterId AS uuid)))
       ORDER BY r.updated_at DESC, r.id DESC
@@ -123,8 +124,11 @@ class JdbcRoutineRepository implements RoutineRepository {
   }
 
   @Override
-  public List<RoutineSummary> findPublicPage(RoutineCursor after, int limit) {
+  public List<RoutineSummary> findPublicPage(String search, RoutineCursor after, int limit) {
+    // Los comodines de la persona son texto, no comodines.
+    String literal = search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     return jdbc.sql(PUBLIC_PAGE)
+        .param("pattern", "%" + literal + "%")
         .param(
             "afterAt",
             after == null
@@ -135,6 +139,7 @@ class JdbcRoutineRepository implements RoutineRepository {
         .query((rs, row) ->
             new RoutineSummary(
                 rs.getObject("id", UUID.class),
+                rs.getObject("owner_id", UUID.class),
                 rs.getString("name"),
                 rs.getObject("updated_at", OffsetDateTime.class).toInstant()))
         .list();

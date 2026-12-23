@@ -18,8 +18,11 @@ import java.util.UUID;
 /** Puerto de persistencia de rutinas. */
 public interface RoutineRepository {
 
-  /** Rutinas públicas, más recientes primero, después del cursor (o desde el inicio si es null). */
-  List<RoutineSummary> findPublicPage(RoutineCursor after, int limit);
+  /**
+   * Rutinas públicas cuyo nombre contiene el texto, más recientes primero, después del cursor (o
+   * desde el inicio si es null).
+   */
+  List<RoutineSummary> findPublicPage(String search, RoutineCursor after, int limit);
 
   /** Lo planeado en los días de entreno de esas rutinas, en orden de la semana. */
   List<PlannedSets> plannedSetsOf(Collection<UUID> routineIds);

@@ -8,6 +8,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -84,6 +85,28 @@ class AccountApiTest {
         .param("id", UUID.randomUUID())
         .param("o", owner)
         .update();
+  }
+
+  private void birthYear(String sub, String value, int expected) throws Exception {
+    mvc.perform(
+            put("/v1/me/birth-year")
+                .with(user(sub))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"birthYear\":" + value + "}"))
+        .andExpect(status().is(expected));
+  }
+
+  @Test
+  void birthYearIsOptionalExportedAndRemovable() throws Exception {
+    String sub = "born-" + UUID.randomUUID();
+    birthYear(sub, "1990", 204);
+    birthYear(sub, "1800", 422);
+    birthYear(sub, "9999", 422);
+    mvc.perform(get("/v1/me").with(user(sub))).andExpect(jsonPath("$.birthYear").value(1990));
+    mvc.perform(get("/v1/me/export").with(user(sub)))
+        .andExpect(jsonPath("$.profile.birthYear").value(1990));
+    birthYear(sub, "null", 204);
+    mvc.perform(get("/v1/me").with(user(sub))).andExpect(jsonPath("$.birthYear").isEmpty());
   }
 
   @Test

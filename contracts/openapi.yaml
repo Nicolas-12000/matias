@@ -113,6 +113,38 @@ paths:
           $ref: "#/components/responses/Problem"
         "422":
           $ref: "#/components/responses/Problem"
+  /v1/me/birth-year:
+    put:
+      operationId: setBirthYear
+      summary: Set or remove (null) your year of birth. Optional; only the year. Idempotent.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [birthYear]
+              additionalProperties: false
+              properties:
+                birthYear:
+                  type: [integer, "null"]
+                  minimum: 1900
+                  description: Never after the current year.
+      responses:
+        "204":
+          description: Saved.
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
   /v1/me/export:
     get:
       operationId: exportMe
@@ -466,6 +498,12 @@ paths:
             type: string
             minLength: 1
           description: "Opaque cursor from `nextCursor`."
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+          description: Text the routine name must contain, ignoring case.
         - name: limit
           in: query
           schema:
@@ -1226,10 +1264,12 @@ components:
             $ref: "#/components/schemas/MuscleEntry"
     PublicRoutineSummary:
       type: object
-      required: [id, name, workoutDays, days, exercises, sets, muscles]
+      required: [id, name, mine, workoutDays, days, exercises, sets, muscles]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
+        author: { type: [string, "null"], description: Display name of who shared it. Null when they have none. }
+        mine: { type: boolean, description: The caller shared it. }
         workoutDays: { type: integer, description: Days of kind WORKOUT. }
         days:
           type: array
@@ -1700,6 +1740,8 @@ components:
           format: uuid
         displayName:
           type: [string, "null"]
+        birthYear:
+          type: [integer, "null"]
         timeZone:
           type: string
         role:

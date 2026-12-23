@@ -6,6 +6,7 @@ package com.matias.routines;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -131,6 +132,41 @@ class PublicRoutinesApiTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.items.length()").value(1))
         .andExpect(jsonPath("$.nextCursor").isNotEmpty());
+  }
+
+  @Test
+  void showsTheAuthorAndSearchesByNameTakingWildcardsAsText() throws Exception {
+    String sub = "author-" + UUID.randomUUID();
+    mvc.perform(
+            patch("/v1/me")
+                .with(user(sub))
+                .contentType("application/json")
+                .content("{\"displayName\":\"Beto\"}"))
+        .andExpect(status().isOk());
+    UUID owner =
+        jdbc.sql("SELECT id FROM identity_users WHERE auth_subject = :s")
+            .param("s", sub)
+            .query(UUID.class)
+            .single();
+    UUID pub = insertRoutine(owner, "PUBLIC", insertPersonalExercise(owner));
+    String name = "100%_Fuerza " + pub;
+    jdbc.sql("UPDATE routines SET name = :n WHERE id = :id")
+        .param("n", name)
+        .param("id", pub)
+        .update();
+
+    mvc.perform(get("/v1/routines/public").param("q", "100%_fuerza " + pub).with(user("reader")))
+        .andExpect(jsonPath("$.items.length()").value(1))
+        .andExpect(jsonPath("$.items[0].author").value("Beto"))
+        .andExpect(jsonPath("$.items[0].mine").value(false));
+    mvc.perform(get("/v1/routines/public").param("q", pub.toString()).with(user(sub)))
+        .andExpect(jsonPath("$.items[0].mine").value(true));
+    mvc.perform(get("/v1/routines/public").param("q", "1_0%" + pub).with(user("reader")))
+        .andExpect(jsonPath("$.items.length()").value(0));
+    mvc.perform(get("/v1/routines/public").param("q", "' OR 1=1 --").with(user("reader")))
+        .andExpect(jsonPath("$.items.length()").value(0));
+    mvc.perform(get("/v1/routines/public").param("q", "x".repeat(101)).with(user("reader")))
+        .andExpect(status().isUnprocessableContent());
   }
 
   @Test

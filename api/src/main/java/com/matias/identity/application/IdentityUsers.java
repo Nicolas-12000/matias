@@ -16,6 +16,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class IdentityUsers {
 
+  private static final int OLDEST_BIRTH_YEAR = 1900;
+
   private final IdentityUserRepository repository;
 
   // El sub de un usuario nunca cambia de id: se evita una consulta a la base por petición.
@@ -112,6 +114,15 @@ public class IdentityUsers {
     }
     repository.updateProfile(authSubject, displayName, timeZone);
     return findOrCreate(authSubject);
+  }
+
+  /** Opcional: null lo quita (REQ-ACCOUNT-12). */
+  public void setBirthYear(String authSubject, Integer year) {
+    if (year != null && (year < OLDEST_BIRTH_YEAR || year > java.time.Year.now().getValue())) {
+      throw new RuleViolationException(ErrorCode.VALIDATION_FAILED, "Birth year out of range");
+    }
+    findOrCreate(authSubject);
+    repository.setBirthYear(authSubject, year);
   }
 
   public void forget(String authSubject) {

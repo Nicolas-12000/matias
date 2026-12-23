@@ -16,7 +16,7 @@ class JdbcIdentityUserRepository implements IdentityUserRepository {
 
   private static final String FIND_BY_SUBJECT =
       """
-      SELECT id, auth_subject, display_name, time_zone, consent_version, consent_at
+      SELECT id, auth_subject, display_name, time_zone, consent_version, consent_at, birth_year
       FROM identity_users
       WHERE auth_subject = :subject AND deleted_at IS NULL
       """;
@@ -30,7 +30,8 @@ class JdbcIdentityUserRepository implements IdentityUserRepository {
   private static final String MARK_DELETED =
       """
       UPDATE identity_users
-      SET deleted_at = now(), display_name = NULL, consent_version = NULL, consent_at = NULL
+      SET deleted_at = now(), display_name = NULL, consent_version = NULL, consent_at = NULL,
+          birth_year = NULL
       WHERE auth_subject = :subject AND deleted_at IS NULL
       """;
 
@@ -55,6 +56,12 @@ class JdbcIdentityUserRepository implements IdentityUserRepository {
       """
       UPDATE identity_users
       SET display_name = COALESCE(:displayName, display_name), time_zone = COALESCE(:timeZone, time_zone)
+      WHERE auth_subject = :subject AND deleted_at IS NULL
+      """;
+
+  private static final String SET_BIRTH_YEAR =
+      """
+      UPDATE identity_users SET birth_year = CAST(:year AS integer)
       WHERE auth_subject = :subject AND deleted_at IS NULL
       """;
 
@@ -84,6 +91,11 @@ class JdbcIdentityUserRepository implements IdentityUserRepository {
   }
 
   @Override
+  public void setBirthYear(String authSubject, Integer year) {
+    jdbc.sql(SET_BIRTH_YEAR).param("subject", authSubject).param("year", year).update();
+  }
+
+  @Override
   public void acceptConsent(String authSubject, String version) {
     jdbc.sql(ACCEPT_CONSENT).param("subject", authSubject).param("version", version).update();
   }
@@ -100,7 +112,8 @@ class JdbcIdentityUserRepository implements IdentityUserRepository {
               rs.getString("display_name"),
               rs.getString("time_zone"),
               rs.getString("consent_version"),
-              consentAt == null ? null : consentAt.toInstant());
+              consentAt == null ? null : consentAt.toInstant(),
+              rs.getObject("birth_year", Integer.class));
         })
         .optional();
   }

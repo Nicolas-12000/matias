@@ -34,6 +34,8 @@ class PublicRoutinesController {
   record SummaryBody(
       UUID id,
       String name,
+      String author,
+      boolean mine,
       int workoutDays,
       List<RoutinePage.Day> days,
       int exercises,
@@ -48,6 +50,8 @@ class PublicRoutinesController {
                   new SummaryBody(
                       s.id(),
                       s.name(),
+                      s.author(),
+                      s.mine(),
                       s.days().size(),
                       s.days(),
                       s.exercises(),
@@ -130,9 +134,10 @@ class PublicRoutinesController {
 
   @GetMapping("/public")
   PageBody list(
+      @RequestParam(required = false) String q,
       @RequestParam(required = false) String cursor,
       @RequestParam(required = false) Integer limit) {
-    return PageBody.from(listPublic.execute(cursor, limit));
+    return PageBody.from(listPublic.execute(currentUser.current().id(), q, cursor, limit));
   }
 
   @GetMapping("/public/{id}")

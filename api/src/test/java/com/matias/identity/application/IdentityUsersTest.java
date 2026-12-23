@@ -40,13 +40,17 @@ class IdentityUsersTest {
     }
 
     @Override
+    public void setBirthYear(String sub, Integer year) {}
+
+    @Override
     public void updateProfile(String sub, String displayName, String timeZone) {}
 
     @Override
     public Optional<IdentityUser> findByAuthSubject(String sub) {
       finds++;
       return Optional.ofNullable(rows.get(sub))
-          .map(id -> new IdentityUser(id, sub, null, "America/Bogota", consents.get(sub), null));
+          .map(id ->
+              new IdentityUser(id, sub, null, "America/Bogota", consents.get(sub), null, null));
     }
 
     @Override

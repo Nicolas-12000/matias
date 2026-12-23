@@ -26,6 +26,9 @@ public interface IdentityUserRepository {
   /** Cambia solo los campos que no son nulos. */
   void updateProfile(String authSubject, String displayName, String timeZone);
 
+  /** Guarda el año de nacimiento, o lo quita si es null. */
+  void setBirthYear(String authSubject, Integer year);
+
   /** Marca la cuenta como borrada y limpia sus datos personales. */
   void markDeleted(String authSubject);
 }

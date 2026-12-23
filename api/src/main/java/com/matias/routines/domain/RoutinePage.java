@@ -12,7 +12,14 @@ public record RoutinePage(List<Item> items, String nextCursor) {
 
   /** Lo que basta para decidir si abrirla: sus días, cuánto trabajo y para qué músculos. */
   public record Item(
-      UUID id, String name, List<Day> days, int exercises, int sets, List<Muscle> muscles) {}
+      UUID id,
+      String name,
+      String author,
+      boolean mine,
+      List<Day> days,
+      int exercises,
+      int sets,
+      List<Muscle> muscles) {}
 
   public record Day(int dayOfWeek, String title) {}
 }

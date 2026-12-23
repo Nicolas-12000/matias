@@ -13,7 +13,8 @@ public record IdentityUser(
     String displayName,
     String timeZone,
     String consentVersion,
-    Instant consentAt) {
+    Instant consentAt,
+    Integer birthYear) {
 
   public boolean consentAccepted() {
     return consentVersion != null;

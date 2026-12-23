@@ -57,6 +57,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/birth-year": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set or remove (null) your year of birth. Optional; only the year. Idempotent. */
+        put: operations["setBirthYear"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/export": {
         parameters: {
             query?: never;
@@ -710,6 +727,10 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+            /** @description Display name of who shared it. Null when they have none. */
+            author?: string | null;
+            /** @description The caller shared it. */
+            mine: boolean;
             /** @description Days of kind WORKOUT. */
             workoutDays: number;
             /** @description Only the days of kind WORKOUT, in week order. */
@@ -1184,6 +1205,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             displayName?: string | null;
+            birthYear?: number | null;
             timeZone: string;
             /** @enum {string} */
             role: "USER" | "ADMIN";
@@ -1356,6 +1378,37 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            426: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    setBirthYear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Never after the current year. */
+                    birthYear: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
             426: components["responses"]["Problem"];
             429: components["responses"]["Problem"];
@@ -1726,6 +1779,8 @@ export interface operations {
             query?: {
                 /** @description Opaque cursor from `nextCursor`. */
                 cursor?: string;
+                /** @description Text the routine name must contain, ignoring case. */
+                q?: string;
                 limit?: number;
             };
             header?: never;

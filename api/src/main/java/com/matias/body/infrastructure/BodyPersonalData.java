@@ -18,7 +18,10 @@ class BodyPersonalData extends SyncBackedPersonalData {
 
   private static final String DELETE_3 = "DELETE FROM body_phases WHERE owner_id = :owner";
 
+  private static final String DELETE_4 =
+      "DELETE FROM body_profile_settings WHERE owner_id = :owner";
+
   BodyPersonalData(JdbcBodyChangeSource source, JdbcClient jdbc) {
-    super(source, jdbc, List.of(DELETE_1, DELETE_2, DELETE_3));
+    super(source, jdbc, List.of(DELETE_1, DELETE_2, DELETE_3, DELETE_4));
   }
 }

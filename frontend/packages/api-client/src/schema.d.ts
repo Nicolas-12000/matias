@@ -639,6 +639,28 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ExportedNotificationPreferences: {
+            /** @enum {string} */
+            entity: "notificationPreferences";
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            updatedAt: string;
+            deleted: boolean;
+            data: components["schemas"]["NotificationPreferences"];
+        };
+        ExportedNotificationSubscription: {
+            /** @enum {string} */
+            entity: "notificationSubscription";
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            updatedAt: string;
+            deleted: boolean;
+            data: {
+                [key: string]: unknown;
+            };
+        };
         UpdateMe: {
             displayName?: string;
             /** @description IANA zone */
@@ -786,7 +808,7 @@ export interface components {
             /** Format: uuid */
             opId: string;
             /** @enum {string} */
-            entity: "routine" | "routineDay" | "routineExercise" | "personalExercise" | "workoutSession" | "setEntry" | "deloadPeriod" | "pausePeriod" | "bodyWeightEntry" | "weightGoal" | "bodyPhase" | "exerciseSettings" | "gym" | "equipmentProfile";
+            entity: "routine" | "routineDay" | "routineExercise" | "personalExercise" | "workoutSession" | "setEntry" | "deloadPeriod" | "pausePeriod" | "bodyWeightEntry" | "weightGoal" | "bodyPhase" | "profileSettings" | "exerciseSettings" | "gym" | "equipmentProfile";
             /** @enum {string} */
             action: "UPSERT" | "DELETE";
             /** Format: uuid */
@@ -973,8 +995,22 @@ export interface components {
             /** Format: date */
             endedOn: string | null;
         };
+        /** @description What the person tells about themselves. One row per person, with their own id. Weekly paces in kg. */
+        SyncDataProfileSettings: {
+            /** @enum {string|null} */
+            sex: "MALE" | "FEMALE" | null;
+            /** @enum {string|null} */
+            level: "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | null;
+            trainingSince: string | null;
+            /** @enum {string} */
+            warmups: "ALWAYS" | "FIRST" | "NEVER";
+            cutKg: number | null;
+            maintainKg: number | null;
+            bulkFromKg: number | null;
+            bulkToKg: number | null;
+        };
         /** @description One changed row. `entity` says which data schema applies. `globalExercise` is pull-only and read-only. */
-        SyncChange: components["schemas"]["SyncChangeRoutine"] | components["schemas"]["SyncChangeRoutineDay"] | components["schemas"]["SyncChangeRoutineExercise"] | components["schemas"]["SyncChangePersonalExercise"] | components["schemas"]["SyncChangeGlobalExercise"] | components["schemas"]["SyncChangeWorkoutSession"] | components["schemas"]["SyncChangeSetEntry"] | components["schemas"]["SyncChangeDeloadPeriod"] | components["schemas"]["SyncChangePausePeriod"] | components["schemas"]["SyncChangeExerciseSettings"] | components["schemas"]["SyncChangeBodyWeightEntry"] | components["schemas"]["SyncChangeWeightGoal"] | components["schemas"]["SyncChangeBodyPhase"] | components["schemas"]["SyncChangeGym"] | components["schemas"]["SyncChangeEquipmentProfile"];
+        SyncChange: components["schemas"]["SyncChangeRoutine"] | components["schemas"]["SyncChangeRoutineDay"] | components["schemas"]["SyncChangeRoutineExercise"] | components["schemas"]["SyncChangePersonalExercise"] | components["schemas"]["SyncChangeGlobalExercise"] | components["schemas"]["SyncChangeWorkoutSession"] | components["schemas"]["SyncChangeSetEntry"] | components["schemas"]["SyncChangeDeloadPeriod"] | components["schemas"]["SyncChangePausePeriod"] | components["schemas"]["SyncChangeExerciseSettings"] | components["schemas"]["SyncChangeBodyWeightEntry"] | components["schemas"]["SyncChangeWeightGoal"] | components["schemas"]["SyncChangeBodyPhase"] | components["schemas"]["SyncChangeProfileSettings"] | components["schemas"]["SyncChangeGym"] | components["schemas"]["SyncChangeEquipmentProfile"];
         SyncChangeRoutine: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -1170,6 +1206,19 @@ export interface components {
             deleted: boolean;
             data: components["schemas"]["SyncDataBodyPhase"];
         };
+        SyncChangeProfileSettings: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            entity: "profileSettings";
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            updatedAt: string;
+            deleted: boolean;
+            data: components["schemas"]["SyncDataProfileSettings"];
+        };
         NotificationPreferences: {
             /** @description HH:mm in the person's time zone; only the hour is used. */
             localTime: string;
@@ -1189,7 +1238,7 @@ export interface components {
             profile: {
                 [key: string]: unknown;
             };
-            entities: (components["schemas"]["SyncChange"] | components["schemas"]["ExportedCoachingLink"] | components["schemas"]["ExportedCoachChange"])[];
+            entities: (components["schemas"]["SyncChange"] | components["schemas"]["ExportedCoachingLink"] | components["schemas"]["ExportedCoachChange"] | components["schemas"]["ExportedNotificationPreferences"] | components["schemas"]["ExportedNotificationSubscription"])[];
         };
         SyncPullResponse: {
             changes: components["schemas"]["SyncChange"][];

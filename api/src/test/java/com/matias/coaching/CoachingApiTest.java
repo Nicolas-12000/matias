@@ -261,7 +261,7 @@ class CoachingApiTest {
   }
 
   @Test
-  void aCoachReadsTrainingAndBodyWeightButNotPauses() throws Exception {
+  void aCoachReadsTrainingAndBodyWeightButNotPausesNorProfileSettings() throws Exception {
     link(athlete, coach);
     own(
         athlete,
@@ -274,7 +274,12 @@ class CoachingApiTest {
             "pausePeriod",
             UUID.randomUUID(),
             "UPSERT",
-            "{\"startsOn\":\"2026-12-01\",\"endsOn\":\"2026-12-05\",\"reason\":\"ILLNESS\"}"));
+            "{\"startsOn\":\"2026-12-01\",\"endsOn\":\"2026-12-05\",\"reason\":\"ILLNESS\"}"),
+        op(
+            "profileSettings",
+            id(athlete),
+            "UPSERT",
+            "{\"sex\":\"FEMALE\",\"warmups\":\"ALWAYS\"}"));
     String body = "";
     String cursor = null;
     boolean more = true;
@@ -285,7 +290,9 @@ class CoachingApiTest {
       cursor = read(page, "$.nextCursor");
       more = Boolean.parseBoolean(read(page, "$.hasMore"));
     }
-    assertThat(body).contains("bodyWeightEntry").doesNotContain("pausePeriod", "ILLNESS");
+    assertThat(body)
+        .contains("bodyWeightEntry")
+        .doesNotContain("pausePeriod", "ILLNESS", "profileSettings", "FEMALE");
   }
 
   @Test

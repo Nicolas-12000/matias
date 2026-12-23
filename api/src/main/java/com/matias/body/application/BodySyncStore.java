@@ -4,11 +4,15 @@
 package com.matias.body.application;
 
 import com.matias.body.domain.BodyPhaseData;
+import com.matias.body.domain.ProfileSettingsData;
 import com.matias.body.domain.WeightGoalData;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Puerto de escritura del peso meta y las fases corporales que llegan por sync. */
+/**
+ * Puerto de escritura del peso meta, las fases corporales y los ajustes del perfil que llegan por
+ * sync.
+ */
 public interface BodySyncStore {
 
   /** Una sola meta por usuario: la fila usa el id del dueño. */
@@ -19,4 +23,9 @@ public interface BodySyncStore {
   void upsertPhase(UUID owner, UUID id, Instant clientAt, BodyPhaseData data);
 
   void deletePhase(UUID owner, UUID id, Instant clientAt);
+
+  /** Una fila por persona, con el id del dueño. */
+  void upsertSettings(UUID owner, Instant clientAt, ProfileSettingsData data);
+
+  void deleteSettings(UUID owner, Instant clientAt);
 }

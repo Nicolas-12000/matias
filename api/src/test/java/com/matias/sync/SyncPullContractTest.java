@@ -70,7 +70,7 @@ class SyncPullContractTest {
       Set<String> declared = new TreeSet<>(((Map<String, Object>) data.get("properties")).keySet());
       assertThat(entry.getValue()).as("fields of " + name).isEqualTo(declared);
     }
-    assertThat(sent).hasSize(15);
+    assertThat(sent).hasSize(16);
   }
 
   private static String firstBuildObject(String sql) {

@@ -266,6 +266,38 @@ class RoutinesSyncApiTest {
   }
 
   @Test
+  void profileSettingsAreOnePerPersonAndValidated() throws Exception {
+    String sub = "settings-" + UUID.randomUUID();
+    UUID me = owner(sub);
+    Instant t0 = Instant.now().minusSeconds(60);
+    String good =
+        "{\"sex\":\"FEMALE\",\"level\":null,\"trainingSince\":\"2024-03\",\"warmups\":\"FIRST\",\"cutKg\":0.3,\"maintainKg\":null,\"bulkFromKg\":0.1,\"bulkToKg\":0.2}";
+    push(
+            sub,
+            op("profileSettings", me, t0, good),
+            op("profileSettings", UUID.randomUUID(), t0, good),
+            op("profileSettings", me, t0, good.replace("FEMALE", "OTHER")),
+            op("profileSettings", me, t0, good.replace("2024-03", "2999-01")),
+            op("profileSettings", me, t0, good.replace("0.2}", "null}")),
+            op("profileSettings", me, t0, good.replace("0.3", "50")))
+        .andExpect(jsonPath("$.results[0].status").value("APPLIED"))
+        .andExpect(jsonPath("$.results[1].code").value("VALIDATION_FAILED"))
+        .andExpect(jsonPath("$.results[2].code").value("VALIDATION_FAILED"))
+        .andExpect(jsonPath("$.results[3].code").value("VALIDATION_FAILED"))
+        .andExpect(jsonPath("$.results[4].code").value("VALIDATION_FAILED"))
+        .andExpect(jsonPath("$.results[5].code").value("VALIDATION_FAILED"));
+    push(sub, op("profileSettings", me, t0.plusSeconds(5), good.replace("FIRST", "NEVER")))
+        .andExpect(jsonPath("$.results[0].status").value("APPLIED"));
+    assertThat(
+            jdbc.sql(
+                    "SELECT sex || training_since || warmups FROM body_profile_settings WHERE owner_id = :o")
+                .param("o", me)
+                .query(String.class)
+                .single())
+        .isEqualTo("FEMALE2024-03NEVER");
+  }
+
+  @Test
   void personalExerciseIsPrivateToItsOwner() throws Exception {
     String sub = "owner-" + UUID.randomUUID();
     UUID id = UUID.randomUUID();

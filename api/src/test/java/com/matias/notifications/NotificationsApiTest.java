@@ -3,8 +3,10 @@
 
 package com.matias.notifications;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -104,6 +106,34 @@ class NotificationsApiTest {
                   .content(subscription(bad)))
           .andExpect(status().isUnprocessableContent());
     }
+  }
+
+  @Test
+  void theAccountExportCarriesTheReminderButNotTheKeysOfTheBrowser() throws Exception {
+    String sub = "n-" + UUID.randomUUID();
+    mvc.perform(
+            put("/v1/notifications/preferences")
+                .with(user(sub))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"localTime\":\"06:30\",\"timeZone\":\"America/Bogota\",\"enabled\":true}"))
+        .andExpect(status().isNoContent());
+    mvc.perform(
+            post("/v1/notifications/subscriptions")
+                .with(user(sub))
+                .header("Idempotency-Key", UUID.randomUUID().toString())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(subscription(FCM + "3")))
+        .andExpect(status().isCreated());
+    String body =
+        mvc.perform(get("/v1/me/export").with(user(sub)))
+            .andExpect(jsonPath("$.entities.length()").value(2))
+            .andExpect(jsonPath("$.entities[0].entity").value("notificationPreferences"))
+            .andExpect(jsonPath("$.entities[0].data.localTime").value("06:30"))
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    assertThat(body).contains("notificationSubscription").doesNotContain(FCM, "p256dh");
   }
 
   @Test

@@ -21,8 +21,10 @@ public class CoachSyncOrchestrator {
 
   private static final Set<String> EDITABLE = Set.of("routine", "routineDay", "routineExercise");
 
-  /** El motivo de una pausa puede ser una enfermedad: no se le entrega a nadie más. */
-  private static final Set<String> HIDDEN = Set.of("pausePeriod");
+  /**
+   * El motivo de una pausa puede ser una enfermedad y los ajustes llevan el género: no se entregan.
+   */
+  private static final Set<String> HIDDEN = Set.of("pausePeriod", "profileSettings");
 
   private final CoachAccess access;
   private final AccountSync sync;

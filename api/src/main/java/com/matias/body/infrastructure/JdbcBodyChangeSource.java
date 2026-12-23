@@ -37,6 +37,11 @@ public class JdbcBodyChangeSource implements SyncChangeSource {
            FROM body_phases t
            WHERE owner_id = :owner AND (updated_at, id) > (:ts, :id)
            ORDER BY updated_at, id LIMIT :limit)
+          UNION ALL
+          (SELECT 'profileSettings' AS entity, owner_id AS id, updated_at, deleted_at IS NOT NULL AS deleted, jsonb_build_object('sex', t.sex, 'level', t.level, 'trainingSince', t.training_since, 'warmups', t.warmups, 'cutKg', t.cut_kg, 'maintainKg', t.maintain_kg, 'bulkFromKg', t.bulk_from_kg, 'bulkToKg', t.bulk_to_kg) AS data
+           FROM body_profile_settings t
+           WHERE owner_id = :owner AND (updated_at, owner_id) > (:ts, :id)
+           ORDER BY updated_at, owner_id LIMIT :limit)
       ) u ORDER BY updated_at, id LIMIT :limit
       """;
 
@@ -47,6 +52,8 @@ public class JdbcBodyChangeSource implements SyncChangeSource {
           SELECT 'weightGoal' AS entity, count(*) AS total FROM body_goals WHERE owner_id = :owner AND deleted_at IS NULL
           UNION ALL
           SELECT 'bodyPhase' AS entity, count(*) AS total FROM body_phases WHERE owner_id = :owner AND deleted_at IS NULL
+          UNION ALL
+          SELECT 'profileSettings' AS entity, count(*) AS total FROM body_profile_settings WHERE owner_id = :owner AND deleted_at IS NULL
       """;
 
   private final JdbcClient jdbc;

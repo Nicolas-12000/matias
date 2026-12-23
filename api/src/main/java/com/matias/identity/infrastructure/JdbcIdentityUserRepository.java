@@ -32,7 +32,7 @@ class JdbcIdentityUserRepository implements IdentityUserRepository {
       """
       UPDATE identity_users
       SET deleted_at = now(), display_name = NULL, consent_version = NULL, consent_at = NULL,
-          birth_year = NULL, birth_date = NULL
+          birth_date = NULL
       WHERE auth_subject = :subject AND deleted_at IS NULL
       """;
 

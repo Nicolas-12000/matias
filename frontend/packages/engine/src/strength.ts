@@ -15,7 +15,9 @@ import {
   STRENGTH_STEADY_PERCENT,
   EXPECTED_TOLERANCE_PERCENT,
   EXPECTED_REVIEW_DAYS,
+  ABOVE_WEEKS,
   ADVANCED_BULK_WEEKLY_PERCENT,
+  SEX_WEEKLY_KG,
   PACE_MIN_ENTRIES,
   PACE_MIN_SPAN_DAYS,
   PACE_PROJECTION_WEEKS,
@@ -310,11 +312,35 @@ export function muscleProgress(
 
 export type TrainingLevel = "BEGINNER" | "INTERMEDIATE" | "ADVANCED";
 
-export function weeklyRange(phase: BodyPhase, level: TrainingLevel): { from: number; to: number } {
-  return phase === "BULK" && level === "ADVANCED" ? ADVANCED_BULK_WEEKLY_PERCENT : PHASE_WEEKLY_PERCENT[phase];
+export type Sex = "MALE" | "FEMALE";
+/** Kilos por semana. `null`: el rango general, en % del peso. */
+export type WeeklyKg = { cut: number | null; maintain: number | null; bulk: { from: number; to: number } | null };
+export type PacePreferences = { level: TrainingLevel; sex: Sex | null; own: WeeklyKg };
+export const GENERAL_WEEKLY_KG: WeeklyKg = { cut: null, maintain: null, bulk: null };
+export const DEFAULT_PACE: PacePreferences = { level: "INTERMEDIATE", sex: null, own: GENERAL_WEEKLY_KG };
+
+/** Lo que la persona escribió; si no, el nivel avanzado en volumen; si no, los valores por defecto (REQ-WEIGH-10). */
+export function weeklyAim({ level, sex, own }: PacePreferences): WeeklyKg {
+  const suggested = sex ? SEX_WEEKLY_KG[sex] : GENERAL_WEEKLY_KG;
+  return { cut: own.cut ?? suggested.cut, maintain: own.maintain ?? suggested.maintain, bulk: own.bulk ?? (level === "ADVANCED" ? null : suggested.bulk) };
 }
 
-export type PaceState = "IN_RANGE" | "BELOW" | "ABOVE" | "LOSING" | "SLOW" | "FAST" | "GAINING";
+/** Rango semanal de la fase en % de `bodyKg`; `aim` es a dónde se apunta dentro de él. */
+export function weeklyRange(phase: BodyPhase, prefs: PacePreferences, bodyKg: number): { from: number; to: number; aim: number } {
+  const kg = weeklyAim(prefs);
+  // Redondeado igual que el ritmo: un borde exacto no puede caer fuera por la coma flotante.
+  const percent = (value: number) => round((value / bodyKg) * 100, 3);
+  const general = phase === "BULK" && prefs.level === "ADVANCED" ? ADVANCED_BULK_WEEKLY_PERCENT : PHASE_WEEKLY_PERCENT[phase];
+  const middle = { ...general, aim: (general.from + general.to) / 2 };
+  if (phase === "BULK") return kg.bulk ? { from: percent(kg.bulk.from), to: percent(kg.bulk.to), aim: percent((kg.bulk.from + kg.bulk.to) / 2) } : middle;
+  if (phase === "MAINTAIN") return kg.maintain === null ? middle : { from: -percent(kg.maintain), to: percent(kg.maintain), aim: 0 };
+  if (kg.cut === null) return middle;
+  // Apuntar más lento ensancha el rango; más rápido que su borde, nunca.
+  const aim = Math.max(general.from, -percent(kg.cut));
+  return { from: general.from, to: Math.max(general.to, aim), aim };
+}
+
+export type PaceState = "IN_RANGE" | "BELOW" | "WATCHING" | "ABOVE" | "LOSING" | "SLOW" | "FAST" | "GAINING";
 export type WeightPace =
   | { state: "INSUFFICIENT" }
   | { state: PaceState; averageKg: number; rateKg: number; ratePercent: number; projection: { minKg: number; maxKg: number } };
@@ -336,12 +362,20 @@ function paceState(phase: BodyPhase, percent: number, { from, to }: { from: numb
   return percent < 0 ? "LOSING" : percent < from ? "BELOW" : percent > to ? "ABOVE" : "IN_RANGE";
 }
 
+/** ¿El ritmo pasó de `kgPerWeek` en cada una de las últimas revisiones semanales? Cada una pide al menos una semana de datos. */
+const steadilyAbove = (entries: BodyEntry[], today: string, kgPerWeek: number): boolean =>
+  Array.from({ length: ABOVE_WEEKS }, (_, week) => addDays(today, -7 * week)).every((date) => {
+    const from = addDays(date, -PACE_WINDOW_DAYS);
+    const window = entries.filter((e) => e.localDate >= from && e.localDate <= date);
+    return spanDays(window) >= 7 && robustSlope(window) * 7 > kgPerWeek;
+  });
+
 /**
  * Ritmo del peso desde que empezó la fase frente a su rango, y a dónde llevaría ese rango en 4 semanas
  * (REQ-WEIGH-8). Solo mira pesajes de la fase: al cambiarla, vuelve a empezar.
  * @complexity O(n) en los pesajes, más la pendiente de la ventana
  */
-export function phaseWeightPace(entries: BodyEntry[], phase: BodyPhase, startedOn: string, level: TrainingLevel, today: string): WeightPace {
+export function phaseWeightPace(entries: BodyEntry[], phase: BodyPhase, startedOn: string, prefs: PacePreferences, today: string): WeightPace {
   const own = entries.filter((e) => e.localDate >= startedOn && e.localDate <= today).sort((a, b) => (a.localDate < b.localDate ? -1 : 1));
   const from = addDays(today, -PACE_WINDOW_DAYS);
   const window = own.filter((e) => e.localDate >= from);
@@ -349,11 +383,12 @@ export function phaseWeightPace(entries: BodyEntry[], phase: BodyPhase, startedO
   const averageKg = averageAt(own, own.at(-1)!.localDate)!;
   const rateKg = robustSlope(window) * 7;
   const ratePercent = (rateKg / averageKg) * 100;
-  const range = weeklyRange(phase, level);
+  const range = weeklyRange(phase, prefs, averageKg);
+  // Redondeado: un borde exacto del rango no puede caer fuera por la coma flotante.
+  const state = paceState(phase, round(ratePercent, 3), range);
   const ahead = (percent: number) => round(averageKg * (1 + (percent / 100) * PACE_PROJECTION_WEEKS), 1);
   return {
-    // Redondeado: un borde exacto del rango no puede caer fuera por la coma flotante.
-    state: paceState(phase, round(ratePercent, 3), range),
+    state: state === "ABOVE" && !steadilyAbove(own, today, (range.to * averageKg) / 100) ? "WATCHING" : state,
     averageKg: round(averageKg, 1),
     rateKg: round(rateKg, 2),
     ratePercent: round(ratePercent, 2),
@@ -367,9 +402,9 @@ export type ExpectedWeight = { kg: number; minKg: number; maxKg: number };
  * Peso que cabría esperar en `date` si la fase va como se recomienda, con su franja. Con meta, ninguno
  * de los tres la sobrepasa. @complexity O(1)
  */
-export function expectedBodyWeight(start: { date: string; kg: number }, phase: BodyPhase, date: string, goalKg: number | null, level: TrainingLevel = "INTERMEDIATE"): ExpectedWeight {
+export function expectedBodyWeight(start: { date: string; kg: number }, phase: BodyPhase, date: string, goalKg: number | null, prefs: PacePreferences = DEFAULT_PACE): ExpectedWeight {
   const weeks = Math.max(0, daysBetween(start.date, date)) / 7;
-  const { from, to } = weeklyRange(phase, level);
+  const { from, to, aim } = weeklyRange(phase, prefs, start.kg);
   const at = (percent: number) => {
     const kg = start.kg * (1 + (percent / 100) * weeks);
     if (goalKg !== null && phase === "CUT") return Math.max(kg, Math.min(goalKg, start.kg));
@@ -377,7 +412,7 @@ export function expectedBodyWeight(start: { date: string; kg: number }, phase: B
     return kg;
   };
   const margin = (start.kg * EXPECTED_TOLERANCE_PERCENT) / 100;
-  return { kg: round(at((from + to) / 2), 1), minKg: round(at(from) - margin, 1), maxKg: round(at(to) + margin, 1) };
+  return { kg: round(at(aim), 1), minKg: round(at(from) - margin, 1), maxKg: round(at(to) + margin, 1) };
 }
 
 export type ReviewedWeight = ExpectedWeight & { since: string };
@@ -389,7 +424,7 @@ export type ReviewedWeight = ExpectedWeight & { since: string };
  * existen todavía. @complexity O(r · n) con r revisiones y n pesajes
  */
 export function reviewedExpectedWeight(
-  entries: BodyEntry[], startedOn: string, phase: BodyPhase, date: string, today: string, goalKg: number | null, level: TrainingLevel = "INTERMEDIATE",
+  entries: BodyEntry[], startedOn: string, phase: BodyPhase, date: string, today: string, goalKg: number | null, prefs: PacePreferences = DEFAULT_PACE,
 ): ReviewedWeight | null {
   const first = entries.filter((e) => e.localDate >= startedOn).sort((a, b) => (a.localDate < b.localDate ? -1 : 1))[0];
   const initial = averageAt(entries, startedOn);
@@ -398,7 +433,7 @@ export function reviewedExpectedWeight(
   const last = date < today ? date : today;
   for (let at = addDays(startedOn, EXPECTED_REVIEW_DAYS); at <= last; at = addDays(at, EXPECTED_REVIEW_DAYS)) {
     if (at <= anchor.date) continue;
-    anchor = { date: at, kg: averageAt(entries, at) ?? expectedBodyWeight(anchor, phase, at, goalKg, level).kg };
+    anchor = { date: at, kg: averageAt(entries, at) ?? expectedBodyWeight(anchor, phase, at, goalKg, prefs).kg };
   }
-  return { ...expectedBodyWeight(anchor, phase, date, goalKg, level), since: anchor.date };
+  return { ...expectedBodyWeight(anchor, phase, date, goalKg, prefs), since: anchor.date };
 }

@@ -40,6 +40,14 @@ export const PHASE_WEEKLY_PERCENT = {
 /** Convención de la app: la fuente (Iraki 2019) solo dice que un avanzado sea "más conservador". */
 export const ADVANCED_BULK_WEEKLY_PERCENT = { from: 0.1, to: 0.25 } as const;
 
+/** Ritmo semanal por defecto, en kg (REQ-WEIGH-10; valores del dueño del proyecto). `null`: el rango general. */
+export const SEX_WEEKLY_KG = {
+  MALE: { cut: 0.45, maintain: null, bulk: { from: 0.2, to: 0.4 } },
+  FEMALE: { cut: null, maintain: null, bulk: { from: 0.15, to: 0.3 } },
+} as const;
+/** Revisiones semanales seguidas por encima del rango antes de decirlo en volumen (REQ-WEIGH-11). */
+export const ABOVE_WEEKS = 3;
+
 /** Días como máximo para el ritmo de la fase, y lo mínimo desde que empezó para opinar (REQ-WEIGH-8). */
 export const PACE_WINDOW_DAYS = 21;
 export const PACE_MIN_ENTRIES = 6;

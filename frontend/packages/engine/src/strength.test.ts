@@ -15,7 +15,7 @@ import {
   strengthChangeSince,
   strengthNumbers,
   strengthVerdict,
-  weeklyEffectiveSets, expectedBodyWeight, reviewedExpectedWeight, phaseWeightPace, weeklyRange } from "./strength";
+  weeklyEffectiveSets, expectedBodyWeight, reviewedExpectedWeight, phaseWeightPace, weeklyRange, DEFAULT_PACE, type PacePreferences } from "./strength";
 import { estimateOneRepMax } from "./warmup";
 import type { RoutineExerciseConfig, SessionResult } from "./types";
 
@@ -265,17 +265,17 @@ describe("phaseWeightPace (REQ-WEIGH-8)", () => {
   const day = (i: number) => new Date(Date.UTC(2026, 10, 1 + i)).toISOString().slice(0, 10);
   /** Un pesaje diario desde que empezó la fase, subiendo `kgPerWeek`. */
   const line = (days: number, kgPerWeek = 0) => Array.from({ length: days }, (_, i) => ({ localDate: day(i), weightKg: 70 + (kgPerWeek * i) / 7 }));
-  const pace = (entries: Array<{ localDate: string; weightKg: number }>, phase: "BULK" | "CUT" | "MAINTAIN", startedOn = START) =>
-    phaseWeightPace(entries, phase, startedOn, "INTERMEDIATE", entries.at(-1)!.localDate);
+  const pace = (entries: Array<{ localDate: string; weightKg: number }>, phase: "BULK" | "CUT" | "MAINTAIN", startedOn = START, prefs: PacePreferences = DEFAULT_PACE) =>
+    phaseWeightPace(entries, phase, startedOn, prefs, entries.at(-1)!.localDate);
 
   it.each([["BULK", 0.175, 0.35], ["CUT", -0.7, -0.35], ["MAINTAIN", -0.175, 0.175]] as const)("%s at 70 kg", (phase, from, to) => {
-    const range = weeklyRange(phase, "INTERMEDIATE");
+    const range = weeklyRange(phase, DEFAULT_PACE, 70);
     expect([(range.from * 70) / 100, (range.to * 70) / 100].map((kg) => Math.round(kg * 1000) / 1000)).toEqual([from, to]);
   });
 
   it("an advanced level only narrows the bulk", () => {
-    expect(weeklyRange("BULK", "ADVANCED")).toEqual({ from: 0.1, to: 0.25 });
-    expect(weeklyRange("CUT", "ADVANCED")).toEqual(weeklyRange("CUT", "BEGINNER"));
+    expect(weeklyRange("BULK", { ...DEFAULT_PACE, level: "ADVANCED" }, 70)).toMatchObject({ from: 0.1, to: 0.25 });
+    expect(weeklyRange("CUT", { ...DEFAULT_PACE, level: "ADVANCED" }, 70)).toEqual(weeklyRange("CUT", { ...DEFAULT_PACE, level: "BEGINNER" }, 70));
   });
 
   it("projects 4 weeks as a range", () => {
@@ -288,6 +288,35 @@ describe("phaseWeightPace (REQ-WEIGH-8)", () => {
     ["MAINTAIN", 0, "IN_RANGE"], ["MAINTAIN", 0.4, "GAINING"], ["MAINTAIN", -0.4, "LOSING"],
   ] as const)("%s at %s kg a week is %s", (phase, kgPerWeek, state) => {
     expect(pace(line(22, kgPerWeek), phase).state).toBe(state);
+  });
+
+  const man: PacePreferences = { ...DEFAULT_PACE, sex: "MALE" };
+  const woman: PacePreferences = { ...DEFAULT_PACE, sex: "FEMALE" };
+  it.each([
+    ["man", man, "BULK", 0.4, "IN_RANGE"], ["man", man, "BULK", 0.19, "BELOW"], ["man", man, "BULK", 0.45, "ABOVE"], ["man", man, "CUT", -0.45, "IN_RANGE"],
+    ["woman", woman, "BULK", 0.3, "IN_RANGE"], ["woman", woman, "BULK", 0.35, "ABOVE"], ["woman", woman, "CUT", -0.8, "FAST"], ["woman", woman, "MAINTAIN", 0.1, "IN_RANGE"],
+  ] as const)("the values of a %s in %s", (_, prefs, phase, kgPerWeek, state) => {
+    expect(pace(line(22, kgPerWeek), phase, START, prefs).state).toBe(state);
+  });
+
+  it("what the person writes wins over the level, and the level over the sex", () => {
+    const advanced: PacePreferences = { ...man, level: "ADVANCED" };
+    expect(weeklyRange("BULK", advanced, 80)).toMatchObject({ from: 0.1, to: 0.25 });
+    expect(weeklyRange("BULK", { ...advanced, own: { ...DEFAULT_PACE.own, bulk: { from: 0.4, to: 0.8 } } }, 80)).toEqual({ from: 0.5, to: 1, aim: 0.75 });
+    expect(weeklyRange("MAINTAIN", { ...man, own: { ...DEFAULT_PACE.own, maintain: 0.4 } }, 80)).toEqual({ from: -0.5, to: 0.5, aim: 0 });
+  });
+
+  it("a slower aim widens the cut, a faster one never passes 1 %", () => {
+    const cut = (kg: number) => weeklyRange("CUT", { ...DEFAULT_PACE, own: { ...DEFAULT_PACE.own, cut: kg } }, 80);
+    expect(cut(0.2)).toEqual({ from: -1, to: -0.25, aim: -0.25 });
+    expect(cut(2)).toEqual({ from: -1, to: -0.5, aim: -1 });
+  });
+
+  it("going up too fast is only said after 3 weeks in a row (REQ-WEIGH-11)", () => {
+    expect(pace(line(21, 0.6), "BULK").state).toBe("WATCHING");
+    expect(pace(line(22, 0.6), "BULK").state).toBe("ABOVE");
+    // Dos semanas quieto y una de golpe.
+    expect(pace(line(36).map((e, i) => ({ ...e, weightKg: 70 + Math.max(0, i - 22) * 0.12 })), "BULK").state).toBe("WATCHING");
   });
 
   it("10 days of data are never enough", () => {
@@ -316,7 +345,7 @@ describe("phaseWeightPace (REQ-WEIGH-8)", () => {
       fc.array(fc.double({ min: 40, max: 200, noNaN: true }), { minLength: 15, maxLength: 40 }),
       fc.constantFrom("BULK", "CUT", "MAINTAIN"), fc.constantFrom("BEGINNER", "INTERMEDIATE", "ADVANCED"),
       (weights, phase, level) => {
-        const found = phaseWeightPace(weights.map((weightKg, i) => ({ localDate: day(i), weightKg })), phase, START, level, day(weights.length - 1));
+        const found = phaseWeightPace(weights.map((weightKg, i) => ({ localDate: day(i), weightKg })), phase, START, { ...DEFAULT_PACE, level }, day(weights.length - 1));
         if (found.state !== "INSUFFICIENT") expect(found.projection.minKg).toBeLessThanOrEqual(found.projection.maxKg);
       },
     ));

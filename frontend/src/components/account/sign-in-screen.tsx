@@ -78,7 +78,7 @@ export function SignInScreen() {
         <>
           {step.notice && <p role="status">{step.notice}</p>}
           <Form
-            {...form} key="credentials"
+            key="credentials" {...form}
             onSubmit={(data) => act(async () => {
               const result = await provider.signIn(email, data.password!);
               if (result.kind === "newPassword") go({ at: "firstPassword", session: result.session });
@@ -93,13 +93,13 @@ export function SignInScreen() {
         </>
       )}
       {step.at === "firstPassword" && (
-        <Form {...form} key="first" onSubmit={(data) => act(async () => withTokens(await provider.setFirstPassword(email, data.newPassword!, step.session)))}>
+        <Form key="first" {...form} onSubmit={(data) => act(async () => withTokens(await provider.setFirstPassword(email, data.newPassword!, step.session)))}>
           <NewPassword email={email} autoFocus />
         </Form>
       )}
       {step.at === "recover" && (
         <>
-          <Form {...form} key="recover" onSubmit={() => act(async () => { await provider.requestRecovery(email); go({ at: "code" }); })}>
+          <Form key="recover" {...form} onSubmit={() => act(async () => { await provider.requestRecovery(email); go({ at: "code" }); })}>
             <EmailField value={email} onChange={setEmail} />
           </Form>
           <Button variant="ghost" onClick={() => go({ at: "credentials" })}>{t.backToSignIn}</Button>
@@ -108,7 +108,7 @@ export function SignInScreen() {
       {step.at === "code" && (
         <>
           <Form
-            {...form} key="code"
+            key="code" {...form}
             onSubmit={(data) => act(async () => { await provider.recover(email, data.code!.trim(), data.newPassword!); go({ at: "credentials", notice: t.recovered }); })}
           >
             <Field name="code" label={t.fields.code} autoComplete="one-time-code" inputMode="numeric" autoFocus />
@@ -118,14 +118,14 @@ export function SignInScreen() {
         </>
       )}
       {step.at === "consent" && (
-        <Form {...form} key="consent" onSubmit={() => act(async () => { await acceptPolicy(step.tokens, step.version); await finish(step.tokens, step.me); })}>
+        <Form key="consent" {...form} onSubmit={() => act(async () => { await acceptPolicy(step.tokens, step.version); await finish(step.tokens, step.me); })}>
           <ul className="flex list-disc flex-col gap-8 pl-24">{t.policy.map((line) => <li key={line}>{line}</li>)}</ul>
           <label className="flex min-h-touch items-center gap-12"><input type="checkbox" required className="size-24 shrink-0 accent-accent" />{t.accept}</label>
         </Form>
       )}
       {step.at === "move" && (
         <>
-          <Form {...form} key="move" onSubmit={() => act(async () => { await moveDemoData(); openApp(); })} />
+          <Form key="move" {...form} onSubmit={() => act(async () => { await moveDemoData(); openApp(); })} />
           <Button variant="ghost" onClick={openApp}>{t.keepApart}</Button>
         </>
       )}

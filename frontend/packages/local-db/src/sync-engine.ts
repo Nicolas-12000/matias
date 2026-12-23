@@ -2,9 +2,11 @@
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
 import type { Schemas } from "@matias/api-client";
-import type { MatiasDatabase, OutboxOperation } from "./db";
+import type { EntityRow, MatiasDatabase, OutboxOperation } from "./db";
+import { rowData, tableName } from "./db";
+import { newId } from "./ids";
 import { applyPullPage } from "./pull";
-import { removeApplied, takeBatch } from "./store";
+import { removeApplied, takeBatch, toPushPayload } from "./store";
 
 type PushResult = Schemas["SyncPushResponse"]["results"][number];
 
@@ -60,15 +62,46 @@ async function recordFailure(db: MatiasDatabase, previous: Backoff, retryAfterSe
   return { status: "waiting", until };
 }
 
-type RejectedRecord = { opId: string; code: string | undefined; errorId: string | undefined; at: number };
-// shortcut: la lista de rechazadas guarda solo las últimas 50, hasta que exista la pantalla de "no se pudo guardar".
-async function keepRejected(db: MatiasDatabase, results: PushResult[], at: number): Promise<number> {
-  const rejected = results.filter((r) => r.status === "REJECTED");
-  if (rejected.length === 0) return 0;
-  const previous = ((await db.meta.get("rejected"))?.value as RejectedRecord[] | undefined) ?? [];
-  const added = rejected.map((r) => ({ opId: r.opId, code: r.code, errorId: r.errorId, at }));
-  await db.meta.put({ key: "rejected", value: [...previous, ...added].slice(-50) });
-  return rejected.length;
+/** Lo que el servidor no aceptó, con lo que era: la persona lo ve y decide (REQ-DATA-3). */
+export type RejectedRecord = Pick<OutboxOperation, "opId" | "entity" | "action" | "entityId" | "payload"> & { code: string | undefined; errorId: string | undefined; at: number };
+const REJECTED_KEPT = 50;
+export const rejectedRecords = async (db: MatiasDatabase): Promise<RejectedRecord[]> => ((await db.meta.get("rejected"))?.value as RejectedRecord[] | undefined) ?? [];
+const saveRejected = (db: MatiasDatabase, records: RejectedRecord[]) => (records.length > 0 ? db.meta.put({ key: "rejected", value: records.slice(-REJECTED_KEPT) }) : db.meta.delete("rejected"));
+
+// Antes de vaciar la cola, y en la misma transacción: un cierre a mitad no puede perder lo rechazado.
+function settle(db: MatiasDatabase, batch: OutboxOperation[], results: PushResult[], at: number): Promise<number> {
+  return db.transaction("rw", db.outbox, db.meta, async () => {
+    const rejected = results.filter((r) => r.status === "REJECTED").flatMap((r) => {
+      const op = batch.find((o) => o.opId === r.opId);
+      return op ? [{ opId: r.opId, entity: op.entity, action: op.action, entityId: op.entityId, payload: op.payload, code: r.code, errorId: r.errorId, at }] : [];
+    });
+    // Otro rechazo del mismo registro reemplaza al anterior.
+    if (rejected.length > 0) await saveRejected(db, [...(await rejectedRecords(db)).filter((old) => !rejected.some((r) => r.entityId === old.entityId)), ...rejected]);
+    await removeApplied(db, results.map((r) => r.opId));
+    return rejected.length;
+  });
+}
+
+export const dismissRejected = (db: MatiasDatabase, opId: string): Promise<void> =>
+  db.transaction("rw", db.meta, async () => { await saveRejected(db, (await rejectedRecords(db)).filter((r) => r.opId !== opId)); });
+
+/** Lo envía otra vez como está ahora en el dispositivo. Si aquí ya no existe, no hay nada que enviar. */
+export async function retryRejected(db: MatiasDatabase, opId: string): Promise<void> {
+  const record = (await rejectedRecords(db)).find((r) => r.opId === opId);
+  // Los avisos guardados por una versión anterior no decían qué registro era.
+  if (!record?.entity) return dismissRejected(db, opId);
+  const table = db.table<EntityRow, string>(tableName(record.entity));
+  await db.transaction("rw", table, db.outbox, db.meta, async () => {
+    const row = await table.get(record.entityId);
+    const { entity, action, entityId } = record;
+    if (action === "DELETE" || row) {
+      await db.outbox.add({
+        opId: newId(), entity, action, entityId, clientUpdatedAt: row && action === "UPSERT" ? row.clientUpdatedAt : new Date().toISOString(),
+        payload: row && action === "UPSERT" ? toPushPayload(entity, rowData(row)) : null,
+      });
+    }
+    await dismissRejected(db, opId);
+  });
 }
 
 /** Envía la outbox por lotes y luego trae los cambios. Nunca descarta una operación que no se confirmó. */
@@ -83,8 +116,7 @@ export async function runSync(db: MatiasDatabase, transport: Transport, options:
     const response = await transport.push(batch);
     if (response.kind === "auth" || response.kind === "update") return { status: response.kind };
     if (response.kind === "retry") return recordFailure(db, backoff, response.retryAfterSeconds, options);
-    await removeApplied(db, response.body.map((r) => r.opId));
-    rejected += await keepRejected(db, response.body, options.now());
+    rejected += await settle(db, batch, response.body, options.now());
     pushed += response.body.length;
   }
 

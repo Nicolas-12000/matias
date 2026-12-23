@@ -15,7 +15,8 @@ import {
   strengthChangeSince,
   strengthNumbers,
   strengthVerdict,
-  weeklyEffectiveSets, expectedBodyWeight, reviewedExpectedWeight, phaseWeightPace, weeklyRange, DEFAULT_PACE, type PacePreferences } from "./strength";
+  weeklyEffectiveSets, expectedBodyWeight, reviewedExpectedWeight, phaseWeightPace, weeklyRange, DEFAULT_PACE, type PacePreferences, levelFromTraining
+} from "./strength";
 import { estimateOneRepMax } from "./warmup";
 import type { RoutineExerciseConfig, SessionResult } from "./types";
 
@@ -352,4 +353,9 @@ describe("phaseWeightPace (REQ-WEIGH-8)", () => {
       },
     ));
   });
+});
+
+it("the level comes from the months training (REQ-SETTINGS-3)", () => {
+  expect(["2026-12", "2026-07", "2026-06", "2025-01", "2024-12", "2010-01"].map((since) => levelFromTraining(since, "2026-12-23")))
+    .toEqual(["BEGINNER", "BEGINNER", "INTERMEDIATE", "INTERMEDIATE", "ADVANCED", "ADVANCED"]);
 });

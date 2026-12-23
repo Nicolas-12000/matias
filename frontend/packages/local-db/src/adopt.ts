@@ -3,7 +3,7 @@
 
 import type { Table } from "dexie";
 import type { EntityRow, MatiasDatabase } from "./db";
-import { rowData, tableName } from "./db";
+import { OLDEST, rowData, tableName } from "./db";
 import type { WritableEntity } from "./schemas";
 import { naturalKeyOf } from "./natural-key";
 import { rowIdFor, writeEntity } from "./store";
@@ -13,10 +13,10 @@ import { rowIdFor, writeEntity } from "./store";
 const ADOPTION_ORDER: readonly WritableEntity[] = [
   "personalExercise", "gym", "equipmentProfile", "routine", "routineDay", "routineExercise", "exerciseSettings",
   "workoutSession", "setEntry", "deloadPeriod", "pausePeriod",
-  "bodyWeightEntry", "weightGoal", "bodyPhase",
+  "bodyWeightEntry", "weightGoal", "bodyPhase", "profileSettings",
 ];
 
-const DEVICE_CHOICES = ["trainingLevel", "weeklyPace", "weighIn", "asksCheckIn"];
+const DEVICE_CHOICES = ["weighIn", "asksCheckIn"];
 
 async function hasOtherActiveRoutine(table: Table<EntityRow, string>, adoptingId: string): Promise<boolean> {
   return (await table.filter((r) => r.isActive === true && r.id !== adoptingId).count()) > 0;
@@ -45,7 +45,10 @@ export async function adoptDemoData(demo: MatiasDatabase, user: MatiasDatabase, 
       const key = naturalKeyOf(entity, data);
       const existing = (await userTable.get(rowIdFor(user, entity, row.id))) ?? (key ? await userTable.where("naturalKey").equals(key).first() : undefined);
       if (existing && existing.clientUpdatedAt >= row.clientUpdatedAt) continue;
-      await writeEntity(user, { opId: newOpId(), entity, entityId: row.id, data, now: row.clientUpdatedAt });
+      // Los ajustes van en una sola fila: los de la cuenta nunca se cambian por los de un navegador recién abierto.
+      if (entity === "profileSettings" && existing) continue;
+      const now = entity === "profileSettings" ? OLDEST : row.clientUpdatedAt;
+      await writeEntity(user, { opId: newOpId(), entity, entityId: row.id, data, now });
       adopted++;
     }
   }

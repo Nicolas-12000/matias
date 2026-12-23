@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
 import Dexie, { type Table, type Transaction } from "dexie";
+import { newId } from "./ids";
 import { naturalKeyOf } from "./natural-key";
 import type { EntityName } from "./schemas";
 
@@ -12,6 +13,9 @@ export type EntityRow = {
   naturalKey?: string;
   [field: string]: unknown;
 };
+
+/** Fecha con la que cualquier cambio de la cuenta gana: lo que solo vivía en un navegador llena lo que no existe. */
+export const OLDEST = "1970-01-01T00:00:00.000Z";
 
 const LOCAL_FIELDS = new Set(["id", "clientUpdatedAt", "naturalKey"]);
 /** Los campos de contrato de una fila, sin los que solo existen en el celular. */
@@ -67,6 +71,26 @@ export const STORES_BY_VERSION: ReadonlyArray<Record<string, string>> = [
     gym: "id",
     equipmentProfile: "id, gymId, &naturalKey",
   },
+  // Versión 3: los ajustes de la persona pasan de este dispositivo a la cuenta.
+  {
+    outbox: "++seq, &opId, entityId",
+    meta: "key",
+    routine: "id",
+    routineDay: "id, routineId",
+    routineExercise: "id, routineDayId, exerciseId",
+    exercise: "id, scope",
+    workoutSession: "id, localDate, status",
+    setEntry: "id, sessionId, [exerciseId+performedAt], &naturalKey",
+    deloadPeriod: "id",
+    pausePeriod: "id",
+    exerciseSettings: "id, exerciseId, &naturalKey",
+    bodyWeightEntry: "id, &naturalKey",
+    weightGoal: "id",
+    bodyPhase: "id, startedOn",
+    profileSettings: "id",
+    gym: "id",
+    equipmentProfile: "id, gymId, &naturalKey",
+  },
 ];
 
 type Json = Record<string, unknown>;
@@ -93,6 +117,23 @@ function upgradeToV2(tx: Transaction): Promise<unknown> {
   ]);
 }
 
+type Options = { queueOperations?: boolean; ownerId?: string };
+// Género, nivel y ritmo vivían en `meta`. Con la fecha más vieja: si la cuenta ya tiene ajustes, ganan esos.
+async function upgradeToV3(tx: Transaction, { queueOperations = true, ownerId }: Options): Promise<void> {
+  const meta = tx.table<MetaRow, string>("meta");
+  const [level, pace] = await Promise.all([meta.get("trainingLevel"), meta.get("weeklyPace")]);
+  if (!level && !pace) return;
+  const { sex = null, own } = (pace?.value ?? {}) as { sex?: string | null; own?: { cut: number | null; maintain: number | null; bulk: { from: number; to: number } | null } };
+  const payload = {
+    sex, level: level?.value ?? null, trainingSince: null, warmups: "ALWAYS",
+    cutKg: own?.cut ?? null, maintainKg: own?.maintain ?? null, bulkFromKg: own?.bulk?.from ?? null, bulkToKg: own?.bulk?.to ?? null,
+  };
+  const id = ownerId ?? newId();
+  await tx.table("profileSettings").put({ ...payload, id, clientUpdatedAt: OLDEST });
+  if (queueOperations) await tx.table("outbox").add({ opId: newId(), entity: "profileSettings", action: "UPSERT", entityId: id, clientUpdatedAt: OLDEST, payload });
+  await meta.bulkDelete(["trainingLevel", "weeklyPace"]);
+}
+
 export type MatiasDatabase = Dexie & {
   outbox: Table<OutboxOperation, number>;
   meta: Table<MetaRow, string>;
@@ -105,11 +146,12 @@ export type MatiasDatabase = Dexie & {
 // Una base por persona: iniciar sesión con otra cuenta nunca lee la anterior (plan: caché por usuario).
 export { databaseName } from "./database-name";
 
-export function openDatabase(name: string, options: { queueOperations?: boolean; ownerId?: string } = {}): MatiasDatabase {
+export function openDatabase(name: string, options: Options = {}): MatiasDatabase {
   const db = new Dexie(name) as MatiasDatabase;
   STORES_BY_VERSION.forEach((stores, index) => {
     const version = db.version(index + 1).stores(stores);
     if (index === 1) version.upgrade(upgradeToV2);
+    if (index === 2) version.upgrade((tx) => upgradeToV3(tx, options));
   });
   db.queueOperations = options.queueOperations ?? true;
   db.ownerId = options.ownerId ?? null;

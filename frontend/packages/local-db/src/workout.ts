@@ -12,6 +12,7 @@ import type { Schemas } from "@matias/api-client";
 import { readCheckIns, type CheckIns } from "./check-in";
 import type { EntityRow, MatiasDatabase } from "./db";
 import { rowData } from "./db";
+import { readSettings, type ProfileSettings } from "./settings";
 import { startSession, updateSession } from "./sessions";
 import { deleteEntity, writeEntity } from "./store";
 import { TYPICAL_BARBELL } from "./weights";
@@ -123,7 +124,7 @@ function toEngineProfile(type: string, unit: WeightUnit, row: ProfileRow | undef
 type Shared = {
   today: string; gymId: string | null; open: SessionRow | undefined; gyms: GymRow[]; phase: BodyPhase | null;
   deloads: Array<{ startsOn: string; endsOn: string }>; choices: DayChoices; checkIns: CheckIns;
-  ageBand: AgeBand | undefined; asDeload: boolean;
+  ageBand: AgeBand | undefined; asDeload: boolean; warmups: ProfileSettings["warmups"];
   /** Sesión de la que se buscan récords. */
   recordOf: SessionRow | undefined; bodyWeightKg: number | null;
 };
@@ -201,6 +202,8 @@ async function loadExercise(db: MatiasDatabase, planned: PlannedRow, exercise: E
   const workWeight = rows[0]?.weight ?? 0;
   const scheme = chooseWarmupScheme(config, {
     compound: exercise.muscles.some((m) => m.role === "SECONDARY"), isFirstForPrimaryMuscleToday: firstForMuscle, workWeight, profile,
+    // Un ejercicio que se hace por primera vez no tiene nada que descargar: calienta como siempre.
+    mode: shared.warmups, isDeload: target.reason === "DELOAD",
   });
   const ramp = computeWarmupSets(workWeight, scheme, ladder, profile).map((w, i) => ({
     ...w, setNumber: i + 1, savedId: current.find((s) => s.isWarmup && s.setNumber === i + 1)?.id ?? null,
@@ -307,7 +310,7 @@ function availableWeights(profile: EquipmentProfile | null, step: number, upTo: 
 export async function loadWorkout(db: MatiasDatabase, input: { today: string; routineDayId: string; gymId: string | null; finished?: SessionRow; ageBand?: AgeBand; /** Cómo quedaría en descarga, sin que la haya. */ asDeload?: boolean }): Promise<WorkoutExercise[]> {
   const planned = (await db.table<PlannedRow>("routineExercise").where("routineDayId").equals(input.routineDayId).toArray())
     .sort((a, b) => a.position - b.position);
-  const [exercises, open, gyms, phases, deloads, choices, checkIns, lastWeight] = await Promise.all([
+  const [exercises, open, gyms, phases, deloads, choices, checkIns, lastWeight, settings] = await Promise.all([
     db.table<ExerciseRow, string>("exercise").bulkGet(planned.map((p) => p.exerciseId)),
     openSession(db),
     db.table<GymRow>("gym").toArray(),
@@ -317,9 +320,10 @@ export async function loadWorkout(db: MatiasDatabase, input: { today: string; ro
     readCheckIns(db),
     // La llave natural del peso corporal es la fecha.
     db.table<{ localDate: string; weightKg: number }>("bodyWeightEntry").orderBy("naturalKey").last(),
+    readSettings(db),
   ]);
   const shared: Shared = {
-    today: input.today, gymId: input.gymId, ageBand: input.ageBand, asDeload: input.asDeload ?? false, open, gyms, deloads, choices, checkIns, phase: phases.find((p) => p.endedOn === null)?.phase ?? null,
+    today: input.today, gymId: input.gymId, ageBand: input.ageBand, asDeload: input.asDeload ?? false, open, gyms, deloads, choices, checkIns, warmups: settings.warmups, phase: phases.find((p) => p.endedOn === null)?.phase ?? null,
     recordOf: open ?? input.finished, bodyWeightKg: lastWeight?.weightKg ?? null,
   };
   const seen = new Set<string>();

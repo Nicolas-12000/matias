@@ -4,7 +4,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { openDatabase, type MatiasDatabase } from "./db";
 import { newId } from "./ids";
-import { backoffDelayMs, createSyncScheduler, runSync, withSyncLock, type Transport } from "./sync-engine";
+import { dismissRejected, rejectedRecords, retryRejected, backoffDelayMs, createSyncScheduler, runSync, withSyncLock, type Transport } from "./sync-engine";
 import { pendingCount, writeEntity } from "./store";
 
 const T0 = Date.parse("2026-12-15T12:00:00.000Z");
@@ -46,7 +46,24 @@ describe("runSync", () => {
     const result = await runSync(db, t, options);
     expect(result).toMatchObject({ status: "done", rejected: 1 });
     expect(await pendingCount(db)).toBe(0);
-    expect((await db.table("meta").get("rejected"))?.value).toMatchObject([{ code: "VALIDATION_FAILED", errorId: "MAT-7F3K2Q" }]);
+    expect((await db.table("meta").get("rejected"))?.value).toMatchObject([{ code: "VALIDATION_FAILED", errorId: "MAT-7F3K2Q", entity: "weightGoal" }]);
+  });
+
+  it("a rejected record can be sent again as it is now, or taken off the list", async () => {
+    await goal();
+    const reject = transport({ push: async (ops) => ({ kind: "ok", body: ops.map((op) => ({ opId: op.opId, status: "REJECTED" as const, code: "VALIDATION_FAILED" })) }) });
+    await runSync(db, reject, options);
+    const [first] = await rejectedRecords(db);
+    await retryRejected(db, first!.opId);
+    expect(await rejectedRecords(db)).toEqual([]);
+    expect(await db.outbox.toArray()).toMatchObject([{ entity: "weightGoal", action: "UPSERT", entityId: first!.entityId, payload: first!.payload }]);
+
+    await runSync(db, reject, options);
+    const [second] = await rejectedRecords(db);
+    expect(second!.opId).not.toBe(first!.opId);
+    await dismissRejected(db, second!.opId);
+    expect(await rejectedRecords(db)).toEqual([]);
+    expect(await pendingCount(db)).toBe(0);
   });
 
   it("only pushes when asked to skip the pull", async () => {

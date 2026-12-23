@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
 import { addDays, daysBetween, orderedResults } from "./session";
-import {
+import { ADVANCED_MONTHS, BEGINNER_MONTHS,
   ALLOMETRIC_EXPONENT,
   BODY_AVERAGE_DAYS,
   BODY_TREND_MIN_ENTRIES,
@@ -311,6 +311,13 @@ export function muscleProgress(
 }
 
 export type TrainingLevel = "BEGINNER" | "INTERMEDIATE" | "ADVANCED";
+
+/** Nivel según desde cuándo entrena (`YYYY-MM`). Cortes de la app: ningún estudio los da en meses (REQ-SETTINGS-3). */
+export function levelFromTraining(since: string, today: string): TrainingLevel {
+  const [year, month] = since.split("-").map(Number) as [number, number];
+  const months = (Number(today.slice(0, 4)) - year) * 12 + Number(today.slice(5, 7)) - month;
+  return months < BEGINNER_MONTHS ? "BEGINNER" : months < ADVANCED_MONTHS ? "INTERMEDIATE" : "ADVANCED";
+}
 
 export type Sex = "MALE" | "FEMALE";
 /** Kilos por semana. `null`: el rango general, en % del peso. */

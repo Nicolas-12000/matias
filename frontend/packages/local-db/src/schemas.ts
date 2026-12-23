@@ -134,6 +134,18 @@ const bodyPhaseData: z.ZodType<Schemas["SyncDataBodyPhase"]> = z.object({
   endedOn: nullable(date),
 });
 
+const weeklyKg = nullable(z.number().positive().max(5));
+const profileSettingsData: z.ZodType<Schemas["SyncDataProfileSettings"]> = z.object({
+  sex: nullable(z.enum(["MALE", "FEMALE"])),
+  level: nullable(z.enum(["BEGINNER", "INTERMEDIATE", "ADVANCED"])),
+  trainingSince: nullable(z.string().regex(/^\d{4}-\d{2}$/)),
+  warmups: z.enum(["ALWAYS", "FIRST", "NEVER"]),
+  cutKg: weeklyKg,
+  maintainKg: weeklyKg,
+  bulkFromKg: weeklyKg,
+  bulkToKg: weeklyKg,
+});
+
 const envelope = { id: uuid, updatedAt: instant, deleted: z.boolean() };
 const change = <E extends string, D extends z.ZodType>(entity: E, data: D) =>
   z.object({ entity: z.literal(entity), ...envelope, data });
@@ -154,6 +166,7 @@ export const syncChangeSchema = z.discriminatedUnion("entity", [
   change("bodyWeightEntry", bodyWeightEntryData),
   change("weightGoal", weightGoalData),
   change("bodyPhase", bodyPhaseData),
+  change("profileSettings", profileSettingsData),
 ]);
 
 // Una página con un solo cambio inválido se rechaza completa: así el cursor no avanza y nada se salta.
@@ -180,6 +193,7 @@ export const dataSchemas = {
   bodyWeightEntry: bodyWeightEntryData,
   weightGoal: weightGoalData,
   bodyPhase: bodyPhaseData,
+  profileSettings: profileSettingsData,
 } as const;
 
 export type EntityName = keyof typeof dataSchemas;

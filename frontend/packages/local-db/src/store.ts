@@ -35,8 +35,9 @@ async function pendingEdit(db: MatiasDatabase, entity: WritableEntity, entityId:
   return last?.action === "UPSERT" ? { seq: last.seq } : {};
 }
 
-// La meta es una por persona y el servidor la guarda con el id del dueño: otro id lo rechaza.
-export const rowIdFor = (db: MatiasDatabase, entity: WritableEntity, id: string): string => (entity === "weightGoal" && db.ownerId) || id;
+// Una por persona: el servidor las guarda con el id del dueño y otro id lo rechaza.
+const SINGLE: ReadonlySet<WritableEntity> = new Set(["weightGoal", "profileSettings"]);
+export const rowIdFor = (db: MatiasDatabase, entity: WritableEntity, id: string): string => (SINGLE.has(entity) && db.ownerId) || id;
 
 // Escribe la fila y encola la operación en UNA transacción: nunca queda una sin la otra.
 export async function writeEntity(db: MatiasDatabase, input: WriteInput): Promise<void> {
@@ -47,7 +48,7 @@ export async function writeEntity(db: MatiasDatabase, input: WriteInput): Promis
   await db.transaction("rw", table, db.outbox, async () => {
     const existing = naturalKey ? await table.where("naturalKey").equals(naturalKey).first() : undefined;
     const entityId = existing?.id ?? rowIdFor(db, input.entity, input.entityId);
-    if (input.entity === "weightGoal") await table.clear();
+    if (SINGLE.has(input.entity)) await table.clear();
     await table.put({ ...data, id: entityId, clientUpdatedAt: input.now, ...(naturalKey && { naturalKey }) });
     if (db.queueOperations) {
       await db.outbox.put({

@@ -9,6 +9,8 @@ import { deleteEntity, pendingCount, removeApplied, takeBatch, writeEntity } fro
 import { STORES_BY_VERSION } from "./db";
 import Dexie from "dexie";
 
+import { readSettings, saveSettings } from "./settings";
+
 const NOW = "2026-12-15T11:42:10.000Z";
 const set = (over: Record<string, unknown> = {}) => ({
   sessionId: newId(), exerciseId: newId(), setNumber: 1, side: null, weight: 80, unit: "KG", reps: 10,
@@ -198,5 +200,22 @@ describe("schema versions", () => {
     expect(await upgraded.table("workoutSession").get(sessionId)).toMatchObject({ status: "IN_PROGRESS", gymId: null, incompleteReason: null });
     expect(await upgraded.table("setEntry").toArray()).toEqual([expect.objectContaining({ unit: "KG", isWarmup: false })]);
     expect((await takeBatch(upgraded, 10))[0]?.payload).toMatchObject({ status: "COMPLETED", gymId: null });
+  });
+
+  it("version 3 moves gender, level and pace from this device to the settings of the person", async () => {
+    const [name, owner] = [`test-${newId()}`, newId()];
+    const old = new Dexie(name);
+    STORES_BY_VERSION.slice(0, 2).forEach((stores, i) => old.version(i + 1).stores(stores));
+    await old.table("meta").bulkPut([{ key: "trainingLevel", value: "ADVANCED" }, { key: "weeklyPace", value: { sex: "FEMALE", own: { cut: 0.3, maintain: null, bulk: { from: 0.1, to: 0.2 } } } }]);
+    old.close();
+
+    const upgraded = openDatabase(name, { ownerId: owner });
+    const moved = { sex: "FEMALE", level: "ADVANCED", trainingSince: null, warmups: "ALWAYS", cutKg: 0.3, maintainKg: null, bulkFromKg: 0.1, bulkToKg: 0.2 };
+    expect(await readSettings(upgraded)).toEqual(moved);
+    // Con la fecha más vieja: si la cuenta ya tiene ajustes, ganan esos.
+    expect(await takeBatch(upgraded, 10)).toMatchObject([{ entity: "profileSettings", entityId: owner, clientUpdatedAt: "1970-01-01T00:00:00.000Z", payload: moved }]);
+    expect(await upgraded.meta.get("weeklyPace")).toBeUndefined();
+    await saveSettings(upgraded, { warmups: "NEVER" });
+    expect(await upgraded.table("profileSettings").toArray()).toMatchObject([{ id: owner, sex: "FEMALE", warmups: "NEVER" }]);
   });
 });

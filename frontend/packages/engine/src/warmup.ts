@@ -19,14 +19,30 @@ export type WarmupContext = {
   isFirstForPrimaryMuscleToday: boolean;
   workWeight: number;
   profile: EquipmentProfile | null;
+  /** Cuándo quiere verlas la persona (REQ-WARM-7); sin decirlo, siempre. */
+  mode?: WarmupMode;
+  /** En descarga se hace la mitad (REQ-WARM-8). */
+  isDeload?: boolean;
 };
+export type WarmupMode = "ALWAYS" | "FIRST" | "NEVER";
 
 /** Qué pasos hacer antes de las series de trabajo (REQ-WARM). Lo que la persona elige manda. */
 export function chooseWarmupScheme(config: RoutineExerciseConfig, context: WarmupContext): WarmupScheme {
+  if (context.mode === "NEVER" || (context.mode === "FIRST" && !context.isFirstForPrimaryMuscleToday)) return [];
+  const scheme = plannedScheme(config, context);
+  // El peso no baja en descarga, así que calentar sigue haciendo falta; lo que baja es el volumen, como en las series.
+  const count = context.isDeload ? Math.ceil(scheme.length / 2) : scheme.length;
+  if (count === scheme.length) return scheme;
+  return count === 1 ? oneStep(context.compound) : WARMUP_BY_COUNT[count]!;
+}
+
+const oneStep = (compound: boolean): WarmupScheme => (compound ? WARMUP_SECOND_COMPOUND : WARMUP_BY_COUNT[1]);
+
+function plannedScheme(config: RoutineExerciseConfig, context: WarmupContext): WarmupScheme {
   if (!config.warmupEnabled || config.loadDirection === "ASSISTED" || config.measure === "SECONDS") return [];
   const { compound, isFirstForPrimaryMuscleToday, workWeight, profile } = context;
   const count = config.warmupSets ?? null;
-  if (count !== null) return count === 1 && compound ? WARMUP_SECOND_COMPOUND : (WARMUP_BY_COUNT[count] ?? []);
+  if (count !== null) return count === 1 ? oneStep(compound) : (WARMUP_BY_COUNT[count] ?? []);
   if (!isFirstForPrimaryMuscleToday) return compound ? WARMUP_SECOND_COMPOUND : [];
   if (!compound) return WARMUP_BY_COUNT[1];
   if (profile?.equipment === "BARBELL" && workWeight <= profile.barWeight * WARMUP_LIGHT_BAR_FACTOR) return WARMUP_BY_COUNT[2];

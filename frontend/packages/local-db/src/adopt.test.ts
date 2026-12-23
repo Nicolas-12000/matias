@@ -6,6 +6,7 @@ import { adoptDemoData } from "./adopt";
 import { openDatabase, type MatiasDatabase } from "./db";
 import { newId } from "./ids";
 import { applyPullPage } from "./pull";
+import { readSettings, saveSettings } from "./settings";
 import { takeBatch, writeEntity } from "./store";
 
 const T1 = "2026-12-01T10:00:00.000Z";
@@ -136,11 +137,19 @@ describe("weight goal", () => {
     expect(await mine.table("weightGoal").toArray()).toMatchObject([{ id: owner, targetKg: 72 }]);
   });
 
-  it("keeps the choices of this device unless the account already has its own", async () => {
-    await demo.meta.bulkPut([{ key: "trainingLevel", value: "ADVANCED" }, { key: "asksCheckIn", value: true }]);
-    await user.meta.put({ key: "trainingLevel", value: "BEGINNER" });
+  it("the settings of the account are never replaced by those of a browser just opened", async () => {
+    user = openDatabase(`user-${newId()}`, { ownerId: newId() });
+    await saveSettings(user, { sex: "FEMALE", trainingSince: "2020-01" });
+    await saveSettings(demo, { warmups: "NEVER" });
     await adoptDemoData(demo, user, newId);
-    expect((await user.meta.get("trainingLevel"))?.value).toBe("BEGINNER");
+    expect(await readSettings(user)).toMatchObject({ sex: "FEMALE", trainingSince: "2020-01", warmups: "ALWAYS" });
+  });
+
+  it("keeps the choices of this device unless the account already has its own", async () => {
+    await demo.meta.bulkPut([{ key: "weighIn", value: "ADVANCED" }, { key: "asksCheckIn", value: true }]);
+    await user.meta.put({ key: "weighIn", value: "BEGINNER" });
+    await adoptDemoData(demo, user, newId);
+    expect((await user.meta.get("weighIn"))?.value).toBe("BEGINNER");
     expect((await user.meta.get("asksCheckIn"))?.value).toBe(true);
   });
 });

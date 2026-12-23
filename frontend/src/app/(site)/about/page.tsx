@@ -4,12 +4,15 @@
 import { es } from "@matias/i18n";
 import type { Metadata } from "next";
 import { Emblem } from "@/components/ui/matias";
+import { reservable } from "@/components/site/reserved-page";
 import { BraidRule, siteWidth } from "@/components/site/site-chrome";
 
 const t = es.site.about;
-export const metadata: Metadata = { title: es.site.matias.title, description: t.description, other: { "share-title": es.site.hero.title } };
+export const metadata: Metadata = { title: es.site.matias.title, description: t.description };
 
-export default function AboutPage() {
+export default reservable(AboutPage);
+
+function AboutPage() {
   return (
     <article className={`${siteWidth} flex flex-col gap-48 py-48 expanded:py-64`}>
       <div className="grid items-center gap-48 expanded:grid-cols-[minmax(0,1fr)_auto] expanded:gap-64">

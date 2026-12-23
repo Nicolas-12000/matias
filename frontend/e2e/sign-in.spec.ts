@@ -49,6 +49,7 @@ async function fakeServers(page: Page, { first = false, consented = true, disabl
     if (path === "/v1/me") return route.fulfill({ headers: cors, json: { id: USER_ID, displayName: "Ana", timeZone: "America/Bogota", role, consent: { accepted, requiredVersion: "2026-12" } } });
     if (down) return route.fulfill({ status: 503, headers: cors, json: { code: "SERVICE_UNAVAILABLE" } });
     if (path === "/v1/sync/pull") return route.fulfill({ headers: cors, json: { changes: [], nextCursor: "c1", hasMore: false } });
+    if (path === "/v1/sync/stats") return route.fulfill({ headers: cors, json: { counts: { setEntry: 3 } } });
     if (path === "/v1/coaching/links" && request.method() === "GET") return route.fulfill({ headers: cors, json: { links: [{ id: "l1", role: "ATHLETE", personId: "p1", personName: "Caro", status: "PENDING", createdAt: "2026-12-01T00:00:00Z", acceptedAt: null }, { id: "l2", role: "COACH", personId: "a1", personName: "Beto", status: "ACTIVE", createdAt: "2026-12-01T00:00:00Z", acceptedAt: "2026-12-01T00:00:00Z" }] } });
     if (path === "/v1/coaching/athletes/a1/sync/pull") return route.fulfill({ headers: cors, json: { changes: [], nextCursor: "c1", hasMore: false } });
     if (path === "/v1/me/export") return route.fulfill({ headers: cors, json: { from: "server" } });
@@ -436,6 +437,22 @@ test("with a session the profile opens: a deload week is created once, and nobod
   await reminder.click();
   await expect(reminder).not.toBeChecked();
   await expect(page.getByRole("button", { name: es.people.invite })).toHaveCount(0);
+});
+
+test("the data screen compares this device with the account and can fetch everything again", async ({ page }) => {
+  const server = await fakeServers(page);
+  await signIn(page);
+  await expect(page).toHaveURL(/\/app$/);
+  await page.goto("/app/profile");
+  await page.getByRole("link", { name: es.dataCheck.title }).click();
+  await expect(page.getByRole("heading", { name: es.dataCheck.differs })).toBeVisible();
+  await expect(page.getByRole("row", { name: "Series 0 3" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: es.dataCheck.rejected.none })).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  const pulls = () => server.calls.filter((c) => c === "GET /v1/sync/pull").length;
+  const before = pulls();
+  await page.getByRole("button", { name: es.dataCheck.refetch }).click();
+  await expect.poll(pulls).toBeGreaterThan(before);
 });
 
 test("an admin invites from the profile", async ({ page }) => {

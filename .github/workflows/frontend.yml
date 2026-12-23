@@ -38,6 +38,8 @@ jobs:
       - run: pnpm contract:check
       - run: pnpm test
       - run: pnpm build
+        env:
+          NEXT_PUBLIC_SITE_URL: https://matias.test
 
   # Pruebas de mutación del motor: el score mínimo (80 %) vive en packages/engine/stryker.config.json.
   mutation:
@@ -80,6 +82,8 @@ jobs:
           cache-dependency-path: frontend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile && pnpm build
         working-directory: frontend
+        env:
+          NEXT_PUBLIC_SITE_URL: https://matias.test
       - uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # v12
         with:
           configPath: frontend/lighthouserc.json

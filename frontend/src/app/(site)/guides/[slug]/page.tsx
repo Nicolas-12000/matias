@@ -8,8 +8,9 @@ import { notFound } from "next/navigation";
 import { GuideExample } from "@/components/site/guide-example";
 import { GuideList } from "@/components/site/guide-list";
 import { JsonLd } from "@/components/site/json-ld";
+import { reservable } from "@/components/site/reserved-page";
 import { siteWidth } from "@/components/site/site-chrome";
-import { SITE_URL } from "@/lib/site";
+import { SHARE, SITE_URL } from "@/lib/site";
 
 const t = es.guides;
 export const dynamicParams = false;
@@ -22,10 +23,12 @@ async function find(params: Promise<{ slug: string }>) {
 
 export async function generateMetadata({ params }: PageProps<"/guides/[slug]">): Promise<Metadata> {
   const { title, description } = await find(params);
-  return { title, description, openGraph: { type: "article", title, description } };
+  return { title, description, openGraph: { ...SHARE, type: "article" } };
 }
 
-export default async function GuidePage({ params }: PageProps<"/guides/[slug]">) {
+export default reservable(GuidePage);
+
+async function GuidePage({ params }: PageProps<"/guides/[slug]">) {
   const guide = await find(params);
   const url = `${SITE_URL}/guides/${guide.slug}`;
   return (

@@ -12,6 +12,7 @@ import { JsonLd } from "@/components/site/json-ld";
 import { HeroDemo } from "@/components/site/hero-demo";
 import { ProgressionDemo } from "@/components/site/progression-demo";
 import { ProgressDemo } from "@/components/site/progress-demo";
+import { reservable } from "@/components/site/reserved-page";
 import { BraidRule, siteWidth } from "@/components/site/site-chrome";
 import { InviteNote, StartLink } from "@/components/site/session-links";
 import { WarmupDemo } from "@/components/site/warmup-demo";
@@ -21,7 +22,9 @@ import { SITE_URL } from "@/lib/site";
 const t = es.site;
 export const metadata: Metadata = { title: { absolute: `${es.app.name} · ${t.hero.title}` }, description: es.app.description };
 
-export default function Home() {
+export default reservable(Home);
+
+function Home() {
   return (
     <>
       <JsonLd data={[

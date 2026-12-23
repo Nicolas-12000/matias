@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
 import { account, dataCheck } from "./account";
+import { changelog } from "./changelog";
 import { crash, notFound, profile, ownAccount, progress, push } from "./insights";
 import { guides } from "./guides";
 import { privacy, terms } from "./legal";
@@ -17,6 +18,7 @@ export const es = {
   terms,
   site,
   guides,
+  changelog,
   today,
   routines,
   exercises,

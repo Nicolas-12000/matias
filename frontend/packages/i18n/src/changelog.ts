@@ -1,0 +1,44 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
+// Copyright (c) 2026 Nicolás Alejandro García Pasmiño
+
+// Novedades para quien usa la app: qué cambió, en palabras, lo más nuevo primero (REQ-SITE-4).
+export const changelog = {
+  title: "Novedades",
+  description: "Qué ha cambiado en la app, lo más nuevo primero.",
+  entries: [
+    {
+      date: "2026-12-23",
+      title: "Más tuya, y todo a la vista",
+      changes: [
+        "Cuéntale desde cuándo entrenas, tu fecha de nacimiento y tu género, si quieres: ajustan el ritmo y las sugerencias.",
+        "En una semana de descarga, la rutina muestra las series y aproximaciones de esos días. Al terminar vuelve sola a la normal.",
+        "Elige si quieres ver las aproximaciones siempre, solo en el primer ejercicio de cada músculo o nunca.",
+        "Una pantalla para revisar que tu cuenta y tu celular tienen lo mismo, y qué hacer si algo no se guardó.",
+        "Busca rutinas de la comunidad por nombre y mira qué traen antes de copiarlas.",
+        "Las pantallas aprovechan mejor las tabletas, y un botón para sincronizar cuando quieras.",
+      ],
+    },
+    {
+      date: "2026-12-22",
+      title: "Cuentas, varias rutinas y entrenadores",
+      changes: [
+        "Entra con tu cuenta y sigue en otro dispositivo. Sin cuenta, todo funciona igual en tu navegador.",
+        "Guarda varias rutinas, con una activa, y comparte las que quieras.",
+        "Autoriza a quien te entrena a ver tu avance y ajustar tu rutina. Ves cada cambio y puedes terminar el permiso cuando quieras.",
+        "Crea tus propios ejercicios y anota la clave de técnica de cada uno.",
+        "Tu peso corporal junto a lo esperado para tu fase, con un solo pesaje por semana.",
+        "Récords, resumen al terminar y un aviso diario opcional.",
+      ],
+    },
+    {
+      date: "2026-12-21",
+      title: "Para entrenar de principio a fin",
+      changes: [
+        "Registra cada serie con un toque, también sin señal.",
+        "Sugerencias de peso, aproximaciones y discos por lado, según lo que hay en tu gimnasio.",
+        "Kilos y libras, varios gimnasios y una barra distinta por ejercicio si hace falta.",
+        "Tu progreso y cuatro guías cortas.",
+      ],
+    },
+  ],
+} as const;

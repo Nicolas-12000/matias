@@ -7,6 +7,7 @@ import { es } from "@matias/i18n";
 import { useEffect, useState } from "react";
 import { Link } from "@/components/ui/link";
 import { ACCOUNTS_ENABLED } from "@/lib/auth/provider";
+import { RESERVED } from "@/lib/site";
 
 const t = es.site;
 
@@ -34,7 +35,9 @@ export function SignInLink({ className }: { className: string }) {
 }
 
 export function StartLink({ className = "" }: { className?: string }) {
-  return <Link href="/app" className={`braided inline-flex min-h-[56px] items-center justify-center rounded-card bg-accent px-32 text-body text-accent-contrast active:opacity-80 ${className}`}>{useSignedIn() ? t.nav.open : t.start}</Link>;
+  const signedIn = useSignedIn();
+  const [href, text] = signedIn ? ["/app", t.nav.open] as const : RESERVED ? ["/app/sign-in", es.account.signIn] as const : ["/app", t.start] as const;
+  return <Link href={href} className={`braided inline-flex min-h-[56px] items-center justify-center rounded-card bg-accent px-32 text-body text-accent-contrast active:opacity-80 ${className}`}>{text}</Link>;
 }
 
 export function InviteNote({ className }: { className: string }) {

@@ -5,6 +5,7 @@
 // con el build servido en 4173: la imagen para compartir usa las fuentes reales de la portada.
 import { chromium } from "@playwright/test";
 import { readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 
 const BLUE = "#2F5F78"; // tokens: `data` claro
 const art = readFileSync("public/brand/matias.svg", "utf8");
@@ -57,17 +58,20 @@ for (const size of [192, 512]) writeFileSync(`public/brand/icon-${size}.png`, aw
 writeFileSync("src/app/apple-icon.png", await png(tile({ scale: 0.8, radius: 0 }), 180));
 writeFileSync("public/brand/icon-maskable-512.png", await png(tile({ scale: 0.64, radius: 0 }), 512));
 
+// La imagen para compartir se ve casi siempre a 300 px de ancho en un chat: emblema grande y una sola frase.
+const [, title, note] = readFileSync("packages/i18n/src/site.ts", "utf8").match(/share: \{ title: "([^"]+)", note: "([^"]+)"/);
 const share = await browser.newPage({ viewport: { width: 1200, height: 630 }, colorScheme: "light" });
 await share.goto("http://127.0.0.1:4173/about");
-await share.evaluate(() => {
+await share.evaluate(({ title, note }) => {
   const emblem = document.querySelector(".emblem");
-  const title = document.createElement("p");
-  title.textContent = document.querySelector("meta[name=share-title]")?.content ?? "";
-  Object.assign(title.style, { font: "500 72px/76px var(--font-newsreader)", margin: "0", maxWidth: "560px", textWrap: "balance" });
-  Object.assign(emblem.style, { width: "440px", height: "440px", flex: "none" });
-  Object.assign(document.body.style, { display: "flex", alignItems: "center", justifyContent: "center", gap: "72px", height: "630px", overflow: "hidden" });
-  document.body.replaceChildren(emblem, title);
-});
+  const text = document.createElement("div");
+  text.innerHTML = `<p style="margin:0;font:500 76px/80px var(--font-newsreader);letter-spacing:-.01em">${title}</p><p style="margin:28px 0 0;font:400 30px/40px var(--font-inter);color:var(--text-muted)">${note}</p>`;
+  Object.assign(emblem.style, { width: "566px", height: "566px", maxWidth: "none", flex: "none" });
+  Object.assign(document.body.style, { display: "flex", alignItems: "center", gap: "48px", padding: "0 56px 0 32px", height: "630px", overflow: "hidden" });
+  document.body.replaceChildren(emblem, text);
+}, { title, note });
 await share.waitForTimeout(400);
-writeFileSync("src/app/opengraph-image.png", await share.screenshot());
+// Con paleta pesa una fracción: es arte plano de pocos tonos, y en un chat aparece al instante.
+const sharp = createRequire(createRequire(import.meta.url).resolve("next/package.json"))("sharp");
+writeFileSync("public/brand/share.png", await sharp(await share.screenshot()).png({ palette: true, colours: 32, effort: 10 }).toBuffer());
 await browser.close();

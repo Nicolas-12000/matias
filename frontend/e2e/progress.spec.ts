@@ -123,10 +123,25 @@ test("the landing demo is usable, not a picture", async ({ page }) => {
 
 test("search engines get the guides, the structured data and nothing from the app", async ({ page, request }) => {
   const robots = await (await request.get("/robots.txt")).text();
-  expect(robots).toContain("Disallow: /app");
+  expect(robots).toContain("Disallow: /app/");
+  expect(robots).toContain("Content-Signal: search=yes, ai-input=yes, ai-train=no");
+  expect(robots).toContain("User-agent: GPTBot");
+  // Quien visita por encargo de una persona no está entre los excluidos.
+  for (const visitor of ["ChatGPT-User", "Claude-User", "PerplexityBot", "OAI-SearchBot"]) expect(robots).not.toContain(visitor);
+  expect(await (await request.get("/llms.txt")).text()).toContain("https://matias.test/guides/double-progression");
+  const image = await request.get("/brand/share.png");
+  expect(image.status()).toBe(200);
+  // WhatsApp descarta imágenes pesadas.
+  expect((await image.body()).length).toBeLessThan(300_000);
   const sitemap = await (await request.get("/sitemap.xml")).text();
   expect(sitemap).toContain("/guides/double-progression");
   expect(sitemap).not.toContain("/app");
+  for (const path of ["/", "/about", "/changelog", "/guides", "/guides/double-progression"]) {
+    await page.goto(path);
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", "https://matias.test/brand/share.png");
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", await page.title());
+    await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+  }
   await page.goto("/guides");
   await page.getByRole("link", { name: /^Fuerza relativa/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Fuerza relativa");
@@ -135,6 +150,26 @@ test("search engines get the guides, the structured data and nothing from the ap
   const data = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!);
   expect(data["@graph"][0]["@type"]).toBe("Article");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/guides\/relative-strength$/);
+});
+
+test("the changelog is one click away and reads well", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("contentinfo").getByRole("link", { name: "Novedades" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Novedades" })).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test("the warm-up setting and the training start stay after a reload", async ({ page }) => {
+  await page.goto("/app/profile");
+  await page.getByText("Nunca", { exact: true }).click();
+  await page.getByRole("button", { name: "Cambiar desde cuándo entrenas" }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByLabel("Año").selectOption("2020");
+  await sheet.getByRole("button", { name: "Guardar" }).click();
+  await expect(page.getByText(/2020/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("radio", { name: "Nunca" })).toBeChecked();
+  await expect(page.getByRole("radio", { name: "Avanzado" })).toBeChecked();
 });
 
 test("strength starts from today's marks and opens an exercise, without a flat 0 % line", async ({ page }) => {

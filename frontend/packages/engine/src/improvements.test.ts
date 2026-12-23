@@ -3,7 +3,8 @@
 
 import { describe, expect, it } from "vitest";
 import { detectStall, suggestNextTarget } from "./suggest";
-import { PARAMS_BY_AGE_BAND, paramsFor } from "./thresholds";
+import { addDays } from "./session";
+import { ageBandOf, PARAMS_BY_AGE_BAND, paramsFor } from "./thresholds";
 import type { RoutineExerciseConfig, SessionResult, WeightLadder } from "./types";
 
 const TODAY = "2026-12-17";
@@ -71,11 +72,54 @@ describe("REQ-ENG-5 staged stall handling", () => {
     expect(t.offer).toMatchObject({ kind: "RESET", because: "STALL" });
   });
 
-  it("two stalls past a reset: offers another range or a variation", () => {
-    const after = ["2026-12-16", "2026-12-13", "2026-12-10", "2026-12-07", "2026-12-04"].map((d) => session(d, 70, [10, 9, 8]));
-    const t = suggestNextTarget(config(), [...after, session("2026-12-01", 80, [10, 9, 8])], ladder([70, 75, 80]), null, ctx());
-    expect(t.reason).toBe("STALL");
-    expect(t.offer).toEqual({ kind: "CHANGE_STIMULUS" });
+  const at = (start: string, weight: number, reps: number[][]) => reps.map((r, i) => session(addDays(start, i * 3), weight, r));
+  const flat = [[10, 9, 8], [10, 9, 8], [10, 9, 8], [10, 9, 8]];
+
+  it("after a confirmed reset the stall is measured from the new starting point", () => {
+    const h = [...at("2026-11-20", 80, flat), ...at("2026-12-02", 70, [[12, 12, 12]]), ...at("2026-12-05", 75, [[9, 8, 8]])].reverse();
+    const t = suggestNextTarget(config(), h, ladder([70, 75, 80]), null, ctx({ today: "2026-12-08" }));
+    expect(t.reason).toBe("HOLD");
+    expect(t.offer).toBeUndefined();
+  });
+
+  it("a stall after two resets from that weight offers another range or a variation", () => {
+    const once = [...at("2026-11-01", 80, flat), ...at("2026-11-13", 70, [[12, 12, 12]])];
+    const twice = [...once, ...at("2026-11-16", 80, flat), ...at("2026-11-28", 70, [[12, 12, 12]]), ...at("2026-12-01", 80, [...flat, ...flat, ...flat])];
+    const t = suggestNextTarget(config(), twice.reverse(), ladder([70, 80]), null, ctx({ today: "2027-01-06" }));
+    expect(t).toMatchObject({ reason: "STALL", offer: { kind: "CHANGE_STIMULUS" } });
+  });
+
+  it("more reps in the later sets is progress, even with the first set at the ceiling", () => {
+    const h = [session("2026-12-14", 80, [12, 12, 11]), session("2026-12-07", 80, [12, 11, 10]), session("2026-11-30", 80, [12, 10, 9])];
+    expect(detectStall(config(), h)).toBe(false);
+  });
+
+  it("a finished staged increase is neither worsening nor a stall", () => {
+    const mixed = (date: string, sets: Array<[number, number]>): SessionResult => ({ localDate: date, sets: sets.map(([weight, reps], i) => ({ setNumber: i + 1, weight, reps })) });
+    const h = [mixed("2026-12-15", [[12, 10], [12, 9], [12, 8]]), mixed("2026-12-11", [[12, 9], [12, 8], [10, 12]]), mixed("2026-12-07", [[12, 8], [10, 12], [10, 12]])];
+    const t = suggestNextTarget(config({ equipmentType: "DUMBBELL" }), h, ladder([10, 12, 14]), { equipment: "DUMBBELL", unit: "KG", rack: [10, 12, 14] }, ctx());
+    expect(t).toMatchObject({ reason: "HOLD", sets: [{ weight: 12, repGoal: 11 }, { weight: 12, repGoal: 10 }, { weight: 12, repGoal: 9 }] });
+    expect(t.offer).toBeUndefined();
+  });
+
+  it("at the ceiling with no known next weight it holds, so the screen can ask for the jump", () => {
+    const h = at("2026-12-04", 40, [[12, 12, 12], [12, 12, 12], [12, 12, 12], [12, 12, 12]]).reverse();
+    expect(suggestNextTarget(config({ equipmentType: "MACHINE" }), h, ladder([40]), null, ctx())).toMatchObject({ reason: "HOLD" });
+  });
+});
+
+describe("the session after coming back from a break", () => {
+  const back = (days: number, reps: number[]) => {
+    const returned = "2026-12-14";
+    return suggestNextTarget(config(), [{ ...session(returned, 70, reps), excluded: true }, session(addDays(returned, -days), 80, [10, 9, 8])], ladder([70, 75, 80]), null, ctx());
+  };
+  it("a short break: the earlier weight comes back if that day stayed in the range", () => {
+    expect(weights(back(16, [9, 8, 8]))).toEqual([80, 80, 80]);
+    expect(weights(back(16, [9, 8, 7]))).toEqual([70, 70, 70]);
+  });
+  it("a long break: only if that day's mark is enough for it", () => {
+    expect(weights(back(90, [10, 9, 8]))).toEqual([70, 70, 70]);
+    expect(weights(back(90, [15, 14, 13]))).toEqual([80, 80, 80]);
   });
 });
 
@@ -118,20 +162,25 @@ describe("REQ-ENG-9 one-tap check", () => {
   });
 });
 
-describe("REQ-AGE table starts equal to the base", () => {
-  it("every band has the same parameters", () => {
-    const base = PARAMS_BY_AGE_BAND.UNDER_40;
-    expect(PARAMS_BY_AGE_BAND.FROM_40).toEqual(base);
-    expect(PARAMS_BY_AGE_BAND.FROM_60).toEqual(base);
-    expect(paramsFor(undefined)).toEqual(base);
+describe("REQ-AGE: with the years, more patience and a lighter comeback", () => {
+  const flat = ["2026-12-14", "2026-12-10", "2026-12-06"].map((d) => session(d, 80, [10, 9, 8]));
+
+  it("the band comes from the year of birth, and without it nothing changes", () => {
+    expect([1987, 1986, 1967, 1966].map((year) => ageBandOf(year, TODAY))).toEqual(["UNDER_40", "FROM_40", "FROM_40", "FROM_60"]);
+    expect(ageBandOf(null, TODAY)).toBeUndefined();
+    expect(paramsFor(undefined)).toEqual(PARAMS_BY_AGE_BAND.UNDER_40);
   });
 
-  it("the suggestion does not depend on the band yet", () => {
-    const h = [session("2026-12-14", 80, [10, 9, 8]), session("2026-12-10", 80, [10, 9, 8]), session("2026-12-06", 80, [10, 9, 8])];
-    const base = suggestNextTarget(config(), h, ladder([75, 80, 85]), null, ctx());
-    for (const ageBand of ["UNDER_40", "FROM_40", "FROM_60"]) {
-      expect(suggestNextTarget(config(), h, ladder([75, 80, 85]), null, ctx({ ageBand }))).toEqual(base);
-    }
+  it("the same three flat sessions are a stall at 25 and too early to tell at 45 and 65", () => {
+    expect(detectStall(config(), flat, "UNDER_40")).toBe(true);
+    expect(detectStall(config(), flat, "FROM_40")).toBe(false);
+    expect(detectStall(config(), flat, "FROM_60")).toBe(false);
+  });
+
+  it("comes back lighter from a break", () => {
+    const h = [session("2026-11-25", 100, [10, 9, 8])];
+    const top = (ageBand: string) => weights(suggestNextTarget(config(), h, ladder([], 5), null, ctx({ ageBand })))[0];
+    expect(["UNDER_40", "FROM_40", "FROM_60"].map(top)).toEqual([90, 85, 80]);
   });
 });
 

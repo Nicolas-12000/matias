@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
+import type { AgeBand } from "./types";
+
 /** Umbrales del motor: viven aquí y en ningún otro lado (requisitos REQ-ENG). */
 
 /** Escalón por defecto cuando no hay escalera ni salto definido por la persona. */
@@ -64,6 +66,9 @@ export const EXPECTED_TOLERANCE_PERCENT = 1;
 /** Días sin hacer un ejercicio para tratarlo como vuelta de pausa. */
 export const RETURN_BREAK_DAYS = 14;
 
+/** Desde estos días la fuerza ya pudo bajar: para retomar el peso de antes hay que demostrarla (convención de la app). */
+export const LONG_BREAK_DAYS = 28;
+
 /** Peso sugerido al volver de una pausa. */
 export const RETURN_LOAD_FACTOR = 0.9;
 
@@ -108,6 +113,9 @@ export const SECONDARY_SET_WEIGHT = 0.5;
 /** Reinicio sugerido tras un estancamiento, en % del peso de trabajo (convención de la app). */
 export const STALL_RESET_PERCENT = 10;
 
+/** Bajadas en el mismo peso antes de sugerir otro rango o una variante. */
+export const STALL_RESETS_BEFORE_CHANGE = 2;
+
 /** Ventana, en días, del estancamiento por tiempo. */
 export const STALL_WINDOW_DAYS = 21;
 
@@ -129,7 +137,7 @@ export const FATIGUE_STALLED_SHARE = 0.35;
 /** Contextos mínimos de la semana para hablar de fatiga general: con menos, una proporción no dice nada. */
 export const FATIGUE_MIN_CONTEXTS = 3;
 
-/** Parámetros que dependen de la banda de edad (REQ-AGE). Todas las bandas valen lo mismo que la base. */
+/** Parámetros que dependen de la banda de edad (REQ-AGE). */
 export type AgeParams = {
   returnLoadFactor: number;
   stallResetPercent: number;
@@ -144,13 +152,22 @@ const BASE_PARAMS: AgeParams = {
   stallMinSessions: STALL_MIN_SESSIONS,
 };
 
-export const PARAMS_BY_AGE_BAND: Record<"UNDER_40" | "FROM_40" | "FROM_60", AgeParams> = {
+export const PARAMS_BY_AGE_BAND: Record<AgeBand, AgeParams> = {
   UNDER_40: BASE_PARAMS,
-  FROM_40: BASE_PARAMS,
-  FROM_60: BASE_PARAMS,
+  // Convención de la app: con los años se progresa más despacio, así que se espera más antes de hablar de
+  // estancamiento y se vuelve más liviano de una pausa. Los estudios dan la dirección, no estos números.
+  FROM_40: { ...BASE_PARAMS, returnLoadFactor: 0.85, stallWindowDays: 28, stallMinSessions: 4 },
+  FROM_60: { ...BASE_PARAMS, returnLoadFactor: 0.8, stallWindowDays: 42, stallMinSessions: 5 },
 };
 
-export function paramsFor(band: "UNDER_40" | "FROM_40" | "FROM_60" | undefined): AgeParams {
+/** Banda según el año de nacimiento, a cierre de año. Sin año, la base. */
+export function ageBandOf(birthYear: number | null | undefined, today: string): AgeBand | undefined {
+  if (birthYear == null) return undefined;
+  const age = Number(today.slice(0, 4)) - birthYear;
+  return age >= 60 ? "FROM_60" : age >= 40 ? "FROM_40" : "UNDER_40";
+}
+
+export function paramsFor(band: AgeBand | undefined): AgeParams {
   return band === undefined ? BASE_PARAMS : PARAMS_BY_AGE_BAND[band];
 }
 

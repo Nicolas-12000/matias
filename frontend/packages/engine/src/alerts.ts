@@ -48,7 +48,8 @@ export function evaluateExercise(
     }
   }
 
-  if (detectStall(config, [today, ...history], context.ageBand)) {
+  // En el techo del rango toca subir, no estancarse.
+  if (!readyToIncrease(config, today) && detectStall(config, [today, ...history], context.ageBand)) {
     if (context.phase === "CUT") {
       if (heldStrength(config, today, history)) alerts.push(alert("STRENGTH_HELD"));
     } else {

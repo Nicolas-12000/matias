@@ -177,6 +177,8 @@ describe("adherence and streak", () => {
   it("ignores sessions of other weeks and counts a day once", () => {
     const dates = ["2026-12-13", "2026-12-14", "2026-12-14", "2026-12-21"];
     expect(computeWeeklyAdherence(3, dates, "2026-12-14")).toEqual({ done: 1, planned: 3, met: false });
+    // Sin días de entreno en el plan no hay nada que cumplir: la racha no crece sola.
+    expect(computeWeeklyAdherence(0, [], "2026-12-14").met).toBe(false);
   });
 
   it("case 26: met, met, paused, met gives a streak of 3", () => {

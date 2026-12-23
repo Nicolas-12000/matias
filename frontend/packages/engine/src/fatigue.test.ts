@@ -41,6 +41,12 @@ describe("fatigue signals", () => {
     expect(fatigueSignals([ctxOf("a", history)], TODAY).perContext.get("a")).toContain("DROP_IN_SESSION");
   });
 
+  it("a staged increase is not a drop: its sets have different weights", () => {
+    const staged = (localDate: string): SessionResult => ({ localDate, sets: [[12, 8], [10, 12], [10, 12]].map(([weight, reps], i) => ({ setNumber: i + 1, weight: weight!, reps: reps! })) });
+    const history = [session("2026-12-20", 12, [10, 9, 8]), staged("2026-12-17"), staged("2026-12-14")];
+    expect(fatigueSignals([ctxOf("a", history)], TODAY).perContext.get("a")).toEqual([]);
+  });
+
   it("a session more than 5 % under your median 1RM is a signal", () => {
     const history = [session("2026-12-20", 70, [10, 10, 10]), ...steady().slice(0, 5)];
     expect(fatigueSignals([ctxOf("a", history)], TODAY).perContext.get("a")).toContain("LOW_PERFORMANCE");

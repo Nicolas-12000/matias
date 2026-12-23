@@ -226,7 +226,7 @@ export function computeWeeklyAdherence(plannedWorkoutDays: number, sessionDates:
   const days = new Set(
     sessionDates.filter((d) => daysBetween(weekStart, d) >= 0 && daysBetween(weekStart, d) <= 6),
   );
-  return { done: days.size, planned: plannedWorkoutDays, met: days.size >= plannedWorkoutDays };
+  return { done: days.size, planned: plannedWorkoutDays, met: plannedWorkoutDays > 0 && days.size >= plannedWorkoutDays };
 }
 
 /**

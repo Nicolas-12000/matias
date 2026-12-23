@@ -11,7 +11,7 @@ import {
   LOW_PERFORMANCE_BASELINE_SESSIONS,
   LOW_PERFORMANCE_PERCENT,
 } from "./thresholds";
-import type { Alert, RoutineExerciseConfig, SessionResult } from "./types";
+import type { AgeBand, Alert, RoutineExerciseConfig, SessionResult } from "./types";
 import { estimateOneRepMax } from "./warmup";
 
 export type FatigueSignal = "DROP_IN_SESSION" | "LOW_PERFORMANCE" | "DECLARED_FATIGUE";
@@ -21,9 +21,10 @@ export type ContextHistory = { key: string; config: RoutineExerciseConfig; histo
 const MIN_BASELINE = 3;
 const WEEK_DAYS = 7;
 
-/** Caída de reps dentro de la sesión, de 0 a 1: (serie 1 − última serie) / serie 1. */
+/** Caída de reps dentro de la sesión, de 0 a 1: (serie 1 − última serie) / serie 1. Con pesos distintos no se comparan. */
 function dropWithin(session: SessionResult): number | null {
   const results = orderedResults(session);
+  if (results.some((r) => r.weight !== results[0]!.weight)) return null;
   const first = results[0];
   const last = results[results.length - 1];
   if (results.length < 2 || first === undefined || last === undefined || first.reps <= 0) return null;
@@ -70,6 +71,7 @@ function signalsOf(counted: SessionResult[]): FatigueSignal[] {
 export function fatigueSignals(
   contexts: ContextHistory[],
   today: string,
+  band?: AgeBand,
 ): { perContext: Map<string, FatigueSignal[]>; suggestDeload: boolean } {
   const perContext = new Map<string, FatigueSignal[]>();
   let ofTheWeek = 0;
@@ -80,7 +82,7 @@ export function fatigueSignals(
     const latest = counted[0];
     if (latest === undefined || daysBetween(latest.localDate, today) > WEEK_DAYS) continue;
     ofTheWeek += 1;
-    if (detectStall(config, history) || worsening(config, counted)) flagged += 1;
+    if (detectStall(config, history, band) || worsening(config, counted)) flagged += 1;
   }
   const suggestDeload = ofTheWeek >= FATIGUE_MIN_CONTEXTS && flagged / ofTheWeek >= FATIGUE_STALLED_SHARE;
   return { perContext, suggestDeload };

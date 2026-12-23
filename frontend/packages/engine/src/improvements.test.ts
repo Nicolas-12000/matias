@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { detectStall, suggestNextTarget } from "./suggest";
 import { addDays } from "./session";
-import { ageBandOf, PARAMS_BY_AGE_BAND, paramsFor } from "./thresholds";
+import { ageBandOf, ageOn, PARAMS_BY_AGE_BAND, paramsFor } from "./thresholds";
 import type { RoutineExerciseConfig, SessionResult, WeightLadder } from "./types";
 
 const TODAY = "2026-12-17";
@@ -165,10 +165,15 @@ describe("REQ-ENG-9 one-tap check", () => {
 describe("REQ-AGE: with the years, more patience and a lighter comeback", () => {
   const flat = ["2026-12-14", "2026-12-10", "2026-12-06"].map((d) => session(d, 80, [10, 9, 8]));
 
-  it("the band comes from the year of birth, and without it nothing changes", () => {
-    expect([1987, 1986, 1967, 1966].map((year) => ageBandOf(year, TODAY))).toEqual(["UNDER_40", "FROM_40", "FROM_40", "FROM_60"]);
+  it("the band comes from the date of birth, and without it nothing changes", () => {
+    expect(["2008-12-31", "2008-01-01", "1986-12-31", "1986-01-01", "1966-12-31", "1966-01-01", "1956-01-01"].map((date) => ageBandOf(date, TODAY))).toEqual(["UNDER_18", "UNDER_40", "UNDER_40", "FROM_40", "FROM_40", "FROM_60", "FROM_70"]);
     expect(ageBandOf(null, TODAY)).toBeUndefined();
     expect(paramsFor(undefined)).toEqual(PARAMS_BY_AGE_BAND.UNDER_40);
+  });
+
+  it("the age changes on the birthday, not before", () => {
+    expect(["2026-03-13", "2026-03-14", "2026-03-15"].map((today) => ageOn("1998-03-14", today))).toEqual([27, 28, 28]);
+    expect(["2027-02-28", "2027-03-01"].map((today) => ageOn("2000-02-29", today))).toEqual([26, 27]);
   });
 
   it("the same three flat sessions are a stall at 25 and too early to tell at 45 and 65", () => {
@@ -180,7 +185,15 @@ describe("REQ-AGE: with the years, more patience and a lighter comeback", () => 
   it("comes back lighter from a break", () => {
     const h = [session("2026-11-25", 100, [10, 9, 8])];
     const top = (ageBand: string) => weights(suggestNextTarget(config(), h, ladder([], 5), null, ctx({ ageBand })))[0];
-    expect(["UNDER_40", "FROM_40", "FROM_60"].map(top)).toEqual([90, 85, 80]);
+    expect(["UNDER_18", "UNDER_40", "FROM_40", "FROM_60", "FROM_70"].map(top)).toEqual([90, 90, 85, 80, 75]);
+  });
+
+  it("with the same session, at 21 every set goes up; at 80 and at 16 only the first one does", () => {
+    const h = [session("2026-12-14", 100, [12, 12, 12])];
+    const next = (ageBand?: string) => suggestNextTarget(config(), h, ladder([100, 105]), null, ctx({ ageBand }));
+    expect([weights(next("UNDER_40")), next("UNDER_40").reason]).toEqual([[105, 105, 105], "INCREASE"]);
+    expect([weights(next("FROM_70")), next("FROM_70").reason]).toEqual([[105, 100, 100], "STAGED_INCREASE"]);
+    expect(weights(next("UNDER_18"))).toEqual([105, 100, 100]);
   });
 });
 

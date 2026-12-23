@@ -345,16 +345,17 @@ function continueStaged(
 
 /**
  * Cómo se sube cuando toca: todo de una vez (`INCREASE`) o una serie por sesión (`STAGED_INCREASE`) si,
- * con el siguiente peso, el 1RM estimado ya no alcanza el mínimo del rango. La serie tope de
+ * con el siguiente peso, el 1RM estimado ya no alcanza el mínimo del rango o la edad pide subir de a poco (`gradual`). La serie tope de
  * `TOP_SET_BACKOFF` nunca se escalona, y tampoco los asistidos ni los ejercicios por tiempo.
  */
 function planIncrease(
   config: RoutineExerciseConfig,
   last: SessionResult,
   next: number,
+  gradual: boolean,
 ): "INCREASE" | "STAGED_INCREASE" {
   const comparable = config.setScheme === "STRAIGHT" && config.measure === "REPS" && config.loadDirection === "ADDED";
-  return comparable && estimateRepsAtWeight(bestOneRepMax(last), next) < config.repRange.min
+  return comparable && config.sets > 1 && (gradual || estimateRepsAtWeight(bestOneRepMax(last), next) < config.repRange.min)
     ? "STAGED_INCREASE"
     : "INCREASE";
 }
@@ -505,7 +506,7 @@ export function suggestNextTarget(
     const next =
       config.loadDirection === "ASSISTED" ? previousLadderStep(ladder, lastWork) : nextAvailable(ladder, profile, lastWork);
     if (next !== null) {
-      if (planIncrease(config, last, next) === "STAGED_INCREASE") {
+      if (planIncrease(config, last, next, params.gradualIncrease) === "STAGED_INCREASE") {
         const sets = build(
           weightList.map((w, i) => (i === 0 ? next : w)),
           weightList.map((_, i) => (i === 0 ? min : clamp((resultsBySet(last).get(i + 1)?.reps ?? max) + 1, min, max))),

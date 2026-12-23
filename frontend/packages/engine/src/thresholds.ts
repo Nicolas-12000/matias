@@ -143,6 +143,8 @@ export type AgeParams = {
   stallResetPercent: number;
   stallWindowDays: number;
   stallMinSessions: number;
+  /** Sube siempre de a una serie por sesión, aunque el salto sea pequeño. */
+  gradualIncrease: boolean;
 };
 
 const BASE_PARAMS: AgeParams = {
@@ -150,21 +152,29 @@ const BASE_PARAMS: AgeParams = {
   stallResetPercent: STALL_RESET_PERCENT,
   stallWindowDays: STALL_WINDOW_DAYS,
   stallMinSessions: STALL_MIN_SESSIONS,
+  gradualIncrease: false,
 };
 
 export const PARAMS_BY_AGE_BAND: Record<AgeBand, AgeParams> = {
+  UNDER_18: { ...BASE_PARAMS, gradualIncrease: true },
   UNDER_40: BASE_PARAMS,
   // Convención de la app: con los años se progresa más despacio, así que se espera más antes de hablar de
   // estancamiento y se vuelve más liviano de una pausa. Los estudios dan la dirección, no estos números.
   FROM_40: { ...BASE_PARAMS, returnLoadFactor: 0.85, stallWindowDays: 28, stallMinSessions: 4 },
   FROM_60: { ...BASE_PARAMS, returnLoadFactor: 0.8, stallWindowDays: 42, stallMinSessions: 5 },
+  // Desde los 70 mantener la fuerza ya es lo esperable en hombres que compiten en fuerza (Latella 2024, REQ-AGE).
+  FROM_70: { ...BASE_PARAMS, returnLoadFactor: 0.75, stallWindowDays: 56, stallMinSessions: 6, gradualIncrease: true },
 };
 
-/** Banda según el año de nacimiento, a cierre de año. Sin año, la base. */
-export function ageBandOf(birthYear: number | null | undefined, today: string): AgeBand | undefined {
-  if (birthYear == null) return undefined;
-  const age = Number(today.slice(0, 4)) - birthYear;
-  return age >= 60 ? "FROM_60" : age >= 40 ? "FROM_40" : "UNDER_40";
+/** Años cumplidos a esa fecha. Las dos son `AAAA-MM-DD`: la comparación de texto dice si ya pasó el cumpleaños. */
+export const ageOn = (birthDate: string, today: string): number =>
+  Number(today.slice(0, 4)) - Number(birthDate.slice(0, 4)) - (today.slice(5) < birthDate.slice(5) ? 1 : 0);
+
+/** Banda según la fecha de nacimiento. Sin fecha, la base. */
+export function ageBandOf(birthDate: string | null | undefined, today: string): AgeBand | undefined {
+  if (birthDate == null) return undefined;
+  const age = ageOn(birthDate, today);
+  return age >= 70 ? "FROM_70" : age >= 60 ? "FROM_60" : age >= 40 ? "FROM_40" : age >= 18 ? "UNDER_40" : "UNDER_18";
 }
 
 export function paramsFor(band: AgeBand | undefined): AgeParams {

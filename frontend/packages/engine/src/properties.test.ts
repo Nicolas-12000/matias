@@ -24,7 +24,7 @@ const caseArb = fc.record({
   gapDays: fc.integer({ min: 0, max: 20 }),
   deload: fc.boolean(),
   fatigue: fc.constantFrom("GOOD" as const, "NORMAL" as const, "TIRED" as const, undefined),
-  ageBand: fc.constantFrom("UNDER_40" as const, "FROM_40" as const, "FROM_60" as const, undefined),
+  ageBand: fc.constantFrom("UNDER_18" as const, "UNDER_40" as const, "FROM_40" as const, "FROM_60" as const, "FROM_70" as const, undefined),
 });
 
 const day = (offset: number) => new Date(Date.UTC(2026, 11, 15) + offset * 86_400_000).toISOString().slice(0, 10);

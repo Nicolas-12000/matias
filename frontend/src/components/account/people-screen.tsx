@@ -41,7 +41,7 @@ function People({ own, admin }: { own: string; admin: boolean }) {
 
   return (
     <AdminPage title={t.title} intro={t.intro} action={<Button className="shrink-0" onClick={() => setInviting(true)}><Plus size={16} aria-hidden />{t.invite}</Button>}>
-      {notice && <p role="status" className="text-success">{notice}</p>}
+      {notice && <p role="status">{notice}</p>}
       {failure && <div role="alert" className="flex flex-wrap items-center gap-16"><p className="text-danger">{failure}</p><Button variant="secondary" onClick={() => void load()}>{t.retry}</Button></div>}
       {people && (
         <ul className="flex flex-col rounded-card border border-border bg-surface">

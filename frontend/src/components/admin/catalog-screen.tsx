@@ -31,7 +31,7 @@ export function CatalogScreen() {
   const done = (message: string) => { setNotice(message); setOpen(null); };
   return (
     <AdminPage title={es.admin.tabs.catalog} intro={t.intro} action={<Button className="shrink-0" onClick={() => show({ kind: "create" })}><Plus size={16} aria-hidden />{t.create}</Button>}>
-      {notice && <p role="status" className="text-success">{notice}</p>}
+      {notice && <p role="status">{notice}</p>}
       <CatalogList onOpen={(exercise) => show({ kind: "view", exercise })} />
       {open?.kind === "create" && <CreateExercise onDone={done} onClose={() => setOpen(null)} />}
       {open?.kind === "view" && <CatalogSheet exercise={open.exercise} onEdit={() => setOpen({ kind: "edit", exercise: open.exercise })} onDone={done} onClose={() => setOpen(null)} />}

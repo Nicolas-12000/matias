@@ -533,7 +533,9 @@ test("birth year, weekly pace and the check-in are chosen in the profile", async
   await dialog.getByRole("button", { name: "Guardar" }).click();
   await expect(page.getByText("Bajar 0,45 kg por semana · Peso estable · Subir entre 0,2 y 0,5 kg por semana")).toBeVisible();
 
-  await page.getByRole("checkbox", { name: new RegExp(es.profile.checkIn.title) }).check();
+  const asks = page.getByRole("checkbox", { name: new RegExp(es.profile.checkIn.title) });
+  await asks.click();
+  await expect(asks).toBeChecked();
   await page.goto("/app");
   await page.getByText(es.today.checkIn.options.TIRED, { exact: true }).click();
   await expect(page.getByText(es.today.checkIn.tired)).toBeVisible();

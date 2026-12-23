@@ -20,7 +20,7 @@ export function PublicRoutinesScreen() {
   const [version, setVersion] = useState(0);
   return (
     <AdminPage title={es.admin.tabs.routines} intro={t.intro}>
-      {notice && <p role="status" className="text-success">{notice}</p>}
+      {notice && <p role="status">{notice}</p>}
       <PublicRoutines key={version} empty={t.empty} see={es.routines.community.seeOnly} detail={(routine, close) => (
         <Moderate routine={routine} onClose={close} onDone={() => { setNotice(interpolate(t.done, { name: routine.name })); setVersion(version + 1); }} />
       )} />

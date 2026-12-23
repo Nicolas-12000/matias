@@ -86,7 +86,7 @@ export function ProfileScreen() {
         {heading}
         {sync.account?.role === "ADMIN" && <Button onClick={() => { setInvited(null); setSheet("invite"); }}><UserPlus size={20} aria-hidden />{es.people.invite}</Button>}
       </div>
-      {invited && <p role="status" className="text-success">{invited}</p>}
+      {invited && <p role="status">{invited}</p>}
       {locked && <Locked />}
       {!locked && profile.consistency && profile.consistency.total > 0 && <StreakPanel consistency={profile.consistency} />}
       <div className="grid items-start gap-24 expanded:grid-cols-2">

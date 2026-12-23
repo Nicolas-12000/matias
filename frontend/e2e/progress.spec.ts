@@ -66,11 +66,20 @@ test("a past set can be corrected from its workout", async ({ page }) => {
   expect(await count(page, "setEntry")).toBe(1);
 });
 
-test("signed out the profile is closed, and erasing the local data takes two steps", async ({ page }) => {
+test("signed out the profile works in this browser, and erasing the local data takes two steps", async ({ page }) => {
   await createRoutineWithBench(page);
+  await seedLastWeek(page, [[60, 10], [60, 9], [60, 8]]);
   await page.goto("/app/profile");
   await expect(page.getByRole("main").getByRole("link", { name: "Iniciar sesión" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Tu cuerpo" })).toHaveCount(0);
+  await page.getByRole("button", { name: es.ownAccount.birth.sheet }).click();
+  await page.getByRole("dialog").getByLabel(es.ownAccount.birth.field).fill("1961");
+  await page.getByRole("dialog").getByRole("button", { name: "Guardar" }).click();
+  await expect(page.getByText("1961")).toBeVisible();
+  await page.getByRole("button", { name: "Programar: Semana de descarga" }).click();
+  // Tres series normales quedan en dos.
+  await expect(page.getByRole("dialog").getByText("2 × 8 · 60 kg")).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: "Guardar" }).dblclick();
+  await expect(page.getByRole("button", { name: "Terminar: Semana de descarga" })).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Invitar persona" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: /Mi gimnasio/ })).toBeVisible();
   await page.getByRole("button", { name: "Borrar mis datos" }).click();

@@ -16,6 +16,12 @@ const t = es.ownAccount;
 export type AccountSheet = "name" | "birth" | "email" | "password" | "remove";
 const api = () => import("@/lib/auth/own-account");
 
+export const BirthYearForm = ({ value, onSave, ...form }: { value: number | null; busy: boolean; error: AuthErrorCode | null; onSave: (year: number | null) => void }) => (
+  <Form {...form} submit={t.birth.save} onSubmit={(data) => onSave(data.year ? Number(data.year) : null)}>
+    <Field name="year" label={t.birth.field} hint={t.birth.help} type="number" inputMode="numeric" autoComplete="bday-year" required={false} min={1900} max={new Date().getFullYear()} defaultValue={value?.toString() ?? ""} />
+  </Form>
+);
+
 /** Cambios de la propia cuenta. La contraseña y el correo van directo al proveedor de identidad (ADR-006). */
 export function OwnAccountSheet({ kind, onClose, onSaved }: { kind: AccountSheet; onClose: () => void; onSaved: () => void }) {
   const { account } = useSyncState();
@@ -42,9 +48,7 @@ export function OwnAccountSheet({ kind, onClose, onSaved }: { kind: AccountSheet
   if (kind === "birth") {
     return (
       <Sheet title={t.birth.sheet} onClose={onClose}>
-        <Form {...form} submit={t.birth.save} onSubmit={(data) => act((a) => a.setBirthYear(data.year ? Number(data.year) : null))}>
-          <Field name="year" label={t.birth.field} hint={t.birth.help} type="number" inputMode="numeric" autoComplete="bday-year" required={false} min={1900} max={new Date().getFullYear()} defaultValue={account.birthYear?.toString() ?? ""} />
-        </Form>
+        <BirthYearForm {...form} value={account.birthYear ?? null} onSave={(year) => act((a) => a.setBirthYear(year))} />
       </Sheet>
     );
   }

@@ -4,6 +4,7 @@
 import { account } from "./account";
 import { crash, notFound, profile, ownAccount, progress, push } from "./insights";
 import { guides } from "./guides";
+import { privacy } from "./legal";
 import { app, coaching, exercises, gym, admin, people, routines, today } from "./screens";
 import { site } from "./site";
 
@@ -11,6 +12,7 @@ import { site } from "./site";
 export const es = {
   app,
   account,
+  privacy,
   site,
   guides,
   today,

@@ -145,7 +145,7 @@ export const profile = {
     invalid: "Escribe un número entre 0,05 y 2, o déjalo vacío.", tooFast: "Más de 1 % de tu peso por semana es muy rápido: escribe {max} kg o menos.", bulkInvalid: "En volumen escribe los dos números, de menor a mayor.",
   },
   goal: { title: "Peso meta", none: "Sin meta", left: "{kg} kg, te faltan {left}", there: "{kg} kg, ya estás ahí", set: "Definir", edit: "Cambiar", remove: "Quitar meta" },
-  deload: { title: "Semana de descarga", none: "Mismo peso y la mitad de las series, para recuperar.", start: "Programar", edit: "Cambiar", end: "Terminar" },
+  deload: { plan: "Así queda tu semana", planHelp: "Ya está calculada: tú solo entrenas. Tu rutina no cambia y vuelve sola al terminar.", title: "Semana de descarga", none: "Mismo peso y la mitad de las series, para recuperar.", start: "Programar", edit: "Cambiar", end: "Terminar" },
   pause: { title: "Pausa", none: "Viaje o enfermedad: tu racha se congela, no se pierde.", start: "Programar", edit: "Cambiar", end: "Terminar", reason: "Motivo", reasons: { TRAVEL: "Viaje", ILLNESS: "Enfermedad", OTHER: "Otro" } },
   period: { from: "Desde", to: "Hasta", span: "Del {from} al {to}", invalid: "La fecha final debe ser igual o posterior a la inicial." },
   gym: { title: "Mi gimnasio", detail: "Discos, barra y mancuernas" },
@@ -165,7 +165,7 @@ export const ownAccount = {
   title: "Tu cuenta",
   name: { title: "Nombre", edit: "Cambiar", sheet: "Cambiar nombre", help: "Así te ven tu entrenador y quien mire una rutina que compartas.", save: "Guardar" },
   email: { title: "Correo", edit: "Cambiar", sheet: "Cambiar correo", field: "Correo nuevo", help: "Te enviamos un código al correo nuevo. Hasta confirmarlo sigues entrando con el actual.", send: "Enviar código", codeHelp: "Escribe el código que llegó a {email}.", confirm: "Confirmar correo" },
-  birth: { title: "Año en que naciste", none: "Opcional", edit: "Cambiar", sheet: "Cambiar tu año de nacimiento", field: "Año", help: "Solo el año, y es opcional: déjalo vacío para quitarlo. Por ahora no cambia ningún cálculo.", save: "Guardar" },
+  birth: { title: "Año en que naciste", none: "Opcional", edit: "Cambiar", sheet: "Cambiar tu año de nacimiento", field: "Año", help: "Solo el año, y es opcional: déjalo vacío para quitarlo. Desde los 40 la app te da más tiempo antes de hablar de estancamiento y baja un poco más el peso al volver de una pausa.", save: "Guardar" },
   password: { title: "Contraseña", detail: "Solo tú la sabes", edit: "Cambiar", sheet: "Cambiar contraseña", current: "Contraseña actual", save: "Cambiar contraseña", wrong: "La contraseña actual no es esa." },
   remove: {
     title: "Borrar mi cuenta", detail: "Tu cuenta y todos tus datos. No se puede deshacer.", action: "Borrar", sheet: "¿Borrar tu cuenta?",

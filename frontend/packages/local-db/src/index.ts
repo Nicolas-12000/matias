@@ -13,6 +13,6 @@ export { closeIdleSessions, finishSession, reopenSession, startSession } from ".
 export { backoffDelayMs, createSyncScheduler, runSync, withSyncLock } from "./sync-engine";
 export type { SyncResult, Transport, TransportResult } from "./sync-engine";
 export { deleteEntity, pendingCount, removeApplied, takeBatch, writeEntity } from "./store";
-export { acceptOffer, correctSet, discardSession, loadWorkout, logSet, openSession, removeSet, restoreWarmups, skipWarmups } from "./workout";
+export { acceptOffer, correctSet, discardSession, loadWorkout, logSet, openSession, removeSet, restoreWarmups, skipWarmups, suggestsDeload } from "./workout";
 export type { ExerciseRow, LoggedSet, LogSet, PlannedRow, SessionRow, WorkoutExercise, WorkoutRow } from "./workout";
 export { adjacentWeight, TYPICAL_BARBELL } from "./weights";

@@ -8,6 +8,7 @@ import { ArrowRight } from "@phosphor-icons/react/dist/ssr/ArrowRight";
 import { CaretDown } from "@phosphor-icons/react/dist/ssr/CaretDown";
 import { Check } from "@phosphor-icons/react/dist/ssr/Check";
 import type { Fatigue, WeightUnit } from "@matias/engine";
+import { PeriodSheet } from "@/components/profile/profile-sheets";
 import { LogWeightSheet } from "@/components/progress/weight-sheet";
 import { SavedWhere } from "@/components/account/saved-where";
 import { es, formatNumber, interpolate } from "@matias/i18n";
@@ -28,8 +29,9 @@ import { loadToday, type TodayData } from "@/lib/today-data";
 import { ACCOUNTS_ENABLED } from "@/lib/auth/provider";
 import { useSyncState } from "@/lib/sync-state";
 import { useViewState } from "@/lib/use-view-state";
+import { skipDeload } from "@/lib/deload";
 import { skipWeighIn } from "@/lib/weigh-in";
-import { dayOfWeek, localDate } from "@/lib/workout-text";
+import { dayOfWeek, formatDate, localDate } from "@/lib/workout-text";
 import { useBusy } from "@/lib/use-busy";
 import { useIdleClose, useWakeLock } from "@/lib/use-idle-close";
 import { RecordNote, withRecord } from "./record";
@@ -47,7 +49,7 @@ const SWIPE_MIN_PX = 64;
 const linkButton = "braided inline-flex min-h-touch items-center justify-center rounded-card bg-accent px-24 text-label text-accent-contrast";
 
 const isDone = (e: WorkoutExercise) => e.rows.every((r) => r.saved);
-type OpenSheet = { kind: "set"; row: WorkoutRow } | { kind: "days" } | { kind: "weight" } | { kind: "incomplete" } | { kind: "unfinished" } | { kind: "pending" } | null;
+type OpenSheet = { kind: "set"; row: WorkoutRow } | { kind: "days" } | { kind: "weight" } | { kind: "deload" } | { kind: "incomplete" } | { kind: "unfinished" } | { kind: "pending" } | null;
 
 export function TodayScreen() {
   const { account } = useSyncState();
@@ -57,7 +59,7 @@ export function TodayScreen() {
   const today = localDate();
   const selectedDay = stored?.startsWith(`${today}|`) ? stored.slice(today.length + 1) : null;
   const setSelectedDay = (id: string) => setStored(`${today}|${id}`);
-  const data = useLive((db) => loadToday(db, selectedDay), [selectedDay]);
+  const data = useLive((db) => loadToday(db, selectedDay), [selectedDay, account?.birthYear]);
   if (data === undefined) return <TodaySkeleton />;
   if (data === null) {
     return <><h1 className="sr-only">{t.title}</h1><EmptyState title={t.noRoutine.title} body={t.noRoutine.body}><Link href="/app/routines" className={linkButton}>{t.noRoutine.action}</Link>{ACCOUNTS_ENABLED && account === null && <Link href="/app/sign-in" className="inline-flex min-h-touch items-center justify-center text-label text-accent underline underline-offset-4">{es.account.signIn}</Link>}</EmptyState></>;
@@ -186,7 +188,9 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
       </header>
 
       {data.autoClosed && <AutoClosedNotice sessionId={data.autoClosed} />}
-      {data.weighIn && <WeighInNotice onLog={() => setSheet({ kind: "weight" })} />}
+      {data.weighIn && <Notice text={t.weighIn} action={es.progress.body.log} onAccept={() => setSheet({ kind: "weight" })} onSkip={(db) => skipWeighIn(db, localDate())} />}
+      {data.deloadUntil && !resting && !summary && <p className="text-label font-normal text-text-muted">{interpolate(t.deload.running, { date: formatDate(data.deloadUntil) })}</p>}
+      {data.deload && <Notice text={t.deload} action={t.deload.action} onAccept={() => setSheet({ kind: "deload" })} onSkip={(db) => skipDeload(db, localDate())} />}
 
       {/* Solo antes de la primera serie: después ya se sabe cómo va. */}
       {data.checkIn && training && doneCount === 0 && (
@@ -258,6 +262,7 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
       )}
       {sheet?.kind === "incomplete" && <IncompleteSheet exercises={exercises} busy={busy} onClose={() => setSheet(null)} onFinish={(reason) => finish(true, reason)} />}
       {sheet?.kind === "weight" && <LogWeightSheet latest={data.weighIn?.latest ?? null} today={localDate()} onClose={() => setSheet(null)} />}
+      {sheet?.kind === "deload" && <PeriodSheet kind="deloadPeriod" period={null} today={localDate()} onClose={() => setSheet(null)} />}
       {sheet?.kind === "days" && <DayPicker data={data} onClose={() => setSheet(null)} onPick={(id) => { setSheet(null); onPickDay(id); }} />}
       {sheet?.kind === "unfinished" && session && (
         <UnfinishedSheet
@@ -353,15 +358,15 @@ function AutoClosedNotice({ sessionId }: { sessionId: string }) {
 }
 
 /** Una línea y dos salidas: nunca estorba al que solo viene a entrenar. */
-const WeighInNotice = ({ onLog }: { onLog: () => void }) => (
-  <section aria-labelledby="weigh-in" className="flex flex-wrap items-center justify-between gap-x-24 gap-y-12 rounded-card border border-border bg-surface p-16">
+const Notice = ({ text, action, onAccept, onSkip }: { text: { title: string; body: string; skip: string }; action: string; onAccept: () => void; onSkip: (db: MatiasDatabase) => Promise<unknown> }) => (
+  <section aria-label={text.title} className="flex flex-wrap items-center justify-between gap-x-24 gap-y-12 rounded-card border border-border bg-surface p-16">
     <div className="flex min-w-0 flex-col">
-      <h2 id="weigh-in" className="font-medium">{t.weighIn.title}</h2>
-      <p className="text-label font-normal text-text-muted">{t.weighIn.body}</p>
+      <h2 className="font-medium">{text.title}</h2>
+      <p className="text-label font-normal text-text-muted">{text.body}</p>
     </div>
     <div className="flex gap-8">
-      <Button variant="secondary" onClick={onLog}>{es.progress.body.log}</Button>
-      <Button variant="ghost" onClick={() => void getDb().then((db) => skipWeighIn(db, localDate()))}>{t.weighIn.skip}</Button>
+      <Button variant="secondary" onClick={onAccept}>{action}</Button>
+      <Button variant="ghost" onClick={() => void getDb().then(onSkip)}>{text.skip}</Button>
     </div>
   </section>
 );

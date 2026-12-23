@@ -5,13 +5,14 @@
 
 import { FAST_LOSS_WEEKLY_PERCENT, GENERAL_WEEKLY_KG, SEX_WEEKLY_KG, weeklyAim, type PacePreferences, type Sex } from "@matias/engine";
 import { es, formatNumber, interpolate, parseNumber } from "@matias/i18n";
-import { newId } from "@matias/local-db";
+import { newId, type WorkoutExercise } from "@matias/local-db";
 import { useState } from "react";
 import { WeightForm } from "@/components/progress/weight-sheet";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/choice";
 import { Sheet } from "@/components/ui/sheet";
-import { getDb } from "@/lib/db";
+import { getDb, useLive } from "@/lib/db";
+import { loadDeloadPlan } from "@/lib/deload";
 import { savePeriod, setGoal, type PauseReason, type Period, type PeriodKind } from "@/lib/profile-data";
 import { setWeeklyPace } from "@/lib/training-level";
 import { useBusy } from "@/lib/use-busy";
@@ -84,6 +85,37 @@ export function PaceSheet({ pace, weightKg, onClose }: { pace: PacePreferences; 
   );
 }
 
+const planText = ({ target: { sets }, unit, config }: WorkoutExercise) => {
+  const amount = `${sets.length} × ${sets[0]?.repGoal ?? config.repRange.min}${config.measure === "SECONDS" ? ` ${es.app.amount.SECONDS}` : ""}`;
+  // Con serie tope los pesos bajan: se dicen todos los distintos.
+  const weights = [...new Set(sets.map((s) => s.weight))].filter((w): w is number => w !== null && w > 0);
+  return weights.length === 0 ? amount : `${amount} · ${weights.map((w) => formatNumber(w)).join(" / ")} ${es.app.units[unit]}`;
+};
+
+/** Lo que va a encontrar en «Hoy» cada día de esa semana, con sus pesos. */
+function DeloadPlan({ today }: { today: string }) {
+  const days = useLive((db) => loadDeloadPlan(db, today), [today]);
+  if (!days || days.length === 0) return null;
+  return (
+    <section aria-labelledby="deload-plan" className="flex flex-col gap-12">
+      <div className="flex flex-col gap-4">
+        <h3 id="deload-plan" className="font-medium">{t.deload.plan}</h3>
+        <p className="text-label font-normal text-text-muted">{t.deload.planHelp}</p>
+      </div>
+      <ul className="flex flex-col gap-16">
+        {days.map((day) => (
+          <li key={day.id} className="flex flex-col gap-4 border-t border-border pt-12">
+            <h4 className="text-label">{day.title || es.app.days[day.dayOfWeek - 1]}</h4>
+            <ul className="flex flex-col gap-4 text-label font-normal">
+              {day.exercises.map((e) => <li key={e.exerciseId} className="flex justify-between gap-16"><span className="min-w-0 text-text-muted">{e.name}</span><span className="shrink-0">{planText(e)}</span></li>)}
+            </ul>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** Descarga y pausa son lo mismo para la persona: dos fechas. Por defecto, una semana desde hoy. */
 export function PeriodSheet({ kind, period, today, onClose }: { kind: PeriodKind; period: Period | null; today: string; onClose: () => void }) {
   const [from, setFrom] = useState(period?.startsOn ?? today);
@@ -101,6 +133,7 @@ export function PeriodSheet({ kind, period, today, onClose }: { kind: PeriodKind
         <label className="flex min-w-0 flex-col gap-4 text-label text-text-muted">{t.period.to}<input type="date" value={to} min={from} aria-invalid={!ok || undefined} onChange={(e) => setTo(e.target.value)} className={field} /></label>
       </div>
       {!ok && <p role="alert" className="text-label text-danger">{t.period.invalid}</p>}
+      {kind === "deloadPeriod" && <DeloadPlan today={today} />}
       {kind === "pausePeriod" && <Segmented label={t.pause.reason} options={REASONS} value={reason} onChange={setReason} />}
       <Button
         busy={busy} disabled={!ok}

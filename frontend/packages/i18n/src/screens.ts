@@ -120,6 +120,7 @@ export const today = {
   record: { one: "Récord en {name}", many: "{n} récords hoy", before: "Antes: {mark}", weighted: "{weight} {unit} × {amount}", bare: "{amount} {unit}" },
   autoClosed: { text: "Cerramos tu entreno porque quedó abierto. Si te faltó registrar algo, puedes reabrirlo.", reopen: "Reabrir", dismiss: "Entendido", expired: "Ese entreno ya no se puede reabrir." },
   weighIn: { title: "Hoy toca pesarte", body: "Basta una vez por semana.", skip: "Esta semana no" },
+  deload: { title: "Te vendría bien una semana más suave", body: "Varios ejercicios llevan semanas sin avanzar. Mismo peso y la mitad de las series.", action: "Ver mi semana", skip: "Ahora no", running: "Semana de descarga hasta el {date}. Después vuelve tu rutina normal." },
 } as const;
 
 export const routines = {
@@ -341,6 +342,7 @@ export const coaching = {
     "Podrá ver tu rutina, tus entrenos, tus series, tu peso corporal y tu avance.",
     "Podrá cambiar tu rutina. Verás cada cambio con la fecha y quién lo hizo.",
     "No podrá registrar entrenos por ti, ver tus pausas, ni exportar o borrar tu cuenta.",
+    "Tu peso y tus entrenos son datos sensibles: no tienes que compartirlos para usar la app.",
     "Puedes retirar esta autorización cuando quieras.",
   ],
   authorize: "Autorizo el acceso",

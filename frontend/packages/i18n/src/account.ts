@@ -7,7 +7,7 @@ export const account = {
   signIn: "Iniciar sesión",
   tagline: "Tu progreso va contigo.",
   benefits: { devices: "Tus entrenos, en el celular y en el computador.", routines: "Varias rutinas, y una comunidad para compartirlas.", coach: "Tu entrenador ve tu rutina y tu progreso solo si tú lo autorizas." },
-  locked: { title: "Tu perfil se abre con tu cuenta", body: "Tu fase, tu peso meta, tus semanas de descarga y tu racha viven ahí." },
+  invite: "Con una cuenta, además:",
   showPassword: "Mostrar lo escrito", hidePassword: "Ocultar lo escrito",
   expired: "Tu sesión expiró. Lo que registraste sigue guardado aquí.",
   forgot: "¿Olvidaste tu contraseña?",
@@ -16,7 +16,7 @@ export const account = {
   newCode: "Pedir otro código",
   recovered: "Listo, tu contraseña cambió. Ya puedes entrar.",
   keepApart: "Empezar sin ellos",
-  accept: "Leí y acepto el tratamiento de mis datos",
+  accept: "Autorizo el tratamiento de mis datos, incluidos los sensibles: mi peso y mis entrenos",
   passwordHint: "Mínimo 8 caracteres, con mayúscula, minúscula, número y símbolo.",
   dataDetail: "Tus datos están en tu cuenta y en este dispositivo.",
   fields: { email: "Correo", password: "Contraseña", newPassword: "Contraseña nueva", code: "Código" },
@@ -28,11 +28,12 @@ export const account = {
     consent: { title: "Tus datos", body: "Antes de empezar, esto es lo que guardamos.", submit: "Aceptar y entrar" },
     move: { title: "Ya entrenabas aquí", body: "Este navegador tiene rutinas o entrenos de antes de iniciar sesión.", submit: "Pasarlos a mi cuenta" },
   },
-  // shortcut: resumen de hechos, no la política. Falta el texto legal del dueño antes de abrir cuentas reales.
+  // El resumen; el texto completo está en /privacy (legal.ts).
   policy: [
     "Tu correo y tu nombre, para entrar.",
     "Tus rutinas, series y peso corporal, para calcular tu progreso.",
     "Quien administra la app no ve tus entrenos ni tu peso.",
+    "No es obligatorio: sin cuenta usas la app y todo se queda en tu navegador.",
     "Puedes descargar o borrar todo cuando quieras.",
   ],
   unavailable: { title: "Todavía no hay cuentas", body: "Puedes usar la app completa sin cuenta. Tus datos se quedan en este navegador.", action: "Abrir la app" },

@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { newId, openDatabase, writeEntity, type MatiasDatabase, type WritableEntity } from "./index";
 import { saveCheckIn } from "./check-in";
-import { acceptOffer, discardSession, loadWorkout, logSet, removeSet, restoreWarmups, skipWarmups, type LogSet } from "./workout";
+import { acceptOffer, discardSession, loadWorkout, logSet, removeSet, restoreWarmups, skipWarmups, suggestsDeload, type LogSet } from "./workout";
 
 const TODAY = "2026-12-21";
 const at = (date: string, minute = 0) => `${date}T12:${String(minute).padStart(2, "0")}:00.000Z`;
@@ -51,6 +51,27 @@ beforeEach(async () => {
   await put("routineExercise", newId(), planned(BENCH, 0));
 });
 afterEach(() => db.delete());
+
+describe("fatigue across the routine (REQ-ENG-6, REQ-ENG-7)", () => {
+  it("suggests a deload when several exercises stopped moving, and not before", async () => {
+    const third = newId();
+    await put("personalExercise", third, exercise("Remo", "BARBELL"));
+    await put("routineExercise", newId(), planned(third, 2));
+    for (const id of [BENCH, PRESS, third]) for (const date of ["2026-12-11", "2026-12-15"]) await pastSession(date, id, [[60, 10], [60, 9], [60, 8]]);
+    expect(await suggestsDeload(db, { today: TODAY, gymId: null })).toBe(false);
+    for (const id of [BENCH, PRESS, third]) await pastSession("2026-12-19", id, [[60, 10], [60, 9], [60, 8]]);
+    expect(await suggestsDeload(db, { today: TODAY, gymId: null })).toBe(true);
+    // Con más años, tres sesiones iguales todavía no dicen nada (REQ-AGE).
+    expect(await suggestsDeload(db, { today: TODAY, gymId: null, ageBand: "FROM_60" })).toBe(false);
+  });
+
+  it("asks to repeat the weight after a session that fell much more than usual", async () => {
+    await pastSession("2026-12-12", BENCH, [[60, 10], [60, 10], [60, 9]]);
+    await pastSession("2026-12-15", BENCH, [[60, 10], [60, 10], [60, 10]]);
+    await pastSession("2026-12-18", BENCH, [[60, 11], [60, 8], [60, 6]]);
+    expect((await load())[0]!.alerts.map((a) => a.code)).toEqual(["HOLD_TODAY"]);
+  });
+});
 
 describe("loadWorkout", () => {
   it("orders exercises and starts a new one without a weight, inside the range", async () => {

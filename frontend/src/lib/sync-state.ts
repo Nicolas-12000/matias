@@ -19,4 +19,5 @@ export function setSyncState(change: Partial<SyncState>): void {
   listeners.forEach((notify) => notify());
 }
 const subscribe = (notify: () => void) => { listeners.add(notify); return () => { listeners.delete(notify); }; };
+export const currentAccount = () => state.account;
 export const useSyncState = (): SyncState => useSyncExternalStore(subscribe, () => state, () => START);

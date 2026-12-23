@@ -18,9 +18,10 @@ import { SignOutSheet } from "@/components/account/account-section";
 import { SyncButton } from "@/components/account/sync-button";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/choice";
-import { RestingMatias } from "@/components/ui/matias";
-import { Panel, panelClass } from "@/components/ui/panel";
+import { Panel } from "@/components/ui/panel";
+import { Sheet } from "@/components/ui/sheet";
 import { ACCOUNTS_ENABLED, PUSH_KEY } from "@/lib/auth/provider";
+import { localBirthYear, setLocalBirthYear } from "@/lib/age";
 import { readReminder } from "@/lib/daily-reminder";
 import { getDb, useLive } from "@/lib/db";
 import { endPeriod, exportData, loadProfile, setPhase, type Period, type PeriodKind, type Profile } from "@/lib/profile-data";
@@ -31,7 +32,7 @@ import { useBusy } from "@/lib/use-busy";
 import { pacePreferences, setTrainingLevel } from "@/lib/training-level";
 import { setWeighInReminder, weighInReminder } from "@/lib/weigh-in";
 import { formatDate, localDate } from "@/lib/workout-text";
-import { OwnAccountSheet, type AccountSheet } from "@/components/account/own-account";
+import { BirthYearForm, OwnAccountSheet, type AccountSheet } from "@/components/account/own-account";
 import { DailyReminderSetting } from "./daily-reminder";
 import { EraseSheet, GoalSheet, PeriodSheet, PaceSheet } from "./profile-sheets";
 
@@ -44,7 +45,7 @@ type PhaseChoice = keyof typeof t.phase.options;
 const PHASES = (Object.keys(t.phase.options) as PhaseChoice[]).map((value) => ({ value, label: t.phase.options[value] }));
 const PHASES_OPEN: BodyPhase[] = ["CUT", "MAINTAIN", "BULK"];
 const THEMES = (Object.keys(t.theme.options) as Theme[]).map((value) => ({ value, label: t.theme.options[value] }));
-type OpenSheet = AccountSheet | "weight" | "goal" | "pace" | "erase" | "signOut" | "invite" | PeriodKind | null;
+type OpenSheet = AccountSheet | "weight" | "goal" | "pace" | "erase" | "signOut" | "invite" | "localBirth" | PeriodKind | null;
 
 async function download(account: boolean) {
   // Con cuenta, el servidor sabe más que este dispositivo: entrenadores y sus cambios.
@@ -59,8 +60,8 @@ async function download(account: boolean) {
 export function ProfileScreen() {
   const today = localDate();
   const profile = useLive(async (db) => {
-    const [own, consistency, reminds, pace, reminder, asks] = await Promise.all([loadProfile(db, today), loadConsistency(db, today), weighInReminder(db), pacePreferences(db), readReminder(db), asksCheckIn(db)]);
-    return { ...own, consistency, reminds, pace, reminder, asks };
+    const [own, consistency, reminds, pace, reminder, asks, birthYear] = await Promise.all([loadProfile(db, today), loadConsistency(db, today), weighInReminder(db), pacePreferences(db), readReminder(db), asksCheckIn(db), localBirthYear(db)]);
+    return { ...own, consistency, reminds, pace, reminder, asks, birthYear };
   }, [today]);
   const theme = useSyncExternalStore(subscribeTheme, readTheme, () => null);
   const [sheet, setSheet] = useState<OpenSheet>(null);
@@ -72,8 +73,7 @@ export function ProfileScreen() {
   const heading = <h1 className="text-title-1">{t.title}</h1>;
   // Mientras no se sabe si hay cuenta no se muestra ni una cosa ni la otra.
   if (!profile || (ACCOUNTS_ENABLED && sync.account === undefined)) return heading;
-  // Sin proveedor de identidad no habría con qué abrirlo (REQ-SIGNIN-11).
-  const locked = ACCOUNTS_ENABLED && sync.account === null;
+  const signedOut = ACCOUNTS_ENABLED && sync.account === null;
   const phase: PhaseChoice = profile.phase?.phase ?? "NONE";
   const setPhaseChoice = (next: PhaseChoice) => void getDb().then((db) => setPhase(db, next === "NONE" ? null : (next as BodyPhase), today));
   const { weight } = profile;
@@ -87,10 +87,9 @@ export function ProfileScreen() {
         {sync.account?.role === "ADMIN" && <Button onClick={() => { setInvited(null); setSheet("invite"); }}><UserPlus size={20} aria-hidden />{es.people.invite}</Button>}
       </div>
       {invited && <p role="status">{invited}</p>}
-      {locked && <Locked />}
-      {!locked && profile.consistency && profile.consistency.total > 0 && <StreakPanel consistency={profile.consistency} />}
+      {profile.consistency && profile.consistency.total > 0 && <StreakPanel consistency={profile.consistency} />}
       <div className="grid items-start gap-24 expanded:grid-cols-2">
-        {!locked && <div className="flex flex-col gap-24">
+        <div className="flex flex-col gap-24">
         <Group title={t.body}>
           <Row title={t.weight.title} detail={weight ? interpolate(t.weight.on, { kg: formatNumber(weight.weightKg), date: formatDate(weight.localDate) }) : t.weight.none}>
             <Button variant="secondary" aria-label={es.progress.body.log} onClick={() => setSheet("weight")}>{t.weight.log}</Button>
@@ -102,6 +101,7 @@ export function ProfileScreen() {
           <Row title={t.goal.title} detail={goalText(profile)}>
             <Button variant="ghost" className="-mr-16" onClick={() => setSheet("goal")}>{profile.goalKg === null ? t.goal.set : t.goal.edit}</Button>
           </Row>
+          {!sync.account && <Row title={own.birth.title} detail={profile.birthYear?.toString() ?? own.birth.none}><Button variant="ghost" className="-mr-16" aria-label={own.birth.sheet} onClick={() => setSheet("localBirth")}>{own.birth.edit}</Button></Row>}
           <div className="flex flex-col gap-12 border-t border-border pt-16 pb-12">
             <h3 id="phase">{t.phase.title}</h3>
             <div className="@container"><Segmented label={t.phase.title} options={PHASES} value={phase} onChange={setPhaseChoice} pairs /></div>
@@ -126,8 +126,9 @@ export function ProfileScreen() {
           <LinkRow href="/app/gym" title={t.gym.title} detail={t.gym.detail} />
           <LinkRow href="/app/exercises" title={es.exercises.title} detail={es.exercises.profileDetail} />
         </Group>
-        </div>}
-        <div className={locked ? "contents" : "flex flex-col gap-24"}>
+        </div>
+        <div className="flex flex-col gap-24">
+          {signedOut && <AccountOffer />}
           {sync.account && (
             <div id="account" className="scroll-mt-32"><Group title={own.title}>
               <Row title={own.name.title} detail={sync.account.displayName ?? es.coaching.noName}><Button variant="ghost" className="-mr-16" aria-label={own.name.sheet} onClick={() => openAccount("name")}>{own.name.edit}</Button></Row>
@@ -146,8 +147,8 @@ export function ProfileScreen() {
               <Segmented label={t.theme.title} options={THEMES} value={theme} onChange={saveTheme} />
             </div>
             {sync.account && PUSH_KEY && <DailyReminderSetting reminder={profile.reminder} />}
-            {locked && <LinkRow href="/app/gym" title={t.gym.title} detail={t.gym.detail} />}
             <LinkRow href="/about" title={t.about} />
+            <LinkRow href="/privacy" title={es.privacy.link} />
           </Group>
           <div id="data" className="scroll-mt-32"><Group title={t.data}>
             <p className="pb-16 text-text-muted">{sync.account ? es.account.dataDetail : es.app.localOnlyDetail}</p>
@@ -166,28 +167,27 @@ export function ProfileScreen() {
       {sheet === "signOut" && <SignOutSheet onClose={close} />}
       {(sheet === "name" || sheet === "birth" || sheet === "email" || sheet === "password" || sheet === "remove") && <OwnAccountSheet kind={sheet} onClose={close} onSaved={() => { setSaved(true); close(); }} />}
       {sheet === "invite" && <Suspense fallback={null}><InviteSheet onClose={close} onDone={(message) => { setInvited(message); close(); }} /></Suspense>}
+      {sheet === "localBirth" && (
+        <Sheet title={own.birth.sheet} onClose={close}>
+          <BirthYearForm value={profile.birthYear} busy={false} error={null} onSave={(year) => void getDb().then((db) => setLocalBirthYear(db, year)).then(close)} />
+        </Sheet>
+      )}
       {sheet === "erase" && <EraseSheet onClose={close} />}
       {(sheet === "deloadPeriod" || sheet === "pausePeriod") && <PeriodSheet kind={sheet} period={sheet === "deloadPeriod" ? profile.deload : profile.pause} today={today} onClose={close} />}
     </div>
   );
 }
 
-/** El perfil sin sesión: qué hay detrás y una sola puerta. */
-const Locked = () => (
-  <section aria-label={es.account.locked.title} className={`${panelClass} grid items-center gap-32 medium:p-32! expanded:grid-cols-2 expanded:gap-48 expanded:p-48!`}>
-    <div className="flex flex-col items-start gap-24">
-      <RestingMatias />
-      <div className="flex flex-col gap-8">
-        <h2 className="text-title-1">{es.account.locked.title}</h2>
-        <p className="max-w-[48ch] text-text-muted">{es.account.locked.body}</p>
-      </div>
-    </div>
+/** Lo que suma una cuenta. No cierra nada: sin ella todo lo demás de esta pantalla funciona. */
+const AccountOffer = () => (
+  <Panel about={es.account.title} title={es.account.title}>
     <div className="flex flex-col gap-24">
+      <p className="text-text-muted">{es.account.invite}</p>
       <Benefits />
-      <Link href="/app/sign-in" className="braided inline-flex min-h-[56px] items-center justify-center rounded-card bg-accent px-24 text-accent-contrast">{es.account.signIn}</Link>
-      <p className="text-center text-label font-normal text-text-muted">{es.account.byInvitation}</p>
+      <Link href="/app/sign-in" className="outlined inline-flex min-h-touch items-center justify-center rounded-card border border-accent px-24 text-label text-accent">{es.account.signIn}</Link>
+      <p className="text-label font-normal text-text-muted">{es.account.byInvitation}</p>
     </div>
-  </section>
+  </Panel>
 );
 
 const c = es.progress.consistency;

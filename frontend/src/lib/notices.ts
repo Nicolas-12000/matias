@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
 import { loadWorkout, openSession, type MatiasDatabase } from "@matias/local-db";
+import { ageBand } from "./age";
 import type { CoachMark } from "./last-change";
 import { weighInDue } from "./weigh-in";
 import { localDate, shiftDate, weekStart } from "./workout-text";
@@ -22,10 +23,10 @@ const readMarks = async (db: MatiasDatabase): Promise<Marks> => ((await db.meta.
 
 /** Lo que está esperando ahora: se calcula, no se guarda (REQ-NOTICE-1). */
 async function causes(db: MatiasDatabase, today: string): Promise<Array<Cause & { id: string }>> {
-  const [session, closed, coach, rejected] = await Promise.all([openSession(db), db.meta.get("autoClosed"), db.meta.get("coachChange"), db.meta.get("rejected")]);
+  const [session, closed, coach, rejected, band] = await Promise.all([openSession(db), db.meta.get("autoClosed"), db.meta.get("coachChange"), db.meta.get("rejected"), ageBand(db, today)]);
   const found: Array<Cause & { id: string }> = [];
   if (session) {
-    const exercises = session.routineDayId ? await loadWorkout(db, { today: session.localDate, routineDayId: session.routineDayId, gymId: session.gymId }) : [];
+    const exercises = session.routineDayId ? await loadWorkout(db, { today: session.localDate, routineDayId: session.routineDayId, gymId: session.gymId, ageBand: band }) : [];
     found.push({ kind: "workout", id: `workout:${session.id}`, left: exercises.flatMap((e) => e.rows).filter((r) => !r.saved).length });
   }
   const failed = (rejected?.value as Array<{ opId: string; errorId?: string }> | undefined)?.at(-1);

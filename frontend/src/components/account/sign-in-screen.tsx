@@ -121,6 +121,7 @@ export function SignInScreen() {
       {step.at === "consent" && (
         <Form key="consent" {...form} onSubmit={() => act(async () => { await acceptPolicy(step.tokens, step.version); await finish(step.tokens, step.me); })}>
           <ul className="flex list-disc flex-col gap-8 pl-24">{t.policy.map((line) => <li key={line}>{line}</li>)}</ul>
+          <Link href="/privacy" target="_blank" className="inline-flex min-h-touch items-center self-start text-label text-accent underline underline-offset-4">{es.privacy.link}</Link>
           <label className="flex min-h-touch items-center gap-12"><input type="checkbox" required className="size-24 shrink-0 accent-accent" />{t.accept}</label>
         </Form>
       )}

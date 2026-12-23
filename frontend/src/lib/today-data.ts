@@ -4,6 +4,8 @@
 import { computeWeeklyAdherence, canReopen } from "@matias/engine";
 import type { Fatigue } from "@matias/engine";
 import { asksCheckIn, loadWorkout, openSession, readCheckIns, type MatiasDatabase, type SessionRow, type WorkoutExercise } from "@matias/local-db";
+import { ageBand } from "./age";
+import { deloadDue } from "./deload";
 import { weighInDue } from "./weigh-in";
 import { dayOfWeek, localDate, weekStart } from "./workout-text";
 
@@ -25,6 +27,10 @@ export type TodayData = {
   autoClosed: string | null;
   /** Hoy toca pesarse; nunca con un entreno abierto (REQ-WEIGH-3). */
   weighIn: { latest: number | null } | null;
+  /** Conviene una semana de descarga (REQ-ENG-6). Espera a que no haya otro aviso: uno a la vez. */
+  deload: boolean;
+  /** Último día de la descarga en curso. */
+  deloadUntil: string | null;
   /** «¿Cómo llegas hoy?»; null si la persona no lo activó (REQ-ENG-9). */
   checkIn: { answer: Fatigue | null } | null;
 };
@@ -38,7 +44,7 @@ export async function loadToday(db: MatiasDatabase, selectedDayId: string | null
   const session = (await openSession(db)) ?? null;
   const today = localDate();
   const monday = weekStart(today);
-  const [dayRows, gyms, gymChoice, notice, recent, weighIn, asks, checkIns] = await Promise.all([
+  const [dayRows, gyms, gymChoice, notice, recent, weighIn, asks, checkIns, resting, band] = await Promise.all([
     db.table<Omit<DayInfo, "exercises">>("routineDay").where("routineId").equals(routine.id).toArray(),
     db.table<GymInfo>("gym").toArray(),
     db.meta.get("currentGym"),
@@ -47,6 +53,8 @@ export async function loadToday(db: MatiasDatabase, selectedDayId: string | null
     session ? null : weighInDue(db, today),
     asksCheckIn(db),
     readCheckIns(db),
+    db.table<{ startsOn: string; endsOn: string }>("deloadPeriod").filter((d) => d.startsOn <= today && today <= d.endsOn).first(),
+    ageBand(db, today),
   ]);
   const counts = await Promise.all(dayRows.map((d) => db.table("routineExercise").where("routineDayId").equals(d.id).count()));
   const days = dayRows.map((d, i) => ({ ...d, exercises: counts[i]! })).sort((a, b) => a.dayOfWeek - b.dayOfWeek);
@@ -64,12 +72,14 @@ export async function loadToday(db: MatiasDatabase, selectedDayId: string | null
   const trained = recent.filter((s) => COUNTS.has(s.status)).map((s) => s.localDate);
   return {
     days, day, session, date, gyms, gymId,
-    exercises: day && (day.kind === "WORKOUT" || selectedDayId || session) ? await loadWorkout(db, { today: date, routineDayId: day.id, gymId, finished: last }) : [],
+    exercises: day && (day.kind === "WORKOUT" || selectedDayId || session) ? await loadWorkout(db, { today: date, routineDayId: day.id, gymId, finished: last, ageBand: band }) : [],
     finished: last ? { session: last, canReopen: canReopen({ ...last, lastSetAt: last.finishedAt }, new Date().toISOString(), recent.some((s) => s.startedAt > last.startedAt)) } : null,
     week: computeWeeklyAdherence(days.filter((d) => d.kind === "WORKOUT").length, trained, monday),
     trainedDays: [...new Set(trained)].map((date) => dayOfWeek(new Date(`${date}T12:00:00`))),
     autoClosed: (notice?.value as string | undefined) ?? null,
     weighIn,
+    deloadUntil: resting?.endsOn ?? null,
+    deload: !session && !weighIn && (await deloadDue(db, today, gymId)),
     checkIn: asks ? { answer: checkIns[date] ?? null } : null,
   };
 }

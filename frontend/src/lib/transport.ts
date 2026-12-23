@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
 import type { Transport, TransportResult } from "@matias/local-db";
+import { REQUEST_TIMEOUT_MS } from "@/lib/site";
 
 type Options = {
   baseUrl: string;
@@ -24,6 +25,8 @@ export function createFetchTransport({ baseUrl, token, version, path: base = "/v
       response = await fetcher(`${baseUrl}${path}`, {
         ...init,
         cache: "no-store",
+        // Sin tope, una petición colgada retendría el candado y ningún otro intento saldría.
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         headers: { "Content-Type": "application/json", "X-Client-Version": version, Authorization: `Bearer ${jwt}` },
       });
     } catch {

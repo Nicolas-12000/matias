@@ -22,6 +22,13 @@ describe("fetch transport", () => {
     expect(init.headers).toMatchObject({ Authorization: "Bearer jwt", "X-Client-Version": "0.1.0" });
   });
 
+  it("gives up on a request nobody answers", async () => {
+    vi.spyOn(AbortSignal, "timeout").mockReturnValue(AbortSignal.abort());
+    const hanging = ((_: string, { signal }: RequestInit) => new Promise((_resolve, reject) => { if (signal!.aborted) reject(signal!.reason as Error); })) as unknown as typeof fetch;
+    expect(await make(hanging).pull(null)).toEqual({ kind: "retry" });
+    vi.restoreAllMocks();
+  });
+
   it("asks for the next page from the cursor", async () => {
     const fetcher = vi.fn(() => reply(200, { changes: [] }));
     await make(fetcher as unknown as typeof fetch).pull("c 1");

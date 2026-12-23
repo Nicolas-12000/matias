@@ -39,8 +39,10 @@ export function createSync({ db, transport, session, locks, now = Date.now }: De
       const outcome = await withSyncLock(() => attempt(manual), locks);
       if (!outcome.ran) {
         // Otra pestaña está enviando: lo de esta puede haber llegado tarde a ese lote.
-        setSyncState({ status: "idle" });
-        if ((await pendingCount(db)) > 0) scheduler.schedule();
+        const waiting = (await pendingCount(db)) > 0;
+        // Con cambios sin enviar no está quieto: decir «toca para sincronizar» parecería un botón roto.
+        setSyncState({ status: waiting ? "syncing" : "idle" });
+        if (waiting) scheduler.schedule();
         return;
       }
       const { value } = outcome;

@@ -3,7 +3,10 @@
 
 import { newId, openDatabase, pendingCount, writeEntity, type MatiasDatabase, type Transport } from "@matias/local-db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { setSyncState } from "@/lib/sync-state";
 import { createSync, MANUAL_EVERY_MS, PULL_EVERY_MS } from "./sync";
+
+vi.mock("@/lib/sync-state", () => ({ setSyncState: vi.fn() }));
 
 let db: MatiasDatabase;
 let clock = 0;
@@ -11,7 +14,7 @@ const locks = { request: async <R>(_: string, __: { ifAvailable: true }, run: (l
 const page = { kind: "ok", body: { changes: [], nextCursor: "c", hasMore: false } } as const;
 const pushed: Transport["push"] = async (ops) => ({ kind: "ok", body: ops.map((op) => ({ opId: op.opId, status: "APPLIED" as const })) });
 const change = () => writeEntity(db, { opId: newId(), entity: "weightGoal", entityId: newId(), data: { targetKg: 70 }, now: "2026-12-15T11:00:00.000Z" });
-const make = (transport: Transport, session = { drop: vi.fn(), expire: vi.fn(async () => undefined) }) => ({ session, sync: createSync({ db, transport, session, locks, now: () => clock }) });
+const make = (transport: Transport, session = { drop: vi.fn(), expire: vi.fn(async () => undefined) }, lock = locks) => ({ session, sync: createSync({ db, transport, session, locks: lock, now: () => clock }) });
 
 beforeEach(() => {
   db = openDatabase(`sync-${newId()}`);
@@ -64,6 +67,13 @@ describe("sync", () => {
     clock += MANUAL_EVERY_MS;
     await sync.manual();
     expect(pull).toHaveBeenCalledTimes(3);
+  });
+
+  it("says it is still syncing when another attempt holds the lock, never that a tap is needed", async () => {
+    await change();
+    const taken = { request: async <R>(_: string, __: { ifAvailable: true }, run: (lock: object | null) => Promise<R>) => run(null) };
+    await make({ push: pushed, pull: async () => page }, undefined, taken).sync.manual();
+    expect(setSyncState).toHaveBeenLastCalledWith({ status: "syncing" });
   });
 
   it("sends nothing while offline", async () => {

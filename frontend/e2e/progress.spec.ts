@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
 import { expect, test, type Page } from "@playwright/test";
+import { es } from "@matias/i18n";
 import AxeBuilder from "@axe-core/playwright";
 import { count, createRoutineWithBench, seedLastWeek } from "./helpers";
 
@@ -65,23 +66,23 @@ test("a past set can be corrected from its workout", async ({ page }) => {
   expect(await count(page, "setEntry")).toBe(1);
 });
 
-test("a deload week is created once, and erasing takes two steps", async ({ page }) => {
+test("signed out the profile is closed, and erasing the local data takes two steps", async ({ page }) => {
+  await createRoutineWithBench(page);
   await page.goto("/app/profile");
-  await page.getByRole("button", { name: "Programar: Semana de descarga" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Guardar" }).dblclick();
-  await expect(page.getByRole("button", { name: "Terminar: Semana de descarga" })).toBeVisible();
-  expect(await count(page, "deloadPeriod")).toBe(1);
+  await expect(page.getByRole("main").getByRole("link", { name: "Iniciar sesión" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tu cuerpo" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Invitar persona" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /Mi gimnasio/ })).toBeVisible();
   await page.getByRole("button", { name: "Borrar mis datos" }).click();
   // El segundo toque de un doble toque cae en «Conservar mis datos»: cierra y no borra.
   await page.getByRole("button", { name: "Quiero borrar todo" }).dblclick();
   await expect(page.getByRole("dialog")).toBeHidden();
-  expect(await count(page, "deloadPeriod")).toBe(1);
+  expect(await count(page, "routine")).toBe(1);
   await page.getByRole("button", { name: "Borrar mis datos" }).click();
   await page.getByRole("button", { name: "Quiero borrar todo" }).click();
   await page.getByRole("button", { name: "Sí, borrar para siempre" }).click();
   await page.waitForURL("**/app");
-  await page.goto("/app/profile");
-  await expect(page.getByRole("button", { name: "Programar: Semana de descarga" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: es.today.noRoutine.title })).toBeVisible();
 });
 
 test("without a choice the theme follows the system", async ({ page }) => {
@@ -142,7 +143,7 @@ test("strength starts from today's marks and opens an exercise, without a flat 0
   await expect(panel.getByRole("heading", { name: "Llevas 1 serie" })).toBeVisible();
 });
 
-test("the weekly weigh-in is asked in Hoy, shows in profile and can be turned off", async ({ page }) => {
+test("the weekly weigh-in is asked in Hoy and saved once", async ({ page }) => {
   await createRoutineWithBench(page);
   await page.goto("/app");
   const notice = page.getByRole("region", { name: "Hoy toca pesarte" });
@@ -151,12 +152,6 @@ test("the weekly weigh-in is asked in Hoy, shows in profile and can be turned of
   await page.getByRole("dialog").getByRole("button", { name: "Guardar", exact: true }).dblclick();
   await expect(notice).toBeHidden();
   expect(await count(page, "bodyWeightEntry")).toBe(1);
-  await page.getByRole("link", { name: "Perfil" }).click();
-  await expect(page.getByText(/^77,5 kg, el/)).toBeVisible();
-  const reminder = page.getByRole("checkbox", { name: /Recordarme pesarme/ });
-  await expect(reminder).toBeChecked();
-  await reminder.click();
-  await expect(reminder).not.toBeChecked();
 });
 
 test("each period counts the workouts inside it", async ({ page }) => {

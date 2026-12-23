@@ -8,7 +8,10 @@ export const app = {
   description: "Registra tu entreno, aunque no haya señal, y sabe cuánto peso toca la próxima vez.",
   nav: { label: "Principal", today: "Hoy", routines: "Rutinas", progress: "Progreso", profile: "Perfil", data: "Tus datos", dataWhere: "En este navegador", back: "Volver a {name}" },
   notices: {
-    title: "Avisos", none: "Nada pendiente. Aquí verás lo que esté esperando por ti.", count: "{n} pendientes",
+    title: "Avisos", none: "Nada pendiente. Aquí verás lo que esté esperando por ti.", count: "{n} sin leer",
+    unread: "Sin leer", read: "Leídos", readAll: "Marcar todo como leído", removeRead: "Eliminar leídos", remove: "Eliminar aviso: {title}",
+    coach: { title: "Cambiaron tu rutina", body: "{name}, el {date}." },
+    rejected: { title: "Un cambio no se pudo guardar", body: "Vuelve a hacerlo si todavía lo necesitas.", code: "Código de soporte: {id}." },
     workout: { title: "Tienes un entreno abierto", body: "Te faltan {n} series.", one: "Te falta 1 serie.", done: "Ya puedes terminarlo." },
     autoClosed: { title: "Un entreno se cerró solo", body: "Puedes reabrirlo desde Hoy." },
     weighIn: { title: "Toca pesarte", body: "Ha pasado una semana desde tu último peso." },
@@ -123,7 +126,7 @@ export const routines = {
   mine: {
     open: "Mis rutinas", title: "Mis rutinas", community: "Comunidad",
     help: "Entrenas con una a la vez. Si la haces pública, otras personas ven su nombre, días, ejercicios, series y claves, y pueden copiarla. Nunca tus pesos, tu historial ni tu peso corporal.",
-    inUse: "En uso", use: "Usar", public: "Pública", useOf: "Usar {name}",
+    inUse: "En uso", use: "Usar", state: { PRIVATE: "Privada: solo la ves tú", PUBLIC: "Pública: otras personas pueden verla y copiarla" }, publish: "Hacer pública", unpublish: "Hacer privada", useOf: "Usar {name}",
     duplicate: "Duplicar", copyName: "Copia de {name}",
     remove: "Borrar", sure: "Sí, borrar", removeHelp: "Los entrenos que hiciste con ella se quedan en tu historial.",
     create: "Nueva rutina", cancel: "Volver a mis rutinas",
@@ -133,7 +136,7 @@ export const routines = {
   community: {
     title: "Comunidad", help: "Rutinas que otras personas decidieron compartir. Al copiar una, la copia es tuya y puedes cambiarla.",
     empty: "Todavía nadie ha compartido una rutina. La tuya puede ser la primera: márcala como pública en Mis rutinas.",
-    daysOne: "1 día de entreno", days: "{n} días de entreno", see: "Ver {name}", more: "Ver más", loading: "Cargando…",
+    trains: "Entrenas {days}", moreMuscles: "+{n}", see: "Ver y copiar", more: "Ver más", loading: "Cargando…",
     line: "{sets} × {min}–{max}", emptyDay: "Sin ejercicios",
     copy: "Copiar a mis rutinas", copied: "Listo, ya está en tus rutinas.", goMine: "Ir a mis rutinas",
     failed: "No se pudo cargar. Revisa tu conexión e inténtalo otra vez.", retry: "Reintentar",
@@ -295,12 +298,15 @@ export const people = {
 export const coaching = {
   title: "Entrenadores",
   mine: "Quién te entrena",
-  mineHelp: "Genera un código y dáselo a tu entrenador. Cuando lo escriba, tú decides si lo aceptas.",
-  noCoaches: "Todavía no tienes entrenador.",
+  mineHelp: "Ve tu progreso y ajusta tu rutina. Tú decides quién y hasta cuándo.",
   createCode: "Generar código",
+  steps: ["Genera un código", "Tu entrenador lo escribe en su app", "Tú revisas y decides"],
+  yourCode: "Tu código", copy: "Copiar", copied: "Copiado",
+  asking: "{name} quiere entrenarte",
   codeHelp: "Sirve una sola vez, hasta el {date}.",
   athletes: "A quién entrenas",
-  noAthletes: "Todavía no entrenas a nadie.",
+  noAthletes: "Todavía no entrenas a nadie. Pide un código y escríbelo aquí.",
+  athletesHelp: "Ves su rutina y su progreso, y puedes ajustarle el plan.",
   enterCode: "Código que te dio la persona",
   redeem: "Enviar",
   status: {

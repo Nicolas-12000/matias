@@ -4,11 +4,14 @@
 "use client";
 
 import { es } from "@matias/i18n";
-import { useId, type ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import { Eye } from "@phosphor-icons/react/dist/ssr/Eye";
+import { EyeSlash } from "@phosphor-icons/react/dist/ssr/EyeSlash";
+import { useId, useState, type ReactNode } from "react";
+import { Button, IconButton } from "@/components/ui/button";
 import type { AuthErrorCode } from "@/lib/auth/provider";
 
 const t = es.account;
+const inputClass = "min-h-[52px] w-full rounded-field border border-border bg-surface px-16 transition-colors duration-[120ms] hover:border-text-muted focus:border-accent";
 
 type FormProps = { busy: boolean; error: AuthErrorCode | null; submit: string; /** En vez del texto general del error. */ message?: string; onSubmit: (data: Record<string, string>) => void; children?: ReactNode };
 export function Form({ busy, error, submit, message, onSubmit, children }: FormProps) {
@@ -30,10 +33,15 @@ export function Form({ busy, error, submit, message, onSubmit, children }: FormP
 type FieldProps = { name: string; label: string; type?: string; autoComplete: string; hint?: string; minLength?: number; inputMode?: "numeric"; autoFocus?: boolean; defaultValue?: string; maxLength?: number; pattern?: string };
 export function Field({ label, hint, type = "text", ...input }: FieldProps) {
   const id = useId();
+  const [shown, setShown] = useState(false);
+  const secret = type === "password";
   return (
     <div className="flex flex-col gap-4">
       <label htmlFor={id} className="text-label text-text-muted">{label}</label>
-      <input id={id} type={type} required aria-describedby={hint && `${id}-hint`} className="min-h-touch rounded-field border border-border bg-surface px-12" {...input} />
+      <div className="relative flex">
+        <input id={id} type={secret && shown ? "text" : type} required aria-describedby={hint && `${id}-hint`} {...(secret && { autoCapitalize: "none", spellCheck: false })} className={`${inputClass} ${secret ? "pr-48" : ""}`} {...input} />
+        {secret && <IconButton label={shown ? t.hidePassword : t.showPassword} className="absolute! inset-y-0 right-0 h-full! text-text-muted!" onClick={() => setShown(!shown)}>{shown ? <EyeSlash size={20} aria-hidden /> : <Eye size={20} aria-hidden />}</IconButton>}
+      </div>
       {hint && <p id={`${id}-hint`} className="text-label font-normal text-text-muted">{hint}</p>}
     </div>
   );
@@ -46,7 +54,7 @@ export function EmailField({ value, onChange, label = t.fields.email }: { value:
       <label htmlFor={id} className="text-label text-text-muted">{label}</label>
       <input
         id={id} type="email" name="email" required autoComplete="username" autoCapitalize="none" spellCheck={false} value={value}
-        onChange={(e) => onChange(e.target.value.trim())} className="min-h-touch rounded-field border border-border bg-surface px-12"
+        onChange={(e) => onChange(e.target.value.trim())} className={inputClass}
       />
     </div>
   );

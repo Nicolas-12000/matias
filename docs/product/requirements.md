@@ -66,7 +66,7 @@ Story: US-15. Architecture decision: [ADR-001](../adr/ADR-001-offline-first.md) 
 - REQ-ROUTINE-4: only a routine that is not in use can be deleted, after asking twice. Past workouts stay in the history, and the deleted routine no longer keeps its exercises from being removed.
 - REQ-ROUTINE-5: each routine is private (default) or public. A public one shows its name, days, exercises, plan and notes, never weights, history or body weight.
 - REQ-ROUTINE-6: a routine can be duplicated; the duplicate is private and not in use.
-- REQ-ROUTINE-7: `/app/routines/community` (signed-in only; otherwise not found) lists public routines, shows one and copies it. Retrying the copy never makes two. The copy is private and editable, and is put in use only when none was.
+- REQ-ROUTINE-7: `/app/routines/community` (signed-in only; otherwise not found) lists public routines, shows one and copies it. Before opening one, its card says enough to choose: which days it trains and their names, how many exercises and sets, and the muscles with the most sets. Retrying the copy never makes two. The copy is private and editable, and is put in use only when none was.
 
 ## Accounts and closed sign-up (REQ-ACCOUNT)
 
@@ -81,6 +81,7 @@ Stories: US-12, US-13, US-16, US-22. Architecture decision: [ADR-006](../adr/ADR
 - REQ-ACCOUNT-8: account creation lives behind one port (`AccountProvisioning`) with a single implementation, and `MATIAS_SIGNUP_MODE=ADMIN_ONLY` is the only valid value; the user pool allows admin creation only. The web hides every sign-up element from that setting. Only the identity module's infrastructure may call the provider's administration APIs.
 
 - REQ-ACCOUNT-10: the profile has "Tu cuenta" with the name, email and password, each changed in its own sheet. With an account, "Descargar mis datos" sends what is pending and then downloads the server's export. Deleting the account asks twice, deletes it on the server and then clears the device.
+- REQ-ACCOUNT-11: an admin can invite someone straight from the top of their profile, with the same sheet as the accounts screen. Nobody else sees that button.
 - REQ-ACCOUNT-9: the web screen for accounts is `/app/admin/users`. Anyone who is not an admin (signed out included) sees the same not-found page as for an address that does not exist, and there is no sign-up address. The server, not the screen, enforces the role on every `/v1/admin/**` call.
 
 ## Sign-in on the web (REQ-SIGNIN)
@@ -91,10 +92,13 @@ Stories: US-12, US-13. Architecture decision: [ADR-013](../adr/ADR-013-web-sign-
 - REQ-SIGNIN-3: the API decides who may do what. The role kept on the device only decides which links are shown; editing it gives access to nothing.
 - REQ-SIGNIN-4: using the app without an account sends nothing to the API or the identity provider, and does not load the sync code. Its only cost is the static files, once.
 - REQ-SIGNIN-5: with an account, a change is pushed in batches and changes are pulled when the app opens, when the connection returns, or when 15 minutes passed since the last pull; never on a timer. Without a valid session no request is sent.
+- REQ-SIGNIN-13: syncing is automatic; as a plan B there is a button with the state ("3 cambios sin sincronizar") in the sidebar and, where there is no sidebar card, in Perfil (marked in the navigation while something could not be sent). It sends what is pending and brings what is new. It does not wait for the app's own retry pause, but always respects the server's `Retry-After`, and at most one attempt every 3 seconds goes out. If the session expired it leads to sign in.
 - REQ-SIGNIN-6: an expired or rejected session keeps the local data and the pending changes, lets the person keep training and asks to sign in again.
 - REQ-SIGNIN-9: signing in on another device brings everything the account has: routines, sessions, sets, body weight, goals, phases and gyms. Later opens bring only what changed since the last one.
 - REQ-SIGNIN-10: several edits of the same routine, day or planned exercise that were not sent yet travel as one operation with the last state. The routine is stored once, never as versions: an edit replaces the row. Only a coach's edits keep the row before and after (REQ-COACH-6).
 - REQ-SIGNIN-8: signed out, "Iniciar sesión" is visible without searching: in the sidebar on a computer, at the top of Hoy on a phone (not during a workout), at the top of the profile, and in the site header from tablet width.
+- REQ-SIGNIN-11: signed out, the profile is closed: it says what an account gives and has one button to sign in. What belongs to the browser stays open there (theme, the gym's equipment, downloading and erasing the local data), because without an account nobody else can give it back. An expired session does not close it (REQ-SIGNIN-6), and neither does a build without an identity provider.
+- REQ-SIGNIN-12: the sign-in screen hides the app navigation, offers a way back to the app and lets the person see the password they typed.
 - REQ-SIGNIN-7: if this browser has data from before signing in, the person chooses whether to move it to the account. Signing out warns about pending changes and deletes the account data from the device.
 
 ## Exercises of one's own (REQ-EXERCISE)
@@ -136,7 +140,8 @@ Story: US-17.
 
 ## In-app notices and pending sets (REQ-NOTICE)
 
-- REQ-NOTICE-1: "Avisos" in the main navigation (phone and computer) opens a small sheet with what is waiting now, computed on the device: the open workout with the sets left, a workout that closed by itself, and the weigh-in that is due. Each line goes to where it is solved. A mark on the icon says there is something. No history and no "read" state: a notice leaves when it is solved. Push notifications are REQ-PUSH.
+- REQ-NOTICE-1: "Avisos" in the main navigation (phone and computer) opens a small sheet with what is waiting now, computed on the device: the open workout with the sets left, a workout that closed by itself, and the weigh-in that is due. Each line goes to where it is solved. A change made by a coach in the last 14 days and a change the server rejected (with its support code) are notices too. A notice leaves by itself when it is solved. Push notifications are REQ-PUSH.
+- REQ-NOTICE-3: a notice is unread or read. Opening it, or "Marcar todo como leído", makes it read; it can also be deleted. The mark on the icon counts only unread ones. Deleting hides that occurrence, not its cause: next week's weigh-in is a new notice. This state is of the device and is not synced: it would cost writes for something each device computes again.
 - REQ-NOTICE-2: during a workout, the count of sets opens the list of its exercises with the sets done of each, on any screen size; touching one goes to it.
 
 ## Warm-up sets (REQ-WARM)

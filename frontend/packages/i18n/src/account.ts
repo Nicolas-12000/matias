@@ -5,7 +5,10 @@
 export const account = {
   title: "Tu cuenta",
   signIn: "Iniciar sesión",
-  signInDetail: "Guarda tus entrenos y ábrelos en otro dispositivo",
+  tagline: "Tu progreso va contigo.",
+  benefits: { devices: "Tus entrenos, en el celular y en el computador.", routines: "Varias rutinas, y una comunidad para compartirlas.", coach: "Tu entrenador ve tu rutina y tu progreso solo si tú lo autorizas." },
+  locked: { title: "Tu perfil se abre con tu cuenta", body: "Tu fase, tu peso meta, tus semanas de descarga y tu racha viven ahí." },
+  showPassword: "Mostrar lo escrito", hidePassword: "Ocultar lo escrito",
   expired: "Tu sesión expiró. Lo que registraste sigue guardado aquí.",
   forgot: "¿Olvidaste tu contraseña?",
   byInvitation: "El acceso es por invitación.",
@@ -18,7 +21,7 @@ export const account = {
   dataDetail: "Tus datos están en tu cuenta y en este dispositivo.",
   fields: { email: "Correo", password: "Contraseña", newPassword: "Contraseña nueva", code: "Código" },
   steps: {
-    credentials: { title: "Iniciar sesión", body: "Tus entrenos, en todos tus dispositivos.", submit: "Iniciar sesión" },
+    credentials: { title: "Iniciar sesión", body: "Entra con el correo de tu invitación.", submit: "Iniciar sesión" },
     firstPassword: { title: "Elige tu contraseña", body: "La que te llegó por correo era temporal. Esta solo la sabrás tú.", submit: "Guardar y entrar" },
     recover: { title: "Recuperar contraseña", body: "Te enviamos un código al correo de tu cuenta.", submit: "Enviar código" },
     code: { title: "Revisa tu correo", body: "Si {email} tiene cuenta, el código llega en unos minutos.", submit: "Cambiar contraseña" },
@@ -36,8 +39,13 @@ export const account = {
   sync: {
     idle: "Todo sincronizado",
     syncing: "Sincronizando",
-    pendingOne: "1 cambio pendiente de sincronizar",
-    pending: "{n} cambios pendientes de sincronizar",
+    pendingOne: "1 cambio sin sincronizar",
+    pending: "{n} cambios sin sincronizar",
+    hint: {
+      idle: "Toca para buscar cambios", pending: "Toca para sincronizar ahora", syncing: "Un momento",
+      waiting: "No se pudo conectar. Toca para reintentar", offline: "Sin conexión. Se envían al volver", error: "Toca para reintentar",
+      auth: "Tu sesión expiró", update: "Toca para actualizar",
+    },
     auth: "Inicia sesión para sincronizar",
     update: "Actualiza la app para seguir sincronizando",
     error: "No pudimos sincronizar. Tus registros siguen guardados aquí.",

@@ -11,7 +11,7 @@ import { SignIn } from "@phosphor-icons/react/dist/ssr/SignIn";
 import { UserCircle } from "@phosphor-icons/react/dist/ssr/UserCircle";
 import { es } from "@matias/i18n";
 import { Notices } from "@/components/notices";
-import { syncText } from "@/components/account/account-section";
+import { SyncButton } from "@/components/account/sync-button";
 import { ACCOUNTS_ENABLED } from "@/lib/auth/provider";
 import { useSyncState } from "@/lib/sync-state";
 import { Wordmark } from "@/components/ui/matias";
@@ -19,6 +19,7 @@ import { Link } from "@/components/ui/link";
 import { usePathname } from "next/navigation";
 
 const t = es.app;
+const cardRow = "flex min-h-[56px] w-full items-center gap-12 px-12 py-8 text-left text-label transition-colors duration-[120ms] hover:bg-surface-2";
 const itemClass = "tap flex min-h-[56px] flex-1 flex-col items-center justify-center gap-4 text-caption expanded:flex-none large:min-h-touch large:flex-row large:justify-start large:gap-12 large:rounded-card large:px-12 large:text-label";
 const ITEMS: Array<{ href: string; label: string; Icon: typeof CalendarCheck; also: string[] }> = [
   { href: "/app", label: t.nav.today, Icon: CalendarCheck, also: [] },
@@ -32,7 +33,11 @@ const ITEMS: Array<{ href: string; label: string; Icon: typeof CalendarCheck; al
 export function AppNav() {
   const sync = useSyncState();
   const signedOut = ACCOUNTS_ENABLED && sync.account === null;
+  // Sin tarjeta en la barra, el plan B está en Perfil: el punto lleva hasta él (REQ-SIGNIN-13).
+  const stuck = Boolean(sync.account) && (["auth", "update", "error"].includes(sync.status) || (sync.pending > 0 && ["waiting", "offline"].includes(sync.status)));
   const path = usePathname().replace(/\/$/, "");
+  // Entrar es una sola tarea: la pantalla trae su propia salida (REQ-SIGNIN-12).
+  if (path === "/app/sign-in") return null;
   return (
     <nav
       aria-label={t.nav.label}
@@ -47,16 +52,23 @@ export function AppNav() {
             key={href} href={href} aria-current={here ? "page" : current ? "true" : undefined}
             className={`${itemClass} ${current ? "text-accent large:bg-surface-2" : "text-text-muted hover:text-text"}`}
           >
-            <Icon size={24} weight={current ? "regular" : "light"} aria-hidden />
+            <span className="relative">
+              <Icon size={24} weight={current ? "regular" : "light"} aria-hidden />
+              {stuck && href === "/app/profile" && <span className="absolute top-0 right-0 size-8 rounded-full bg-accent large:hidden" />}
+            </span>
             {label}
           </Link>
         );
       })}
       <Notices className={itemClass} />
-      <Link href={signedOut ? "/app/sign-in" : `/app/profile#${sync.account ? "account" : "data"}`} className="mt-auto hidden min-h-[56px] items-center gap-12 rounded-card border border-border px-12 text-label transition-colors duration-[120ms] hover:bg-surface-2 large:flex">
-        {signedOut ? <SignIn size={24} weight="light" className="shrink-0" aria-hidden /> : <HardDrive size={24} weight="light" className="shrink-0 text-text-muted" aria-hidden />}
-        <span className="flex flex-col">{sync.account ? (sync.account.displayName ?? es.account.title) : signedOut ? es.account.signIn : t.nav.data}<span className="text-caption text-text-muted">{sync.account ? syncText(sync) : t.nav.dataWhere}</span></span>
-      </Link>
+      {sync.account ? (
+        <SyncButton className={`${cardRow} mt-auto hidden! rounded-card border border-border large:flex!`} />
+      ) : (
+        <Link href={signedOut ? "/app/sign-in" : "/app/profile#data"} className={`${cardRow} mt-auto hidden! rounded-card border border-border large:flex!`}>
+          {signedOut ? <SignIn size={24} weight="light" className="shrink-0" aria-hidden /> : <HardDrive size={24} weight="light" className="shrink-0 text-text-muted" aria-hidden />}
+          <span className="flex flex-col">{signedOut ? es.account.signIn : t.nav.data}<span className="text-caption text-text-muted">{t.nav.dataWhere}</span></span>
+        </Link>
+      )}
     </nav>
   );
 }

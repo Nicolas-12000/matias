@@ -20,6 +20,7 @@ async function fakeServers(page: Page, { first = false, consented = true, disabl
   const editsFail = [true];
   let accepted = consented;
   let sessionOk = true;
+  let down = false;
   const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*, Authorization, Content-Type, X-Amz-Target, X-Client-Version", "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE" };
   const tokens = { AuthenticationResult: { AccessToken: "access", ExpiresIn: 3600, RefreshToken: "refresh" } };
   await page.route("https://auth.matias.test/**", async (route) => {
@@ -46,6 +47,7 @@ async function fakeServers(page: Page, { first = false, consented = true, disabl
     if (path === "/v1/me/consent") { accepted = true; return route.fulfill({ status: 204, headers: cors }); }
     if (path === "/v1/me" && request.method() !== "GET") { edits.push(request.method() === "PATCH" ? request.postDataJSON() : "DELETE"); return route.fulfill({ status: request.method() === "PATCH" ? 200 : 204, headers: cors, ...(request.method() === "PATCH" && { json: {} }) }); }
     if (path === "/v1/me") return route.fulfill({ headers: cors, json: { id: USER_ID, displayName: "Ana", timeZone: "America/Bogota", role, consent: { accepted, requiredVersion: "2026-12" } } });
+    if (down) return route.fulfill({ status: 503, headers: cors, json: { code: "SERVICE_UNAVAILABLE" } });
     if (path === "/v1/sync/pull") return route.fulfill({ headers: cors, json: { changes: [], nextCursor: "c1", hasMore: false } });
     if (path === "/v1/coaching/links" && request.method() === "GET") return route.fulfill({ headers: cors, json: { links: [{ id: "l1", role: "ATHLETE", personId: "p1", personName: "Caro", status: "PENDING", createdAt: "2026-12-01T00:00:00Z", acceptedAt: null }, { id: "l2", role: "COACH", personId: "a1", personName: "Beto", status: "ACTIVE", createdAt: "2026-12-01T00:00:00Z", acceptedAt: "2026-12-01T00:00:00Z" }] } });
     if (path === "/v1/coaching/athletes/a1/sync/pull") return route.fulfill({ headers: cors, json: { changes: [], nextCursor: "c1", hasMore: false } });
@@ -53,7 +55,7 @@ async function fakeServers(page: Page, { first = false, consented = true, disabl
     if (path === "/v1/coaching/changes") return route.fulfill({ headers: cors, json: { items: [], nextCursor: null } });
     if (path === "/v1/coaching/invite-code") return route.fulfill({ status: 201, headers: cors, json: { code: "ABCD2345", expiresAt: "2026-12-23T12:00:00Z" } });
     if (path === "/v1/coaching/links/l1/accept") { edits.push(request.postDataJSON()); return route.fulfill({ status: 204, headers: cors }); }
-    if (path === "/v1/routines/public") return route.fulfill({ headers: cors, json: { items: [{ id: "r9", name: "Torso y pierna", workoutDays: 2 }] } });
+    if (path === "/v1/routines/public") return route.fulfill({ headers: cors, json: { items: [{ id: "r9", name: "Torso y pierna", workoutDays: 2, days: [{ dayOfWeek: 1, title: "Torso" }, { dayOfWeek: 4, title: "Pierna" }], exercises: 9, sets: 27, muscles: ["CHEST", "BACK", "QUADS", "GLUTES", "BICEPS"] }] } });
     if (path === "/v1/routines/public/r9") return route.fulfill({ headers: cors, json: { id: "r9", name: "Torso y pierna", visibility: "PUBLIC", days: [{ dayOfWeek: 1, kind: "WORKOUT", title: "Torso", exercises: [{ exerciseId: "e1", name: "Press de banca", position: 0, sets: 3, repMin: 8, repMax: 12, setScheme: "STRAIGHT", backoffPercent: 10, warmupEnabled: true }] }] } });
     if (path === "/v1/routines/r9/copy") { edits.push(request.headers()["idempotency-key"]); return route.fulfill({ status: 201, headers: cors, json: { id: "r10", name: "Torso y pierna", visibility: "PRIVATE", days: [] } }); }
     if (path.startsWith("/v1/admin/users")) {
@@ -71,7 +73,7 @@ async function fakeServers(page: Page, { first = false, consented = true, disabl
     sent.forEach((op) => operations.add(op.opId));
     return route.fulfill({ headers: cors, json: { results: sent.map((op) => ({ opId: op.opId, status: "APPLIED" })) } });
   });
-  return { calls, operations, edits, endSession: () => { sessionOk = false; } };
+  return { calls, operations, edits, endSession: () => { sessionOk = false; }, setDown: (value: boolean) => { down = value; } };
 }
 
 async function signIn(page: Page, password = "right") {
@@ -89,7 +91,7 @@ test("signing in syncs, and signing out leaves nothing on the device", async ({ 
   await createRoutineWithBench(page);
   await expect.poll(() => server.operations.size, { timeout: 15_000 }).toBeGreaterThan(8);
   await page.goto("/app/profile");
-  await expect(page.locator("#account").getByText("Todo sincronizado")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Todo sincronizado/ })).toBeVisible();
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Cerrar sesión", exact: true }).click();
   await expect(page).toHaveURL(/\/app$/);
@@ -157,11 +159,11 @@ test("an ended session keeps the data, stops asking the server and offers to sig
   await createRoutineWithBench(page);
   server.endSession();
   await page.reload();
-  await expect(page.getByText("Tu sesión expiró")).toBeVisible();
+  await expect(page.getByText(/^Tu sesión expiró\. Lo que/)).toBeVisible();
   await expect(page.getByText("Press de banca con barra").filter({ visible: true }).first()).toBeVisible();
   const before = server.calls.length;
   await page.goto("/app");
-  await expect(page.getByText("Tu sesión expiró")).toBeVisible();
+  await expect(page.getByText(/^Tu sesión expiró\. Lo que/)).toBeVisible();
   await page.waitForTimeout(500);
   expect(server.calls.length).toBe(before);
 });
@@ -340,7 +342,7 @@ test("a person changes their name, password and email, and deletes the account i
   await dialog.getByRole("button", { name: own.email.send }).click();
   await dialog.getByLabel(es.account.fields.code).fill("123456");
   await dialog.getByRole("button", { name: own.email.confirm }).click();
-  await expect(page.getByText("nueva@example.com")).toBeVisible();
+  await expect(page.getByRole("main").getByText("nueva@example.com", { exact: true })).toBeVisible();
 
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Descargar", exact: true }).click();
@@ -362,9 +364,10 @@ test("several routines: one in use, publish, a new one, and copy from the commun
   await expect(page).toHaveURL(/\/app$/);
   await createRoutineWithBench(page);
   const mine = page.getByRole("dialog", { name: "Mis rutinas" });
-  await page.getByRole("button", { name: "Mis rutinas" }).click();
-  await mine.getByRole("button", { name: "Pública" }).click();
-  await expect(mine.getByRole("button", { name: "Pública" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Mis rutinas", exact: true }).click();
+  await expect(mine.getByText("Privada: solo la ves tú")).toBeVisible();
+  await mine.getByRole("button", { name: /^Hacer pública/ }).click();
+  await expect(mine.getByText(/^Pública: /)).toBeVisible();
   // La hoja entra con un fundido: axe mediría el contraste a medio aparecer.
   await page.waitForTimeout(500);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -372,14 +375,18 @@ test("several routines: one in use, publish, a new one, and copy from the commun
   await page.getByLabel("Nombre de la rutina").fill("Segunda");
   await page.getByRole("button", { name: "Crear rutina" }).click();
   await expect(page.getByRole("textbox", { name: "Nombre de la rutina" })).toHaveValue("Segunda");
-  await page.getByRole("button", { name: "Mis rutinas" }).click();
+  await page.getByRole("button", { name: "Mis rutinas", exact: true }).click();
   await mine.getByRole("button", { name: "Usar Mi rutina" }).click();
   await expect(mine.getByRole("button", { name: "Usar Segunda" })).toBeVisible();
   await mine.getByRole("button", { name: "Borrar Segunda" }).click();
   await mine.getByRole("button", { name: /^Sí, borrar/ }).click();
   await expect(mine.getByText("Segunda")).toHaveCount(0);
   await mine.getByRole("link", { name: "Comunidad" }).click();
-  await page.getByRole("button", { name: /Torso y pierna/ }).click();
+  const card = page.getByRole("button", { name: /Torso y pierna/ });
+  await expect(card).toContainText("Entrenas Lunes, Jueves");
+  await expect(card).toContainText("27");
+  await expect(card).toContainText("Pecho");
+  await card.click();
   const detail = page.getByRole("dialog", { name: "Torso y pierna" });
   await expect(detail.getByText("Press de banca")).toBeVisible();
   // La hoja entra con un fundido: axe mediría el contraste a medio aparecer.
@@ -388,4 +395,61 @@ test("several routines: one in use, publish, a new one, and copy from the commun
   await detail.getByRole("button", { name: "Copiar a mis rutinas" }).dblclick();
   await expect(detail.getByRole("status")).toContainText("ya está en tus rutinas");
   expect(server.calls.filter((c) => c === "POST /v1/routines/r9/copy")).toHaveLength(1);
+});
+
+test("with a session the profile opens: a deload week is created once, and nobody but an admin invites", async ({ page }) => {
+  await fakeServers(page);
+  await signIn(page);
+  await expect(page).toHaveURL(/\/app$/);
+  await page.goto("/app/profile");
+  await page.getByRole("button", { name: "Programar: Semana de descarga" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Guardar" }).dblclick();
+  await expect(page.getByRole("button", { name: "Terminar: Semana de descarga" })).toHaveCount(1);
+  const reminder = page.getByRole("checkbox", { name: /Recordarme pesarme/ });
+  await reminder.click();
+  await expect(reminder).not.toBeChecked();
+  await expect(page.getByRole("button", { name: es.people.invite })).toHaveCount(0);
+});
+
+test("an admin invites from the profile", async ({ page }) => {
+  const server = await fakeServers(page, { role: "ADMIN" });
+  await signIn(page);
+  await expect(page).toHaveURL(/\/app$/);
+  await page.goto("/app/profile");
+  await page.getByRole("button", { name: es.people.invite }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel(es.people.name).fill("Caro");
+  await dialog.getByLabel(es.people.email).fill("caro@example.com");
+  await dialog.getByRole("button", { name: es.people.send }).dblclick();
+  await expect(page.getByText("Invitación enviada a caro@example.com.")).toBeVisible();
+  expect(server.calls.filter((c) => c === "POST /v1/admin/users")).toHaveLength(1);
+});
+
+test("the password can be seen while typing, and the screen has a way back", async ({ page }) => {
+  await page.goto("/app/sign-in");
+  await page.getByLabel("Contraseña").fill("secreta");
+  await page.getByRole("button", { name: es.account.showPassword }).click();
+  await expect(page.getByLabel("Contraseña")).toHaveAttribute("type", "text");
+  await page.getByRole("link", { name: "Volver a Hoy" }).click();
+  await expect(page).toHaveURL(/\/app$/);
+});
+
+test("when syncing fails it says so, and one tap sends everything (REQ-SIGNIN-13)", async ({ page }) => {
+  const server = await fakeServers(page);
+  await signIn(page);
+  await expect(page).toHaveURL(/\/app$/);
+  await expect.poll(() => server.calls).toContain("GET /v1/sync/pull");
+  server.setDown(true);
+  await createRoutineWithBench(page);
+  await page.getByRole("link", { name: "Perfil" }).click();
+  // Uno solo a la vista: en la barra lateral, o en Perfil donde no la hay.
+  const button = page.getByRole("button", { name: /9 cambios sin sincronizar/ });
+  await expect(button).toHaveCount(1);
+  await expect(button).toContainText("reintentar", { timeout: 15_000 });
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(server.operations.size).toBe(0);
+  server.setDown(false);
+  await button.click();
+  await expect(page.getByRole("button", { name: /Todo sincronizado/ })).toBeVisible();
+  expect(server.operations.size).toBe(9);
 });

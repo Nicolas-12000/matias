@@ -5,15 +5,16 @@
 
 import { es, interpolate } from "@matias/i18n";
 import { useEffect, useState, type ReactNode } from "react";
+import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/components/ui/link";
-import { Matias } from "@/components/ui/matias";
-import { panelClass } from "@/components/ui/panel";
+import { Emblem } from "@/components/ui/matias";
 import { readAccount } from "@/lib/auth/account";
 import { acceptPolicy, loadMe, provider, type Me } from "@/lib/auth/client";
 import { ACCOUNTS_ENABLED, AuthError, type AuthErrorCode, type Tokens } from "@/lib/auth/provider";
 import { enter, moveDemoData, openApp } from "@/lib/auth/start";
 import { useBusy } from "@/lib/use-busy";
+import { Benefits } from "./benefits";
 import { EmailField, Field, Form, NewPassword } from "./fields";
 
 const t = es.account;
@@ -134,12 +135,24 @@ export function SignInScreen() {
 }
 
 const Layout = ({ title, body, children }: { title: string; body: string; children: ReactNode }) => (
-  <div className="mx-auto flex w-full max-w-[440px] flex-1 flex-col justify-center gap-24">
-    <header className="flex flex-col gap-12">
-      <Matias size={96} />
-      <h1 className="text-title-1">{title}</h1>
-      <p className="text-text-muted">{body}</p>
-    </header>
-    <div className={`${panelClass} flex flex-col gap-16`}>{children}</div>
+  <div className="mx-auto my-auto grid w-full max-w-[1120px] expanded:min-h-[680px] expanded:grid-cols-2 expanded:overflow-hidden expanded:rounded-sheet expanded:border expanded:border-border expanded:bg-surface">
+    <aside className="on-ink hidden flex-col justify-between gap-48 bg-accent p-48 text-accent-contrast expanded:flex">
+      <Emblem className="mx-auto w-full max-w-[280px]" />
+      <div className="flex flex-col gap-24">
+        <p className="font-serif text-display">{t.tagline}</p>
+        <Benefits />
+      </div>
+    </aside>
+    <div className="flex flex-col expanded:p-32">
+      <BackLink href="/app" name={es.app.nav.today} />
+      <div className="mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center gap-32 py-24">
+        <header className="flex flex-col gap-8">
+          <Emblem className="mx-auto mb-24 w-[176px] expanded:hidden" />
+          <h1 className="text-title-1 expanded:text-display">{title}</h1>
+          <p className="text-text-muted">{body}</p>
+        </header>
+        <div className="flex flex-col gap-16">{children}</div>
+      </div>
+    </div>
   </div>
 );

@@ -4,15 +4,19 @@
 "use client";
 
 import { CaretRight } from "@phosphor-icons/react/dist/ssr/CaretRight";
+import { UserPlus } from "@phosphor-icons/react/dist/ssr/UserPlus";
 import type { BodyPhase, TrainingLevel } from "@matias/engine";
 import { es, formatNumber, interpolate } from "@matias/i18n";
 import { Link } from "@/components/ui/link";
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { lazy, Suspense, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Heatmap } from "@/components/progress/heatmap";
 import { LogWeightSheet } from "@/components/progress/weight-sheet";
-import { SignOutSheet, syncText } from "@/components/account/account-section";
+import { Benefits } from "@/components/account/benefits";
+import { SignOutSheet } from "@/components/account/account-section";
+import { SyncButton } from "@/components/account/sync-button";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/choice";
+import { RestingMatias } from "@/components/ui/matias";
 import { Panel, panelClass } from "@/components/ui/panel";
 import { ACCOUNTS_ENABLED, PUSH_KEY } from "@/lib/auth/provider";
 import { readReminder } from "@/lib/daily-reminder";
@@ -31,11 +35,13 @@ import { EraseSheet, GoalSheet, PeriodSheet } from "./profile-sheets";
 
 const t = es.profile;
 const own = es.ownAccount;
+// Solo quien administra la descarga, al tocar el botón.
+const InviteSheet = lazy(() => import("@/components/account/people-screen").then((m) => ({ default: m.InviteSheet })));
 const LEVELS = (Object.keys(t.level.options) as TrainingLevel[]).map((value) => ({ value, label: t.level.options[value] }));
 type PhaseChoice = keyof typeof t.phase.options;
 const PHASES = (Object.keys(t.phase.options) as PhaseChoice[]).map((value) => ({ value, label: t.phase.options[value] }));
 const THEMES = (Object.keys(t.theme.options) as Theme[]).map((value) => ({ value, label: t.theme.options[value] }));
-type OpenSheet = AccountSheet | "weight" | "goal" | "erase" | "signOut" | PeriodKind | null;
+type OpenSheet = AccountSheet | "weight" | "goal" | "erase" | "signOut" | "invite" | PeriodKind | null;
 
 async function download(account: boolean) {
   // Con cuenta, el servidor sabe más que este dispositivo: entrenadores y sus cambios.
@@ -59,8 +65,12 @@ export function ProfileScreen() {
   const [exporting, runExport] = useBusy();
   const [exportFailed, setExportFailed] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [invited, setInvited] = useState<string | null>(null);
   const heading = <h1 className="text-title-1">{t.title}</h1>;
-  if (!profile) return heading;
+  // Mientras no se sabe si hay cuenta no se muestra ni una cosa ni la otra.
+  if (!profile || (ACCOUNTS_ENABLED && sync.account === undefined)) return heading;
+  // Sin proveedor de identidad no habría con qué abrirlo (REQ-SIGNIN-11).
+  const locked = ACCOUNTS_ENABLED && sync.account === null;
   const phase: PhaseChoice = profile.phase?.phase ?? "NONE";
   const setPhaseChoice = (next: PhaseChoice) => void getDb().then((db) => setPhase(db, next === "NONE" ? null : (next as BodyPhase), today));
   const { weight } = profile;
@@ -69,16 +79,15 @@ export function ProfileScreen() {
 
   return (
     <div className="flex flex-col gap-32">
-      {heading}
-      {ACCOUNTS_ENABLED && sync.account === null && (
-        <section aria-label={es.account.title} className={`${panelClass} flex flex-col gap-16 medium:flex-row medium:items-center medium:justify-between`}>
-          <div><h2 className="text-title-2">{es.account.signIn}</h2><p className="text-text-muted">{es.account.signInDetail}</p></div>
-          <Link href="/app/sign-in" className="braided inline-flex min-h-touch shrink-0 items-center justify-center rounded-card bg-accent px-24 text-label text-accent-contrast">{es.account.signIn}</Link>
-        </section>
-      )}
-      {profile.consistency && profile.consistency.total > 0 && <StreakPanel consistency={profile.consistency} />}
+      <div className="flex flex-wrap items-center justify-between gap-16">
+        {heading}
+        {sync.account?.role === "ADMIN" && <Button onClick={() => { setInvited(null); setSheet("invite"); }}><UserPlus size={20} aria-hidden />{es.people.invite}</Button>}
+      </div>
+      {invited && <p role="status" className="text-success">{invited}</p>}
+      {locked && <Locked />}
+      {!locked && profile.consistency && profile.consistency.total > 0 && <StreakPanel consistency={profile.consistency} />}
       <div className="grid items-start gap-24 expanded:grid-cols-2">
-        <div className="flex flex-col gap-24">
+        {!locked && <div className="flex flex-col gap-24">
         <Group title={t.body}>
           <Row title={t.weight.title} detail={weight ? interpolate(t.weight.on, { kg: formatNumber(weight.weightKg), date: formatDate(weight.localDate) }) : t.weight.none}>
             <Button variant="secondary" aria-label={es.progress.body.log} onClick={() => setSheet("weight")}>{t.weight.log}</Button>
@@ -107,16 +116,17 @@ export function ProfileScreen() {
           <LinkRow href="/app/gym" title={t.gym.title} detail={t.gym.detail} />
           <LinkRow href="/app/exercises" title={es.exercises.title} detail={es.exercises.profileDetail} />
         </Group>
-        </div>
-        <div className="flex flex-col gap-24">
+        </div>}
+        <div className={locked ? "contents" : "flex flex-col gap-24"}>
           {sync.account && (
             <div id="account" className="scroll-mt-32"><Group title={own.title}>
+              <SyncButton className="flex min-h-[64px] w-full items-center gap-12 border-t border-border py-12 text-left large:hidden" />
               <Row title={own.name.title} detail={sync.account.displayName ?? es.coaching.noName}><Button variant="ghost" className="-mr-16" aria-label={own.name.sheet} onClick={() => openAccount("name")}>{own.name.edit}</Button></Row>
               <Row title={own.email.title} detail={sync.account.email}><Button variant="ghost" className="-mr-16" aria-label={own.email.sheet} onClick={() => openAccount("email")}>{own.email.edit}</Button></Row>
               <Row title={own.password.title} detail={own.password.detail}><Button variant="ghost" className="-mr-16" aria-label={own.password.sheet} onClick={() => openAccount("password")}>{own.password.edit}</Button></Row>
               <LinkRow href="/app/coaches" title={es.coaching.title} detail={t.coachingDetail} />
               {sync.account.role === "ADMIN" && <LinkRow href="/app/admin/users" title={es.people.title} detail={t.peopleDetail} />}
-              <Row title={es.account.signOut.title} detail={syncText(sync)}><Button variant="secondary" onClick={() => setSheet("signOut")}>{es.account.signOut.action}</Button></Row>
+              <Row title={es.account.signOut.title} detail={es.account.signOut.body}><Button variant="secondary" onClick={() => setSheet("signOut")}>{es.account.signOut.action}</Button></Row>
               {saved && <p role="status" className="pb-12 text-label text-success">{own.changed}</p>}
             </Group></div>
           )}
@@ -126,6 +136,7 @@ export function ProfileScreen() {
               <Segmented label={t.theme.title} options={THEMES} value={theme} onChange={saveTheme} />
             </div>
             {sync.account && PUSH_KEY && <DailyReminderSetting reminder={profile.reminder} />}
+            {locked && <LinkRow href="/app/gym" title={t.gym.title} detail={t.gym.detail} />}
             <LinkRow href="/about" title={t.about} />
           </Group>
           <div id="data" className="scroll-mt-32"><Group title={t.data}>
@@ -142,11 +153,30 @@ export function ProfileScreen() {
       {sheet === "goal" && <GoalSheet goalKg={profile.goalKg} onClose={close} />}
       {sheet === "signOut" && <SignOutSheet onClose={close} />}
       {(sheet === "name" || sheet === "email" || sheet === "password" || sheet === "remove") && <OwnAccountSheet kind={sheet} onClose={close} onSaved={() => { setSaved(true); close(); }} />}
+      {sheet === "invite" && <Suspense fallback={null}><InviteSheet onClose={close} onDone={(message) => { setInvited(message); close(); }} /></Suspense>}
       {sheet === "erase" && <EraseSheet onClose={close} />}
       {(sheet === "deloadPeriod" || sheet === "pausePeriod") && <PeriodSheet kind={sheet} period={sheet === "deloadPeriod" ? profile.deload : profile.pause} today={today} onClose={close} />}
     </div>
   );
 }
+
+/** El perfil sin sesión: qué hay detrás y una sola puerta. */
+const Locked = () => (
+  <section aria-label={es.account.locked.title} className={`${panelClass} grid items-center gap-32 medium:p-32! expanded:grid-cols-2 expanded:gap-48 expanded:p-48!`}>
+    <div className="flex flex-col items-start gap-24">
+      <RestingMatias />
+      <div className="flex flex-col gap-8">
+        <h2 className="text-title-1">{es.account.locked.title}</h2>
+        <p className="max-w-[48ch] text-text-muted">{es.account.locked.body}</p>
+      </div>
+    </div>
+    <div className="flex flex-col gap-24">
+      <Benefits />
+      <Link href="/app/sign-in" className="braided inline-flex min-h-[56px] items-center justify-center rounded-card bg-accent px-24 text-accent-contrast">{es.account.signIn}</Link>
+      <p className="text-center text-label font-normal text-text-muted">{es.account.byInvitation}</p>
+    </div>
+  </section>
+);
 
 const c = es.progress.consistency;
 const weeksText = (n: number) => (n === 1 ? c.oneWeek : interpolate(c.weeksCount, { n }));

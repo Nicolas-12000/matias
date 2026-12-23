@@ -81,7 +81,7 @@ function People({ own }: { own: string }) {
   );
 }
 
-function InviteSheet({ onClose, onDone }: { onClose: () => void; onDone: (message: string) => void }) {
+export function InviteSheet({ onClose, onDone }: { onClose: () => void; onDone: (message: string) => void }) {
   const [person, setPerson] = useState<Invite>({ email: "", displayName: "", role: "USER" });
   // Otro contenido es otra invitación: la misma llave con otro cuerpo se rechaza.
   const [key, setKey] = useState(newId);

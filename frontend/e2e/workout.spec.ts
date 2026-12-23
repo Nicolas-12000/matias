@@ -135,6 +135,12 @@ test("an open workout shows what is left, also from the notices", async ({ page 
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.getByRole("dialog").getByRole("link", { name: /Tienes un entreno abierto/ }).click();
   await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
+  // Abrirlo lo dejó leído; eliminarlo lo quita sin tocar el entreno (REQ-NOTICE-3).
+  await page.getByRole("navigation").getByRole("button", { name: /^Avisos/ }).click();
+  await expect(page.getByRole("dialog").getByRole("heading", { name: "Leídos" })).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: "Eliminar aviso: Tienes un entreno abierto" }).click();
+  await expect(page.getByRole("dialog").getByText("Tienes un entreno abierto")).toHaveCount(0);
+  expect(await count(page, "setEntry")).toBe(1);
 });
 
 test("the warm-ups fold after the first set and can still be corrected", async ({ page }) => {

@@ -23,7 +23,7 @@ export function Preview({ view: { unit, barWeight, plates } }: { view: GymView }
   const [picked, setPicked] = useState<number | null>(null);
   const weight = picked !== null && weights.includes(picked) ? picked : (weights.at(-3) ?? barWeight);
   return (
-    <section aria-label={t.preview} className="flex flex-col gap-16 rounded-card border border-border bg-surface p-16 medium:p-24 expanded:sticky expanded:top-32">
+    <section aria-label={t.preview} className="flex flex-col gap-16 rounded-card border border-border bg-surface p-16 medium:p-24 expanded:sticky expanded:top-[88px] large:top-32">
       <div className="flex items-baseline justify-between gap-12">
         <h2 className="text-title-2">{t.preview}</h2>
         <p className="text-metric whitespace-nowrap"><span key={weight} className="value-roll">{formatNumber(weight)}</span> <span className="text-label text-text-muted">{es.app.units[unit]}</span></p>

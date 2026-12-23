@@ -55,7 +55,12 @@ async function fakeServers(page: Page, { first = false, consented = true, disabl
     if (path === "/v1/coaching/changes") return route.fulfill({ headers: cors, json: { items: [], nextCursor: null } });
     if (path === "/v1/coaching/invite-code") return route.fulfill({ status: 201, headers: cors, json: { code: "ABCD2345", expiresAt: "2026-12-23T12:00:00Z" } });
     if (path === "/v1/coaching/links/l1/accept") { edits.push(request.postDataJSON()); return route.fulfill({ status: 204, headers: cors }); }
-    if (path === "/v1/routines/public") return route.fulfill({ headers: cors, json: { items: [{ id: "r9", name: "Torso y pierna", workoutDays: 2, days: [{ dayOfWeek: 1, title: "Torso" }, { dayOfWeek: 4, title: "Pierna" }], exercises: 9, sets: 27, muscles: ["CHEST", "BACK", "QUADS", "GLUTES", "BICEPS"] }] } });
+    if (path === "/v1/routines/public" && new URL(request.url()).searchParams.get("q") === "nada") return route.fulfill({ headers: cors, json: { items: [] } });
+    if (path === "/v1/admin/routines/r9/unpublish") return route.fulfill({ status: 204, headers: cors });
+    if (path === "/v1/me/birth-year") { edits.push(request.postDataJSON()); return route.fulfill({ status: 204, headers: cors }); }
+    if (path === "/v1/admin/catalog/exercises") { edits.push(request.postDataJSON(), request.headers()["idempotency-key"]); return route.fulfill({ status: 201, headers: cors, json: {} }); }
+    if (/^\/v1\/admin\/catalog\/exercises\/[^/]+\/archive$/.test(path)) return route.fulfill({ status: 200, headers: cors, json: {} });
+    if (path === "/v1/routines/public") return route.fulfill({ headers: cors, json: { items: [{ id: "r9", name: "Torso y pierna", author: "Beto", mine: false, workoutDays: 2, days: [{ dayOfWeek: 1, title: "Torso" }, { dayOfWeek: 4, title: "Pierna" }], exercises: 9, sets: 27, muscles: ["CHEST", "BACK", "QUADS", "GLUTES", "BICEPS"] }] } });
     if (path === "/v1/routines/public/r9") return route.fulfill({ headers: cors, json: { id: "r9", name: "Torso y pierna", visibility: "PUBLIC", days: [{ dayOfWeek: 1, kind: "WORKOUT", title: "Torso", exercises: [{ exerciseId: "e1", name: "Press de banca", position: 0, sets: 3, repMin: 8, repMax: 12, setScheme: "STRAIGHT", backoffPercent: 10, warmupEnabled: true }] }] } });
     if (path === "/v1/routines/r9/copy") { edits.push(request.headers()["idempotency-key"]); return route.fulfill({ status: 201, headers: cors, json: { id: "r10", name: "Torso y pierna", visibility: "PRIVATE", days: [] } }); }
     if (path.startsWith("/v1/admin/users")) {
@@ -199,14 +204,16 @@ test("an admin edits the catalog exercise itself, and a failure is said without 
 test("typing an admin or sign-up address gets nobody in (REQ-ACCOUNT-9)", async ({ page }) => {
   const server = await fakeServers(page);
   const missing = page.getByRole("heading", { name: es.notFound.title });
-  for (const path of ["/app/admin/users", "/app/coaches", "/register", "/app/register"]) {
+  for (const path of ["/app/admin/users", "/app/admin/catalog", "/app/admin/routines", "/app/coaches", "/register", "/app/register"]) {
     await page.goto(path);
     await expect(missing).toBeVisible();
   }
   await signIn(page);
   await expect(page).toHaveURL(/\/app$/);
-  await page.goto("/app/admin/users");
-  await expect(missing).toBeVisible();
+  for (const path of ["/app/admin/users", "/app/admin/catalog", "/app/admin/routines"]) {
+    await page.goto(path);
+    await expect(missing).toBeVisible();
+  }
   expect(server.calls.filter((c) => c.includes("/v1/admin"))).toEqual([]);
 });
 
@@ -383,6 +390,11 @@ test("several routines: one in use, publish, a new one, and copy from the commun
   await expect(mine.getByText("Segunda")).toHaveCount(0);
   await mine.getByRole("link", { name: "Comunidad" }).click();
   const card = page.getByRole("button", { name: /Torso y pierna/ });
+  await expect(card).toContainText("De Beto");
+  const search = page.getByRole("searchbox");
+  await search.fill("nada");
+  await expect(page.getByText("Ninguna rutina se llama «nada».")).toBeVisible();
+  await search.fill("");
   await expect(card).toContainText("Entrenas Lunes, Jueves");
   await expect(card).toContainText("27");
   await expect(card).toContainText("Pecho");
@@ -448,8 +460,83 @@ test("when syncing fails it says so, and one tap sends everything (REQ-SIGNIN-13
   await expect(button).toContainText("reintentar", { timeout: 15_000 });
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(server.operations.size).toBe(0);
+  // En tablet va en la barra de arriba y cabe entero, aun con el texto más largo.
+  const size = page.viewportSize()!;
+  for (const width of [600, 744, 820]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await expect(page.getByRole("navigation", { name: es.app.nav.label }).getByRole("button", { name: /Reintentar/ })).toBeInViewport({ ratio: 1 });
+  }
+  await page.setViewportSize(size);
   server.setDown(false);
   await button.click();
   await expect(page.getByRole("button", { name: /Todo sincronizado/ })).toBeVisible();
   expect(server.operations.size).toBe(9);
+});
+
+test("an admin adds to the catalog once, archives in two steps and takes a routine out (REQ-ACCOUNT-13)", async ({ page }) => {
+  const server = await fakeServers(page, { role: "ADMIN" });
+  await signIn(page);
+  await expect(page).toHaveURL(/\/app$/);
+  await page.goto("/app/admin/catalog");
+  const t = es.admin.catalog;
+  const dialog = page.getByRole("dialog");
+  await page.getByRole("button", { name: t.create }).click();
+  await dialog.getByLabel("Nombre").fill("Remo Pendlay");
+  await dialog.getByRole("button", { name: "Barra", exact: true }).click();
+  await dialog.getByRole("button", { name: "Espalda", exact: true }).first().click();
+  await dialog.getByRole("button", { name: t.create }).dblclick();
+  await expect(page.getByText("Remo Pendlay ya está en el catálogo.")).toBeVisible();
+  expect(server.calls.filter((c) => c === "POST /v1/admin/catalog/exercises")).toHaveLength(1);
+  expect(server.edits).toEqual([expect.objectContaining({ name: "Remo Pendlay", loadDirection: "ADDED" }), expect.stringMatching(/^[0-9a-f-]{36}$/)]);
+
+  await page.getByRole("searchbox").fill("press de banca con barra");
+  await page.getByRole("button", { name: /^Press de banca con barra/ }).click();
+  await dialog.getByRole("button", { name: t.archive, exact: true }).click();
+  expect(server.calls.some((c) => c.endsWith("/archive"))).toBe(false);
+  await dialog.getByRole("button", { name: t.archiveSure }).click();
+  await expect(page.getByText("Press de banca con barra quedó archivado.")).toBeVisible();
+  await page.waitForTimeout(500);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  await page.getByRole("link", { name: es.admin.tabs.routines }).click();
+  await page.getByRole("button", { name: /Torso y pierna/ }).click();
+  await dialog.getByRole("button", { name: es.admin.routines.unpublish }).click();
+  await dialog.getByRole("button", { name: es.admin.routines.unpublishSure }).click();
+  await expect(page.getByText("Torso y pierna ya no está en Comunidad.")).toBeVisible();
+  expect(server.calls.filter((c) => c.endsWith("/unpublish"))).toHaveLength(1);
+  await page.waitForTimeout(500);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test("birth year, weekly pace and the check-in are chosen in the profile", async ({ page }) => {
+  const server = await fakeServers(page);
+  await signIn(page);
+  await expect(page).toHaveURL(/\/app$/);
+  await createRoutineWithBench(page);
+  await page.goto("/app/profile");
+  const dialog = page.getByRole("dialog");
+  await page.getByRole("button", { name: es.ownAccount.birth.sheet }).click();
+  await dialog.getByLabel(es.ownAccount.birth.field).fill("1998");
+  await dialog.getByRole("button", { name: "Guardar" }).click();
+  await expect(page.getByText("1998")).toBeVisible();
+  expect(server.edits).toEqual([{ birthYear: 1998 }]);
+
+  await page.getByRole("button", { name: es.profile.pace.sheet }).click();
+  await dialog.getByText("Hombre", { exact: true }).click();
+  await expect(dialog.getByLabel(es.profile.pace.fields.cut)).toHaveValue("0,45");
+  await dialog.getByLabel(es.profile.pace.fields.to).fill("0,1");
+  await dialog.getByRole("button", { name: "Guardar" }).click();
+  await expect(dialog.getByRole("alert")).toHaveText(es.profile.pace.bulkInvalid);
+  await dialog.getByLabel(es.profile.pace.fields.to).fill("0,5");
+  await page.waitForTimeout(500);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await dialog.getByRole("button", { name: "Guardar" }).click();
+  await expect(page.getByText("Bajar 0,45 kg por semana · Peso estable · Subir entre 0,2 y 0,5 kg por semana")).toBeVisible();
+
+  await page.getByRole("checkbox", { name: new RegExp(es.profile.checkIn.title) }).check();
+  await page.goto("/app");
+  await page.getByText(es.today.checkIn.options.TIRED, { exact: true }).click();
+  await expect(page.getByText(es.today.checkIn.tired)).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("radio", { name: es.today.checkIn.options.TIRED })).toBeChecked();
 });

@@ -4,7 +4,7 @@
 import Dexie, { type Table } from "dexie";
 
 /** Quién usa este dispositivo. `refreshToken` en null: la sesión venció, pero sus datos siguen aquí. */
-export type Account = { userId: string; email: string; displayName: string | null; role: "USER" | "ADMIN"; refreshToken: string | null };
+export type Account = { userId: string; email: string; displayName: string | null; birthYear?: number | null; role: "USER" | "ADMIN"; refreshToken: string | null };
 type Row = Account & { key: "current" };
 
 // Aparte de las bases de entreno: decide cuál se abre.

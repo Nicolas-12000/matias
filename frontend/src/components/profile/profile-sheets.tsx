@@ -3,7 +3,8 @@
 
 "use client";
 
-import { es } from "@matias/i18n";
+import { FAST_LOSS_WEEKLY_PERCENT, GENERAL_WEEKLY_KG, SEX_WEEKLY_KG, weeklyAim, type PacePreferences, type Sex } from "@matias/engine";
+import { es, formatNumber, interpolate, parseNumber } from "@matias/i18n";
 import { newId } from "@matias/local-db";
 import { useState } from "react";
 import { WeightForm } from "@/components/progress/weight-sheet";
@@ -12,6 +13,7 @@ import { Segmented } from "@/components/ui/choice";
 import { Sheet } from "@/components/ui/sheet";
 import { getDb } from "@/lib/db";
 import { savePeriod, setGoal, type PauseReason, type Period, type PeriodKind } from "@/lib/profile-data";
+import { setWeeklyPace } from "@/lib/training-level";
 import { useBusy } from "@/lib/use-busy";
 import { shiftDate } from "@/lib/workout-text";
 
@@ -25,6 +27,59 @@ export function GoalSheet({ goalKg, onClose }: { goalKg: number | null; onClose:
     <Sheet title={t.goal.title} onClose={onClose}>
       <WeightForm initial={goalKg} label={t.goal.title} submit={es.app.save} onSave={save} />
       {goalKg !== null && <Button variant="danger" busy={busy} onClick={() => void run(() => save(null))}>{t.goal.remove}</Button>}
+    </Sheet>
+  );
+}
+
+const SEXES = (Object.keys(t.pace.sexes) as Array<Sex | "GENERAL">).map((value) => ({ value, label: t.pace.sexes[value] }));
+const PACE_FIELDS = ["cut", "maintain", "from", "to"] as const;
+type PaceField = (typeof PACE_FIELDS)[number];
+const MIN_WEEKLY_KG = 0.05;
+const MAX_WEEKLY_KG = 2;
+const show = (kg: number | null | undefined) => (kg === null || kg === undefined ? "" : formatNumber(kg));
+
+/** Los valores por defecto llenan los campos y cada quien los cambia (REQ-WEIGH-10). */
+export function PaceSheet({ pace, weightKg, onClose }: { pace: PacePreferences; weightKg: number | null; onClose: () => void }) {
+  const filled = (from: PacePreferences): Record<PaceField, string> => { const { cut, maintain, bulk } = weeklyAim({ ...from, level: "INTERMEDIATE" }); return { cut: show(cut), maintain: show(maintain), from: show(bulk?.from), to: show(bulk?.to) }; };
+  const [sex, setSex] = useState(pace.sex);
+  const [text, setText] = useState(() => filled(pace));
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, run] = useBusy();
+  const pick = (value: Sex | "GENERAL") => { const next = value === "GENERAL" ? null : value; setSex(next); setText(filled({ ...pace, sex: next, own: GENERAL_WEEKLY_KG })); setProblem(null); };
+  const save = () => {
+    const kg = (field: PaceField) => (text[field].trim() === "" ? null : (parseNumber(text[field]) ?? NaN));
+    const [cut, maintain, from, to] = [kg("cut"), kg("maintain"), kg("from"), kg("to")];
+    if ([cut, maintain, from, to].some((v) => v !== null && !(v >= MIN_WEEKLY_KG && v <= MAX_WEEKLY_KG))) return setProblem(t.pace.invalid);
+    const max = weightKg === null ? null : Math.floor(weightKg * FAST_LOSS_WEEKLY_PERCENT) / 100;
+    if (cut !== null && max !== null && cut > max) return setProblem(interpolate(t.pace.tooFast, { max: formatNumber(max) }));
+    if ((from === null) !== (to === null) || (from !== null && to !== null && from > to)) return setProblem(t.pace.bulkInvalid);
+    // Lo que quedó igual a lo sugerido no se guarda como propio: así el nivel avanzado sigue contando.
+    const suggested = sex ? SEX_WEEKLY_KG[sex] : GENERAL_WEEKLY_KG;
+    const same = from === (suggested.bulk?.from ?? null) && to === (suggested.bulk?.to ?? null);
+    const own = { cut: cut === suggested.cut ? null : cut, maintain: maintain === suggested.maintain ? null : maintain, bulk: same || from === null || to === null ? null : { from, to } };
+    void run(async () => { await setWeeklyPace(await getDb(), { sex, own }); onClose(); });
+  };
+  return (
+    <Sheet title={t.pace.title} onClose={onClose}>
+      <form noValidate className="flex flex-col gap-16" onSubmit={(e) => { e.preventDefault(); save(); }}>
+        <p className="text-label text-text-muted">{t.pace.suggested}</p>
+        <div className="-mt-8"><Segmented label={t.pace.suggested} options={SEXES} value={sex ?? "GENERAL"} onChange={pick} /></div>
+        <p className="text-label font-normal text-text-muted">{t.pace.how}</p>
+        <div className="grid grid-cols-2 gap-12">
+          {PACE_FIELDS.map((field) => (
+            <label key={field} className="flex min-w-0 flex-col justify-end gap-4 text-label text-text-muted">
+              {t.pace.fields[field]}
+              <span className="flex min-h-touch items-center gap-8 rounded-field bg-surface-2 px-12 has-focus-visible:outline-2 has-focus-visible:outline-focus-ring">
+                <input inputMode="decimal" autoComplete="off" value={text[field]} onChange={(e) => { setText({ ...text, [field]: e.target.value }); setProblem(null); }} className="w-full min-w-0 bg-transparent text-body font-normal text-text outline-none" />
+                <span className="shrink-0 text-caption">{es.app.units.KG}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+        <p className="text-label font-normal text-text-muted">{t.pace.blank}</p>
+        {problem && <p role="alert" className="text-label font-normal text-danger">{problem}</p>}
+        <Button type="submit" busy={busy}>{es.app.save}</Button>
+      </form>
     </Sheet>
   );
 }

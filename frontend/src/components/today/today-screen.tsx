@@ -7,12 +7,12 @@ import { ArrowLeft } from "@phosphor-icons/react/dist/ssr/ArrowLeft";
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr/ArrowRight";
 import { CaretDown } from "@phosphor-icons/react/dist/ssr/CaretDown";
 import { Check } from "@phosphor-icons/react/dist/ssr/Check";
-import type { WeightUnit } from "@matias/engine";
+import type { Fatigue, WeightUnit } from "@matias/engine";
 import { LogWeightSheet } from "@/components/progress/weight-sheet";
 import { SavedWhere } from "@/components/account/saved-where";
 import { es, formatNumber, interpolate } from "@matias/i18n";
 import {
-  acceptOffer, discardSession, finishSession, logSet, newId, removeSet, reopenSession, restoreWarmups, skipWarmups,
+  acceptOffer, discardSession, finishSession, logSet, newId, removeSet, reopenSession, restoreWarmups, saveCheckIn, skipWarmups,
   type MatiasDatabase, type WorkoutExercise, type WorkoutRow,
 } from "@matias/local-db";
 import { Link } from "@/components/ui/link";
@@ -20,6 +20,7 @@ import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Braid } from "@/components/ui/braid";
 import { Button, IconButton } from "@/components/ui/button";
+import { Segmented } from "@/components/ui/choice";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Sheet } from "@/components/ui/sheet";
 import { getDb, useLive, write } from "@/lib/db";
@@ -41,6 +42,7 @@ import { SetSheet } from "./set-sheet";
 import { Support } from "./support";
 
 const t = es.today;
+const CHECK_IN = (Object.keys(t.checkIn.options) as Fatigue[]).map((value) => ({ value, label: t.checkIn.options[value] }));
 const SWIPE_MIN_PX = 64;
 const linkButton = "braided inline-flex min-h-touch items-center justify-center rounded-card bg-accent px-24 text-label text-accent-contrast";
 
@@ -167,18 +169,18 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
           </h1>
           {session && training && <Button variant="ghost" onClick={tryFinish} className="outlined shrink-0 border border-accent"><Check size={16} aria-hidden />{t.finishShort}</Button>}
           {/* En el computador está en la barra lateral. Con un entreno abierto manda «Terminar». */}
-          {!session && ACCOUNTS_ENABLED && account === null && <Link href="/app/sign-in" className="outlined inline-flex min-h-touch shrink-0 items-center rounded-card border border-accent px-16 text-label text-accent large:hidden">{es.account.signIn}</Link>}
+          {!session && ACCOUNTS_ENABLED && account === null && <Link href="/app/sign-in" className="outlined inline-flex min-h-touch shrink-0 items-center rounded-card border border-accent px-16 text-label text-accent medium:hidden">{es.account.signIn}</Link>}
         </div>
         {!session && !summary && <WeekOverview data={data} onPick={onPickDay} />}
         {session && training && (
           <div className="flex flex-col gap-8">
             <Braid groups={exercises.map((e) => ({ id: e.exerciseId, done: e.rows.map((r) => r.saved !== null) }))} label={interpolate(t.progress, { done: doneCount, total: total.length })} />
-            <p className="flex items-center justify-between gap-12 text-caption text-text-muted">
+            <div className="flex items-center justify-between gap-12 text-caption text-text-muted">
               <button type="button" aria-haspopup="dialog" onClick={() => setSheet({ kind: "pending" })} className="-my-12 flex min-h-touch items-center gap-4 underline underline-offset-4">
                 {interpolate(t.progress, { done: doneCount, total: total.length })}<CaretDown size={12} aria-label={t.pendingList} />
               </button>
-              <span><SavedWhere /></span>
-            </p>
+              <SavedWhere />
+            </div>
           </div>
         )}
       </header>
@@ -186,6 +188,14 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
       {data.autoClosed && <AutoClosedNotice sessionId={data.autoClosed} />}
       {data.weighIn && <WeighInNotice onLog={() => setSheet({ kind: "weight" })} />}
 
+      {/* Solo antes de la primera serie: después ya se sabe cómo va. */}
+      {data.checkIn && training && doneCount === 0 && (
+        <section aria-label={t.checkIn.title} className="flex flex-col gap-8 expanded:flex-row expanded:items-center expanded:gap-16">
+          <p className="text-label text-text-muted">{t.checkIn.title}</p>
+          <div className="expanded:w-[360px]"><Segmented label={t.checkIn.title} options={CHECK_IN} value={data.checkIn.answer} onChange={(value) => void getDb().then((db) => saveCheckIn(db, data.date, value))} /></div>
+          {data.checkIn.answer === "TIRED" && <p role="status" className="text-label font-normal text-text-muted">{t.checkIn.tired}</p>}
+        </section>
+      )}
       {summary && !resting && (
         <SessionSummary
           data={data} finished={finished} notes={notes} fresh={notes.length > 0} busy={busy} onPickDay={onPickDay} onAgain={() => { setAgain(true); setPicked(null); }}
@@ -194,8 +204,8 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
       )}
 
       {!training && (!summary || resting) && (
-        <div className="flex flex-1 gap-24">
-          <div className="flex min-w-0 flex-1 flex-col large:rounded-card large:border large:border-border large:bg-surface large:p-24">
+        <div className="flex flex-1 flex-col gap-24 large:flex-row">
+          <div className="flex min-w-0 flex-1 flex-col medium:rounded-card medium:border medium:border-border medium:bg-surface medium:p-24">
             {resting && <EmptyState title={day.dayOfWeek === dayOfWeek() ? t.rest.title : t.rest.otherTitle} body={t.rest.body} asleep><Button variant="secondary" onClick={() => setSheet({ kind: "days" })}>{t.rest.action}</Button><Link href="/app/routines" className="inline-flex min-h-touch items-center text-label text-accent underline underline-offset-4">{t.rest.edit}</Link></EmptyState>}
             {!resting && !exercise && <EmptyState title={t.emptyDay.title} body={t.emptyDay.body}><Link href="/app/routines" className={linkButton}>{t.emptyDay.action}</Link></EmptyState>}
           </div>
@@ -204,10 +214,11 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
       )}
 
       {training && (
-        <div className="flex flex-1 gap-24 expanded:items-start">
-          <ExerciseList exercises={exercises} current={index} onPick={goTo} />
+        <div className="flex flex-1 flex-col gap-24 large:flex-row large:items-start">
+          <div className="flex min-w-0 flex-1 gap-24 medium:flex-none expanded:items-start large:flex-1">
+          {exercises.length > 1 && <ExerciseList exercises={exercises} current={index} onPick={goTo} />}
           <div
-            className="flex min-w-0 flex-1 flex-col gap-24 self-stretch expanded:self-start expanded:rounded-card expanded:border expanded:border-border expanded:bg-surface expanded:p-24"
+            className="flex min-w-0 flex-1 flex-col gap-24 self-stretch medium:rounded-card medium:border medium:border-border medium:bg-surface medium:p-24 expanded:self-start"
             onTouchStart={(e) => { const p = e.touches[0]; touch.current = p ? { x: p.clientX, y: p.clientY } : null; }}
             onTouchEnd={(e) => {
               const p = e.changedTouches[0];
@@ -226,8 +237,9 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
             )}
             <div className="exercise-panel"><ExerciseCard key={exercise.exerciseId} exercise={exercise} busy={busy} actions={actions} /></div>
             {/* En pantallas anchas va debajo del botón: al aparecer no lo corre de lugar. */}
-            {marked && recordSet && <RecordNote key={marked.record.setIds.join()} exercise={marked} fresh={justSaved !== null && marked.record.setIds.includes(justSaved)} className="expanded:order-last" />}
+            {marked && recordSet && <RecordNote key={marked.record.setIds.join()} exercise={marked} fresh={justSaved !== null && marked.record.setIds.includes(justSaved)} className="medium:order-last" />}
             <PrimaryAction exercises={exercises} index={index} busy={busy} actions={actions} onGo={goTo} onFinish={tryFinish} />
+          </div>
           </div>
           <Support exercise={{ id: exercise.exerciseId, name: exercise.name }} />
         </div>
@@ -280,7 +292,7 @@ function PrimaryAction({ exercises, index, busy, actions, onGo, onFinish }: {
     onClick = onFinish;
   }
   return (
-    <div className="sticky bottom-[calc(56px+env(safe-area-inset-bottom))] z-10 -mx-margin mt-auto bg-bg px-margin py-12 expanded:static expanded:mx-0 expanded:mt-0 expanded:bg-transparent expanded:p-0">
+    <div className="sticky bottom-[calc(56px+env(safe-area-inset-bottom))] z-10 -mx-margin mt-auto bg-bg px-margin py-12 medium:static medium:mx-0 medium:mt-0 medium:bg-transparent medium:p-0">
       <Button busy={busy} onClick={onClick} className="min-h-[56px] w-full text-body!">{label}</Button>
     </div>
   );
@@ -296,7 +308,7 @@ function ExerciseList({ exercises, current, onPick }: { exercises: WorkoutExerci
   }, [current]);
   return (
     <nav aria-label={t.exercises} className="hidden w-[240px] shrink-0 expanded:block">
-      <ol ref={pane} className="scroll-pane sticky top-32 flex max-h-[min(560px,calc(100dvh-64px))] flex-col rounded-card border border-border bg-surface p-8">
+      <ol ref={pane} className="scroll-pane sticky top-[88px] large:top-32 flex max-h-[min(560px,calc(100dvh-64px))] flex-col rounded-card border border-border bg-surface p-8">
         <ExerciseRows exercises={exercises} current={current} onPick={onPick} />
       </ol>
     </nav>

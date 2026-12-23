@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
 import type { Schemas } from "@matias/api-client";
-import { APP_VERSION } from "@/lib/site";
+import { APP_VERSION, REQUEST_TIMEOUT_MS } from "@/lib/site";
 import { createFetchTransport } from "@/lib/transport";
 import { createCognitoProvider } from "./cognito";
 import { AUTH_CONFIG, AuthError, type Tokens } from "./provider";
@@ -17,7 +17,7 @@ export async function call(path: string, { accessToken }: Pick<Tokens, "accessTo
   let response: Response;
   try {
     response = await fetch(`${AUTH_CONFIG.apiUrl}${path}`, {
-      ...init, cache: "no-store", headers: { "Content-Type": "application/json", "X-Client-Version": APP_VERSION, Authorization: `Bearer ${accessToken}`, ...(init.headers as Record<string, string> | undefined) },
+      ...init, cache: "no-store", signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS), headers: { "Content-Type": "application/json", "X-Client-Version": APP_VERSION, Authorization: `Bearer ${accessToken}`, ...(init.headers as Record<string, string> | undefined) },
     });
   } catch {
     throw new AuthError("OFFLINE");

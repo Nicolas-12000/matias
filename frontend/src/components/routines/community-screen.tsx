@@ -8,38 +8,29 @@ import type { Schemas } from "@matias/api-client";
 import { es, interpolate } from "@matias/i18n";
 import { newId } from "@matias/local-db";
 import { notFound } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
+import { Initial } from "@/components/ui/initial";
 import { Link } from "@/components/ui/link";
+import { Emblem } from "@/components/ui/matias";
 import { panelClass } from "@/components/ui/panel";
 import { Sheet } from "@/components/ui/sheet";
 import { errorText } from "@/lib/error-text";
 import { useSyncState } from "@/lib/sync-state";
 import { useBusy } from "@/lib/use-busy";
+import { useViewState } from "@/lib/use-view-state";
 
 const t = es.routines.community;
 const MUSCLES = 4;
+const SEARCH_WAIT_MS = 300;
 const api = () => import("@/lib/auth/community");
-type Summary = Schemas["PublicRoutineSummary"];
+export type Summary = Schemas["PublicRoutineSummary"];
 
 export function CommunityScreen() {
   const { account } = useSyncState();
   if (account === undefined) return null;
   if (account === null) notFound();
-  return <Community />;
-}
-
-function Community() {
-  const [items, setItems] = useState<Summary[] | null>(null);
-  const [cursor, setCursor] = useState<string | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
-  const [open, setOpen] = useState<Summary | null>(null);
-  const [busy, run] = useBusy();
-  const load = useCallback((from: string | null) => api().then((a) => a.listPublic(from)).then(
-    (page) => { setItems((had) => (from ? [...(had ?? []), ...page.items] : page.items)); setCursor(page.nextCursor ?? null); setFailure(null); },
-    (e) => setFailure(errorText(e, t.failed))), []);
-  useEffect(() => { void load(null); }, [load]);
   return (
     <div className="flex w-full max-w-[1120px] flex-col gap-24">
       <BackLink href="/app/routines" name={es.routines.title} />
@@ -47,27 +38,74 @@ function Community() {
         <h1 className="text-title-1">{t.title}</h1>
         <p className="max-w-[60ch] text-text-muted">{t.help}</p>
       </header>
-      {failure && <div role="alert" className="flex flex-col items-start gap-8"><p className="text-danger">{failure}</p><Button variant="secondary" busy={busy} onClick={() => void run(() => load(null))}>{t.retry}</Button></div>}
-      {items === null && !failure && <p role="status" className="text-text-muted">{t.loading}</p>}
-      {items?.length === 0 && <p className={`${panelClass} text-text-muted`}>{t.empty}</p>}
-      {items && items.length > 0 && (
-        <ul className="grid gap-16 medium:grid-cols-2 large:grid-cols-3">
-          {items.map((r) => (
-            <li key={r.id}>
-              <button type="button" onClick={() => setOpen(r)} className={`${panelClass} flex group size-full flex-col gap-16 text-left transition-colors duration-[120ms] hover:border-text-muted`}>
-                <span className="break-words font-serif text-title-2">{r.name}</span>
-                <Outline routine={r} />
-                <span className="mt-auto flex items-center gap-8 border-t border-border pt-12 text-label">{t.see}<ArrowRight size={16} className="transition-transform duration-[120ms] motion-safe:group-hover:translate-x-4" aria-hidden /></span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {cursor && <Button variant="secondary" className="self-center" busy={busy} onClick={() => void run(() => load(cursor))}>{t.more}</Button>}
-      {open && <Detail routine={open} onClose={() => setOpen(null)} />}
+      <PublicRoutines empty={t.empty} see={t.see} last={<ShareYours />} detail={(routine, close) => <Detail routine={routine} onClose={close} />} />
     </div>
   );
 }
+
+/** La lista con buscador. `detail` decide qué se puede hacer con una: copiarla, o sacarla si se administra. */
+export function PublicRoutines({ empty, see, last, detail }: { empty: string; see: string; last?: ReactNode; detail: (routine: Summary, close: () => void) => ReactNode }) {
+  const [stored, setSearch] = useViewState("community-search", { inUrl: false });
+  const typed = stored ?? "";
+  const search = typed.trim();
+  const [items, setItems] = useState<Summary[] | null>(null);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [open, setOpen] = useState<Summary | null>(null);
+  const [busy, run] = useBusy();
+  // Solo vale la respuesta a lo último que se buscó: una lenta no pisa a la nueva.
+  const latest = useRef(search);
+  const load = useCallback((from: string | null) => api().then((a) => a.listPublic(search, from)).then(
+    (page) => { if (latest.current !== search) return; setItems((had) => (from ? [...(had ?? []), ...page.items] : page.items)); setCursor(page.nextCursor ?? null); setFailure(null); },
+    (e) => { if (latest.current === search) setFailure(errorText(e, t.failed)); }), [search]);
+  useEffect(() => {
+    latest.current = search;
+    const timer = setTimeout(() => void load(null), search ? SEARCH_WAIT_MS : 0);
+    return () => clearTimeout(timer);
+  }, [load, search]);
+  return (
+    <>
+      <input
+        type="search" aria-label={t.search} placeholder={t.search} value={typed} maxLength={100} autoComplete="off" enterKeyHint="search" onChange={(e) => setSearch(e.target.value || null)}
+        className="min-h-touch w-full rounded-field bg-surface-2 px-12 placeholder:text-text-muted medium:max-w-[480px]"
+      />
+      {failure && <div role="alert" className="flex flex-col items-start gap-8"><p className="text-danger">{failure}</p><Button variant="secondary" busy={busy} onClick={() => void run(() => load(null))}>{t.retry}</Button></div>}
+      {items === null && !failure && <p role="status" className="text-text-muted">{t.loading}</p>}
+      {items?.length === 0 && <p role="status" className="text-text-muted">{search ? interpolate(t.noMatch, { name: search }) : empty}</p>}
+      {items && (items.length > 0 || last) && (
+        <ul className="grid gap-16 medium:grid-cols-2 large:grid-cols-3">
+          {items.map((r) => (
+            <li key={r.id}>
+              <button type="button" aria-haspopup="dialog" onClick={() => setOpen(r)} className={`${panelClass} group flex size-full flex-col gap-16 text-left transition-colors duration-[120ms] hover:border-text-muted`}>
+                <span className="flex min-w-0 items-center gap-12">
+                  <Initial name={r.author} small />
+                  <span className="min-w-0 flex-1 truncate text-label font-normal text-text-muted">{r.author ? interpolate(t.by, { name: r.author }) : t.byNobody}</span>
+                  {r.mine && <span className="shrink-0 rounded-full border border-border px-12 py-4 text-caption">{t.yours}</span>}
+                </span>
+                <span className="break-words font-serif text-title-2">{r.name} </span>
+                <Outline routine={r} />
+                <span className="mt-auto flex items-center gap-8 border-t border-border pt-12 text-label">{see}<ArrowRight size={16} className="transition-transform duration-[120ms] motion-safe:group-hover:translate-x-4" aria-hidden /></span>
+              </button>
+            </li>
+          ))}
+          {last && !search && <li>{last}</li>}
+        </ul>
+      )}
+      {cursor && <Button variant="secondary" className="self-center" busy={busy} onClick={() => void run(() => load(cursor))}>{t.more}</Button>}
+      {open && detail(open, () => setOpen(null))}
+    </>
+  );
+}
+
+/** Cierra la lista con una invitación, en vez de un hueco. */
+const ShareYours = () => (
+  <Link href="/app/routines" className="group flex size-full min-h-[240px] flex-col items-start justify-end gap-8 rounded-card border border-dashed border-border p-24 transition-colors duration-[120ms] hover:border-text-muted">
+    <span aria-hidden className="mb-auto"><Emblem className="size-48" /></span>
+    <span className="font-serif text-title-2">{t.share.title} </span>
+    <span className="text-text-muted">{t.share.body} </span>
+    <span className="mt-8 flex items-center gap-8 text-label">{t.share.action}<ArrowRight size={16} className="transition-transform duration-[120ms] motion-safe:group-hover:translate-x-4" aria-hidden /></span>
+  </Link>
+);
 
 /** Lo que basta para elegir: qué días, cuánto trabajo y para qué músculos (REQ-ROUTINE-7). Va dentro de un botón: solo `span`. */
 function Outline({ routine }: { routine: Summary }) {
@@ -96,24 +134,16 @@ function Outline({ routine }: { routine: Summary }) {
   );
 }
 
-function Detail({ routine, onClose }: { routine: Summary; onClose: () => void }) {
+/** Resumen, lo que se puede hacer (`children`) y cada día con sus ejercicios. */
+export function RoutineDays({ routine, children }: { routine: Summary; children: ReactNode }) {
   const [detail, setDetail] = useState<Schemas["RoutineDetail"] | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-  const [busy, run] = useBusy();
-  // La llave nace una vez: reintentar no deja dos copias (REQ-ROUTINE-7).
-  const key = useRef("");
   useEffect(() => { void api().then((a) => a.getPublic(routine.id)).then(setDetail, (e) => setFailure(errorText(e, t.failed))); }, [routine.id]);
-  const copy = () => void run(async () => {
-    key.current ||= newId();
-    try { await (await api()).copyPublic(routine.id, key.current); setCopied(true); setFailure(null); } catch (e) { setFailure(errorText(e, t.failed)); }
-  });
   return (
-    <Sheet title={routine.name} onClose={onClose}>
+    <>
+      <p className="-mt-12 text-text-muted">{routine.author ? interpolate(t.by, { name: routine.author }) : t.byNobody}</p>
       <Outline routine={routine} />
-      {detail && (copied
-        ? <div role="status" className="flex flex-col items-start gap-8"><p>{t.copied}</p><Link href="/app/routines" className="outlined inline-flex min-h-touch items-center rounded-card border border-border px-16 text-label">{t.goMine}</Link></div>
-        : <Button busy={busy} onClick={copy}>{t.copy}</Button>)}
+      {detail && children}
       {failure && <p role="alert" className="text-danger">{failure}</p>}
       {!detail && !failure && <p role="status" className="text-text-muted">{t.loading}</p>}
       {detail?.days.filter((d) => d.kind === "WORKOUT").map((day) => (
@@ -130,6 +160,28 @@ function Detail({ routine, onClose }: { routine: Summary; onClose: () => void })
           </ul>
         </section>
       ))}
+    </>
+  );
+}
+
+function Detail({ routine, onClose }: { routine: Summary; onClose: () => void }) {
+  const [failure, setFailure] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [busy, run] = useBusy();
+  // La llave nace una vez: reintentar no deja dos copias (REQ-ROUTINE-7).
+  const key = useRef("");
+  const copy = () => void run(async () => {
+    key.current ||= newId();
+    try { await (await api()).copyPublic(routine.id, key.current); setCopied(true); setFailure(null); } catch (e) { setFailure(errorText(e, t.failed)); }
+  });
+  return (
+    <Sheet title={routine.name} onClose={onClose}>
+      <RoutineDays routine={routine}>
+      {copied
+        ? <div role="status" className="flex flex-col items-start gap-8"><p>{t.copied}</p><Link href="/app/routines" className="outlined inline-flex min-h-touch items-center rounded-card border border-border px-16 text-label">{t.goMine}</Link></div>
+        : <Button busy={busy} onClick={copy}>{t.copy}</Button>}
+      {failure && <p role="alert" className="text-danger">{failure}</p>}
+      </RoutineDays>
     </Sheet>
   );
 }

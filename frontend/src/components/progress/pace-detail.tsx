@@ -1,11 +1,20 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
-import type { BodyPhase, WeightPace } from "@matias/engine";
+import { weeklyAim, type BodyPhase, type PacePreferences, type WeightPace } from "@matias/engine";
 import { es, formatNumber, interpolate } from "@matias/i18n";
 import type { ReactNode } from "react";
 
 const b = es.progress.body;
+
+const p = es.profile.pace;
+/** A qué apunta la fase, en palabras (REQ-WEIGH-10). */
+export function aimText(phase: BodyPhase, prefs: PacePreferences): string {
+  const { cut, maintain, bulk } = weeklyAim(prefs);
+  if (phase === "CUT") return cut === null ? p.cutGradual : interpolate(p.cut, { kg: formatNumber(cut) });
+  if (phase === "MAINTAIN") return maintain === null ? p.maintainSteady : interpolate(p.maintain, { kg: formatNumber(maintain) });
+  return bulk ? interpolate(p.bulk, { from: formatNumber(bulk.from), to: formatNumber(bulk.to) }) : p.bulkGradual;
+}
 
 /** El mensaje de peso que se ve (REQ-WEIGH-8). */
 export function paceMessage(pace: WeightPace & { phase: BodyPhase; strengthAlert?: boolean }): string {

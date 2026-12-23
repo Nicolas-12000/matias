@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
+import { REQUEST_TIMEOUT_MS } from "@/lib/site";
 import { AuthError, type AuthErrorCode, type AuthProvider, type Tokens } from "./provider";
 
 type Options = { url: string; clientId: string; fetcher?: typeof fetch; now?: () => number };
@@ -34,7 +35,7 @@ export function createCognitoProvider({ url, clientId, fetcher = fetch, now = Da
     let response: Response;
     try {
       response = await fetcher(url, {
-        method: "POST", cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer",
+        method: "POST", signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS), cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer",
         headers: { "Content-Type": "application/x-amz-json-1.1", "X-Amz-Target": `AWSCognitoIdentityProviderService.${operation}` },
         // Lo que se hace con la sesión abierta va con el token de la persona, sin el cliente.
         body: JSON.stringify("AccessToken" in body ? body : { ClientId: clientId, ...body }),

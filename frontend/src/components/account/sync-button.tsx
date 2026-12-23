@@ -14,17 +14,22 @@ import { syncText } from "./account-section";
 const t = es.account.sync;
 
 /** El estado de la sincronización y su plan B: un toque la intenta ya (REQ-SIGNIN-13). */
-export function SyncButton({ className = "" }: { className?: string }) {
+export function SyncButton({ className = "", compact = false, titled = false }: { className?: string; /** Una sola línea, para la barra de tablet. */ compact?: boolean; /** Con nombre propio, para la lista de Perfil. */ titled?: boolean }) {
   const sync = useSyncState();
   const [busy, run] = useBusy();
   if (!sync.account) return null;
   const { status, pending } = sync;
   const calm = status === "idle" && pending === 0;
   const Icon = calm ? CheckCircle : ArrowsClockwise;
-  const content = (
+  const content = compact ? (
+    <>
+      <Icon size={20} weight="light" className={`shrink-0 ${status === "syncing" ? "motion-safe:animate-spin" : ""}`} aria-hidden />
+      <span className="truncate max-[720px]:sr-only" aria-live="polite">{status === "idle" ? syncText(sync) : t.brief[status]}</span>
+    </>
+  ) : (
     <>
       <Icon size={24} weight="light" className={`shrink-0 ${calm ? "text-text-muted" : ""} ${status === "syncing" ? "motion-safe:animate-spin" : ""}`} aria-hidden />
-      <span className="flex min-w-0 flex-col" aria-live="polite"><span>{syncText(sync)}</span><span className="text-caption text-text-muted">{t.hint[status === "idle" && pending > 0 ? "pending" : status]}</span></span>
+      <span className="flex min-w-0 flex-col" aria-live="polite"><span>{titled ? t.action : syncText(sync)}</span><span className={`text-text-muted ${titled ? "text-label font-normal" : "text-caption"}`}>{titled && `${syncText(sync)}. `}{t.hint[status === "idle" && pending > 0 ? "pending" : status]}</span></span>
     </>
   );
   if (status === "auth") return <Link href="/app/sign-in" className={className}>{content}</Link>;

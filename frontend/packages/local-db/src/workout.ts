@@ -9,6 +9,7 @@ import {
 } from "@matias/engine";
 import Dexie from "dexie";
 import type { Schemas } from "@matias/api-client";
+import { readCheckIns, type CheckIns } from "./check-in";
 import type { EntityRow, MatiasDatabase } from "./db";
 import { rowData } from "./db";
 import { startSession, updateSession } from "./sessions";
@@ -119,7 +120,7 @@ function toEngineProfile(type: string, unit: WeightUnit, row: ProfileRow | undef
 
 type Shared = {
   today: string; gymId: string | null; open: SessionRow | undefined; gyms: GymRow[]; phase: BodyPhase | null;
-  deloads: Array<{ startsOn: string; endsOn: string }>; choices: DayChoices;
+  deloads: Array<{ startsOn: string; endsOn: string }>; choices: DayChoices; checkIns: CheckIns;
   /** Sesión de la que se buscan récords. */
   recordOf: SessionRow | undefined; bodyWeightKg: number | null;
 };
@@ -162,6 +163,7 @@ async function loadExercise(db: MatiasDatabase, planned: PlannedRow, exercise: E
       localDate: s.localDate,
       excluded: unfinished || afterBreak || inDeload(s.localDate),
       declaredFatigue: s.incompleteReason === "FATIGUE",
+      tired: shared.checkIns[s.localDate] === "TIRED",
       sets: own.map((e) => ({ setNumber: e.setNumber, weight: inUnit(e.weight, e.unit), reps: amountOf(e), ...(e.side && { side: e.side }) })),
     };
   };
@@ -177,7 +179,7 @@ async function loadExercise(db: MatiasDatabase, planned: PlannedRow, exercise: E
 
   const ladder: WeightLadder = buildWeightLadder(history, settings?.increment ?? exercise.defaultIncrement ?? null);
   const targetContext: TargetContext = {
-    today, phase: shared.phase, isDeload: inDeload(today),
+    today, phase: shared.phase, isDeload: inDeload(today), fatigue: shared.checkIns[today],
     fallbackHistory: toHistory(here.filter((s) => !sameContext(s))),
     gymReference: elsewhere && awaySet ? { lastWorkWeight: elsewhere.weight, unit: awaySet.unit, gymName: elsewhere.gymName ?? "" } : null,
   };
@@ -292,18 +294,19 @@ function availableWeights(profile: EquipmentProfile | null, step: number, upTo: 
 export async function loadWorkout(db: MatiasDatabase, input: { today: string; routineDayId: string; gymId: string | null; finished?: SessionRow }): Promise<WorkoutExercise[]> {
   const planned = (await db.table<PlannedRow>("routineExercise").where("routineDayId").equals(input.routineDayId).toArray())
     .sort((a, b) => a.position - b.position);
-  const [exercises, open, gyms, phases, deloads, choices, lastWeight] = await Promise.all([
+  const [exercises, open, gyms, phases, deloads, choices, checkIns, lastWeight] = await Promise.all([
     db.table<ExerciseRow, string>("exercise").bulkGet(planned.map((p) => p.exerciseId)),
     openSession(db),
     db.table<GymRow>("gym").toArray(),
     db.table<{ phase: BodyPhase; endedOn: string | null }>("bodyPhase").toArray(),
     db.table<{ startsOn: string; endsOn: string }>("deloadPeriod").toArray(),
     readChoices(db, input.today),
+    readCheckIns(db),
     // La llave natural del peso corporal es la fecha.
     db.table<{ localDate: string; weightKg: number }>("bodyWeightEntry").orderBy("naturalKey").last(),
   ]);
   const shared: Shared = {
-    today: input.today, gymId: input.gymId, open, gyms, deloads, choices, phase: phases.find((p) => p.endedOn === null)?.phase ?? null,
+    today: input.today, gymId: input.gymId, open, gyms, deloads, choices, checkIns, phase: phases.find((p) => p.endedOn === null)?.phase ?? null,
     recordOf: open ?? input.finished, bodyWeightKg: lastWeight?.weightKg ?? null,
   };
   const seen = new Set<string>();

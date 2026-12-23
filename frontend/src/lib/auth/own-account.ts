@@ -12,7 +12,7 @@ async function token(): Promise<string> {
   if (!accessToken) throw new AuthError("SESSION_EXPIRED");
   return accessToken;
 }
-async function remember(change: Partial<Pick<Account, "email" | "displayName">>): Promise<void> {
+async function remember(change: Partial<Pick<Account, "email" | "displayName" | "birthYear">>): Promise<void> {
   const account = await readAccount();
   if (!account) return;
   const next = { ...account, ...change };
@@ -23,6 +23,10 @@ async function remember(change: Partial<Pick<Account, "email" | "displayName">>)
 export async function rename(displayName: string): Promise<void> {
   await call("/v1/me", { accessToken: await token() }, { method: "PATCH", body: JSON.stringify({ displayName }) });
   await remember({ displayName });
+}
+export async function setBirthYear(birthYear: number | null): Promise<void> {
+  await call("/v1/me/birth-year", { accessToken: await token() }, { method: "PUT", body: JSON.stringify({ birthYear }) });
+  await remember({ birthYear });
 }
 export const changePassword = async (current: string, next: string): Promise<void> => provider.changePassword(await token(), current, next);
 export const requestEmail = async (email: string): Promise<void> => provider.requestEmailChange(await token(), email);

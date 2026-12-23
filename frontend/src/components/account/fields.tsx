@@ -30,7 +30,7 @@ export function Form({ busy, error, submit, message, onSubmit, children }: FormP
   );
 }
 
-type FieldProps = { name: string; label: string; type?: string; autoComplete: string; hint?: string; minLength?: number; inputMode?: "numeric"; autoFocus?: boolean; defaultValue?: string; maxLength?: number; pattern?: string };
+type FieldProps = { name: string; label: string; type?: string; autoComplete: string; hint?: string; minLength?: number; inputMode?: "numeric"; autoFocus?: boolean; defaultValue?: string; maxLength?: number; pattern?: string; required?: boolean; min?: number; max?: number };
 export function Field({ label, hint, type = "text", ...input }: FieldProps) {
   const id = useId();
   const [shown, setShown] = useState(false);

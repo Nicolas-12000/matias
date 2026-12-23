@@ -35,8 +35,10 @@ export function PartFilter({ part, onPick }: { part: Group | null; onPick: (part
   );
 }
 
+/** Con pocas filas, la lista al lado dejaría una columna vacía: va debajo (DESIGN.md §4.3). */
+const BESIDE_FROM = 3;
 export const Split = ({ list, children }: { list: ReactNode; children: ReactNode }) => (
-  <div className="grid flex-1 gap-24 expanded:grid-cols-[minmax(0,1fr)_260px] large:grid-cols-[minmax(0,1fr)_340px]"><div className="flex min-w-0 flex-col gap-8">{children}</div>{list}</div>
+  <div className="grid flex-1 gap-24 large:has-[[data-beside]]:grid-cols-[minmax(0,1fr)_340px]"><div className="flex min-w-0 flex-col gap-8">{children}</div>{list}</div>
 );
 
 /** `sets`: series acumuladas, lo que se dibuja mientras no haya cambio que comparar. */
@@ -46,10 +48,11 @@ export type Item = { id: string; name: string; detail?: string; points: Point[];
 export function Inside({ items, current }: { items: Item[]; current?: string }) {
   const change = ({ points }: Item) => (points.length > 1 ? points.at(-1)!.value : null);
   const sorted = [...items].sort((a, b) => (change(b) ?? -Infinity) - (change(a) ?? -Infinity));
+  const beside = items.length >= BESIDE_FROM;
   return (
-    <div className="relative">
-      <div role="group" aria-label={s.inside} className="scroll-pane max-h-[288px] expanded:absolute expanded:inset-0 expanded:max-h-none">
-        <ul className="flex min-h-full flex-col">
+    <div className="relative" data-beside={beside || undefined}>
+      <div role="group" aria-label={s.inside} className={`scroll-pane max-h-[288px] ${beside ? "large:absolute large:inset-0 large:max-h-none" : ""}`}>
+        <ul className={`flex min-h-full flex-col medium:grid medium:grid-cols-[repeat(auto-fill,minmax(240px,1fr))] medium:gap-x-24 ${beside ? "large:flex" : ""}`}>
           {sorted.map((item) => {
             const value = change(item);
             return (

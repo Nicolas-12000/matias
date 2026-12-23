@@ -43,7 +43,7 @@ export function Notices({ className }: { className: string }) {
           <Bell size={24} weight="light" aria-hidden />
           {unread.length > 0 && <span className="absolute top-0 right-0 size-8 rounded-full bg-accent" />}
         </span>
-        {t.title}
+        <span className="medium:max-expanded:sr-only">{t.title}</span>
         {unread.length > 0 && <span className="sr-only">, {interpolate(t.count, { n: unread.length })}</span>}
       </button>
       {open && (

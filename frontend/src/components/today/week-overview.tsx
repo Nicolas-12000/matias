@@ -27,12 +27,12 @@ export function WeekOverview({ data, onPick }: { data: TodayData; onPick: (id: s
               className={`flex h-[60px] min-w-0 flex-1 flex-col items-center justify-center gap-4 rounded-card expanded:h-[72px] expanded:items-start expanded:px-16 expanded:hover:bg-surface-2 border transition-colors duration-[120ms] active:bg-surface-2 ${d.id === data.day?.id ? "border-accent" : "border-border"} ${done ? "bg-surface" : d.kind === "REST" ? "rest-hatch" : "bg-surface"}`}
             >
               <span className={`rounded-field px-4 text-label ${d.dayOfWeek === now ? "text-text underline decoration-2 underline-offset-4" : "text-text-muted"} ${!done && d.kind === "REST" ? "bg-bg" : ""} expanded:-mx-4`}><span aria-hidden className="expanded:hidden">{es.app.daysShort[d.dayOfWeek - 1]}</span><span className="hidden expanded:inline">{day}</span></span>
-              <span className="flex h-16 max-w-full items-center text-caption text-text-muted">{done ? <Check size={16} weight="bold" className="text-success" aria-hidden /> : d.kind === "WORKOUT" ? <span className="expanded:hidden">{d.exercises}</span> : null}<span className={`hidden max-w-full truncate expanded:inline ${done ? "ml-4" : ""}`}>{detail(d)}</span></span>
+              <span className="flex h-16 max-w-full items-center text-caption text-text-muted">{done ? <Check size={16} weight="bold" className="text-success" aria-hidden /> : d.kind === "WORKOUT" ? <span className="expanded:hidden">{d.exercises}</span> : null}<span className={`hidden max-w-full truncate ${done ? "ml-4 large:inline" : "expanded:inline"}`}>{detail(d)}</span></span>
             </button>
           );
         })}
       </div>
-      <p className="flex justify-between gap-12 text-caption text-text-muted"><span>{interpolate(t.progress, data.week)}</span><span className="large:hidden"><SavedWhere /></span></p>
+      <div className="flex items-center justify-between gap-12 text-caption text-text-muted"><span>{interpolate(t.progress, data.week)}</span><SavedWhere /></div>
     </section>
   );
 }

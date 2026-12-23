@@ -78,7 +78,7 @@ export function Editor({ routine, onCreate }: { routine: RoutineView; onCreate?:
       {!athlete && <LastChange />}
       <WeekStrip days={days} selected={day.id} onSelect={setSelected} />
       <WeekBoard days={days} selected={day.id} onSelect={setSelected} />
-      <div className="flex flex-col gap-24 expanded:flex-row expanded:items-start">
+      <div className="flex flex-col gap-24 expanded:flex-row large:items-start">
         <DayEditor key={day.id} day={day} days={days} />
         <div className="shrink-0 expanded:w-[300px] large:w-[340px]"><WeekVolume days={days} /></div>
       </div>

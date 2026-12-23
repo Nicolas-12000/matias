@@ -3,6 +3,7 @@
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { newId, openDatabase, writeEntity, type MatiasDatabase, type WritableEntity } from "./index";
+import { saveCheckIn } from "./check-in";
 import { acceptOffer, discardSession, loadWorkout, logSet, removeSet, restoreWarmups, skipWarmups, type LogSet } from "./workout";
 
 const TODAY = "2026-12-21";
@@ -66,6 +67,14 @@ describe("loadWorkout", () => {
     expect(bench!.rows.map((r) => [r.weight, r.goal])).toEqual([[65, 8], [65, 8], [65, 8]]);
     expect(bench!.rows[0]!.previous).toEqual({ weight: 60, unit: "KG", amount: 12 });
     expect(bench!.warmups.map((w) => [w.weight, w.reps])).toEqual([[25, 8], [35, 5], [50, 3]]);
+  });
+
+  it("a tired day holds the weight, and changing the answer changes the suggestion (P46)", async () => {
+    await pastSession("2026-12-14", BENCH, [[60, 12], [60, 12], [60, 12]]);
+    await saveCheckIn(db, TODAY, "TIRED");
+    expect((await load())[0]!.target.reason).toBe("HOLD");
+    await saveCheckIn(db, TODAY, "NORMAL");
+    expect((await load())[0]!.target.reason).toBe("INCREASE");
   });
 
   it("calibrates the next set of a first session (P22)", async () => {

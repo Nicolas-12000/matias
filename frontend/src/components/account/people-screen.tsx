@@ -7,10 +7,10 @@ import { CaretRight } from "@phosphor-icons/react/dist/ssr/CaretRight";
 import { Plus } from "@phosphor-icons/react/dist/ssr/Plus";
 import { es, interpolate } from "@matias/i18n";
 import { newId } from "@matias/local-db";
-import { notFound } from "next/navigation";
 import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
-import { BackLink } from "@/components/ui/back-link";
+import { AdminPage } from "@/components/admin/admin-page";
 import { Button } from "@/components/ui/button";
+import { Initial } from "@/components/ui/initial";
 import { Segmented } from "@/components/ui/choice";
 import { Sheet } from "@/components/ui/sheet";
 import type { Invite, Person } from "@/lib/auth/admin";
@@ -24,32 +24,23 @@ const inputClass = "min-h-touch rounded-field border border-border bg-surface px
 // Solo quien administra descarga esto, y solo al entrar aquí.
 const api = () => import("@/lib/auth/admin");
 
-/** Quien no administra ve lo mismo que en una dirección que no existe (REQ-ACCOUNT-9). */
 export function PeopleScreen() {
   const { account } = useSyncState();
-  if (account === undefined) return null;
-  if (account?.role !== "ADMIN") notFound();
-  return <People own={account.email} />;
+  return <People own={account?.email ?? ""} admin={account?.role === "ADMIN"} />;
 }
 
-function People({ own }: { own: string }) {
+function People({ own, admin }: { own: string; admin: boolean }) {
   const [people, setPeople] = useState<Person[] | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [inviting, setInviting] = useState(false);
   const [picked, setPicked] = useState<Person | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const load = useCallback(() => api().then((a) => a.listPeople()).then((list) => { setPeople(list); setFailure(null); }, (e) => setFailure(errorText(e, t.failed))), []);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { if (admin) void load(); }, [admin, load]);
   const done = (message: string) => { setNotice(message); setInviting(false); setPicked(null); void load(); };
 
   return (
-    <div className="flex w-full max-w-[720px] flex-col gap-24">
-      <BackLink href="/app/profile" name={es.profile.title} />
-      <header className="flex flex-col gap-8">
-        <h1 className="text-title-1">{t.title}</h1>
-        <p className="max-w-[60ch] text-text-muted">{t.intro}</p>
-      </header>
-      <Button className="self-start" onClick={() => setInviting(true)}><Plus size={16} aria-hidden />{t.invite}</Button>
+    <AdminPage title={t.title} intro={t.intro} action={<Button className="shrink-0" onClick={() => setInviting(true)}><Plus size={16} aria-hidden />{t.invite}</Button>}>
       {notice && <p role="status" className="text-success">{notice}</p>}
       {failure && <div role="alert" className="flex flex-wrap items-center gap-16"><p className="text-danger">{failure}</p><Button variant="secondary" onClick={() => void load()}>{t.retry}</Button></div>}
       {people && (
@@ -57,10 +48,13 @@ function People({ own }: { own: string }) {
           {people.map((person) => {
             const me = person.email === own;
             const text = (
-              <span className="flex min-w-0 flex-col text-left">
+              <span className="flex min-w-0 items-center gap-12 text-left">
+                <Initial name={person.displayName} />
+                <span className="flex min-w-0 flex-col">
                 <span>{person.displayName}{me && ` (${t.you})`}</span>
                 <span className="truncate text-label font-normal text-text-muted">{person.email}</span>
                 <span className="text-label font-normal text-text-muted">{t.roles[person.role]} · {t.status[person.status]}</span>
+                </span>
               </span>
             );
             return (
@@ -77,7 +71,7 @@ function People({ own }: { own: string }) {
       )}
       {inviting && <InviteSheet onClose={() => setInviting(false)} onDone={done} />}
       {picked && <PersonSheet person={picked} onClose={() => setPicked(null)} onDone={done} />}
-    </div>
+    </AdminPage>
   );
 }
 

@@ -29,7 +29,7 @@ export function ServiceWorker() {
     waiting.postMessage({ type: "SKIP_WAITING" });
   };
   return (
-    <div role="status" className="fixed inset-x-margin bottom-[calc(72px+env(safe-area-inset-bottom))] z-20 mx-auto flex max-w-[480px] items-center gap-8 rounded-card border border-border bg-surface py-4 pr-4 pl-16 expanded:right-margin expanded:bottom-24 expanded:left-auto">
+    <div role="status" className="fixed inset-x-margin bottom-[calc(72px+env(safe-area-inset-bottom))] medium:bottom-24 z-20 mx-auto flex max-w-[480px] items-center gap-8 rounded-card border border-border bg-surface py-4 pr-4 pl-16 expanded:right-margin expanded:bottom-24 expanded:left-auto">
       <p className="mr-auto text-label">{t.text}</p>
       <Button variant="ghost" className="px-12!" onClick={() => setWaiting(null)}>{t.later}</Button>
       <Button onClick={update}>{t.action}</Button>

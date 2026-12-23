@@ -3,7 +3,7 @@
 
 "use client";
 
-import { phaseWeightPace } from "@matias/engine";
+import { DEFAULT_PACE, phaseWeightPace } from "@matias/engine";
 import { es } from "@matias/i18n";
 import { useState } from "react";
 import { LineChart } from "@/components/progress/line-chart";
@@ -28,7 +28,7 @@ const PARTS = [{ id: "CHEST", factor: 1.2 }, { id: "LEGS", factor: 1.1 }, { id: 
 const WEIGHT = every(7, [81.6, 81.3, 80.7, 80.4, 79.8, 79.4, 79, 78.4, 78.1, 77.5, 77.1, 76.6]);
 // La misma cuenta que hace la app en una definición con meta de 74 kg.
 const PLAN = expectedFrom(WEIGHT.map(({ date, value }) => ({ localDate: date, weightKg: value })), { phase: "CUT", startedOn: START }, 74, "", WEIGHT.at(-1)!.date)!;
-const PACE = phaseWeightPace(WEIGHT.map(({ date, value }) => ({ localDate: date, weightKg: value })), "CUT", START, "INTERMEDIATE", WEIGHT.at(-1)!.date);
+const PACE = phaseWeightPace(WEIGHT.map(({ date, value }) => ({ localDate: date, weightKg: value })), "CUT", START, DEFAULT_PACE, WEIGHT.at(-1)!.date);
 const BANDS = [{ from: START, to: shiftDate(WEIGHT.at(-1)!.date, 28), kind: "CUT" as const }];
 type View = keyof typeof t.views;
 const VIEWS = (Object.keys(t.views) as View[]).map((value) => ({ value, label: t.views[value] }));

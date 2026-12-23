@@ -17,7 +17,7 @@ export function WeekVolume({ days }: Pick<RoutineView, "days">) {
   const totals = weeklyEffectiveSets(entries, new Map(items.map(({ exercise }) => [exercise.id, exercise.muscles])));
   const muscles = [...totals].map(([muscle, sets]) => ({ muscle, sets })).sort((a, b) => b.sets - a.sets);
   return (
-    <Panel about={t.title} title={t.title} className="expanded:sticky expanded:top-32">
+    <Panel about={t.title} title={t.title} className="expanded:h-full large:sticky large:top-32 large:h-auto">
       <dl className="grid grid-cols-3 gap-8">
         {([[t.days, workouts.length], [t.exercises, items.length], [t.sets, entries.length]] as const).map(([label, value]) => (
           <div key={label} className="flex flex-col-reverse"><dt className="text-label font-normal text-text-muted">{label}</dt><dd className="text-metric">{value}</dd></div>

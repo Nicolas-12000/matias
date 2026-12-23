@@ -46,6 +46,8 @@ export const account = {
       waiting: "No se pudo conectar. Toca para reintentar", offline: "Sin conexión. Se envían al volver", error: "Toca para reintentar",
       auth: "Tu sesión expiró", update: "Toca para actualizar",
     },
+    action: "Sincronizar datos",
+    brief: { waiting: "Sin conectar. Reintentar", offline: "Sin conexión", error: "Reintentar", auth: "Tu sesión expiró", update: "Actualizar", syncing: "Sincronizando" },
     auth: "Inicia sesión para sincronizar",
     update: "Actualiza la app para seguir sincronizando",
     error: "No pudimos sincronizar. Tus registros siguen guardados aquí.",

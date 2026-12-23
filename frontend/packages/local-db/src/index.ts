@@ -4,6 +4,7 @@
 export { databaseName, openDatabase, STORES_BY_VERSION } from "./db";
 export type { EntityRow, MatiasDatabase, OutboxOperation } from "./db";
 export { newId } from "./ids";
+export { asksCheckIn, readCheckIns, saveCheckIn, setAsksCheckIn } from "./check-in";
 export { adoptDemoData } from "./adopt";
 export { applyPullPage } from "./pull";
 export { dataSchemas, pullResponseSchema, syncChangeSchema } from "./schemas";

@@ -3,12 +3,12 @@
 
 import {
   bodyWeightLookup, bodyWeightTrend, computeLongestStreak, computeStreak, computeWeeklyAdherence, effectiveLoad, EXPECTED_REVIEW_DAYS, estimateOneRepMax, evaluateBodyPhase, phaseWeightPace, relativeStrengthAdjusted, ALLOMETRIC_EXPONENT, STRENGTH_WINDOW_DAYS, medianChangeByWeek, relativeStrength, toKg, weeklyEffectiveSets,
-  type BodyPhase, type BodyWeightTrend, type Muscle, type WeekAdherence, type WeightPace, type WeightUnit,
+  type BodyPhase, type BodyWeightTrend, type Muscle, type WeekAdherence, type PacePreferences, type WeightPace, type WeightUnit,
 } from "@matias/engine";
 import type { ExerciseRow, MatiasDatabase, SessionRow } from "@matias/local-db";
 import Dexie from "dexie";
 import { expectedFrom } from "@/lib/expected";
-import { trainingLevel } from "./training-level";
+import { pacePreferences } from "./training-level";
 import { groupOf, primaryOf, type Group } from "./exercise-data";
 import { shiftDate, weekStart } from "./workout-text";
 
@@ -231,14 +231,14 @@ export function setsSoFar(rows: Array<Pick<OverviewRow, "days">>, today: string)
 
 export type Body = { daily: Point[]; average: Point[]; goal: number | null; trend: BodyWeightTrend; latest: BodyRow | null; bands: Band[]; expected: Point[] | null; pace: Pace | null };
 /** `strengthAlert`: en definición, bajar rápido con la fuerza cayendo manda sobre el mensaje del ritmo. */
-export type Pace = WeightPace & { phase: BodyPhase; strengthAlert: boolean };
+export type Pace = WeightPace & { phase: BodyPhase; strengthAlert: boolean; prefs: PacePreferences };
 
 export async function loadBody(db: MatiasDatabase, { today, range }: { today: string; range: Range }): Promise<Body> {
-  const [entries, goal, phases, level] = await Promise.all([
+  const [entries, goal, phases, prefs] = await Promise.all([
     db.table<BodyRow>("bodyWeightEntry").toArray(),
     db.table<{ targetKg: number }>("weightGoal").toCollection().first(),
     db.table<PhaseRow>("bodyPhase").orderBy("startedOn").toArray(),
-    trainingLevel(db),
+    pacePreferences(db),
   ]);
   entries.sort(byDate);
   const from = since(range, today);
@@ -247,9 +247,9 @@ export async function loadBody(db: MatiasDatabase, { today, range }: { today: st
   const trend = bodyWeightTrend(entries, goal?.targetKg ?? null, today);
   let pace: Pace | null = null;
   if (open) {
-    const own = phaseWeightPace(entries, open.phase, open.startedOn, level, today);
+    const own = phaseWeightPace(entries, open.phase, open.startedOn, prefs, today);
     const strengthAlert = own.state === "FAST" && evaluateBodyPhase("CUT", trend, await adjustedChanges(db, entries, today)).length > 0;
-    pace = { ...own, phase: open.phase, strengthAlert };
+    pace = { ...own, phase: open.phase, strengthAlert, prefs };
   }
   return {
     daily: shown.map((e) => ({ date: e.localDate, value: e.weightKg })),
@@ -257,7 +257,7 @@ export async function loadBody(db: MatiasDatabase, { today, range }: { today: st
     goal: goal?.targetKg ?? null,
     trend,
     latest: entries.at(-1) ?? null,
-    expected: expectedFrom(entries, open, goal?.targetKg ?? null, from, today, level),
+    expected: expectedFrom(entries, open, goal?.targetKg ?? null, from, today, prefs),
     pace,
     bands: phases.map((p) => ({ from: p.startedOn, to: p.endedOn ?? shiftDate(today, EXPECTED_REVIEW_DAYS), kind: p.phase })),
   };

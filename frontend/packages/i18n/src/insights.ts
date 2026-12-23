@@ -84,7 +84,8 @@ export const progress = {
       BULK: {
         IN_RANGE: "Vas a buen ritmo. Tu promedio de esta semana es {avg} kg y subes unos {rate} kg por semana, justo lo esperado en volumen.",
         BELOW: "Estás subiendo más lento de lo esperado en volumen, unos {rate} kg por semana. Si quieres ganar más, puede ayudar comer un poco más.",
-        ABOVE: "Estás subiendo más rápido de lo esperado, unos {rate} kg por semana. A ese ritmo es probable que una parte sea grasa.",
+        WATCHING: "Tu promedio de esta semana es {avg} kg y subes unos {rate} kg por semana. Todavía es pronto para decir si es mucho.",
+        ABOVE: "Llevas tres semanas subiendo más rápido de lo esperado, unos {rate} kg por semana. A ese ritmo es probable que una parte sea grasa.",
         LOSING: "En volumen se espera subir de peso, pero esta semana vas bajando, unos {rate} kg por semana.",
       },
       CUT: {
@@ -126,14 +127,23 @@ export const progress = {
 
 export const profile = {
   coachingDetail: "Dar o recibir acceso a una rutina",
-  peopleDetail: "Invitar, desactivar y borrar cuentas",
+  checkIn: { title: "Preguntarme cómo llego", detail: "Antes de entrenar. Si dices que hay cansancio, ese día no te sugerimos subir." },
   title: "Perfil",
   training: "Tu entrenamiento",
   body: "Tu cuerpo",
   weight: { title: "Peso actual", none: "Sin registrar", log: "Registrar", on: "{kg} kg, el {date}", remind: "Recordarme pesarme", remindDetail: "Una vez por semana, en Hoy" },
-  level: { title: "Tu nivel", options: { BEGINNER: "Principiante", INTERMEDIATE: "Intermedio", ADVANCED: "Avanzado" }, help: "Cambia cuánto se espera que subas en volumen." },
+  level: { title: "Tu nivel", options: { BEGINNER: "Principiante", INTERMEDIATE: "Intermedio", ADVANCED: "Avanzado" }, help: "Si eliges Avanzado, en volumen se espera que subas más despacio." },
   phase: { title: "¿En qué fase estás?", options: { NONE: "Ninguna", CUT: "Definición", MAINTAIN: "Mantener", BULK: "Volumen" },
     help: { NONE: "Elige una y leemos tu progreso según lo que buscas.", CUT: "Mientras bajas de peso, mantener las cargas ya es progreso.", MAINTAIN: "Buscamos que tu fuerza suba con el peso estable.", BULK: "Buscamos que tu fuerza suba junto con tu peso." } },
+  pace: {
+    title: "Tu ritmo por semana", edit: "Cambiar", sheet: "Cambiar tu ritmo por semana",
+    cut: "Bajar {kg} kg por semana", cutGradual: "Bajar de forma gradual", maintain: "Peso estable, hasta {kg} kg de diferencia", maintainSteady: "Peso estable", bulk: "Subir entre {from} y {to} kg por semana", bulkGradual: "Subir de forma gradual",
+    aim: "Tu objetivo: {aim}.",
+    suggested: "Empezar con los valores de", sexes: { GENERAL: "General", MALE: "Hombre", FEMALE: "Mujer" },
+    how: "Son un punto de partida: cambia lo que quieras. Se queda en este dispositivo y no lo ve nadie más.",
+    fields: { cut: "En definición, bajar", maintain: "Al mantener, hasta", from: "En volumen, subir desde", to: "En volumen, subir hasta" }, blank: "Lo que dejes vacío usa el valor sugerido o, si no hay, un rango según tu peso.",
+    invalid: "Escribe un número entre 0,05 y 2, o déjalo vacío.", tooFast: "Más de 1 % de tu peso por semana es muy rápido: escribe {max} kg o menos.", bulkInvalid: "En volumen escribe los dos números, de menor a mayor.",
+  },
   goal: { title: "Peso meta", none: "Sin meta", left: "{kg} kg, te faltan {left}", there: "{kg} kg, ya estás ahí", set: "Definir", edit: "Cambiar", remove: "Quitar meta" },
   deload: { title: "Semana de descarga", none: "Mismo peso y la mitad de las series, para recuperar.", start: "Programar", edit: "Cambiar", end: "Terminar" },
   pause: { title: "Pausa", none: "Viaje o enfermedad: tu racha se congela, no se pierde.", start: "Programar", edit: "Cambiar", end: "Terminar", reason: "Motivo", reasons: { TRAVEL: "Viaje", ILLNESS: "Enfermedad", OTHER: "Otro" } },
@@ -153,8 +163,9 @@ export const profile = {
 
 export const ownAccount = {
   title: "Tu cuenta",
-  name: { title: "Nombre", edit: "Cambiar", sheet: "Cambiar nombre", help: "Así te ve tu entrenador.", save: "Guardar" },
+  name: { title: "Nombre", edit: "Cambiar", sheet: "Cambiar nombre", help: "Así te ven tu entrenador y quien mire una rutina que compartas.", save: "Guardar" },
   email: { title: "Correo", edit: "Cambiar", sheet: "Cambiar correo", field: "Correo nuevo", help: "Te enviamos un código al correo nuevo. Hasta confirmarlo sigues entrando con el actual.", send: "Enviar código", codeHelp: "Escribe el código que llegó a {email}.", confirm: "Confirmar correo" },
+  birth: { title: "Año en que naciste", none: "Opcional", edit: "Cambiar", sheet: "Cambiar tu año de nacimiento", field: "Año", help: "Solo el año, y es opcional: déjalo vacío para quitarlo. Por ahora no cambia ningún cálculo.", save: "Guardar" },
   password: { title: "Contraseña", detail: "Solo tú la sabes", edit: "Cambiar", sheet: "Cambiar contraseña", current: "Contraseña actual", save: "Cambiar contraseña", wrong: "La contraseña actual no es esa." },
   remove: {
     title: "Borrar mi cuenta", detail: "Tu cuenta y todos tus datos. No se puede deshacer.", action: "Borrar", sheet: "¿Borrar tu cuenta?",
@@ -174,4 +185,8 @@ export const push = {
   generic: "¿Qué toca hoy?", genericBody: "Abre la app y míralo.",
 } as const;
 
+export const crash = {
+  title: "Algo se enredó", body: "Fue un problema nuestro, no tuyo. Lo que registraste sigue guardado en este dispositivo.",
+  retry: "Intentar otra vez", home: "Volver a Hoy", code: "Código de soporte: {id}",
+} as const;
 export const notFound = { title: "Por aquí no era", body: "Esta página no existe o cambió de lugar. Matías tampoco la encontró.", home: "Ir al inicio", app: "Abrir la app" } as const;

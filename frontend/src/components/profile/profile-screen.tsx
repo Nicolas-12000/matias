@@ -6,10 +6,12 @@
 import { CaretRight } from "@phosphor-icons/react/dist/ssr/CaretRight";
 import { UserPlus } from "@phosphor-icons/react/dist/ssr/UserPlus";
 import type { BodyPhase, TrainingLevel } from "@matias/engine";
+import { asksCheckIn, setAsksCheckIn } from "@matias/local-db";
 import { es, formatNumber, interpolate } from "@matias/i18n";
 import { Link } from "@/components/ui/link";
 import { lazy, Suspense, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Heatmap } from "@/components/progress/heatmap";
+import { aimText } from "@/components/progress/pace-detail";
 import { LogWeightSheet } from "@/components/progress/weight-sheet";
 import { Benefits } from "@/components/account/benefits";
 import { SignOutSheet } from "@/components/account/account-section";
@@ -26,12 +28,12 @@ import { loadConsistency, type Consistency } from "@/lib/progress-data";
 import { useSyncState } from "@/lib/sync-state";
 import { readTheme, saveTheme, subscribeTheme, type Theme } from "@/lib/theme";
 import { useBusy } from "@/lib/use-busy";
-import { setTrainingLevel, trainingLevel } from "@/lib/training-level";
+import { pacePreferences, setTrainingLevel } from "@/lib/training-level";
 import { setWeighInReminder, weighInReminder } from "@/lib/weigh-in";
 import { formatDate, localDate } from "@/lib/workout-text";
 import { OwnAccountSheet, type AccountSheet } from "@/components/account/own-account";
 import { DailyReminderSetting } from "./daily-reminder";
-import { EraseSheet, GoalSheet, PeriodSheet } from "./profile-sheets";
+import { EraseSheet, GoalSheet, PeriodSheet, PaceSheet } from "./profile-sheets";
 
 const t = es.profile;
 const own = es.ownAccount;
@@ -40,8 +42,9 @@ const InviteSheet = lazy(() => import("@/components/account/people-screen").then
 const LEVELS = (Object.keys(t.level.options) as TrainingLevel[]).map((value) => ({ value, label: t.level.options[value] }));
 type PhaseChoice = keyof typeof t.phase.options;
 const PHASES = (Object.keys(t.phase.options) as PhaseChoice[]).map((value) => ({ value, label: t.phase.options[value] }));
+const PHASES_OPEN: BodyPhase[] = ["CUT", "MAINTAIN", "BULK"];
 const THEMES = (Object.keys(t.theme.options) as Theme[]).map((value) => ({ value, label: t.theme.options[value] }));
-type OpenSheet = AccountSheet | "weight" | "goal" | "erase" | "signOut" | "invite" | PeriodKind | null;
+type OpenSheet = AccountSheet | "weight" | "goal" | "pace" | "erase" | "signOut" | "invite" | PeriodKind | null;
 
 async function download(account: boolean) {
   // Con cuenta, el servidor sabe más que este dispositivo: entrenadores y sus cambios.
@@ -56,8 +59,8 @@ async function download(account: boolean) {
 export function ProfileScreen() {
   const today = localDate();
   const profile = useLive(async (db) => {
-    const [own, consistency, reminds, level, reminder] = await Promise.all([loadProfile(db, today), loadConsistency(db, today), weighInReminder(db), trainingLevel(db), readReminder(db)]);
-    return { ...own, consistency, reminds, level, reminder };
+    const [own, consistency, reminds, pace, reminder, asks] = await Promise.all([loadProfile(db, today), loadConsistency(db, today), weighInReminder(db), pacePreferences(db), readReminder(db), asksCheckIn(db)]);
+    return { ...own, consistency, reminds, pace, reminder, asks };
   }, [today]);
   const theme = useSyncExternalStore(subscribeTheme, readTheme, () => null);
   const [sheet, setSheet] = useState<OpenSheet>(null);
@@ -106,13 +109,20 @@ export function ProfileScreen() {
           </div>
           <div className="flex flex-col gap-12 border-t border-border pt-16 pb-12">
             <h3>{t.level.title}</h3>
-            <div className="@container"><Segmented label={t.level.title} options={LEVELS} value={profile.level} onChange={(level) => void getDb().then((db) => setTrainingLevel(db, level as TrainingLevel))} pairs /></div>
+            <div className="@container"><Segmented label={t.level.title} options={LEVELS} value={profile.pace.level} onChange={(level) => void getDb().then((db) => setTrainingLevel(db, level as TrainingLevel))} pairs /></div>
             <p className="text-label font-normal text-text-muted">{t.level.help}</p>
           </div>
+          <Row title={t.pace.title} detail={(profile.phase ? [profile.phase.phase] : PHASES_OPEN).map((p) => aimText(p, profile.pace)).join(" · ")}>
+            <Button variant="ghost" className="-mr-16" aria-label={t.pace.sheet} onClick={() => setSheet("pace")}>{t.pace.edit}</Button>
+          </Row>
         </Group>
         <Group title={t.training}>
           <PeriodRow kind="deloadPeriod" period={profile.deload} today={today} onEdit={setSheet} />
           <PeriodRow kind="pausePeriod" period={profile.pause} today={today} onEdit={setSheet} />
+          <label className={rowClass}>
+            <RowText title={t.checkIn.title} detail={t.checkIn.detail} />
+            <input type="checkbox" className="size-24 shrink-0" checked={profile.asks} onChange={(e) => { const on = e.target.checked; void getDb().then((db) => setAsksCheckIn(db, on)); }} />
+          </label>
           <LinkRow href="/app/gym" title={t.gym.title} detail={t.gym.detail} />
           <LinkRow href="/app/exercises" title={es.exercises.title} detail={es.exercises.profileDetail} />
         </Group>
@@ -120,12 +130,12 @@ export function ProfileScreen() {
         <div className={locked ? "contents" : "flex flex-col gap-24"}>
           {sync.account && (
             <div id="account" className="scroll-mt-32"><Group title={own.title}>
-              <SyncButton className="flex min-h-[64px] w-full items-center gap-12 border-t border-border py-12 text-left large:hidden" />
               <Row title={own.name.title} detail={sync.account.displayName ?? es.coaching.noName}><Button variant="ghost" className="-mr-16" aria-label={own.name.sheet} onClick={() => openAccount("name")}>{own.name.edit}</Button></Row>
+              <Row title={own.birth.title} detail={sync.account.birthYear?.toString() ?? own.birth.none}><Button variant="ghost" className="-mr-16" aria-label={own.birth.sheet} onClick={() => openAccount("birth")}>{own.birth.edit}</Button></Row>
               <Row title={own.email.title} detail={sync.account.email}><Button variant="ghost" className="-mr-16" aria-label={own.email.sheet} onClick={() => openAccount("email")}>{own.email.edit}</Button></Row>
               <Row title={own.password.title} detail={own.password.detail}><Button variant="ghost" className="-mr-16" aria-label={own.password.sheet} onClick={() => openAccount("password")}>{own.password.edit}</Button></Row>
               <LinkRow href="/app/coaches" title={es.coaching.title} detail={t.coachingDetail} />
-              {sync.account.role === "ADMIN" && <LinkRow href="/app/admin/users" title={es.people.title} detail={t.peopleDetail} />}
+              {sync.account.role === "ADMIN" && <LinkRow href="/app/admin/users" title={es.admin.title} detail={es.admin.detail} />}
               <Row title={es.account.signOut.title} detail={es.account.signOut.body}><Button variant="secondary" onClick={() => setSheet("signOut")}>{es.account.signOut.action}</Button></Row>
               {saved && <p role="status" className="pb-12 text-label text-success">{own.changed}</p>}
             </Group></div>
@@ -141,6 +151,7 @@ export function ProfileScreen() {
           </Group>
           <div id="data" className="scroll-mt-32"><Group title={t.data}>
             <p className="pb-16 text-text-muted">{sync.account ? es.account.dataDetail : es.app.localOnlyDetail}</p>
+            <SyncButton titled className="flex min-h-64 w-full items-center gap-12 border-t border-border py-12 text-left medium:hidden" />
             <Row title={t.export.title} detail={t.export.detail}><Button variant="secondary" busy={exporting} onClick={() => void runExport(async () => { setExportFailed(false); await download(Boolean(sync.account)).catch(() => setExportFailed(true)); })}>{t.export.action}</Button></Row>
             {exportFailed && <p role="alert" className="pb-12 text-label font-normal text-danger">{es.account.errors.OFFLINE}</p>}
             {sync.account && <Row title={own.remove.title} detail={own.remove.detail}><Button variant="danger" className="-mr-16" aria-label={own.remove.title} onClick={() => openAccount("remove")}>{own.remove.action}</Button></Row>}
@@ -151,8 +162,9 @@ export function ProfileScreen() {
       </div>
       {sheet === "weight" && <LogWeightSheet latest={weight?.weightKg ?? null} today={today} onClose={close} />}
       {sheet === "goal" && <GoalSheet goalKg={profile.goalKg} onClose={close} />}
+      {sheet === "pace" && <PaceSheet pace={profile.pace} weightKg={weight?.weightKg ?? null} onClose={close} />}
       {sheet === "signOut" && <SignOutSheet onClose={close} />}
-      {(sheet === "name" || sheet === "email" || sheet === "password" || sheet === "remove") && <OwnAccountSheet kind={sheet} onClose={close} onSaved={() => { setSaved(true); close(); }} />}
+      {(sheet === "name" || sheet === "birth" || sheet === "email" || sheet === "password" || sheet === "remove") && <OwnAccountSheet kind={sheet} onClose={close} onSaved={() => { setSaved(true); close(); }} />}
       {sheet === "invite" && <Suspense fallback={null}><InviteSheet onClose={close} onDone={(message) => { setInvited(message); close(); }} /></Suspense>}
       {sheet === "erase" && <EraseSheet onClose={close} />}
       {(sheet === "deloadPeriod" || sheet === "pausePeriod") && <PeriodSheet kind={sheet} period={sheet === "deloadPeriod" ? profile.deload : profile.pause} today={today} onClose={close} />}

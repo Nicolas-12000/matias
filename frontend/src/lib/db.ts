@@ -50,7 +50,8 @@ export function useLive<T>(query: (db: MatiasDatabase) => Promise<T>, deps: unkn
   // Se abre fuera de la consulta: dentro de una consulta viva Dexie solo deja leer, y abrir siembra el catálogo.
   const open = useGetDb();
   const [db, setDb] = useState<MatiasDatabase>();
-  useEffect(() => { void open().then(setDb); }, [open]);
+  // Si el navegador no deja abrir la base, lo dice la pantalla de error y no una carga eterna.
+  useEffect(() => { open().then(setDb, (error: unknown) => setDb(() => { throw error; })); }, [open]);
   return useLiveQuery(() => (db ? query(db) : undefined), [db, ...deps]);
 }
 

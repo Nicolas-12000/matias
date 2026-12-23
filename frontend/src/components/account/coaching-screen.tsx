@@ -10,7 +10,6 @@ import { Minus } from "@phosphor-icons/react/dist/ssr/Minus";
 import { PencilSimple } from "@phosphor-icons/react/dist/ssr/PencilSimple";
 import { Plus } from "@phosphor-icons/react/dist/ssr/Plus";
 import { ShieldCheck } from "@phosphor-icons/react/dist/ssr/ShieldCheck";
-import { User } from "@phosphor-icons/react/dist/ssr/User";
 import { es, formatNumber, interpolate } from "@matias/i18n";
 import { newId, type ExerciseRow } from "@matias/local-db";
 import { notFound } from "next/navigation";
@@ -18,6 +17,7 @@ import { useCallback, useEffect, useId, useState, type FormEvent, type ReactNode
 import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { Link as NavLink } from "@/components/ui/link";
+import { Initial } from "@/components/ui/initial";
 import { Panel, panelClass } from "@/components/ui/panel";
 import { Sheet } from "@/components/ui/sheet";
 import type { Change, Link } from "@/lib/auth/coaching";
@@ -189,7 +189,7 @@ function Code({ code: { code, expiresAt } }: { code: { code: string; expiresAt: 
 
 const Who = ({ name, title, detail }: { name: string | null; title: string; detail: ReactNode }) => (
   <span className="flex min-w-0 items-center gap-12">
-    <span aria-hidden className="flex size-48 shrink-0 items-center justify-center rounded-full bg-surface-2 font-serif text-title-2">{name?.trim() ? name.trim()[0]!.toUpperCase() : <User size={20} />}</span>
+    <Initial name={name} />
     <span className="flex min-w-0 flex-col"><span className="break-words">{title}</span><span className="flex items-center gap-4 text-label font-normal text-text-muted">{detail}</span></span>
   </span>
 );

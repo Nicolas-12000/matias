@@ -13,7 +13,7 @@ import { useBusy } from "@/lib/use-busy";
 import { EmailField, Field, Form, NewPassword } from "./fields";
 
 const t = es.ownAccount;
-export type AccountSheet = "name" | "email" | "password" | "remove";
+export type AccountSheet = "name" | "birth" | "email" | "password" | "remove";
 const api = () => import("@/lib/auth/own-account");
 
 /** Cambios de la propia cuenta. La contraseña y el correo van directo al proveedor de identidad (ADR-006). */
@@ -35,6 +35,15 @@ export function OwnAccountSheet({ kind, onClose, onSaved }: { kind: AccountSheet
       <Sheet title={t.name.sheet} onClose={onClose}>
         <Form {...form} submit={t.name.save} onSubmit={(data) => act((a) => a.rename(data.name!.trim()))}>
           <Field name="name" label={t.name.title} hint={t.name.help} autoComplete="name" defaultValue={account.displayName ?? ""} maxLength={60} pattern=".*\S.*" />
+        </Form>
+      </Sheet>
+    );
+  }
+  if (kind === "birth") {
+    return (
+      <Sheet title={t.birth.sheet} onClose={onClose}>
+        <Form {...form} submit={t.birth.save} onSubmit={(data) => act((a) => a.setBirthYear(data.year ? Number(data.year) : null))}>
+          <Field name="year" label={t.birth.field} hint={t.birth.help} type="number" inputMode="numeric" autoComplete="bday-year" required={false} min={1900} max={new Date().getFullYear()} defaultValue={account.birthYear?.toString() ?? ""} />
         </Form>
       </Sheet>
     );

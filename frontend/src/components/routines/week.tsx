@@ -17,7 +17,7 @@ const summary = (day: Day) => {
 /** La semana de un vistazo: el descanso va rayado, el entreno lleno (DESIGN.md §6.2). */
 export function WeekStrip({ days, selected, onSelect }: Props) {
   return (
-    <nav aria-label={es.routines.dayPicker} className="flex gap-4 large:hidden">
+    <nav aria-label={es.routines.dayPicker} className="flex gap-4 medium:hidden">
       {days.map((day) => {
         const current = day.id === selected;
         return (
@@ -38,10 +38,10 @@ export function WeekStrip({ days, selected, onSelect }: Props) {
 /** Más filas romperían el alto común de las columnas: el resto se cuenta y se ve al abrir el día. */
 const BOARD_ROWS = 6;
 
-/** La semana completa en pantallas grandes: cada día con sus ejercicios. El descanso ocupa menos. */
+/** La semana completa desde tablet: cada día con sus ejercicios. En una fila si caben los siete; si no, cuatro arriba y tres abajo. */
 export function WeekBoard({ days, selected, onSelect }: Props) {
   return (
-    <nav aria-label={es.routines.dayPicker} className="hidden min-h-[280px] gap-8 large:flex">
+    <nav aria-label={es.routines.dayPicker} className="hidden gap-8 medium:flex medium:flex-wrap large:min-h-[280px] large:flex-nowrap">
       {days.map((day) => {
         const current = day.id === selected;
         const rest = day.kind === "REST";
@@ -49,7 +49,7 @@ export function WeekBoard({ days, selected, onSelect }: Props) {
         return (
           <button
             key={day.id} type="button" aria-current={current ? "true" : undefined} onClick={() => onSelect(day.id)}
-            className={`flex min-w-0 flex-col gap-12 rounded-card border p-12 text-left ${rest ? "rest-hatch flex-[2]" : "flex-[3] bg-surface"} ${current ? "border-accent" : "border-border"}`}
+            className={`flex min-w-0 flex-col gap-12 rounded-card border p-12 text-left min-h-[136px] flex-[1_1_22%] ${rest ? "rest-hatch large:flex-[2]" : "bg-surface large:flex-[3]"} ${current ? "border-accent" : "border-border"}`}
           >
             <span className="sr-only">{dayName(day)}, {day.title || summary(day)}</span>
             <span aria-hidden className={`flex max-w-full flex-col ${rest ? "self-start rounded-field bg-bg px-4" : ""}`}>

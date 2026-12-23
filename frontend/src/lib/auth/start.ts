@@ -32,7 +32,7 @@ export const openApp = () => location.replace("/app");
 /** Guarda quién entró. Devuelve si este navegador tiene datos de antes, sin cuenta. */
 export async function enter(tokens: Tokens, me: Me, email: string): Promise<boolean> {
   session.use(tokens);
-  await saveAccount({ userId: me.id, email, displayName: me.displayName ?? null, role: me.role, refreshToken: tokens.refreshToken });
+  await saveAccount({ userId: me.id, email, displayName: me.displayName ?? null, birthYear: me.birthYear ?? null, role: me.role, refreshToken: tokens.refreshToken });
   // Sin esto el navegador puede borrar la base si le falta espacio (AGENTS.md §7).
   await navigator.storage?.persist?.().catch(() => false);
   if (!(await Dexie.exists(databaseName(null)))) return false;

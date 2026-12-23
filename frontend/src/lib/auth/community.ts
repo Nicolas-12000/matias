@@ -14,8 +14,8 @@ async function routines(path: string, init?: RequestInit): Promise<Response> {
   return call(`/v1/routines${path}`, { accessToken }, init);
 }
 
-export const listPublic = async (cursor: string | null): Promise<Schemas["PublicRoutinePage"]> =>
-  (await routines(`/public${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`)).json() as Promise<Schemas["PublicRoutinePage"]>;
+export const listPublic = async (search: string, cursor: string | null): Promise<Schemas["PublicRoutinePage"]> =>
+  (await routines(`/public?${new URLSearchParams({ ...(search && { q: search }), ...(cursor && { cursor }) })}`)).json() as Promise<Schemas["PublicRoutinePage"]>;
 export const getPublic = async (id: string): Promise<Schemas["RoutineDetail"]> => (await routines(`/public/${id}`)).json() as Promise<Schemas["RoutineDetail"]>;
 
 /** Copia y la trae a este dispositivo. Si no había ninguna en uso, queda en uso. */

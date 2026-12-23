@@ -32,6 +32,7 @@ export const app = {
 } as const;
 
 export const today = {
+  checkIn: { title: "¿Cómo llegas hoy?", options: { GOOD: "Bien", NORMAL: "Normal", TIRED: "Con cansancio" }, tired: "Hoy mantenemos los pesos. La próxima vez seguimos subiendo." },
   note: "Clave",
   title: "Hoy",
   changeDay: "Cambiar",
@@ -125,7 +126,7 @@ export const routines = {
   title: "Rutinas",
   mine: {
     open: "Mis rutinas", title: "Mis rutinas", community: "Comunidad",
-    help: "Entrenas con una a la vez. Si la haces pública, otras personas ven su nombre, días, ejercicios, series y claves, y pueden copiarla. Nunca tus pesos, tu historial ni tu peso corporal.",
+    help: "Entrenas con una a la vez. Si la haces pública, otras personas ven tu nombre y el de la rutina, sus días, ejercicios, series y claves, y pueden copiarla. Nunca tus pesos, tu historial ni tu peso corporal.",
     inUse: "En uso", use: "Usar", state: { PRIVATE: "Privada: solo la ves tú", PUBLIC: "Pública: otras personas pueden verla y copiarla" }, publish: "Hacer pública", unpublish: "Hacer privada", useOf: "Usar {name}",
     duplicate: "Duplicar", copyName: "Copia de {name}",
     remove: "Borrar", sure: "Sí, borrar", removeHelp: "Los entrenos que hiciste con ella se quedan en tu historial.",
@@ -136,7 +137,9 @@ export const routines = {
   community: {
     title: "Comunidad", help: "Rutinas que otras personas decidieron compartir. Al copiar una, la copia es tuya y puedes cambiarla.",
     empty: "Todavía nadie ha compartido una rutina. La tuya puede ser la primera: márcala como pública en Mis rutinas.",
-    trains: "Entrenas {days}", moreMuscles: "+{n}", see: "Ver y copiar", more: "Ver más", loading: "Cargando…",
+    trains: "Entrenas {days}", moreMuscles: "+{n}", see: "Ver y copiar", seeOnly: "Ver rutina", by: "De {name}", byNobody: "Sin nombre", yours: "Tuya",
+    search: "Buscar por nombre", noMatch: "Ninguna rutina se llama «{name}».",
+    share: { title: "¿Y la tuya?", body: "Hazla pública en Mis rutinas y aparece aquí, con tu nombre.", action: "Ir a mis rutinas" }, more: "Ver más", loading: "Cargando…",
     line: "{sets} × {min}–{max}", emptyDay: "Sin ejercicios",
     copy: "Copiar a mis rutinas", copied: "Listo, ya está en tus rutinas.", goMine: "Ir a mis rutinas",
     failed: "No se pudo cargar. Revisa tu conexión e inténtalo otra vez.", retry: "Reintentar",
@@ -263,6 +266,22 @@ export const gym = {
     PLATE_DUPLICATE: "Ese disco ya está en la lista.",
     BAR_OUT_OF_RANGE: "La barra debe pesar entre 0 y 50.",
     LAST_PLATE: "Deja al menos un disco marcado.",
+  },
+} as const;
+
+export const admin = {
+  title: "Administración", detail: "Personas, catálogo y rutinas públicas",
+  tabs: { people: "Personas", catalog: "Catálogo", routines: "Rutinas públicas" },
+  catalog: {
+    intro: "Los ejercicios que ven todas las personas.", create: "Agregar al catálogo", createHelp: "Lo verán todas las personas que usan la app.",
+    show: "Qué mostrar", active: "En uso", archived: "Archivados", count: "{n} ejercicios", countOne: "1 ejercicio", none: "No hay ejercicios aquí.",
+    archive: "Archivar", archiveHelp: "Deja de aparecer para rutinas nuevas. Quien ya lo usa lo conserva, con su historial. Todavía no se puede desarchivar.", archiveSure: "Sí, archivar", isArchived: "Archivado",
+    created: "{name} ya está en el catálogo.", saved: "{name} quedó actualizado.", archivedDone: "{name} quedó archivado.",
+  },
+  routines: {
+    intro: "Lo que se ve en Comunidad. Si algo no debería estar ahí, sácalo.",
+    empty: "Nadie ha compartido una rutina todavía.",
+    unpublish: "Sacar de Comunidad", unpublishHelp: "Vuelve a ser privada. Su dueño la conserva, y las copias que otras personas hicieron se quedan.", unpublishSure: "Sí, sacarla", done: "{name} ya no está en Comunidad.",
   },
 } as const;
 

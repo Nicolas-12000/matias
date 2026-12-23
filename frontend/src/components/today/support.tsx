@@ -16,7 +16,7 @@ import { localDate } from "@/lib/workout-text";
 const s = es.progress.strength;
 const RECENT = 4;
 
-/** Panel de apoyo en pantallas grandes: cómo viene este ejercicio y los últimos entrenos (DESIGN.md §4.3). */
+/** Panel de apoyo desde tablet, debajo o al lado: cómo viene este ejercicio y los últimos entrenos (DESIGN.md §4.3). */
 export function Support({ exercise }: { exercise: { id: string; name: string } | null }) {
   const today = localDate();
   const id = exercise?.id ?? null;
@@ -32,7 +32,7 @@ export function Support({ exercise }: { exercise: { id: string; name: string } |
   const points = strength?.points ?? [];
   const mark = strength?.exercise?.unit ?? "KG";
   return (
-    <aside className="hidden w-[340px] shrink-0 flex-col gap-24 large:flex">
+    <aside className="hidden gap-24 medium:grid medium:grid-cols-[repeat(auto-fit,minmax(280px,1fr))] large:flex large:w-[340px] large:shrink-0 large:flex-col">
       {name && (
         <Panel about={s.title} title={strength ? strengthTitle(strength) : name}>
           {points.length > 0 && <p className="-mb-12 text-label text-text-muted">{s.marks[mark]}</p>}

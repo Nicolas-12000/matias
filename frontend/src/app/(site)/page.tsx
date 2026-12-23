@@ -13,16 +13,13 @@ import { HeroDemo } from "@/components/site/hero-demo";
 import { ProgressionDemo } from "@/components/site/progression-demo";
 import { ProgressDemo } from "@/components/site/progress-demo";
 import { BraidRule, siteWidth } from "@/components/site/site-chrome";
+import { InviteNote, StartLink } from "@/components/site/session-links";
 import { WarmupDemo } from "@/components/site/warmup-demo";
 import { WeekGrid } from "@/components/site/week-grid";
 import { SITE_URL } from "@/lib/site";
 
 const t = es.site;
 export const metadata: Metadata = { title: { absolute: `${es.app.name} · ${t.hero.title}` }, description: es.app.description };
-
-const StartLink = ({ className = "" }: { className?: string }) => (
-  <Link href="/app" className={`braided inline-flex min-h-[56px] items-center justify-center rounded-card bg-accent px-32 text-body text-accent-contrast active:opacity-80 ${className}`}>{t.start}</Link>
-);
 
 export default function Home() {
   return (
@@ -36,7 +33,7 @@ export default function Home() {
           <h1 className="max-w-[18ch] font-serif text-display expanded:text-hero">{t.hero.title}</h1>
           <p className="max-w-[44ch] text-text-muted expanded:text-title-2 expanded:font-normal">{t.hero.body}</p>
           <StartLink />
-          <p className="max-w-[44ch] text-label font-normal text-text-muted">{t.invite}</p>
+          <InviteNote className="max-w-[44ch] text-label font-normal text-text-muted" />
         </div>
         <div className="flex justify-center expanded:justify-end"><HeroDemo /></div>
       </section>

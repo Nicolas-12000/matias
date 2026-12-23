@@ -98,18 +98,21 @@ export type MatiasDatabase = Dexie & {
   meta: Table<MetaRow, string>;
   // La demo no encola operaciones (sync apagado); al adoptarla se generan desde las filas.
   queueOperations: boolean;
+  // Dueño de la base; null en la demo.
+  ownerId: string | null;
 };
 
 // Una base por persona: iniciar sesión con otra cuenta nunca lee la anterior (plan: caché por usuario).
 export { databaseName } from "./database-name";
 
-export function openDatabase(name: string, options: { queueOperations?: boolean } = {}): MatiasDatabase {
+export function openDatabase(name: string, options: { queueOperations?: boolean; ownerId?: string } = {}): MatiasDatabase {
   const db = new Dexie(name) as MatiasDatabase;
   STORES_BY_VERSION.forEach((stores, index) => {
     const version = db.version(index + 1).stores(stores);
     if (index === 1) version.upgrade(upgradeToV2);
   });
   db.queueOperations = options.queueOperations ?? true;
+  db.ownerId = options.ownerId ?? null;
   return db;
 }
 

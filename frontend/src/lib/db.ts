@@ -19,10 +19,10 @@ export async function openDemo(): Promise<MatiasDatabase> {
   return db;
 }
 
-export const openAccountDb = (userId: string): Promise<MatiasDatabase> => openWithCatalog(databaseName(userId));
+export const openAccountDb = (userId: string): Promise<MatiasDatabase> => openWithCatalog(databaseName(userId), userId);
 
-export async function openWithCatalog(name: string): Promise<MatiasDatabase> {
-  const db = openDatabase(name);
+export async function openWithCatalog(name: string, ownerId?: string): Promise<MatiasDatabase> {
+  const db = openDatabase(name, { ownerId });
   // Solo la primera vez: después el catálogo es el del servidor, con lo que el admin haya cambiado.
   if ((await db.table("exercise").count()) === 0) await seedCatalog(db);
   return db;

@@ -122,3 +122,25 @@ describe("push payloads", () => {
     expect(exerciseOp?.payload).toHaveProperty("name", "Mi ejercicio");
   });
 });
+
+describe("weight goal", () => {
+  it("always travels with the owner's id: the server rejects any other", async () => {
+    const owner = newId();
+    const mine = openDatabase(`user-${newId()}`, { ownerId: owner });
+    await writeEntity(demo, { opId: newId(), entity: "weightGoal", entityId: newId(), data: { targetKg: 70 }, now: T1 });
+    await adoptDemoData(demo, mine, newId);
+    await writeEntity(mine, { opId: newId(), entity: "weightGoal", entityId: newId(), data: { targetKg: 72 }, now: T2 });
+    // Repetirla no pisa la meta más reciente de la cuenta.
+    expect(await adoptDemoData(demo, mine, newId)).toBe(0);
+    expect((await takeBatch(mine, 100)).map((op) => op.entityId)).toEqual([owner, owner]);
+    expect(await mine.table("weightGoal").toArray()).toMatchObject([{ id: owner, targetKg: 72 }]);
+  });
+
+  it("keeps the choices of this device unless the account already has its own", async () => {
+    await demo.meta.bulkPut([{ key: "trainingLevel", value: "ADVANCED" }, { key: "asksCheckIn", value: true }]);
+    await user.meta.put({ key: "trainingLevel", value: "BEGINNER" });
+    await adoptDemoData(demo, user, newId);
+    expect((await user.meta.get("trainingLevel"))?.value).toBe("BEGINNER");
+    expect((await user.meta.get("asksCheckIn"))?.value).toBe(true);
+  });
+});

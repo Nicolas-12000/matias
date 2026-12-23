@@ -24,12 +24,15 @@ const WEEK = 7;
 const PRESET_OPTIONS = PRESETS.map((days) => ({ value: String(days.length), label: interpolate(t.setup.preset, { n: days.length }) }));
 
 /** Primera vez: solo los días. Todo lo demás tiene un valor que sirve y se cambia después. */
-export function RoutineSetup() {
+export function RoutineSetup({ onDone }: { onDone?: () => void } = {}) {
+  // Desde «Mis rutinas» ya hay una: no se repiten la bienvenida ni el peso.
+  const another = onDone !== undefined;
   const [days, setDays] = useState<ReadonlySet<number>>(new Set(PRESETS[0]));
   const [name, setName] = useState<string>(t.setup.defaultName);
   const [weight, setWeight] = useState("");
   const [badWeight, setBadWeight] = useState(false);
   const [missing, setMissing] = useState(false);
+  const [openWorkout, setOpenWorkout] = useState(false);
   const [busy, run] = useBusy();
   const id = useId();
   const choose = (next: ReadonlySet<number>) => { setDays(next); setMissing(false); };
@@ -44,7 +47,9 @@ export function RoutineSetup() {
     if (weight.trim() && (kg === null || kg < MIN_KG || kg > MAX_KG)) { setBadWeight(true); return; }
     void run(async () => {
       if (kg !== null) await write("bodyWeightEntry", newId(), { localDate: localDate(), weightKg: Math.round(kg * 10) / 10 });
-      await createRoutine(await getDb(), name.trim() || t.setup.defaultName, days);
+      const created = await createRoutine(await getDb(), name.trim() || t.setup.defaultName, days, { another });
+      if (another && !created) setOpenWorkout(true);
+      else onDone?.();
     });
   };
   return (
@@ -53,9 +58,9 @@ export function RoutineSetup() {
       onSubmit={(e) => { e.preventDefault(); if (!busy) create(); }}
     >
       <header className="flex flex-col gap-12 expanded:self-end">
-        <Matias size={96} className="mb-12 hidden expanded:block" />
+        {another ? <Button variant="ghost" className="-ml-16 self-start" onClick={onDone}>{t.mine.cancel}</Button> : <Matias size={96} className="mb-12 hidden expanded:block" />}
         <h1 className="text-title-1 expanded:text-display">{t.setup.title}</h1>
-        <p className="max-w-[48ch] text-text-muted">{es.today.noRoutine.body}</p>
+        {!another && <p className="max-w-[48ch] text-text-muted">{es.today.noRoutine.body}</p>}
       </header>
 
       <fieldset className={`${panelClass} flex min-w-0 flex-col gap-16 expanded:row-span-2`} aria-describedby={missing ? `${id}-error` : undefined}>
@@ -89,11 +94,14 @@ export function RoutineSetup() {
           <label htmlFor={id} className="text-label text-text-muted">{t.setup.name}</label>
           <input id={id} value={name} maxLength={200} autoComplete="off" onChange={(e) => setName(e.target.value)} className="min-h-touch rounded-field border border-border bg-surface px-12" />
         </div>
-        <div className="flex flex-col gap-4">
-          <label htmlFor={`${id}-weight`} className="text-label text-text-muted">{t.setup.weight}</label>
-          <input id={`${id}-weight`} value={weight} inputMode="decimal" maxLength={6} autoComplete="off" aria-invalid={badWeight || undefined} aria-describedby={`${id}-weight-help`} onChange={(e) => { setWeight(e.target.value); setBadWeight(false); }} className="min-h-touch rounded-field border border-border bg-surface px-12" />
-          <p id={`${id}-weight-help`} role={badWeight ? "alert" : undefined} className={`text-label font-normal ${badWeight ? "text-danger" : "text-text-muted"}`}>{badWeight ? es.progress.body.invalid : t.setup.weightHelp}</p>
-        </div>
+        {!another && (
+          <div className="flex flex-col gap-4">
+            <label htmlFor={`${id}-weight`} className="text-label text-text-muted">{t.setup.weight}</label>
+            <input id={`${id}-weight`} value={weight} inputMode="decimal" maxLength={6} autoComplete="off" aria-invalid={badWeight || undefined} aria-describedby={`${id}-weight-help`} onChange={(e) => { setWeight(e.target.value); setBadWeight(false); }} className="min-h-touch rounded-field border border-border bg-surface px-12" />
+            <p id={`${id}-weight-help`} role={badWeight ? "alert" : undefined} className={`text-label font-normal ${badWeight ? "text-danger" : "text-text-muted"}`}>{badWeight ? es.progress.body.invalid : t.setup.weightHelp}</p>
+          </div>
+        )}
+        {openWorkout && <p role="alert" className="text-label text-danger">{t.mine.open_workout}</p>}
         <Button type="submit" busy={busy} className="min-h-[56px] text-body!">{t.setup.create}</Button>
       </div>
     </form>

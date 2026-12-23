@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
+// Copyright (c) 2026 Nicolás Alejandro García Pasmiño
+
+"use client";
+
+import type { Schemas } from "@matias/api-client";
+import { es, interpolate } from "@matias/i18n";
+import { newId } from "@matias/local-db";
+import { notFound } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { BackLink } from "@/components/ui/back-link";
+import { Button } from "@/components/ui/button";
+import { Link } from "@/components/ui/link";
+import { panelClass } from "@/components/ui/panel";
+import { Sheet } from "@/components/ui/sheet";
+import { errorText } from "@/lib/error-text";
+import { useSyncState } from "@/lib/sync-state";
+import { useBusy } from "@/lib/use-busy";
+
+const t = es.routines.community;
+const api = () => import("@/lib/auth/community");
+type Summary = Schemas["PublicRoutineSummary"];
+const daysText = (n: number) => (n === 1 ? t.daysOne : interpolate(t.days, { n }));
+
+export function CommunityScreen() {
+  const { account } = useSyncState();
+  if (account === undefined) return null;
+  if (account === null) notFound();
+  return <Community />;
+}
+
+function Community() {
+  const [items, setItems] = useState<Summary[] | null>(null);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [open, setOpen] = useState<Summary | null>(null);
+  const [busy, run] = useBusy();
+  const load = useCallback((from: string | null) => api().then((a) => a.listPublic(from)).then(
+    (page) => { setItems((had) => (from ? [...(had ?? []), ...page.items] : page.items)); setCursor(page.nextCursor ?? null); setFailure(null); },
+    (e) => setFailure(errorText(e, t.failed))), []);
+  useEffect(() => { void load(null); }, [load]);
+  return (
+    <div className="flex w-full max-w-[720px] flex-col gap-24">
+      <BackLink href="/app/routines" name={es.routines.title} />
+      <header className="flex flex-col gap-8">
+        <h1 className="text-title-1">{t.title}</h1>
+        <p className="max-w-[60ch] text-text-muted">{t.help}</p>
+      </header>
+      {failure && <div role="alert" className="flex flex-col items-start gap-8"><p className="text-danger">{failure}</p><Button variant="secondary" busy={busy} onClick={() => void run(() => load(null))}>{t.retry}</Button></div>}
+      {items === null && !failure && <p role="status" className="text-text-muted">{t.loading}</p>}
+      {items?.length === 0 && <p className={`${panelClass} text-text-muted`}>{t.empty}</p>}
+      {items && items.length > 0 && (
+        <ul className="grid gap-12 medium:grid-cols-2">
+          {items.map((r) => (
+            <li key={r.id}>
+              <button type="button" onClick={() => setOpen(r)} className={`${panelClass} flex size-full flex-col items-start gap-4 text-left transition-colors duration-[120ms] hover:border-text-muted`}>
+                <span className="break-words font-serif text-title-2">{r.name}</span>
+                <span className="text-label font-normal text-text-muted">{daysText(r.workoutDays)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {cursor && <Button variant="secondary" className="self-center" busy={busy} onClick={() => void run(() => load(cursor))}>{t.more}</Button>}
+      {open && <Detail routine={open} onClose={() => setOpen(null)} />}
+    </div>
+  );
+}
+
+function Detail({ routine, onClose }: { routine: Summary; onClose: () => void }) {
+  const [detail, setDetail] = useState<Schemas["RoutineDetail"] | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [busy, run] = useBusy();
+  // La llave nace una vez: reintentar no deja dos copias (REQ-ROUTINE-7).
+  const key = useRef("");
+  useEffect(() => { void api().then((a) => a.getPublic(routine.id)).then(setDetail, (e) => setFailure(errorText(e, t.failed))); }, [routine.id]);
+  const copy = () => void run(async () => {
+    key.current ||= newId();
+    try { await (await api()).copyPublic(routine.id, key.current); setCopied(true); setFailure(null); } catch (e) { setFailure(errorText(e, t.failed)); }
+  });
+  return (
+    <Sheet title={routine.name} onClose={onClose}>
+      {failure && <p role="alert" className="text-danger">{failure}</p>}
+      {!detail && !failure && <p role="status" className="text-text-muted">{t.loading}</p>}
+      {detail?.days.filter((d) => d.kind === "WORKOUT").map((day) => (
+        <section key={day.dayOfWeek} className="flex flex-col gap-4 border-t border-border pt-12">
+          <h3 className="text-label">{es.app.days[day.dayOfWeek - 1]}{day.title && ` · ${day.title}`}</h3>
+          {day.exercises.length === 0 && <p className="text-label font-normal text-text-muted">{t.emptyDay}</p>}
+          <ul className="flex flex-col gap-4">
+            {day.exercises.map((e) => (
+              <li key={e.exerciseId} className="flex items-baseline justify-between gap-12">
+                <span className="min-w-0">{e.name}{e.note && <span className="block text-label font-normal text-text-muted">{e.note}</span>}</span>
+                <span className="shrink-0 tabular-nums text-text-muted">{interpolate(t.line, { sets: e.sets, min: e.repMin, max: e.repMax })}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      {detail && (copied
+        ? <div role="status" className="flex flex-col items-start gap-8"><p>{t.copied}</p><Link href="/app/routines" className="outlined inline-flex min-h-touch items-center rounded-card border border-border px-16 text-label">{t.goMine}</Link></div>
+        : <Button busy={busy} onClick={copy}>{t.copy}</Button>)}
+    </Sheet>
+  );
+}

@@ -21,6 +21,8 @@ export async function startSync(): Promise<void> {
   current = { sync, stop: sync.watch() };
 }
 export const syncNow = async (): Promise<void> => current?.sync.run();
+/** Cuando algo nació en el servidor y se quiere ver ya. */
+export const pullNow = async (): Promise<void> => current?.sync.pull();
 
 /** Recarga completa: ninguna pantalla debe quedarse con la base de otra persona en memoria. */
 export const openApp = () => location.replace("/app");

@@ -3,8 +3,8 @@
 
 import { newId, openDatabase, writeEntity, type MatiasDatabase } from "@matias/local-db";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { addExercise, copyDay, createRoutine, loadRoutine, matchesSearch, movePlan, updateDay } from "./routine-data";
-import { deleteExercise, findExercises, saveExercise, type ExerciseInput } from "./exercise-data";
+import { activateRoutine, addExercise, copyDay, createRoutine, duplicateRoutine, listRoutines, loadRoutine, matchesSearch, movePlan, removeRoutine, updateDay, updateRoutine } from "./routine-data";
+import { deleteExercise, exerciseUse, findExercises, saveExercise, type ExerciseInput } from "./exercise-data";
 
 let db: MatiasDatabase;
 beforeEach(() => { db = openDatabase(`matias-${newId()}`, { queueOperations: false }); });
@@ -144,5 +144,56 @@ describe("editing a catalog exercise", () => {
     expect(findExercises(all, "").map((e) => e.id)).toEqual([id]);
     await saveExercise(db, id, press("Mi press"));
     expect(findExercises(await db.table("exercise").toArray(), "")).toHaveLength(2);
+  });
+});
+
+describe("several routines", () => {
+  const names = async () => (await listRoutines(db)).map((r) => `${r.name}${r.isActive ? "*" : ""}`);
+
+  it("a new routine becomes the only active one", async () => {
+    await createRoutine(db, "A", new Set([1]));
+    await createRoutine(db, "B", new Set([2]), { another: true });
+    expect(await names()).toEqual(["B*", "A"]);
+    expect((await loadRoutine(db))!.name).toBe("B");
+    expect(await activateRoutine(db, (await listRoutines(db))[1]!.id)).toBe(true);
+    expect(await names()).toEqual(["A*", "B"]);
+  });
+
+  it("does not switch with a workout open", async () => {
+    await createRoutine(db, "A", new Set([1]));
+    await db.table("workoutSession").add({ id: newId(), status: "IN_PROGRESS" });
+    expect(await createRoutine(db, "B", new Set([2]), { another: true })).toBe(false);
+    expect(await duplicateRoutine(db, (await listRoutines(db))[0]!.id, "Copia")).toBe(true);
+    expect(await activateRoutine(db, (await listRoutines(db))[1]!.id)).toBe(false);
+    expect(await names()).toEqual(["A*", "Copia"]);
+  });
+
+  it("renaming and publishing keep the rest", async () => {
+    await createRoutine(db, "A", new Set([1]));
+    const [{ id }] = (await listRoutines(db)) as unknown as [{ id: string }];
+    await updateRoutine(db, id, { visibility: "PUBLIC" });
+    await updateRoutine(db, id, { name: "Torso" });
+    expect(await db.table("routine").get(id)).toMatchObject({ name: "Torso", visibility: "PUBLIC", isActive: true, copiedFromId: null });
+  });
+
+  it("duplicating copies days and plans with new ids, private and inactive", async () => {
+    const { ids } = await withTwoExercises();
+    const source = (await listRoutines(db))[0]!;
+    await duplicateRoutine(db, source.id, "Copia");
+    expect(await names()).toEqual(["Mi rutina*", "Copia"]);
+    await activateRoutine(db, (await listRoutines(db))[1]!.id);
+    expect(await order()).toEqual(ids);
+    expect(await db.table("routineExercise").count()).toBe(4);
+  });
+
+  it("deletes only an inactive routine, and its plans stop holding exercises", async () => {
+    const { ids } = await withTwoExercises();
+    const first = (await listRoutines(db))[0]!;
+    await removeRoutine(db, first.id);
+    expect(await names()).toEqual(["Mi rutina*"]);
+    await createRoutine(db, "B", new Set([1]), { another: true });
+    await removeRoutine(db, first.id);
+    expect(await names()).toEqual(["B*"]);
+    expect((await exerciseUse(db, ids[0]!)).dayIds).toEqual([]);
   });
 });

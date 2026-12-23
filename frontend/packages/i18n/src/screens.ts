@@ -120,6 +120,24 @@ export const today = {
 
 export const routines = {
   title: "Rutinas",
+  mine: {
+    open: "Mis rutinas", title: "Mis rutinas", community: "Comunidad",
+    help: "Entrenas con una a la vez. Si la haces pública, otras personas ven su nombre, días, ejercicios, series y claves, y pueden copiarla. Nunca tus pesos, tu historial ni tu peso corporal.",
+    inUse: "En uso", use: "Usar", public: "Pública", useOf: "Usar {name}",
+    duplicate: "Duplicar", copyName: "Copia de {name}",
+    remove: "Borrar", sure: "Sí, borrar", removeHelp: "Los entrenos que hiciste con ella se quedan en tu historial.",
+    create: "Nueva rutina", cancel: "Volver a mis rutinas",
+    open_workout: "Termina tu entreno antes de cambiar de rutina.",
+    noneActive: "Elige con cuál vas a entrenar.",
+  },
+  community: {
+    title: "Comunidad", help: "Rutinas que otras personas decidieron compartir. Al copiar una, la copia es tuya y puedes cambiarla.",
+    empty: "Todavía nadie ha compartido una rutina. La tuya puede ser la primera: márcala como pública en Mis rutinas.",
+    daysOne: "1 día de entreno", days: "{n} días de entreno", see: "Ver {name}", more: "Ver más", loading: "Cargando…",
+    line: "{sets} × {min}–{max}", emptyDay: "Sin ejercicios",
+    copy: "Copiar a mis rutinas", copied: "Listo, ya está en tus rutinas.", goMine: "Ir a mis rutinas",
+    failed: "No se pudo cargar. Revisa tu conexión e inténtalo otra vez.", retry: "Reintentar",
+  },
   setup: { title: "Arma tu semana", name: "Nombre de la rutina", defaultName: "Mi rutina", days: "¿Qué días entrenas?", create: "Crear rutina", needDay: "Elige al menos un día.", weight: "Tu peso corporal hoy, en kg (opcional)", weightHelp: "Es el punto de partida para ver tu progreso. Lo cambias cuando quieras.", presets: "Repartos comunes", preset: "{n} días", split: "{days} de entreno, {rest} de descanso" },
   volume: { title: "Lo que suma tu semana", days: "Entrenos", exercises: "Ejercicios", sets: "Series", empty: "Agrega ejercicios y aquí verás cuánto trabaja cada músculo." },
   dayTitle: "Nombre del día",

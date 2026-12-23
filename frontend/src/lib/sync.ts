@@ -53,6 +53,8 @@ export function createSync({ db, transport, session, locks, now = Date.now }: De
 
   return {
     run,
+    /** Trae los cambios aunque se haya preguntado hace poco. */
+    pull(): Promise<void> { lastPull = -Infinity; return run(); },
     /** Empieza a vigilar la cola. Devuelve cómo detenerlo. */
     watch(): () => void {
       let last = 0;

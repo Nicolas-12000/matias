@@ -53,6 +53,9 @@ async function fakeServers(page: Page, { first = false, consented = true, disabl
     if (path === "/v1/coaching/changes") return route.fulfill({ headers: cors, json: { items: [], nextCursor: null } });
     if (path === "/v1/coaching/invite-code") return route.fulfill({ status: 201, headers: cors, json: { code: "ABCD2345", expiresAt: "2026-12-23T12:00:00Z" } });
     if (path === "/v1/coaching/links/l1/accept") { edits.push(request.postDataJSON()); return route.fulfill({ status: 204, headers: cors }); }
+    if (path === "/v1/routines/public") return route.fulfill({ headers: cors, json: { items: [{ id: "r9", name: "Torso y pierna", workoutDays: 2 }] } });
+    if (path === "/v1/routines/public/r9") return route.fulfill({ headers: cors, json: { id: "r9", name: "Torso y pierna", visibility: "PUBLIC", days: [{ dayOfWeek: 1, kind: "WORKOUT", title: "Torso", exercises: [{ exerciseId: "e1", name: "Press de banca", position: 0, sets: 3, repMin: 8, repMax: 12, setScheme: "STRAIGHT", backoffPercent: 10, warmupEnabled: true }] }] } });
+    if (path === "/v1/routines/r9/copy") { edits.push(request.headers()["idempotency-key"]); return route.fulfill({ status: 201, headers: cors, json: { id: "r10", name: "Torso y pierna", visibility: "PRIVATE", days: [] } }); }
     if (path.startsWith("/v1/admin/users")) {
       if (request.method() === "POST") { edits.push(request.postDataJSON(), request.headers()["idempotency-key"]); return route.fulfill({ status: 201, headers: cors, json: {} }); }
       return route.fulfill({ headers: cors, json: { items: [{ id: "s1", email: "beto@example.com", displayName: "Beto", role: "USER", status: "INVITED", createdAt: "2026-12-01T00:00:00Z" }], nextCursor: null } });
@@ -351,4 +354,38 @@ test("a person changes their name, password and email, and deletes the account i
   await expect(page).toHaveURL(/\/app$/);
   expect(server.edits).toContain("DELETE");
   await expect(page.getByRole("link", { name: es.account.signIn }).filter({ visible: true }).first()).toBeVisible();
+});
+
+test("several routines: one in use, publish, a new one, and copy from the community (REQ-ROUTINE)", async ({ page }) => {
+  const server = await fakeServers(page);
+  await signIn(page);
+  await expect(page).toHaveURL(/\/app$/);
+  await createRoutineWithBench(page);
+  const mine = page.getByRole("dialog", { name: "Mis rutinas" });
+  await page.getByRole("button", { name: "Mis rutinas" }).click();
+  await mine.getByRole("button", { name: "Pública" }).click();
+  await expect(mine.getByRole("button", { name: "Pública" })).toHaveAttribute("aria-pressed", "true");
+  // La hoja entra con un fundido: axe mediría el contraste a medio aparecer.
+  await page.waitForTimeout(500);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await mine.getByRole("button", { name: "Nueva rutina" }).click();
+  await page.getByLabel("Nombre de la rutina").fill("Segunda");
+  await page.getByRole("button", { name: "Crear rutina" }).click();
+  await expect(page.getByRole("textbox", { name: "Nombre de la rutina" })).toHaveValue("Segunda");
+  await page.getByRole("button", { name: "Mis rutinas" }).click();
+  await mine.getByRole("button", { name: "Usar Mi rutina" }).click();
+  await expect(mine.getByRole("button", { name: "Usar Segunda" })).toBeVisible();
+  await mine.getByRole("button", { name: "Borrar Segunda" }).click();
+  await mine.getByRole("button", { name: /^Sí, borrar/ }).click();
+  await expect(mine.getByText("Segunda")).toHaveCount(0);
+  await mine.getByRole("link", { name: "Comunidad" }).click();
+  await page.getByRole("button", { name: /Torso y pierna/ }).click();
+  const detail = page.getByRole("dialog", { name: "Torso y pierna" });
+  await expect(detail.getByText("Press de banca")).toBeVisible();
+  // La hoja entra con un fundido: axe mediría el contraste a medio aparecer.
+  await page.waitForTimeout(500);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await detail.getByRole("button", { name: "Copiar a mis rutinas" }).dblclick();
+  await expect(detail.getByRole("status")).toContainText("ya está en tus rutinas");
+  expect(server.calls.filter((c) => c === "POST /v1/routines/r9/copy")).toHaveLength(1);
 });

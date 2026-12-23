@@ -64,7 +64,10 @@ async function writeExercise(db: MatiasDatabase, id: string, { muscle, helpers, 
 /** Lo que se sabe de un ejercicio en esta cuenta: de eso depende qué se puede cambiar. */
 export async function exerciseUse(db: MatiasDatabase, id: string): Promise<{ logged: boolean; dayIds: string[] }> {
   const plans = await db.table<{ exerciseId: string; routineDayId: string }>("routineExercise").filter((p) => p.exerciseId === id).toArray();
-  return { logged: await isUsed(db, id), dayIds: plans.map((p) => p.routineDayId) };
+  // Los días de una rutina borrada quedan para el historial, pero ya no retienen el ejercicio.
+  const days = await db.table<{ id: string; routineId: string }>("routineDay").bulkGet(plans.map((p) => p.routineDayId));
+  const alive = await db.table("routine").bulkGet(days.map((d) => d?.routineId ?? ""));
+  return { logged: await isUsed(db, id), dayIds: plans.flatMap((p, i) => (alive[i] ? [p.routineDayId] : [])) };
 }
 
 export async function deleteExercise(db: MatiasDatabase, id: string): Promise<void> {

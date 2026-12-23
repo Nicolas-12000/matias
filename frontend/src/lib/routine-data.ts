@@ -39,22 +39,77 @@ export async function loadRoutine(db: MatiasDatabase): Promise<RoutineView | nul
   };
 }
 
+export type RoutineRow = { id: string; name: string; visibility: "PRIVATE" | "PUBLIC"; copiedFromId: string | null; isActive: boolean };
+const routines = (db: MatiasDatabase) => db.table<RoutineRow, string>("routine");
+const hasOpenWorkout = async (db: MatiasDatabase) => (await db.table("workoutSession").filter((s) => s.status === "IN_PROGRESS").count()) > 0;
+/** La activa primero; las demás por nombre. */
+export const listRoutines = async (db: MatiasDatabase): Promise<RoutineRow[]> =>
+  (await routines(db).toArray()).sort((a, b) => Number(b.isActive) - Number(a.isActive) || a.name.localeCompare(b.name, "es"));
+
+// Todas con la misma hora: el servidor decide cuál quedó activa con ella (REQ-ROUTINE-2).
+async function deactivateOthers(db: MatiasDatabase, id: string, now: string): Promise<void> {
+  for (const row of await routines(db).filter((r) => r.isActive && r.id !== id).toArray()) {
+    await writeEntity(db, { opId: newId(), entity: "routine", entityId: row.id, data: { ...data(row), isActive: false }, now });
+  }
+}
+
 /** Semana completa de una vez: un doble toque o un cierre a mitad nunca deja media rutina. */
-export function createRoutine(db: MatiasDatabase, name: string, workoutDays: ReadonlySet<number>): Promise<void> {
-  return db.transaction("rw", db.table("routine"), db.table("routineDay"), db.outbox, async () => {
+export function createRoutine(db: MatiasDatabase, name: string, workoutDays: ReadonlySet<number>, { another = false } = {}): Promise<boolean> {
+  return db.transaction("rw", [db.table("routine"), db.table("routineDay"), db.table("workoutSession"), db.outbox], async () => {
     // Sin cuenta el límite es una rutina (AGENTS.md §2, «Demo»).
-    if ((await db.table("routine").count()) > 0) return;
+    if (!another && (await db.table("routine").count()) > 0) return false;
+    // Cambiar de rutina con un entreno abierto lo dejaría sin día (REQ-ROUTINE-3).
+    if (another && (await hasOpenWorkout(db))) return false;
     const routineId = newId();
+    await deactivateOthers(db, routineId, new Date().toISOString());
     await put(db, "routine", routineId, { name, visibility: "PRIVATE", copiedFromId: null, isActive: true });
     for (let day = 1; day <= 7; day += 1) {
       await put(db, "routineDay", newId(), { routineId, dayOfWeek: day, kind: workoutDays.has(day) ? "WORKOUT" : "REST", title: null });
     }
+    return true;
   });
 }
 
-export async function renameRoutine(db: MatiasDatabase, id: string, name: string): Promise<void> {
-  const row = await db.table<{ visibility: string; copiedFromId: string | null; isActive: boolean }>("routine").get(id);
-  if (row) await put(db, "routine", id, { visibility: row.visibility, copiedFromId: row.copiedFromId, isActive: row.isActive, name });
+export function activateRoutine(db: MatiasDatabase, id: string): Promise<boolean> {
+  return db.transaction("rw", db.table("routine"), db.table("workoutSession"), db.outbox, async () => {
+    const row = await routines(db).get(id);
+    if (!row || (await hasOpenWorkout(db))) return false;
+    const now = new Date().toISOString();
+    await deactivateOthers(db, id, now);
+    await writeEntity(db, { opId: newId(), entity: "routine", entityId: id, data: { ...data(row), isActive: true }, now });
+    return true;
+  });
+}
+
+export async function updateRoutine(db: MatiasDatabase, id: string, changes: Partial<Pick<RoutineRow, "name" | "visibility">>): Promise<void> {
+  const row = await routines(db).get(id);
+  if (row) await put(db, "routine", id, { ...data(row), ...changes });
+}
+
+/** Una copia propia, privada y sin usar: se activa cuando se quiera. */
+export function duplicateRoutine(db: MatiasDatabase, id: string, name: string): Promise<boolean> {
+  return db.transaction("rw", db.table("routine"), db.table("routineDay"), db.table("routineExercise"), db.outbox, async () => {
+    if (!(await routines(db).get(id))) return false;
+    const routineId = newId();
+    await put(db, "routine", routineId, { name, visibility: "PRIVATE", copiedFromId: null, isActive: false });
+    for (const day of await db.table<RoutineDay>("routineDay").where("routineId").equals(id).sortBy("dayOfWeek")) {
+      const dayId = newId();
+      await put(db, "routineDay", dayId, { ...data(day), routineId });
+      for (const plan of await db.table<PlannedRow>("routineExercise").where("routineDayId").equals(day.id).sortBy("position")) {
+        await put(db, "routineExercise", newId(), { ...data(plan), routineDayId: dayId });
+      }
+    }
+    return true;
+  });
+}
+
+/**
+ * Solo una que no esté en uso. Se borra la rutina y no sus días: los entrenos ya hechos
+ * siguen sabiendo de qué día eran (REQ-ROUTINE-4).
+ */
+export async function removeRoutine(db: MatiasDatabase, id: string): Promise<void> {
+  if ((await routines(db).get(id))?.isActive !== false) return;
+  await deleteEntity(db, { opId: newId(), entity: "routine", entityId: id, now: new Date().toISOString() });
 }
 
 /** Pasar un día a descanso conserva sus ejercicios: al volver a entreno siguen ahí. */

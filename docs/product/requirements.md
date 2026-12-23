@@ -58,6 +58,16 @@ Story: US-15. Architecture decision: [ADR-001](../adr/ADR-001-offline-first.md) 
 - REQ-SESSION-5: if two devices sync an open session each, the server closes the older one at its last set; no set is lost.
 - REQ-SESSION-6: `INCOMPLETE` and `AUTO_CLOSED` count for progression only in exercises with all their sets, for records with the sets logged, and always for weekly consistency. `DISCARDED` counts for nothing.
 
+## Routines and community (REQ-ROUTINE)
+
+- REQ-ROUTINE-1: with an account a person can keep several routines. Without one (demo) there is only one.
+- REQ-ROUTINE-2: exactly one routine is in use. Activating another, on any device, turns the rest off; the one activated last wins.
+- REQ-ROUTINE-3: the routine in use cannot change while a workout is open.
+- REQ-ROUTINE-4: only a routine that is not in use can be deleted, after asking twice. Past workouts stay in the history, and the deleted routine no longer keeps its exercises from being removed.
+- REQ-ROUTINE-5: each routine is private (default) or public. A public one shows its name, days, exercises, plan and notes, never weights, history or body weight.
+- REQ-ROUTINE-6: a routine can be duplicated; the duplicate is private and not in use.
+- REQ-ROUTINE-7: `/app/routines/community` (signed-in only; otherwise not found) lists public routines, shows one and copies it. Retrying the copy never makes two. The copy is private and editable, and is put in use only when none was.
+
 ## Accounts and closed sign-up (REQ-ACCOUNT)
 
 Stories: US-12, US-13, US-16, US-22. Architecture decision: [ADR-006](../adr/ADR-006-security-model.md).

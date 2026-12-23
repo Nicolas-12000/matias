@@ -108,6 +108,10 @@ class JdbcExerciseRepository implements ExerciseRepository {
 
   static final String NAMES = "SELECT id, name FROM catalog_exercises WHERE id IN (:ids)";
 
+  static final String PRIMARY_MUSCLES =
+      "SELECT exercise_id, muscle FROM catalog_exercise_muscles"
+          + " WHERE exercise_id IN (:ids) AND role = 'PRIMARY'";
+
   static final String PERSONAL_UPDATE =
       """
       UPDATE catalog_exercises
@@ -290,6 +294,21 @@ class JdbcExerciseRepository implements ExerciseRepository {
         .query((rs, row) -> names.put(rs.getObject("id", UUID.class), rs.getString("name")))
         .list();
     return names;
+  }
+
+  @Override
+  public Map<UUID, java.util.Set<Muscle>> primaryMusclesOf(Collection<UUID> exerciseIds) {
+    Map<UUID, java.util.Set<Muscle>> muscles = new HashMap<>();
+    jdbc.sql(PRIMARY_MUSCLES)
+        .param("ids", exerciseIds)
+        .query((rs, row) ->
+            muscles
+                .computeIfAbsent(
+                    rs.getObject("exercise_id", UUID.class),
+                    id -> java.util.EnumSet.noneOf(Muscle.class))
+                .add(Muscle.valueOf(rs.getString("muscle"))))
+        .list();
+    return muscles;
   }
 
   @Override

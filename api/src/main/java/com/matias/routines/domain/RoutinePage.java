@@ -3,7 +3,16 @@
 
 package com.matias.routines.domain;
 
+import com.matias.catalog.api.Muscle;
 import java.util.List;
+import java.util.UUID;
 
 /** Página de la lista pública. nextCursor es null en la última página. */
-public record RoutinePage(List<RoutineSummary> items, String nextCursor) {}
+public record RoutinePage(List<Item> items, String nextCursor) {
+
+  /** Lo que basta para decidir si abrirla: sus días, cuánto trabajo y para qué músculos. */
+  public record Item(
+      UUID id, String name, List<Day> days, int exercises, int sets, List<Muscle> muscles) {}
+
+  public record Day(int dayOfWeek, String title) {}
+}

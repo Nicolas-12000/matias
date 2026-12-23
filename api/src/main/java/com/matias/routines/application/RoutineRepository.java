@@ -4,10 +4,12 @@
 package com.matias.routines.application;
 
 import com.matias.routines.api.TodayPlanLookup;
+import com.matias.routines.domain.PlannedSets;
 import com.matias.routines.domain.RoutineCursor;
 import com.matias.routines.domain.RoutineDetail;
 import com.matias.routines.domain.RoutineSummary;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -18,6 +20,9 @@ public interface RoutineRepository {
 
   /** Rutinas públicas, más recientes primero, después del cursor (o desde el inicio si es null). */
   List<RoutineSummary> findPublicPage(RoutineCursor after, int limit);
+
+  /** Lo planeado en los días de entreno de esas rutinas, en orden de la semana. */
+  List<PlannedSets> plannedSetsOf(Collection<UUID> routineIds);
 
   Optional<RoutineDetail> findPublic(UUID id);
 

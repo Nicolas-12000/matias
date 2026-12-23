@@ -1226,11 +1226,28 @@ components:
             $ref: "#/components/schemas/MuscleEntry"
     PublicRoutineSummary:
       type: object
-      required: [id, name, workoutDays]
+      required: [id, name, workoutDays, days, exercises, sets, muscles]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
         workoutDays: { type: integer, description: Days of kind WORKOUT. }
+        days:
+          type: array
+          description: Only the days of kind WORKOUT, in week order.
+          items:
+            type: object
+            required: [dayOfWeek]
+            properties:
+              dayOfWeek: { type: integer, minimum: 1, maximum: 7, description: Monday is 1. }
+              title: { type: [string, "null"] }
+        exercises: { type: integer, description: Exercises planned in the week. }
+        sets: { type: integer, description: Sets planned in the week. }
+        muscles:
+          type: array
+          description: Primary muscles, the one with the most sets first.
+          items:
+            type: string
+            enum: [CHEST, BACK, SHOULDERS, BICEPS, TRICEPS, FOREARMS, QUADS, HAMSTRINGS, GLUTES, CALVES, ABS]
     PublicRoutinePage:
       type: object
       required: [items]

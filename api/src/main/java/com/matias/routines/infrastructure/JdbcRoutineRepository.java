@@ -8,6 +8,7 @@ import com.matias.routines.api.SetScheme;
 import com.matias.routines.api.TodayPlanLookup;
 import com.matias.routines.api.Visibility;
 import com.matias.routines.application.RoutineRepository;
+import com.matias.routines.domain.PlannedSets;
 import com.matias.routines.domain.RoutineCursor;
 import com.matias.routines.domain.RoutineDay;
 import com.matias.routines.domain.RoutineDetail;
@@ -17,6 +18,7 @@ import com.matias.routines.domain.RoutineSummary;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -33,15 +35,22 @@ class JdbcRoutineRepository implements RoutineRepository {
 
   static final String PUBLIC_PAGE =
       """
-      SELECT r.id, r.name, r.updated_at,
-          (SELECT count(*) FROM routines_days d
-           WHERE d.routine_id = r.id AND d.kind = 'WORKOUT' AND d.deleted_at IS NULL) AS workout_days
+      SELECT r.id, r.name, r.updated_at
       FROM routines r
       WHERE r.visibility = 'PUBLIC' AND r.deleted_at IS NULL
         AND (CAST(:afterAt AS timestamptz) IS NULL
              OR (r.updated_at, r.id) < (CAST(:afterAt AS timestamptz), CAST(:afterId AS uuid)))
       ORDER BY r.updated_at DESC, r.id DESC
       LIMIT :limit
+      """;
+
+  static final String PLANNED =
+      """
+      SELECT d.routine_id, d.day_of_week, d.title, e.exercise_id, e.sets
+      FROM routines_days d
+      LEFT JOIN routines_exercises e ON e.routine_day_id = d.id AND e.deleted_at IS NULL
+      WHERE d.routine_id IN (:ids) AND d.kind = 'WORKOUT' AND d.deleted_at IS NULL
+      ORDER BY d.day_of_week, e.position
       """;
 
   static final String FIND_PUBLIC =
@@ -127,8 +136,21 @@ class JdbcRoutineRepository implements RoutineRepository {
             new RoutineSummary(
                 rs.getObject("id", UUID.class),
                 rs.getString("name"),
-                rs.getInt("workout_days"),
                 rs.getObject("updated_at", OffsetDateTime.class).toInstant()))
+        .list();
+  }
+
+  @Override
+  public List<PlannedSets> plannedSetsOf(Collection<UUID> routineIds) {
+    return jdbc.sql(PLANNED)
+        .param("ids", routineIds)
+        .query((rs, row) ->
+            new PlannedSets(
+                rs.getObject("routine_id", UUID.class),
+                rs.getInt("day_of_week"),
+                rs.getString("title"),
+                rs.getObject("exercise_id", UUID.class),
+                rs.getInt("sets")))
         .list();
   }
 

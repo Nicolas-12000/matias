@@ -33,6 +33,9 @@ public interface ExerciseRepository {
 
   Map<UUID, String> namesOf(Collection<UUID> exerciseIds);
 
+  Map<UUID, java.util.Set<com.matias.catalog.api.Muscle>> primaryMusclesOf(
+      Collection<UUID> exerciseIds);
+
   /** Crea o actualiza un ejercicio PERSONAL del dueño. Gana el clientUpdatedAt más reciente. */
   void upsertPersonal(UUID ownerId, UUID id, Instant clientUpdatedAt, ExerciseDraft draft);
 

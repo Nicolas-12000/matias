@@ -4,6 +4,7 @@
 package com.matias.routines.infrastructure;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.matias.catalog.api.Muscle;
 import com.matias.identity.api.CurrentUserProvider;
 import com.matias.routines.api.DayKind;
 import com.matias.routines.api.SetScheme;
@@ -30,13 +31,28 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/v1/routines")
 class PublicRoutinesController {
 
-  record SummaryBody(UUID id, String name, int workoutDays) {}
+  record SummaryBody(
+      UUID id,
+      String name,
+      int workoutDays,
+      List<RoutinePage.Day> days,
+      int exercises,
+      int sets,
+      List<Muscle> muscles) {}
 
   record PageBody(List<SummaryBody> items, String nextCursor) {
     static PageBody from(RoutinePage page) {
       return new PageBody(
           page.items().stream()
-              .map(s -> new SummaryBody(s.id(), s.name(), s.workoutDays()))
+              .map(s ->
+                  new SummaryBody(
+                      s.id(),
+                      s.name(),
+                      s.days().size(),
+                      s.days(),
+                      s.exercises(),
+                      s.sets(),
+                      s.muscles()))
               .toList(),
           page.nextCursor());
     }

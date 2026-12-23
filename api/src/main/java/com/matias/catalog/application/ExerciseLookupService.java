@@ -28,4 +28,11 @@ class ExerciseLookupService implements ExerciseLookup {
   public java.util.Map<UUID, String> namesOf(java.util.Collection<UUID> exerciseIds) {
     return exerciseIds.isEmpty() ? java.util.Map.of() : repository.namesOf(exerciseIds);
   }
+
+  @Override
+  @Transactional(readOnly = true)
+  public java.util.Map<UUID, java.util.Set<com.matias.catalog.api.Muscle>> primaryMusclesOf(
+      java.util.Collection<UUID> exerciseIds) {
+    return exerciseIds.isEmpty() ? java.util.Map.of() : repository.primaryMusclesOf(exerciseIds);
+  }
 }

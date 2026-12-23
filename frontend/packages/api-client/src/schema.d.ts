@@ -712,6 +712,18 @@ export interface components {
             name: string;
             /** @description Days of kind WORKOUT. */
             workoutDays: number;
+            /** @description Only the days of kind WORKOUT, in week order. */
+            days: {
+                /** @description Monday is 1. */
+                dayOfWeek: number;
+                title?: string | null;
+            }[];
+            /** @description Exercises planned in the week. */
+            exercises: number;
+            /** @description Sets planned in the week. */
+            sets: number;
+            /** @description Primary muscles, the one with the most sets first. */
+            muscles: ("CHEST" | "BACK" | "SHOULDERS" | "BICEPS" | "TRICEPS" | "FOREARMS" | "QUADS" | "HAMSTRINGS" | "GLUTES" | "CALVES" | "ABS")[];
         };
         PublicRoutinePage: {
             items: components["schemas"]["PublicRoutineSummary"][];

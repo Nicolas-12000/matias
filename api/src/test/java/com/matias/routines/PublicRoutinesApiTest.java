@@ -118,6 +118,14 @@ class PublicRoutinesApiTest {
     assertThat(JsonPath.<java.util.List<String>>read(all, "$.items[*].id"))
         .contains(pub.toString())
         .doesNotContain(priv.toString());
+    String mine = "$.items[?(@.id == '" + pub + "')]";
+    assertThat(JsonPath.<java.util.List<Integer>>read(all, mine + ".workoutDays"))
+        .containsExactly(1);
+    assertThat(JsonPath.<java.util.List<String>>read(all, mine + ".days[*].title"))
+        .containsExactly("Upper");
+    assertThat(JsonPath.<java.util.List<Integer>>read(all, mine + ".exercises")).containsExactly(2);
+    assertThat(JsonPath.<java.util.List<Integer>>read(all, mine + ".sets")).containsExactly(6);
+    assertThat(JsonPath.<java.util.List<String>>read(all, mine + ".muscles[*]")).contains("BICEPS");
 
     mvc.perform(get("/v1/routines/public").param("limit", "1").with(user("reader")))
         .andExpect(status().isOk())

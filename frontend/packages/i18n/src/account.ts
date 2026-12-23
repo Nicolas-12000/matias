@@ -1,6 +1,34 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
+/** Comparar el dispositivo con la cuenta y resolver lo que no se guardó (REQ-DATA). */
+export const dataCheck = {
+  title: "Revisar mis datos",
+  intro: "Aquí ves si tu cuenta tiene lo mismo que este dispositivo.",
+  needsAccount: "Sin cuenta tus datos viven solo en este navegador, así que no hay con qué comparar.",
+  checking: "Comparando…",
+  same: "Todo coincide",
+  differs: "Hay diferencias",
+  unknown: "No pudimos comparar",
+  offline: "Necesitas conexión para esto. Lo que registraste sigue guardado aquí.",
+  pending: "Por enviar: {n}. Se envían solos y pueden explicar una diferencia.",
+  again: "Volver a comparar",
+  refetch: "Volver a traer todo",
+  refetchHelp: "Descarga otra vez lo de tu cuenta. No borra nada de este dispositivo.",
+  columns: { kind: "Registro", here: "Aquí", account: "En tu cuenta" },
+  kinds: {
+    workoutSession: "Entrenos", setEntry: "Series", routine: "Rutinas", routineDay: "Días de rutina", routineExercise: "Ejercicios en rutinas",
+    personalExercise: "Ejercicios propios", bodyWeightEntry: "Pesajes", weightGoal: "Peso meta", bodyPhase: "Fases", deloadPeriod: "Semanas de descarga",
+    pausePeriod: "Pausas", gym: "Gimnasios", equipmentProfile: "Equipo", exerciseSettings: "Ajustes de ejercicios", profileSettings: "Ajustes del perfil",
+  },
+  rejected: {
+    title: "No se pudieron guardar", none: "Nada por resolver", noneBody: "Todo lo que enviaste a tu cuenta se guardó.",
+    body: "Siguen en este dispositivo, pero no llegaron a tu cuenta.", deleted: "Borrar: {what}", old: "Un registro anterior",
+    reasons: { VALIDATION_FAILED: "Tiene un dato que tu cuenta no acepta.", RESOURCE_NOT_FOUND: "Depende de algo que tu cuenta no tiene.", SYNC_OPERATION_REJECTED: "Choca con otro registro de tu cuenta." },
+    other: "Tu cuenta no lo aceptó.", on: "{date} · Código {id}", retry: "Reintentar", remove: "Quitar de la lista", retryOne: "Reintentar: {what}", removeOne: "Quitar de la lista: {what}",
+  },
+} as const;
+
 /** Iniciar sesión y estado de la sincronización (DESIGN.md §6.4.1). */
 export const account = {
   title: "Tu cuenta",

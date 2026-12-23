@@ -21,6 +21,10 @@ export async function deloadDue(db: MatiasDatabase, today: string, gymId: string
   return suggestsDeload(db, { today, gymId, ageBand: band });
 }
 
+/** La descarga que cubre hoy, si hay. */
+export const runningDeload = (db: MatiasDatabase, today: string) =>
+  db.table<{ startsOn: string; endsOn: string }>("deloadPeriod").filter((d) => d.startsOn <= today && today <= d.endsOn).first();
+
 export type DeloadDay = { id: string; dayOfWeek: number; title: string | null; exercises: WorkoutExercise[] };
 
 /** La rutina en uso tal como quedaría en descarga, para verla antes de programarla. La rutina no se toca. */

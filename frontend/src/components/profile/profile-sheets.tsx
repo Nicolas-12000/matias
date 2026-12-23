@@ -5,18 +5,18 @@
 
 import { FAST_LOSS_WEEKLY_PERCENT, GENERAL_WEEKLY_KG, SEX_WEEKLY_KG, weeklyAim, type PacePreferences } from "@matias/engine";
 import { es, formatNumber, interpolate, parseNumber } from "@matias/i18n";
-import { newId, type WorkoutExercise } from "@matias/local-db";
+import { newId, saveSettings } from "@matias/local-db";
 import { useState } from "react";
 import { WeightForm } from "@/components/progress/weight-sheet";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/choice";
 import { Sheet } from "@/components/ui/sheet";
-import { getDb, useLive } from "@/lib/db";
-import { loadDeloadPlan } from "@/lib/deload";
+import { getDb } from "@/lib/db";
 import { savePeriod, setGoal, type PauseReason, type Period, type PeriodKind } from "@/lib/profile-data";
 import { setWeeklyPace } from "@/lib/training-level";
 import { useBusy } from "@/lib/use-busy";
-import { shiftDate } from "@/lib/workout-text";
+import { localDate, shiftDate } from "@/lib/workout-text";
+import { DeloadPlan } from "./deload-plan";
 
 const t = es.profile;
 const REASONS = (Object.keys(t.pause.reasons) as PauseReason[]).map((value) => ({ value, label: t.pause.reasons[value] }));
@@ -28,6 +28,36 @@ export function GoalSheet({ goalKg, onClose }: { goalKg: number | null; onClose:
     <Sheet title={t.goal.title} onClose={onClose}>
       <WeightForm initial={goalKg} label={t.goal.title} submit={es.app.save} onSave={save} />
       {goalKg !== null && <Button variant="danger" busy={busy} onClick={() => void run(() => save(null))}>{t.goal.remove}</Button>}
+    </Sheet>
+  );
+}
+
+const FIRST_YEAR = 1950;
+const select = "min-h-touch w-full min-w-0 rounded-field bg-surface-2 px-12 text-body font-normal text-text";
+const MONTHS = Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1).padStart(2, "0"), label: new Intl.DateTimeFormat("es-CO", { month: "long" }).format(new Date(2026, i, 1)) }));
+
+/** Solo mes y año (REQ-SETTINGS-3). Dos listas: `type="month"` no existe en todos los navegadores. */
+export function SinceSheet({ since, onClose }: { since: string | null; onClose: () => void }) {
+  const [thisYear, thisMonth] = localDate().split("-") as [string, string];
+  const [year, setYear] = useState(since?.slice(0, 4) ?? thisYear);
+  const [month, setMonth] = useState(since?.slice(5) ?? thisMonth);
+  const [busy, run] = useBusy();
+  const ok = `${year}-${month}` <= `${thisYear}-${thisMonth}`;
+  const save = (trainingSince: string | null) => void run(async () => { await saveSettings(await getDb(), { trainingSince }); onClose(); });
+  return (
+    <Sheet title={t.since.title} onClose={onClose}>
+      <p className="text-text-muted">{t.since.help}</p>
+      <div className="grid grid-cols-2 gap-12">
+        <label className="flex min-w-0 flex-col gap-4 text-label text-text-muted">{t.since.month}
+          <select value={month} onChange={(e) => setMonth(e.target.value)} className={select}>{MONTHS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}</select>
+        </label>
+        <label className="flex min-w-0 flex-col gap-4 text-label text-text-muted">{t.since.year}
+          <select value={year} onChange={(e) => setYear(e.target.value)} className={select}>{Array.from({ length: Number(thisYear) - FIRST_YEAR + 1 }, (_, i) => Number(thisYear) - i).map((y) => <option key={y} value={y}>{y}</option>)}</select>
+        </label>
+      </div>
+      {!ok && <p role="alert" className="text-label font-normal text-danger">{t.since.future}</p>}
+      <Button busy={busy} disabled={!ok} onClick={() => save(`${year}-${month}`)}>{es.app.save}</Button>
+      {since && <Button variant="danger" busy={busy} onClick={() => save(null)}>{t.since.remove}</Button>}
     </Sheet>
   );
 }
@@ -56,7 +86,7 @@ export function PaceSheet({ pace, weightKg, onClose }: { pace: PacePreferences; 
     const suggested = sex ? SEX_WEEKLY_KG[sex] : GENERAL_WEEKLY_KG;
     const same = from === (suggested.bulk?.from ?? null) && to === (suggested.bulk?.to ?? null);
     const own = { cut: cut === suggested.cut ? null : cut, maintain: maintain === suggested.maintain ? null : maintain, bulk: same || from === null || to === null ? null : { from, to } };
-    void run(async () => { await setWeeklyPace(await getDb(), { sex, own }); onClose(); });
+    void run(async () => { await setWeeklyPace(await getDb(), own); onClose(); });
   };
   return (
     <Sheet title={t.pace.title} onClose={onClose}>
@@ -81,37 +111,6 @@ export function PaceSheet({ pace, weightKg, onClose }: { pace: PacePreferences; 
   );
 }
 
-const planText = ({ target: { sets }, unit, config }: WorkoutExercise) => {
-  const amount = `${sets.length} × ${sets[0]?.repGoal ?? config.repRange.min}${config.measure === "SECONDS" ? ` ${es.app.amount.SECONDS}` : ""}`;
-  // Con serie tope los pesos bajan: se dicen todos los distintos.
-  const weights = [...new Set(sets.map((s) => s.weight))].filter((w): w is number => w !== null && w > 0);
-  return weights.length === 0 ? amount : `${amount} · ${weights.map((w) => formatNumber(w)).join(" / ")} ${es.app.units[unit]}`;
-};
-
-/** Lo que va a encontrar en «Hoy» cada día de esa semana, con sus pesos. */
-function DeloadPlan({ today }: { today: string }) {
-  const days = useLive((db) => loadDeloadPlan(db, today), [today]);
-  if (!days || days.length === 0) return null;
-  return (
-    <section aria-labelledby="deload-plan" className="flex flex-col gap-12">
-      <div className="flex flex-col gap-4">
-        <h3 id="deload-plan" className="font-medium">{t.deload.plan}</h3>
-        <p className="text-label font-normal text-text-muted">{t.deload.planHelp}</p>
-      </div>
-      <ul className="flex flex-col gap-16">
-        {days.map((day) => (
-          <li key={day.id} className="flex flex-col gap-4 border-t border-border pt-12">
-            <h4 className="text-label">{day.title || es.app.days[day.dayOfWeek - 1]}</h4>
-            <ul className="flex flex-col gap-4 text-label font-normal">
-              {day.exercises.map((e) => <li key={e.exerciseId} className="flex justify-between gap-16"><span className="min-w-0 text-text-muted">{e.name}</span><span className="shrink-0">{planText(e)}</span></li>)}
-            </ul>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
 /** Descarga y pausa son lo mismo para la persona: dos fechas. Por defecto, una semana desde hoy. */
 export function PeriodSheet({ kind, period, today, onClose }: { kind: PeriodKind; period: Period | null; today: string; onClose: () => void }) {
   const [from, setFrom] = useState(period?.startsOn ?? today);
@@ -129,7 +128,15 @@ export function PeriodSheet({ kind, period, today, onClose }: { kind: PeriodKind
         <label className="flex min-w-0 flex-col gap-4 text-label text-text-muted">{t.period.to}<input type="date" value={to} min={from} aria-invalid={!ok || undefined} onChange={(e) => setTo(e.target.value)} className={field} /></label>
       </div>
       {!ok && <p role="alert" className="text-label text-danger">{t.period.invalid}</p>}
-      {kind === "deloadPeriod" && <DeloadPlan today={today} />}
+      {kind === "deloadPeriod" && (
+        <section aria-labelledby="deload-plan" className="flex flex-col gap-12">
+          <div className="flex flex-col gap-4">
+            <h3 id="deload-plan" className="font-medium">{t.deload.plan}</h3>
+            <p className="text-label font-normal text-text-muted">{t.deload.planHelp}</p>
+          </div>
+          <DeloadPlan today={today} />
+        </section>
+      )}
       {kind === "pausePeriod" && <Segmented label={t.pause.reason} options={REASONS} value={reason} onChange={setReason} />}
       <Button
         busy={busy} disabled={!ok}

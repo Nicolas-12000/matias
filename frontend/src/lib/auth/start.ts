@@ -26,6 +26,13 @@ export const syncByHand = async (): Promise<void> => { await startSync(); await 
 /** Cuando algo nació en el servidor y se quiere ver ya. */
 export const pullNow = async (): Promise<void> => current?.sync.pull();
 
+/** Trae la cuenta desde el principio. Lo de este dispositivo que falta por enviar no se toca. */
+export async function pullEverything(): Promise<void> {
+  await startSync();
+  await (await getDb()).meta.delete("cursor");
+  await pullNow();
+}
+
 /** Recarga completa: ninguna pantalla debe quedarse con la base de otra persona en memoria. */
 export const openApp = () => location.replace("/app");
 

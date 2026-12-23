@@ -20,7 +20,7 @@ import { loadNotices, markNotices, type Notice } from "@/lib/notices";
 import { formatDate } from "@/lib/workout-text";
 
 const t = es.app.notices;
-const HREF = { workout: "/app", autoClosed: "/app", weighIn: "/app/progress", coach: "/app/coaches", rejected: null } as const;
+const HREF = { workout: "/app", autoClosed: "/app", weighIn: "/app/progress", coach: "/app/coaches", rejected: "/app/data" } as const;
 const ICON = { workout: Barbell, autoClosed: ArrowUUpLeft, weighIn: Scales, coach: ClipboardText, rejected: WarningCircle } as const;
 function detail(n: Notice): string {
   if (n.kind === "workout") return n.left === 0 ? t.workout.done : n.left === 1 ? t.workout.one : interpolate(t.workout.body, { n: n.left });
@@ -81,9 +81,7 @@ function List({ title, notices, onOpen }: { title: string; notices: Notice[]; on
           );
           return (
             <li key={n.id} className="flex items-center gap-8 border-t border-border">
-              {href
-                ? <Link href={href} onClick={() => { void mark([n], "read"); onOpen(); }} className={row}>{content}</Link>
-                : <button type="button" onClick={() => void mark([n], "read")} className={row}>{content}</button>}
+              <Link href={href} onClick={() => { void mark([n], "read"); onOpen(); }} className={row}>{content}</Link>
               <IconButton label={interpolate(t.remove, { title: t[n.kind].title })} className="-mr-12 text-text-muted!" onClick={() => void mark([n], "gone")}><Trash size={20} aria-hidden /></IconButton>
             </li>
           );

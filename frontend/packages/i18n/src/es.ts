@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
-import { account } from "./account";
+import { account, dataCheck } from "./account";
 import { crash, notFound, profile, ownAccount, progress, push } from "./insights";
 import { guides } from "./guides";
 import { privacy, terms } from "./legal";
@@ -12,6 +12,7 @@ import { site } from "./site";
 export const es = {
   app,
   account,
+  dataCheck,
   privacy,
   terms,
   site,

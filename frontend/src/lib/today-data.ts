@@ -5,7 +5,7 @@ import { computeWeeklyAdherence, canReopen } from "@matias/engine";
 import type { Fatigue } from "@matias/engine";
 import { asksCheckIn, loadWorkout, openSession, readCheckIns, type MatiasDatabase, type SessionRow, type WorkoutExercise } from "@matias/local-db";
 import { ageBand } from "./age";
-import { deloadDue } from "./deload";
+import { deloadDue, runningDeload } from "./deload";
 import { weighInDue } from "./weigh-in";
 import { dayOfWeek, localDate, weekStart } from "./workout-text";
 
@@ -53,7 +53,7 @@ export async function loadToday(db: MatiasDatabase, selectedDayId: string | null
     session ? null : weighInDue(db, today),
     asksCheckIn(db),
     readCheckIns(db),
-    db.table<{ startsOn: string; endsOn: string }>("deloadPeriod").filter((d) => d.startsOn <= today && today <= d.endsOn).first(),
+    runningDeload(db, today),
     ageBand(db, today),
   ]);
   const counts = await Promise.all(dayRows.map((d) => db.table("routineExercise").where("routineDayId").equals(d.id).count()));

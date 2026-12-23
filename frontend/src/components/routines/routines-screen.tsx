@@ -8,12 +8,13 @@ import { useContext, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
 import { Link } from "@/components/ui/link";
+import { DeloadDayPanel } from "@/components/profile/deload-plan";
 import { InlineTitle } from "@/components/ui/inline-title";
 import { AthleteDb, useGetDb, useLive } from "@/lib/db";
 import { loadRoutine, listRoutines, updateRoutine, type RoutineView } from "@/lib/routine-data";
 import { useIdleClose } from "@/lib/use-idle-close";
 import { useViewState } from "@/lib/use-view-state";
-import { dayOfWeek } from "@/lib/workout-text";
+import { dayOfWeek, localDate } from "@/lib/workout-text";
 import { LastChange } from "./last-change";
 import { DayEditor } from "./day-editor";
 import { MyRoutines } from "./my-routines";
@@ -75,6 +76,7 @@ export function Editor({ routine, onCreate }: { routine: RoutineView; onCreate?:
       {!athlete && <LastChange />}
       <WeekStrip days={days} selected={day.id} onSelect={setSelected} />
       <WeekBoard days={days} selected={day.id} onSelect={setSelected} />
+      {!athlete && <DeloadDayPanel dayId={day.id} today={localDate()} />}
       <div className="flex flex-col gap-24 expanded:flex-row large:items-start">
         <DayEditor key={day.id} day={day} days={days} />
         <div className="shrink-0 expanded:w-[300px] large:w-[340px]"><WeekVolume days={days} /></div>

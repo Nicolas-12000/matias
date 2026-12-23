@@ -238,7 +238,7 @@ export async function loadBody(db: MatiasDatabase, { today, range }: { today: st
     db.table<BodyRow>("bodyWeightEntry").toArray(),
     db.table<{ targetKg: number }>("weightGoal").toCollection().first(),
     db.table<PhaseRow>("bodyPhase").orderBy("startedOn").toArray(),
-    pacePreferences(db),
+    pacePreferences(db, today),
   ]);
   entries.sort(byDate);
   const from = since(range, today);

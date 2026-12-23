@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
+import type { Schemas } from "@matias/api-client";
 import { setSyncState } from "@/lib/sync-state";
 import { readAccount, saveAccount, type Account } from "./account";
 import { call, provider, session } from "./client";
@@ -38,6 +39,11 @@ export async function confirmEmail(email: string, code: string): Promise<void> {
 export async function exportAccount(): Promise<unknown> {
   await syncNow();
   return (await call("/v1/me/export", { accessToken: await token() })).json();
+}
+/** Cuántos registros tiene la cuenta por tipo (REQ-DATA-1). */
+export async function accountCounts(): Promise<Record<string, number>> {
+  const { counts } = (await (await call("/v1/sync/stats", { accessToken: await token() })).json()) as Schemas["SyncStatsResponse"];
+  return counts;
 }
 export async function deleteAccount(): Promise<void> {
   await call("/v1/me", { accessToken: await token() }, { method: "DELETE" });

@@ -36,6 +36,21 @@ class JdbcRoutineSyncStore implements RoutineSyncStore {
       UPDATE routines SET deleted_at = now(), updated_at = now(), client_updated_at = :clientAt
       WHERE id = :id AND owner_id = :owner AND client_updated_at <= :clientAt AND deleted_at IS NULL
       """;
+  // Una sola rutina activa por persona: gana la que se activó después, llegue en el orden que
+  // llegue.
+  static final String ROUTINE_DEACTIVATE_OLDER =
+      """
+      UPDATE routines SET is_active = false, updated_at = now(), client_updated_at = :clientAt
+      WHERE owner_id = :owner AND id <> :id AND is_active AND deleted_at IS NULL
+        AND client_updated_at <= :clientAt
+      """;
+  static final String ROUTINE_YIELD_TO_NEWER =
+      """
+      UPDATE routines SET is_active = false, updated_at = now()
+      WHERE id = :id AND owner_id = :owner AND EXISTS (
+          SELECT 1 FROM routines o WHERE o.owner_id = :owner AND o.id <> :id AND o.is_active
+              AND o.deleted_at IS NULL AND o.client_updated_at > :clientAt)
+      """;
   static final String ROUTINE_OWNED =
       "SELECT count(*) FROM routines WHERE id = :id AND owner_id = :owner AND deleted_at IS NULL";
 
@@ -104,7 +119,14 @@ class JdbcRoutineSyncStore implements RoutineSyncStore {
     f.put("name", d.name());
     f.put("visibility", d.visibility().name());
     f.put("isActive", d.isActive());
-    rows.upsert(ROUTINE_UPDATE, ROUTINE_OWNER, ROUTINE_INSERT, owner, id, clientAt, f);
+    var outcome =
+        rows.upsert(ROUTINE_UPDATE, ROUTINE_OWNER, ROUTINE_INSERT, owner, id, clientAt, f);
+    if (outcome == OwnedRows.Outcome.WRITTEN && d.isActive()) {
+      var at = java.sql.Timestamp.from(clientAt);
+      for (String sql : new String[] {ROUTINE_DEACTIVATE_OLDER, ROUTINE_YIELD_TO_NEWER}) {
+        jdbc.sql(sql).param("owner", owner).param("id", id).param("clientAt", at).update();
+      }
+    }
   }
 
   @Override

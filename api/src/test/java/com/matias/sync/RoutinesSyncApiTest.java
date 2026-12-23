@@ -298,4 +298,30 @@ class RoutinesSyncApiTest {
             op("personalExercise", UUID.fromString(globalExercise()), t0.plusSeconds(20), payload))
         .andExpect(jsonPath("$.results[0].code").value("RESOURCE_NOT_FOUND"));
   }
+
+  @Test
+  void onlyTheMostRecentlyActivatedRoutineStaysActive() throws Exception {
+    String sub = "several-" + UUID.randomUUID();
+    UUID owner = owner(sub);
+    UUID first = UUID.randomUUID();
+    UUID second = UUID.randomUUID();
+    Instant t0 = Instant.now().minusSeconds(60);
+    String active = "{\"name\":\"R\",\"visibility\":\"PRIVATE\",\"isActive\":true}";
+
+    push(sub, op("routine", first, t0, active)).andExpect(status().isOk());
+    push(sub, op("routine", second, t0.plusSeconds(10), active)).andExpect(status().isOk());
+    assertThat(activeRoutines(owner)).containsExactly(second.toString());
+
+    // Un dispositivo que estuvo sin conexión activó la primera antes: llega tarde y no gana.
+    push(sub, op("routine", first, t0.plusSeconds(5), active)).andExpect(status().isOk());
+    assertThat(activeRoutines(owner)).containsExactly(second.toString());
+  }
+
+  private java.util.List<String> activeRoutines(UUID owner) {
+    return jdbc.sql(
+            "SELECT CAST(id AS text) FROM routines WHERE owner_id = :o AND is_active AND deleted_at IS NULL")
+        .param("o", owner)
+        .query(String.class)
+        .list();
+  }
 }

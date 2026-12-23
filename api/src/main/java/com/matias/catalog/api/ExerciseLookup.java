@@ -17,4 +17,7 @@ public interface ExerciseLookup {
   }
 
   Usage usageFor(UUID ownerId, UUID exerciseId);
+
+  /** Nombres para mostrar un plan ajeno ya autorizado (una rutina pública). */
+  java.util.Map<UUID, String> namesOf(java.util.Collection<UUID> exerciseIds);
 }

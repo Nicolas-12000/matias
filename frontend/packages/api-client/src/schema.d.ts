@@ -720,6 +720,8 @@ export interface components {
         RoutineExercise: {
             /** Format: uuid */
             exerciseId: string;
+            /** @description Exercise name, only in the detail of a public routine. */
+            name?: string;
             position: number;
             sets: number;
             repMin: number;

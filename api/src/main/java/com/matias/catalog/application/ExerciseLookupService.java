@@ -22,4 +22,10 @@ class ExerciseLookupService implements ExerciseLookup {
   public Usage usageFor(UUID ownerId, UUID exerciseId) {
     return repository.usageFor(ownerId, exerciseId);
   }
+
+  @Override
+  @Transactional(readOnly = true)
+  public java.util.Map<UUID, String> namesOf(java.util.Collection<UUID> exerciseIds) {
+    return exerciseIds.isEmpty() ? java.util.Map.of() : repository.namesOf(exerciseIds);
+  }
 }

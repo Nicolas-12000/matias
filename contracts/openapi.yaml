@@ -1244,6 +1244,7 @@ components:
       required: [exerciseId, position, sets, repMin, repMax, setScheme, backoffPercent, warmupEnabled]
       properties:
         exerciseId: { type: string, format: uuid }
+        name: { type: string, description: "Exercise name, only in the detail of a public routine." }
         position: { type: integer }
         sets: { type: integer, minimum: 1, maximum: 10 }
         repMin: { type: integer, minimum: 1 }

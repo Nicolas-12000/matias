@@ -106,6 +106,8 @@ class JdbcExerciseRepository implements ExerciseRepository {
       WHERE id = :id AND deleted_at IS NULL AND (scope = 'GLOBAL' OR owner_id = :owner)
       """;
 
+  static final String NAMES = "SELECT id, name FROM catalog_exercises WHERE id IN (:ids)";
+
   static final String PERSONAL_UPDATE =
       """
       UPDATE catalog_exercises
@@ -278,6 +280,16 @@ class JdbcExerciseRepository implements ExerciseRepository {
         .optional()
         .map(archived -> archived ? ExerciseLookup.Usage.ARCHIVED : ExerciseLookup.Usage.USABLE)
         .orElse(ExerciseLookup.Usage.UNAVAILABLE);
+  }
+
+  @Override
+  public Map<UUID, String> namesOf(Collection<UUID> exerciseIds) {
+    Map<UUID, String> names = new java.util.HashMap<>();
+    jdbc.sql(NAMES)
+        .param("ids", exerciseIds)
+        .query((rs, row) -> names.put(rs.getObject("id", UUID.class), rs.getString("name")))
+        .list();
+    return names;
   }
 
   @Override

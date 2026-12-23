@@ -3,6 +3,7 @@
 
 package com.matias.routines.infrastructure;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.matias.identity.api.CurrentUserProvider;
 import com.matias.routines.api.DayKind;
 import com.matias.routines.api.SetScheme;
@@ -14,6 +15,7 @@ import com.matias.routines.domain.RoutineDetail;
 import com.matias.routines.domain.RoutinePage;
 import com.matias.shared.idempotency.IdempotentResponses;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -40,8 +42,10 @@ class PublicRoutinesController {
     }
   }
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   record ExerciseBody(
       UUID exerciseId,
+      String name,
       int position,
       int sets,
       int repMin,
@@ -55,7 +59,7 @@ class PublicRoutinesController {
   record DayBody(int dayOfWeek, DayKind kind, String title, List<ExerciseBody> exercises) {}
 
   record DetailBody(UUID id, String name, Visibility visibility, List<DayBody> days) {
-    static DetailBody from(RoutineDetail r) {
+    static DetailBody from(RoutineDetail r, Map<UUID, String> names) {
       return new DetailBody(
           r.id(),
           r.name(),
@@ -70,6 +74,7 @@ class PublicRoutinesController {
                           .map(e ->
                               new ExerciseBody(
                                   e.exerciseId(),
+                                  names.get(e.exerciseId()),
                                   e.position(),
                                   e.plan().sets(),
                                   e.plan().repMin(),
@@ -116,7 +121,8 @@ class PublicRoutinesController {
 
   @GetMapping("/public/{id}")
   DetailBody detail(@PathVariable UUID id) {
-    return DetailBody.from(getPublic.execute(id));
+    var found = getPublic.execute(id);
+    return DetailBody.from(found.routine(), found.names());
   }
 
   @PostMapping("/{id}/copy")
@@ -126,6 +132,10 @@ class PublicRoutinesController {
     UUID owner = currentUser.current().id();
     // El cuerpo del request es la propia ruta: la misma llave sobre otra rutina es otro cuerpo.
     return idempotent.run(
-        owner, key, id.toString(), 201, () -> DetailBody.from(copyPublic.execute(owner, id)));
+        owner,
+        key,
+        id.toString(),
+        201,
+        () -> DetailBody.from(copyPublic.execute(owner, id), Map.of()));
   }
 }

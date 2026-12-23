@@ -11,6 +11,7 @@ import com.matias.identity.domain.IdentityUser;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import java.time.LocalDate;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -31,12 +32,12 @@ class MeController {
 
   record AcceptConsent(@NotBlank @Size(max = 40) String version) {}
 
-  record BirthYear(Integer birthYear) {}
+  record BirthDate(LocalDate birthDate) {}
 
   record Me(
       UUID id,
       String displayName,
-      Integer birthYear,
+      LocalDate birthDate,
       String timeZone,
       Role role,
       Consent consent) {}
@@ -69,9 +70,9 @@ class MeController {
     return ResponseEntity.noContent().build();
   }
 
-  @PutMapping("/birth-year")
-  ResponseEntity<Void> setBirthYear(Authentication authentication, @RequestBody BirthYear body) {
-    users.setBirthYear(authentication.getName(), body.birthYear());
+  @PutMapping("/birth-date")
+  ResponseEntity<Void> setBirthDate(Authentication authentication, @RequestBody BirthDate body) {
+    users.setBirthDate(authentication.getName(), body.birthDate());
     return ResponseEntity.noContent().build();
   }
 
@@ -97,7 +98,7 @@ class MeController {
     return new Me(
         user.id(),
         user.displayName(),
-        user.birthYear(),
+        user.birthDate(),
         user.timeZone(),
         role,
         new Consent(users.hasAccepted(user), user.consentVersion(), users.requiredVersion()));

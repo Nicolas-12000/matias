@@ -57,7 +57,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/me/birth-year": {
+    "/v1/me/birth-date": {
         parameters: {
             query?: never;
             header?: never;
@@ -65,8 +65,8 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Set or remove (null) your year of birth. Optional; only the year. Idempotent. */
-        put: operations["setBirthYear"];
+        /** Set or remove (null) your date of birth. Optional. Idempotent. */
+        put: operations["setBirthDate"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1205,7 +1205,8 @@ export interface components {
             /** Format: uuid */
             id: string;
             displayName?: string | null;
-            birthYear?: number | null;
+            /** Format: date */
+            birthDate?: string | null;
             timeZone: string;
             /** @enum {string} */
             role: "USER" | "ADMIN";
@@ -1384,7 +1385,7 @@ export interface operations {
             503: components["responses"]["Problem"];
         };
     };
-    setBirthYear: {
+    setBirthDate: {
         parameters: {
             query?: never;
             header?: never;
@@ -1394,8 +1395,11 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @description Never after the current year. */
-                    birthYear: number | null;
+                    /**
+                     * Format: date
+                     * @description From 1900-01-01 to today.
+                     */
+                    birthDate: string | null;
                 };
             };
         };

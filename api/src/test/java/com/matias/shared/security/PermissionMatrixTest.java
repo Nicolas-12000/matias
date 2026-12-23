@@ -99,7 +99,7 @@ class PermissionMatrixTest {
         row(HttpMethod.POST, "/v1/admin/routines/" + id + "/unpublish", no, denied, in),
         row(HttpMethod.PATCH, "/v1/me", no, in, in),
         row(HttpMethod.PUT, "/v1/me/consent", no, in, in),
-        row(HttpMethod.PUT, "/v1/me/birth-year", no, in, in),
+        row(HttpMethod.PUT, "/v1/me/birth-date", no, in, in),
         row(HttpMethod.GET, "/v1/admin/users", no, denied, in),
         row(HttpMethod.POST, "/v1/admin/users", no, denied, in),
         row(HttpMethod.POST, "/v1/admin/users/" + id + "/resend-invitation", no, denied, in),

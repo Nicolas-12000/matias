@@ -5,6 +5,7 @@ package com.matias.identity.infrastructure;
 
 import com.matias.identity.application.IdentityUserRepository;
 import com.matias.identity.domain.IdentityUser;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.UUID;
@@ -16,7 +17,7 @@ class JdbcIdentityUserRepository implements IdentityUserRepository {
 
   private static final String FIND_BY_SUBJECT =
       """
-      SELECT id, auth_subject, display_name, time_zone, consent_version, consent_at, birth_year
+      SELECT id, auth_subject, display_name, time_zone, consent_version, consent_at, birth_date
       FROM identity_users
       WHERE auth_subject = :subject AND deleted_at IS NULL
       """;
@@ -31,7 +32,7 @@ class JdbcIdentityUserRepository implements IdentityUserRepository {
       """
       UPDATE identity_users
       SET deleted_at = now(), display_name = NULL, consent_version = NULL, consent_at = NULL,
-          birth_year = NULL
+          birth_year = NULL, birth_date = NULL
       WHERE auth_subject = :subject AND deleted_at IS NULL
       """;
 
@@ -59,9 +60,9 @@ class JdbcIdentityUserRepository implements IdentityUserRepository {
       WHERE auth_subject = :subject AND deleted_at IS NULL
       """;
 
-  private static final String SET_BIRTH_YEAR =
+  private static final String SET_BIRTH_DATE =
       """
-      UPDATE identity_users SET birth_year = CAST(:year AS integer)
+      UPDATE identity_users SET birth_date = CAST(:date AS date)
       WHERE auth_subject = :subject AND deleted_at IS NULL
       """;
 
@@ -91,8 +92,8 @@ class JdbcIdentityUserRepository implements IdentityUserRepository {
   }
 
   @Override
-  public void setBirthYear(String authSubject, Integer year) {
-    jdbc.sql(SET_BIRTH_YEAR).param("subject", authSubject).param("year", year).update();
+  public void setBirthDate(String authSubject, LocalDate date) {
+    jdbc.sql(SET_BIRTH_DATE).param("subject", authSubject).param("date", date).update();
   }
 
   @Override
@@ -113,7 +114,7 @@ class JdbcIdentityUserRepository implements IdentityUserRepository {
               rs.getString("time_zone"),
               rs.getString("consent_version"),
               consentAt == null ? null : consentAt.toInstant(),
-              rs.getObject("birth_year", Integer.class));
+              rs.getObject("birth_date", LocalDate.class));
         })
         .optional();
   }

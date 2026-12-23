@@ -113,23 +113,23 @@ paths:
           $ref: "#/components/responses/Problem"
         "422":
           $ref: "#/components/responses/Problem"
-  /v1/me/birth-year:
+  /v1/me/birth-date:
     put:
-      operationId: setBirthYear
-      summary: Set or remove (null) your year of birth. Optional; only the year. Idempotent.
+      operationId: setBirthDate
+      summary: Set or remove (null) your date of birth. Optional. Idempotent.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [birthYear]
+              required: [birthDate]
               additionalProperties: false
               properties:
-                birthYear:
-                  type: [integer, "null"]
-                  minimum: 1900
-                  description: Never after the current year.
+                birthDate:
+                  type: [string, "null"]
+                  format: date
+                  description: From 1900-01-01 to today.
       responses:
         "204":
           description: Saved.
@@ -1740,8 +1740,9 @@ components:
           format: uuid
         displayName:
           type: [string, "null"]
-        birthYear:
-          type: [integer, "null"]
+        birthDate:
+          type: [string, "null"]
+          format: date
         timeZone:
           type: string
         role:

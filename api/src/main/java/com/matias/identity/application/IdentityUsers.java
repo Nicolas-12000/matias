@@ -6,6 +6,7 @@ package com.matias.identity.application;
 import com.matias.identity.domain.IdentityUser;
 import com.matias.shared.error.ErrorCode;
 import com.matias.shared.error.RuleViolationException;
+import java.time.LocalDate;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -16,7 +17,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class IdentityUsers {
 
-  private static final int OLDEST_BIRTH_YEAR = 1900;
+  private static final LocalDate OLDEST_BIRTH_DATE = LocalDate.of(1900, 1, 1);
 
   private final IdentityUserRepository repository;
 
@@ -116,13 +117,13 @@ public class IdentityUsers {
     return findOrCreate(authSubject);
   }
 
-  /** Opcional: null lo quita (REQ-ACCOUNT-12). */
-  public void setBirthYear(String authSubject, Integer year) {
-    if (year != null && (year < OLDEST_BIRTH_YEAR || year > java.time.Year.now().getValue())) {
-      throw new RuleViolationException(ErrorCode.VALIDATION_FAILED, "Birth year out of range");
+  /** Opcional: null la quita (REQ-ACCOUNT-12). */
+  public void setBirthDate(String authSubject, LocalDate date) {
+    if (date != null && (date.isBefore(OLDEST_BIRTH_DATE) || date.isAfter(LocalDate.now()))) {
+      throw new RuleViolationException(ErrorCode.VALIDATION_FAILED, "Birth date out of range");
     }
     findOrCreate(authSubject);
-    repository.setBirthYear(authSubject, year);
+    repository.setBirthDate(authSubject, date);
   }
 
   public void forget(String authSubject) {

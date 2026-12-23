@@ -40,7 +40,7 @@ class IdentityUsersTest {
     }
 
     @Override
-    public void setBirthYear(String sub, Integer year) {}
+    public void setBirthDate(String sub, java.time.LocalDate date) {}
 
     @Override
     public void updateProfile(String sub, String displayName, String timeZone) {}

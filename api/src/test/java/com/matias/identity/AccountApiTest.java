@@ -87,26 +87,28 @@ class AccountApiTest {
         .update();
   }
 
-  private void birthYear(String sub, String value, int expected) throws Exception {
+  private void birthDate(String sub, String value, int expected) throws Exception {
     mvc.perform(
-            put("/v1/me/birth-year")
+            put("/v1/me/birth-date")
                 .with(user(sub))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"birthYear\":" + value + "}"))
+                .content("{\"birthDate\":" + value + "}"))
         .andExpect(status().is(expected));
   }
 
   @Test
-  void birthYearIsOptionalExportedAndRemovable() throws Exception {
+  void birthDateIsOptionalExportedAndRemovable() throws Exception {
     String sub = "born-" + UUID.randomUUID();
-    birthYear(sub, "1990", 204);
-    birthYear(sub, "1800", 422);
-    birthYear(sub, "9999", 422);
-    mvc.perform(get("/v1/me").with(user(sub))).andExpect(jsonPath("$.birthYear").value(1990));
+    birthDate(sub, "\"1990-03-14\"", 204);
+    birthDate(sub, "\"1800-01-01\"", 422);
+    birthDate(sub, "\"1990-02-31\"", 422);
+    birthDate(sub, "\"9999-01-01\"", 422);
+    mvc.perform(get("/v1/me").with(user(sub)))
+        .andExpect(jsonPath("$.birthDate").value("1990-03-14"));
     mvc.perform(get("/v1/me/export").with(user(sub)))
-        .andExpect(jsonPath("$.profile.birthYear").value(1990));
-    birthYear(sub, "null", 204);
-    mvc.perform(get("/v1/me").with(user(sub))).andExpect(jsonPath("$.birthYear").isEmpty());
+        .andExpect(jsonPath("$.profile.birthDate").value("1990-03-14"));
+    birthDate(sub, "null", 204);
+    mvc.perform(get("/v1/me").with(user(sub))).andExpect(jsonPath("$.birthDate").isEmpty());
   }
 
   @Test

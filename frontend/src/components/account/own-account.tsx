@@ -10,15 +10,16 @@ import { Sheet } from "@/components/ui/sheet";
 import { AuthError, type AuthErrorCode } from "@/lib/auth/provider";
 import { useSyncState } from "@/lib/sync-state";
 import { useBusy } from "@/lib/use-busy";
+import { localDate } from "@/lib/workout-text";
 import { EmailField, Field, Form, NewPassword } from "./fields";
 
 const t = es.ownAccount;
 export type AccountSheet = "name" | "birth" | "email" | "password" | "remove";
 const api = () => import("@/lib/auth/own-account");
 
-export const BirthYearForm = ({ value, onSave, ...form }: { value: number | null; busy: boolean; error: AuthErrorCode | null; onSave: (year: number | null) => void }) => (
-  <Form {...form} submit={t.birth.save} onSubmit={(data) => onSave(data.year ? Number(data.year) : null)}>
-    <Field name="year" label={t.birth.field} hint={t.birth.help} type="number" inputMode="numeric" autoComplete="bday-year" required={false} min={1900} max={new Date().getFullYear()} defaultValue={value?.toString() ?? ""} />
+export const BirthDateForm = ({ value, onSave, ...form }: { value: string | null; busy: boolean; error: AuthErrorCode | null; onSave: (date: string | null) => void }) => (
+  <Form {...form} submit={t.birth.save} onSubmit={(data) => onSave(data.date || null)}>
+    <Field name="date" label={t.birth.field} hint={t.birth.help} type="date" autoComplete="bday" required={false} min="1900-01-01" max={localDate()} defaultValue={value ?? ""} />
   </Form>
 );
 
@@ -48,7 +49,7 @@ export function OwnAccountSheet({ kind, onClose, onSaved }: { kind: AccountSheet
   if (kind === "birth") {
     return (
       <Sheet title={t.birth.sheet} onClose={onClose}>
-        <BirthYearForm {...form} value={account.birthYear ?? null} onSave={(year) => act((a) => a.setBirthYear(year))} />
+        <BirthDateForm {...form} value={account.birthDate ?? null} onSave={(date) => act((a) => a.setBirthDate(date))} />
       </Sheet>
     );
   }

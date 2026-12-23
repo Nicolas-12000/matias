@@ -3,7 +3,7 @@
 
 "use client";
 
-import { FAST_LOSS_WEEKLY_PERCENT, GENERAL_WEEKLY_KG, SEX_WEEKLY_KG, weeklyAim, type PacePreferences, type Sex } from "@matias/engine";
+import { FAST_LOSS_WEEKLY_PERCENT, GENERAL_WEEKLY_KG, SEX_WEEKLY_KG, weeklyAim, type PacePreferences } from "@matias/engine";
 import { es, formatNumber, interpolate, parseNumber } from "@matias/i18n";
 import { newId, type WorkoutExercise } from "@matias/local-db";
 import { useState } from "react";
@@ -32,7 +32,6 @@ export function GoalSheet({ goalKg, onClose }: { goalKg: number | null; onClose:
   );
 }
 
-const SEXES = (Object.keys(t.pace.sexes) as Array<Sex | "GENERAL">).map((value) => ({ value, label: t.pace.sexes[value] }));
 const PACE_FIELDS = ["cut", "maintain", "from", "to"] as const;
 type PaceField = (typeof PACE_FIELDS)[number];
 const MIN_WEEKLY_KG = 0.05;
@@ -42,11 +41,10 @@ const show = (kg: number | null | undefined) => (kg === null || kg === undefined
 /** Los valores por defecto llenan los campos y cada quien los cambia (REQ-WEIGH-10). */
 export function PaceSheet({ pace, weightKg, onClose }: { pace: PacePreferences; weightKg: number | null; onClose: () => void }) {
   const filled = (from: PacePreferences): Record<PaceField, string> => { const { cut, maintain, bulk } = weeklyAim({ ...from, level: "INTERMEDIATE" }); return { cut: show(cut), maintain: show(maintain), from: show(bulk?.from), to: show(bulk?.to) }; };
-  const [sex, setSex] = useState(pace.sex);
+  const { sex } = pace;
   const [text, setText] = useState(() => filled(pace));
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, run] = useBusy();
-  const pick = (value: Sex | "GENERAL") => { const next = value === "GENERAL" ? null : value; setSex(next); setText(filled({ ...pace, sex: next, own: GENERAL_WEEKLY_KG })); setProblem(null); };
   const save = () => {
     const kg = (field: PaceField) => (text[field].trim() === "" ? null : (parseNumber(text[field]) ?? NaN));
     const [cut, maintain, from, to] = [kg("cut"), kg("maintain"), kg("from"), kg("to")];
@@ -63,8 +61,6 @@ export function PaceSheet({ pace, weightKg, onClose }: { pace: PacePreferences; 
   return (
     <Sheet title={t.pace.title} onClose={onClose}>
       <form noValidate className="flex flex-col gap-16" onSubmit={(e) => { e.preventDefault(); save(); }}>
-        <p className="text-label text-text-muted">{t.pace.suggested}</p>
-        <div className="-mt-8"><Segmented label={t.pace.suggested} options={SEXES} value={sex ?? "GENERAL"} onChange={pick} /></div>
         <p className="text-label font-normal text-text-muted">{t.pace.how}</p>
         <div className="grid grid-cols-2 gap-12">
           {PACE_FIELDS.map((field) => (

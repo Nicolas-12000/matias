@@ -59,7 +59,7 @@ export function TodayScreen() {
   const today = localDate();
   const selectedDay = stored?.startsWith(`${today}|`) ? stored.slice(today.length + 1) : null;
   const setSelectedDay = (id: string) => setStored(`${today}|${id}`);
-  const data = useLive((db) => loadToday(db, selectedDay), [selectedDay, account?.birthYear]);
+  const data = useLive((db) => loadToday(db, selectedDay), [selectedDay, account?.birthDate]);
   if (data === undefined) return <TodaySkeleton />;
   if (data === null) {
     return <><h1 className="sr-only">{t.title}</h1><EmptyState title={t.noRoutine.title} body={t.noRoutine.body}><Link href="/app/routines" className={linkButton}>{t.noRoutine.action}</Link>{ACCOUNTS_ENABLED && account === null && <Link href="/app/sign-in" className="inline-flex min-h-touch items-center justify-center text-label text-accent underline underline-offset-4">{es.account.signIn}</Link>}</EmptyState></>;

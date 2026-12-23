@@ -27,8 +27,9 @@ export function shiftDate(date: string, days: number): string {
 
 const shortDate = new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "short" });
 const longDate = new Intl.DateTimeFormat("es-CO", { weekday: "long", day: "numeric", month: "long" });
-export const formatDate = (date: string, style: "short" | "long" = "short"): string =>
-  (style === "short" ? shortDate : longDate).format(new Date(`${date}T12:00:00`));
+const fullDate = new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "long", year: "numeric" });
+export const formatDate = (date: string, style: "short" | "long" | "full" = "short"): string =>
+  ({ short: shortDate, long: longDate, full: fullDate })[style].format(new Date(`${date}T12:00:00`));
 
 export const planText = (config: Pick<RoutineExerciseConfig, "sets" | "repRange">): string =>
   interpolate(es.today.plan, { sets: config.sets, min: config.repRange.min, max: config.repRange.max });

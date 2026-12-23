@@ -87,7 +87,7 @@ export const today = {
   why: {
     title: "¿Por qué este peso?",
     INCREASE: "Llegaste a {max} en todas las series. Hoy subes y vuelves a empezar desde {min}.",
-    STAGED_INCREASE: "El siguiente peso es un salto grande para {max} repeticiones. Subimos una serie a la vez para que no pierdas el rango.",
+    STAGED_INCREASE: "Subimos una serie por sesión: así llegas al peso nuevo sin salirte de {min} a {max} repeticiones.",
     CALIBRATING: "Estamos buscando tu peso. Cada serie ajusta la siguiente y la última queda como punto de partida.",
     NEW_GYM_REFERENCE: "Es otra máquina, así que el mismo número puede sentirse distinto. Empezamos un poco más liviano y lo ajustamos contigo.",
     RETURN_AFTER_BREAK: "Pasaron dos semanas o más desde la última vez. Hoy arrancas cerca del 90 % y retomas desde ahí.",
@@ -128,6 +128,7 @@ export const routines = {
   mine: {
     open: "Mis rutinas", title: "Mis rutinas", community: "Comunidad",
     help: "Entrenas con una a la vez. Si la haces pública, otras personas ven tu nombre y el de la rutina, sus días, ejercicios, series y claves, y pueden copiarla. Nunca tus pesos, tu historial ni tu peso corporal.",
+    helpLocal: "Entrenas con una a la vez. Viven solo en este navegador.",
     inUse: "En uso", use: "Usar", state: { PRIVATE: "Privada: solo la ves tú", PUBLIC: "Pública: otras personas pueden verla y copiarla" }, publish: "Hacer pública", unpublish: "Hacer privada", useOf: "Usar {name}",
     duplicate: "Duplicar", copyName: "Copia de {name}",
     remove: "Borrar", sure: "Sí, borrar", removeHelp: "Los entrenos que hiciste con ella se quedan en tu historial.",

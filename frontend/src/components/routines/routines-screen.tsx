@@ -7,7 +7,6 @@ import { es } from "@matias/i18n";
 import { useContext, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
-import { useSyncState } from "@/lib/sync-state";
 import { Link } from "@/components/ui/link";
 import { InlineTitle } from "@/components/ui/inline-title";
 import { AthleteDb, useGetDb, useLive } from "@/lib/db";
@@ -47,8 +46,6 @@ export function RoutinesScreen() {
 export function Editor({ routine, onCreate }: { routine: RoutineView; onCreate?: () => void }) {
   const getDb = useGetDb();
   const athlete = useContext(AthleteDb) !== null;
-  // Varias rutinas y la comunidad piden cuenta; sin ella el límite es una (AGENTS.md §2).
-  const several = Boolean(useSyncState().account) && !athlete;
   const [browsing, setBrowsing] = useState(false);
   const { days } = routine;
   // Se abre en el primer día por armar; si no falta ninguno, en hoy.
@@ -66,7 +63,7 @@ export function Editor({ routine, onCreate }: { routine: RoutineView; onCreate?:
         onSave={(name) => void getDb().then((db) => updateRoutine(db, routine.id, { name }))}
       />
       <div className="flex shrink-0 flex-wrap gap-8">
-        {several && <Button variant="secondary" onClick={() => setBrowsing(true)}>{t.mine.open}</Button>}
+        {!athlete && <Button variant="secondary" onClick={() => setBrowsing(true)}>{t.mine.open}</Button>}
         {!athlete && <Link href="/app/exercises" className="outlined inline-flex min-h-touch items-center rounded-card border border-border px-16 text-label">{t.library}</Link>}
       </div>
       </div>

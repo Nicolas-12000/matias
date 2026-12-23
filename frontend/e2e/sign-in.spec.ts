@@ -57,7 +57,7 @@ async function fakeServers(page: Page, { first = false, consented = true, disabl
     if (path === "/v1/coaching/links/l1/accept") { edits.push(request.postDataJSON()); return route.fulfill({ status: 204, headers: cors }); }
     if (path === "/v1/routines/public" && new URL(request.url()).searchParams.get("q") === "nada") return route.fulfill({ headers: cors, json: { items: [] } });
     if (path === "/v1/admin/routines/r9/unpublish") return route.fulfill({ status: 204, headers: cors });
-    if (path === "/v1/me/birth-year") { edits.push(request.postDataJSON()); return route.fulfill({ status: 204, headers: cors }); }
+    if (path === "/v1/me/birth-date") { edits.push(request.postDataJSON()); return route.fulfill({ status: 204, headers: cors }); }
     if (path === "/v1/admin/catalog/exercises") { edits.push(request.postDataJSON(), request.headers()["idempotency-key"]); return route.fulfill({ status: 201, headers: cors, json: {} }); }
     if (/^\/v1\/admin\/catalog\/exercises\/[^/]+\/archive$/.test(path)) return route.fulfill({ status: 200, headers: cors, json: {} });
     if (path === "/v1/routines/public") return route.fulfill({ headers: cors, json: { items: [{ id: "r9", name: "Torso y pierna", author: "Beto", mine: false, workoutDays: 2, days: [{ dayOfWeek: 1, title: "Torso" }, { dayOfWeek: 4, title: "Pierna" }], exercises: 9, sets: 27, muscles: ["CHEST", "BACK", "QUADS", "GLUTES", "BICEPS"] }] } });
@@ -113,7 +113,7 @@ test("the first sign-in asks for a password and for consent before letting anyon
   // Saltarse la pantalla por la URL deja a la persona sin cuenta, no dentro de ella.
   await page.getByRole("button", { name: "Aceptar y entrar" }).click();
   expect(server.calls).not.toContain("PUT /v1/me/consent");
-  await page.getByRole("checkbox").check();
+  for (const box of await page.getByRole("checkbox").all()) await box.check();
   await page.getByRole("button", { name: "Aceptar y entrar" }).click();
   await expect(page).toHaveURL(/\/app$/);
   expect(server.calls).toContain("PUT /v1/me/consent");
@@ -154,6 +154,21 @@ test("data from before signing in moves to the account once", async ({ page }) =
   await expect(page.getByText("Press de banca con barra").filter({ visible: true }).first()).toBeVisible();
   // Una rutina, siete días y un ejercicio: ni uno repetido.
   await expect.poll(() => server.operations.size, { timeout: 15_000 }).toBe(9);
+});
+
+test("the landing offers to sign in only without an open session (REQ-ACCOUNT-14)", async ({ page }, { project }) => {
+  await fakeServers(page);
+  const link = page.getByRole("banner").getByRole("link", { name: "Iniciar sesión" });
+  await page.goto("/");
+  // En el celular el encabezado solo tiene el botón de la app.
+  if (project.name === "desktop") await expect(link).toBeVisible();
+  await expect(page.getByRole("link", { name: es.site.start }).first()).toBeVisible();
+  await signIn(page);
+  await expect(page).toHaveURL(/\/app$/);
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: es.site.start })).toHaveCount(0);
+  await expect(page.getByRole("main").getByRole("link", { name: es.site.nav.open }).first()).toBeVisible();
+  await expect(link).toHaveCount(0);
 });
 
 test("an ended session keeps the data, stops asking the server and offers to sign in", async ({ page }) => {
@@ -508,7 +523,7 @@ test("an admin adds to the catalog once, archives in two steps and takes a routi
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
-test("birth year, weekly pace and the check-in are chosen in the profile", async ({ page }) => {
+test("birth date, weekly pace and the check-in are chosen in the profile", async ({ page }) => {
   const server = await fakeServers(page);
   await signIn(page);
   await expect(page).toHaveURL(/\/app$/);
@@ -516,13 +531,14 @@ test("birth year, weekly pace and the check-in are chosen in the profile", async
   await page.goto("/app/profile");
   const dialog = page.getByRole("dialog");
   await page.getByRole("button", { name: es.ownAccount.birth.sheet }).click();
-  await dialog.getByLabel(es.ownAccount.birth.field).fill("1998");
+  await dialog.getByLabel(es.ownAccount.birth.field).fill("1998-03-14");
   await dialog.getByRole("button", { name: "Guardar" }).click();
-  await expect(page.getByText("1998")).toBeVisible();
-  expect(server.edits).toEqual([{ birthYear: 1998 }]);
+  await expect(page.getByText(/^\d+ años · 14 de marzo de 1998$/)).toBeVisible();
+  expect(server.edits).toEqual([{ birthDate: "1998-03-14" }]);
 
+  await page.getByText("Hombre", { exact: true }).click();
+  await expect(page.getByRole("radio", { name: "Hombre" })).toBeChecked();
   await page.getByRole("button", { name: es.profile.pace.sheet }).click();
-  await dialog.getByText("Hombre", { exact: true }).click();
   await expect(dialog.getByLabel(es.profile.pace.fields.cut)).toHaveValue("0,45");
   await dialog.getByLabel(es.profile.pace.fields.to).fill("0,1");
   await dialog.getByRole("button", { name: "Guardar" }).click();

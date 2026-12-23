@@ -135,12 +135,12 @@ export const profile = {
   level: { title: "Tu nivel", options: { BEGINNER: "Principiante", INTERMEDIATE: "Intermedio", ADVANCED: "Avanzado" }, help: "Si eliges Avanzado, en volumen se espera que subas más despacio." },
   phase: { title: "¿En qué fase estás?", options: { NONE: "Ninguna", CUT: "Definición", MAINTAIN: "Mantener", BULK: "Volumen" },
     help: { NONE: "Elige una y leemos tu progreso según lo que buscas.", CUT: "Mientras bajas de peso, mantener las cargas ya es progreso.", MAINTAIN: "Buscamos que tu fuerza suba con el peso estable.", BULK: "Buscamos que tu fuerza suba junto con tu peso." } },
+  gender: { title: "Género", options: { MALE: "Hombre", FEMALE: "Mujer", GENERAL: "Sin decir" }, help: "Solo cambia el ritmo de peso que te sugerimos. Se queda en este dispositivo." },
   pace: {
     title: "Tu ritmo por semana", edit: "Cambiar", sheet: "Cambiar tu ritmo por semana",
     cut: "Bajar {kg} kg por semana", cutGradual: "Bajar de forma gradual", maintain: "Peso estable, hasta {kg} kg de diferencia", maintainSteady: "Peso estable", bulk: "Subir entre {from} y {to} kg por semana", bulkGradual: "Subir de forma gradual",
     aim: "Tu objetivo: {aim}.",
-    suggested: "Empezar con los valores de", sexes: { GENERAL: "General", MALE: "Hombre", FEMALE: "Mujer" },
-    how: "Son un punto de partida: cambia lo que quieras. Se queda en este dispositivo y no lo ve nadie más.",
+    how: "Los valores sugeridos salen de tu género y son un punto de partida: cambia lo que quieras. Se queda en este dispositivo y no lo ve nadie más.",
     fields: { cut: "En definición, bajar", maintain: "Al mantener, hasta", from: "En volumen, subir desde", to: "En volumen, subir hasta" }, blank: "Lo que dejes vacío usa el valor sugerido o, si no hay, un rango según tu peso.",
     invalid: "Escribe un número entre 0,05 y 2, o déjalo vacío.", tooFast: "Más de 1 % de tu peso por semana es muy rápido: escribe {max} kg o menos.", bulkInvalid: "En volumen escribe los dos números, de menor a mayor.",
   },
@@ -165,7 +165,7 @@ export const ownAccount = {
   title: "Tu cuenta",
   name: { title: "Nombre", edit: "Cambiar", sheet: "Cambiar nombre", help: "Así te ven tu entrenador y quien mire una rutina que compartas.", save: "Guardar" },
   email: { title: "Correo", edit: "Cambiar", sheet: "Cambiar correo", field: "Correo nuevo", help: "Te enviamos un código al correo nuevo. Hasta confirmarlo sigues entrando con el actual.", send: "Enviar código", codeHelp: "Escribe el código que llegó a {email}.", confirm: "Confirmar correo" },
-  birth: { title: "Año en que naciste", none: "Opcional", edit: "Cambiar", sheet: "Cambiar tu año de nacimiento", field: "Año", help: "Solo el año, y es opcional: déjalo vacío para quitarlo. Desde los 40 la app te da más tiempo antes de hablar de estancamiento y baja un poco más el peso al volver de una pausa.", save: "Guardar" },
+  birth: { title: "Edad", none: "Opcional: escribe tu fecha de nacimiento", age: "{age} años · {date}", edit: "Cambiar", sheet: "Cambiar tu fecha de nacimiento", field: "Fecha de nacimiento", help: "Tu edad se actualiza sola en cada cumpleaños. Es opcional: déjala vacía para quitarla. Con los años la app te da más tiempo para progresar y un regreso más suave después de una pausa. Antes de los 18 y desde los 70, además, sube el peso de a una serie.", save: "Guardar" },
   password: { title: "Contraseña", detail: "Solo tú la sabes", edit: "Cambiar", sheet: "Cambiar contraseña", current: "Contraseña actual", save: "Cambiar contraseña", wrong: "La contraseña actual no es esa." },
   remove: {
     title: "Borrar mi cuenta", detail: "Tu cuenta y todos tus datos. No se puede deshacer.", action: "Borrar", sheet: "¿Borrar tu cuenta?",

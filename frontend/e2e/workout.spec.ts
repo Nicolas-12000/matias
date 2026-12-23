@@ -114,7 +114,7 @@ test("Matías stays still for people who prefer less motion", async ({ page }) =
   expect(await page.evaluate(() => document.getAnimations().filter((a) => a.effect?.getTiming().duration as number > 120).length)).toBe(0);
 });
 
-for (const path of ["/", "/about", "/privacy", "/guides", "/guides/double-progression", "/guides/relative-strength", "/app", "/app/routines", "/app/gym", "/app/progress", "/app/profile", "/not-a-page"]) {
+for (const path of ["/", "/about", "/privacy", "/terms", "/guides", "/guides/double-progression", "/guides/relative-strength", "/app", "/app/routines", "/app/gym", "/app/progress", "/app/profile", "/not-a-page"]) {
   test(`no accessibility violations on ${path}`, async ({ page }) => {
     await page.goto(path);
     await page.waitForLoadState("networkidle");

@@ -72,9 +72,9 @@ test("signed out the profile works in this browser, and erasing the local data t
   await page.goto("/app/profile");
   await expect(page.getByRole("main").getByRole("link", { name: "Iniciar sesión" })).toBeVisible();
   await page.getByRole("button", { name: es.ownAccount.birth.sheet }).click();
-  await page.getByRole("dialog").getByLabel(es.ownAccount.birth.field).fill("1961");
+  await page.getByRole("dialog").getByLabel(es.ownAccount.birth.field).fill("1961-03-14");
   await page.getByRole("dialog").getByRole("button", { name: "Guardar" }).click();
-  await expect(page.getByText("1961")).toBeVisible();
+  await expect(page.getByText(/^\d+ años · 14 de marzo de 1961$/)).toBeVisible();
   await page.getByRole("button", { name: "Programar: Semana de descarga" }).click();
   // Tres series normales quedan en dos.
   await expect(page.getByRole("dialog").getByText("2 × 8 · 60 kg")).toBeVisible();
@@ -171,4 +171,14 @@ test("each period counts the workouts inside it", async ({ page }) => {
     await page.getByText(range, { exact: true }).click();
     await expect(page.getByLabel("Resumen").getByText(`Entrenos, ${range}`).locator("..")).toContainText(new RegExp(`(^|\\D)${sessions}(\\D|$)`));
   }
+});
+
+test("without an account there can be several routines, and nothing to publish", async ({ page }) => {
+  await createRoutineWithBench(page);
+  await page.getByRole("button", { name: es.routines.mine.open }).click();
+  await page.getByRole("button", { name: new RegExp(`^${es.routines.mine.duplicate}`) }).dblclick();
+  await expect(page.getByText(/^Copia de/)).toBeVisible();
+  expect(await count(page, "routine")).toBe(2);
+  await expect(page.getByRole("button", { name: new RegExp(`^${es.routines.mine.publish}`) })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: es.routines.mine.community })).toHaveCount(0);
 });

@@ -12,7 +12,7 @@ async function token(): Promise<string> {
   if (!accessToken) throw new AuthError("SESSION_EXPIRED");
   return accessToken;
 }
-async function remember(change: Partial<Pick<Account, "email" | "displayName" | "birthYear">>): Promise<void> {
+async function remember(change: Partial<Pick<Account, "email" | "displayName" | "birthDate">>): Promise<void> {
   const account = await readAccount();
   if (!account) return;
   const next = { ...account, ...change };
@@ -24,9 +24,9 @@ export async function rename(displayName: string): Promise<void> {
   await call("/v1/me", { accessToken: await token() }, { method: "PATCH", body: JSON.stringify({ displayName }) });
   await remember({ displayName });
 }
-export async function setBirthYear(birthYear: number | null): Promise<void> {
-  await call("/v1/me/birth-year", { accessToken: await token() }, { method: "PUT", body: JSON.stringify({ birthYear }) });
-  await remember({ birthYear });
+export async function setBirthDate(birthDate: string | null): Promise<void> {
+  await call("/v1/me/birth-date", { accessToken: await token() }, { method: "PUT", body: JSON.stringify({ birthDate }) });
+  await remember({ birthDate });
 }
 export const changePassword = async (current: string, next: string): Promise<void> => provider.changePassword(await token(), current, next);
 export const requestEmail = async (email: string): Promise<void> => provider.requestEmailChange(await token(), email);

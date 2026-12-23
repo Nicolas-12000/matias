@@ -32,6 +32,7 @@ test("a broken screen stays calm, gives a code and a way out (REQ-ERROR)", async
 });
 
 test("no screen scrolls sideways on a tablet, in portrait or landscape", async ({ page }) => {
+  test.slow(); // 35 cargas completas: con la suite en paralelo rozaba los 30 s.
   await createRoutineWithBench(page);
   for (const [width, height] of [[600, 960], [744, 1133], [820, 1180], [1024, 1366], [1180, 820]] as const) {
     await page.setViewportSize({ width, height });

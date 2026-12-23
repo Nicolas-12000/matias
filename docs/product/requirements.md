@@ -21,15 +21,22 @@ Principles: everything comes from the person's own history; the engine never low
 
 ### Parameters by age (REQ-AGE)
 
-The owner asked for age to count (2026-12-23). Year of birth is optional; without it the base values apply. Age never sets a load and never compares people: loads come from the person's own history. It only changes how much time the engine gives.
+The owner asked for age to count (2026-12-23). Date of birth is optional; without it the base values apply. Age never sets a load and never compares people: loads come from the person's own history. It only changes how much time the engine gives.
 
-| Band | Weight when returning from a break | Stall window | Sessions to call a stall |
-| --- | --- | --- | --- |
-| under 40, or unknown | 90 % | 21 days | 3 |
-| 40 to 59 | 85 % | 28 days | 4 |
-| 60 or more | 80 % | 42 days | 5 |
+| Band | Weight when returning from a break | Stall window | Sessions to call a stall | Weight increase |
+| --- | --- | --- | --- | --- |
+| under 18 | 90 % | 21 days | 3 | always one set per session |
+| 18 to 39, or unknown | 90 % | 21 days | 3 | all sets, staged only on a big jump |
+| 40 to 59 | 85 % | 28 days | 4 | same |
+| 60 to 69 | 80 % | 42 days | 5 | same |
+| 70 or more | 75 % | 56 days | 6 | always one set per session |
 
-Studies support the direction (slower growth response and recovery with age) but publish no numbers per age: these are conventions of the app, to be adjusted with usage data. Without an account the year stays in the browser.
+The numbers are conventions of the app, to be adjusted with usage data: no study read publishes them. Without an account the date stays in the browser. What the studies give is the direction:
+- Competitive powerlifters gain most in the first year (7.5 to 12.5 %) and much less later. Women over 59 still improved 2.5 to 5 %; men over 69 lost about 0.35 % a year ([Latella 2024](https://doi.org/10.1007/s40279-023-01962-6)). So from 70 on, holding the weight is given much more time before it is called a stall.
+- People of 75 and over, and of 80 and over, still gain strength with training ([Grgic 2020](https://doi.org/10.1007/s40279-020-01331-7)). So the app never stops suggesting increases because of age: it makes them smaller.
+- Older adults lose muscle size when they stop, more so after 31 weeks or longer ([Grgic 2022](https://doi.org/10.3390/ijerph192114048)).
+
+Gender changes no strength rule. With the same program men and women gain muscle and lower-body strength alike in relative terms, and women gain relatively more in the upper body ([Roberts 2020](https://doi.org/10.1519/JSC.0000000000003521)). Different absolute loads already come from each person's history, and a jump that is large for a light load is staged for anyone (REQ-ENG-3). Gender is only used for the weekly body-weight pace (REQ-WEIGH-10).
 
 Worked example for ENG-1: body weight 100 → 70 kg, bench 70 → 60 kg: absolute −14 %, simple relative +22 %, adjusted +9 %.
 
@@ -73,7 +80,7 @@ Story: US-15. Architecture decision: [ADR-001](../adr/ADR-001-offline-first.md) 
 
 ## Routines and community (REQ-ROUTINE)
 
-- REQ-ROUTINE-1: with an account a person can keep several routines. Without one (demo) there is only one.
+- REQ-ROUTINE-1: a person can keep several routines, with or without an account. Without one they live in the browser: publishing, the community and coaches need an account.
 - REQ-ROUTINE-2: exactly one routine is in use. Activating another, on any device, turns the rest off; the one activated last wins.
 - REQ-ROUTINE-3: the routine in use cannot change while a workout is open.
 - REQ-ROUTINE-4: only a routine that is not in use can be deleted, after asking twice. Past workouts stay in the history, and the deleted routine no longer keeps its exercises from being removed.
@@ -97,8 +104,9 @@ Stories: US-12, US-13, US-16, US-22. Architecture decision: [ADR-006](../adr/ADR
 
 - REQ-ACCOUNT-10: the profile has "Tu cuenta" with the name, email and password, each changed in its own sheet. With an account, "Descargar mis datos" sends what is pending and then downloads the server's export. Deleting the account asks twice, deletes it on the server and then clears the device.
 - REQ-ACCOUNT-11: an admin can invite someone straight from the top of their profile, with the same sheet as the accounts screen. Nobody else sees that button.
-- REQ-ACCOUNT-12: year of birth is optional, set and removed by the person in Perfil, between 1900 and the current year. Only the year is kept, never the full date. It is in the export and is erased with the account; neither admins nor coaches see it. It only feeds the parameters by age (REQ-AGE).
+- REQ-ACCOUNT-12: date of birth is optional, set and removed by the person in Perfil, which shows the age worked out from it, from 1900 to today. The full date is kept (owner decision, 2026-12-23) so the age changes on the birthday. It is in the export and is erased with the account; neither admins nor coaches see it. It only feeds the parameters by age (REQ-AGE).
 - REQ-ACCOUNT-13: "Administración" groups three admin screens: accounts, global catalog (create, edit, archive) and public routines (REQ-ROUTINE-9). Archiving asks twice: the exercise leaves the list for new routines and stays where it is already used. Anyone else sees "not found".
+- REQ-ACCOUNT-14: the public site offers "Iniciar sesión" only to someone without an open session on that device. With one, only "Abrir la app" stays, also in place of "Probar sin cuenta", and the note about invitations goes away. An expired session brings them back.
 - REQ-ACCOUNT-9: the web screen for accounts is `/app/admin/users`. Anyone who is not an admin (signed out included) sees the same not-found page as for an address that does not exist, and there is no sign-up address. The server, not the screen, enforces the role on every `/v1/admin/**` call.
 
 ## Sign-in on the web (REQ-SIGNIN)
@@ -114,7 +122,7 @@ Stories: US-12, US-13. Architecture decision: [ADR-013](../adr/ADR-013-web-sign-
 - REQ-SIGNIN-9: signing in on another device brings everything the account has: routines, sessions, sets, body weight, goals, phases and gyms. Later opens bring only what changed since the last one.
 - REQ-SIGNIN-10: several edits of the same routine, day or planned exercise that were not sent yet travel as one operation with the last state. The routine is stored once, never as versions: an edit replaces the row. Only a coach's edits keep the row before and after (REQ-COACH-6).
 - REQ-SIGNIN-8: signed out, "Iniciar sesión" is visible without searching: in the sidebar on a computer, at the top of Hoy on a phone (not during a workout), at the top of the profile, and in the site header from tablet width.
-- REQ-SIGNIN-11: signed out, the profile is open and works with the data of this browser: streak, weight, goal, phase, level, weekly pace, year of birth, deload, pause, check-in, gym, exercises, theme, downloading and erasing. None of it calls the API. A card says what an account adds (several devices, community, coach) with a link to sign in; it blocks nothing. On sign-in the device choices (level, pace, weigh-in reminder, check-in) move with the data unless the account already has its own.
+- REQ-SIGNIN-11: signed out, the profile is open and works with the data of this browser: streak, weight, goal, phase, level, weekly pace, date of birth, deload, pause, check-in, gym, exercises, theme, downloading and erasing. None of it calls the API. A card says what an account adds (several devices, community, coach) with a link to sign in; it blocks nothing. On sign-in the device choices (level, pace, weigh-in reminder, check-in) move with the data unless the account already has its own.
 - REQ-SIGNIN-12: the sign-in screen hides the app navigation, offers a way back to the app and lets the person see the password they typed.
 - REQ-SIGNIN-7: if this browser has data from before signing in, the person chooses whether to move it to the account. Signing out warns about pending changes and deletes the account data from the device.
 
@@ -153,7 +161,7 @@ Story: US-17.
 - REQ-WEIGH-7: with a phase open, the weight chart draws the expected weight next to the real one, from the weight when the phase started: at the middle of the range of REQ-WEIGH-8. Every 4 weeks of the phase it starts again from the real 7-day average of that moment, so it stays realistic; what was expected before is never rewritten by newer weigh-ins. With a goal it never passes it. Moving over the chart (future included) shows the expected weight of each date. It is information, not a diet prescription.
 - REQ-WEIGH-8: with a phase open, one weight message at a time, about the pace and never about the weight of one day. The pace is the slope of a linear regression (Theil-Sen, so one odd weigh-in does not move it) over the weigh-ins since the phase started, at most the last 21 days, in % of the 7-day average per week, shown also in kg. It needs 6 weigh-ins across 14 days or more since the phase started (and 14 days inside the window); before that it only says there is not enough data. Changing phase starts again. Target ranges in % per week: bulk, beginner and intermediate +0.25 to +0.5 (Iraki, Fitschen, Espinar and Helms 2019, Sports 7(7):154); bulk, advanced +0.1 to +0.25 (app convention, the source only says "more conservative"); cut −0.5 to −1 (Helms, Aragon and Fitschen 2014, JISSN 11:20); maintain −0.25 to +0.25 (app convention). In a cut that is faster than the range, `FAST_LOSS_WITH_STRENGTH_DROP` replaces the message when its conditions hold on adjusted relative strength. The detail holds the 4-week projection (current average plus the range, always as two numbers, to 0.1 kg), the pace in % and the goal date; the panel title stays "Peso corporal". No message uses words of failure or blame, mentions food amounts, calories or macros, or claims to know the diet.
 - REQ-WEIGH-9: the training level (beginner, intermediate, advanced; intermediate by default) is a setting of the profile, never inferred. It stays on the device and only changes the bulk range.
-- REQ-WEIGH-10: the weekly pace of each phase has default values and each person can change them in the profile. The defaults come from the values the owner gave (2026-12-23), chosen as "Hombre", "Mujer" or "General" ("General" is the initial one and keeps the ranges of REQ-WEIGH-8). Man: cut, aim of −0.45 kg a week; bulk, +0.2 to +0.4 kg a week. Woman: cut, "gradual" with no number; bulk, +0.15 to +0.3 kg a week. For everyone: maintain, "stable weight" with the ±0.25 % band. A cut is always judged with −0.5 to −1 %, widened down to the aim when the aim is slower, and never beyond 1 %: a faster aim is not accepted. What the person writes wins; then an advanced level (REQ-WEIGH-9) in a bulk; then the defaults. The choice stays on the device, like the level: it is never sent to the server and no one else sees it.
+- REQ-WEIGH-10: the weekly pace of each phase has default values and each person can change them in the profile. The defaults come from the values the owner gave (2026-12-23), taken from the gender in the profile, "Hombre", "Mujer" or "Sin decir" ("Sin decir" is the initial one and keeps the ranges of REQ-WEIGH-8). Man: cut, aim of −0.45 kg a week; bulk, +0.2 to +0.4 kg a week. Woman: cut, "gradual" with no number; bulk, +0.15 to +0.3 kg a week. For everyone: maintain, "stable weight" with the ±0.25 % band. A cut is always judged with −0.5 to −1 %, widened down to the aim when the aim is slower, and never beyond 1 %: a faster aim is not accepted. What the person writes wins; then an advanced level (REQ-WEIGH-9) in a bulk; then the defaults. The choice stays on the device, like the level: it is never sent to the server and no one else sees it.
 - REQ-WEIGH-11: in a bulk, the message about going up too fast appears only when the pace has been over the range for 3 weeks in a row (checked today, 7 and 14 days ago). Before that the message only says the pace and that it is early to tell.
 - REQ-WEIGH-5: on a day when the weigh-in is due, the daily push adds it to its text. The service worker decides it from local data, so the push still carries no payload.
 
@@ -202,6 +210,9 @@ Story: US-12 (Ley 1581 de 2012).
 - REQ-CONSENT-4: publishing a new policy means changing the required version (`MATIAS_CONSENT_VERSION`); everyone is asked again. An empty value turns the check off (tests only).
 - REQ-CONSENT-5: the acceptance is cached in memory per instance, like the user id, so the check costs no database query after the first request.
 - REQ-CONSENT-6: the full policy is public at `/privacy`, linked from the footer, the profile and the consent step. The consent names the sensitive data (body weight and training history) and says it is optional, because the app works without an account. While it is a draft the page says so and is not indexed. The contact address comes from `NEXT_PUBLIC_PRIVACY_CONTACT`; real accounts need it set and the text reviewed by a lawyer.
+- REQ-CONSENT-7: terms of use are public at `/terms`, linked next to the policy. On the first sign-in there are two required boxes: the terms, and the express data authorization. The accepted version covers both texts.
+- REQ-CONSENT-8: both texts speak as "el equipo de M.A.T.I.A.S." and are broad where they protect the team and brief elsewhere (owner decision, 2026-12-23): no list of rights or complaint routes, only the reference to article 8 of Ley 1581, and no promise that is not required. Nothing denies a right: such a clause has no effect (Ley 1480 arts. 42 and 43). Before real accounts open, a lawyer reviews them and the policy names the person or company responsible, with address, email and phone (Decreto 1377 art. 13).
+- REQ-CONSENT-9: minors use the app only with the authorization and supervision of a parent or legal guardian, who accepts both texts for them and answers for the use (owner decision, 2026-12-23). The terms box states it. The declaration alone may not be enough: Ley 1581 art. 7 and Decreto 1377 art. 12 ask for the guardian's authorization, so the admin should have it before inviting a minor.
 
 ## Coach (REQ-COACH)
 

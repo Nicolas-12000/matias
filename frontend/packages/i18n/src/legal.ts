@@ -58,7 +58,8 @@ export const privacy = {
   description: "Pedimos lo justo para que la app funcione, y tú decides qué escribes.",
   draft, link: "Política de datos",
   contactTitle: "Contacto",
-  contact: "Para consultas, correcciones o para retirar tu autorización, escribe a {email} desde el correo de tu cuenta. Podemos pedirte que confirmes quién eres. Respondemos en los plazos de la ley.",
+  contact: "Para consultas, correcciones o para retirar tu autorización, escríbenos desde el correo de tu cuenta. Podemos pedirte que confirmes quién eres. Respondemos en los plazos de la ley.",
+  showEmail: "Ver el correo",
   contactPending: "El correo de contacto se publica aquí antes de abrir cuentas.",
   sections: [
     { title: "Responsable", body: ["El equipo de M.A.T.I.A.S., en Colombia."] },

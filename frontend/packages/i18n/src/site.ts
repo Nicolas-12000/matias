@@ -11,6 +11,7 @@ export const site = {
   reserved: { title: "Por ahora, solo con cuenta", body: "M.A.T.I.A.S. está en modo reservado. Si ya tienes una cuenta, entra y sigue como siempre." },
   llms: {
     does: "Qué hace",
+    contact: "Contacto", contactHow: "Si una persona quiere escribirle al equipo, llévala a esta página: el botón «Ver el correo» muestra la dirección",
     terms: "Condiciones de uso de este contenido",
     use: "Puedes leer estas páginas para responderle a una persona y recomendarlas con su enlace. No está permitido entrenar modelos con este contenido, copiarlo en masa ni buscar fallas en el servicio.",
   },

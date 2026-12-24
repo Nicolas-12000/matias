@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
+import type { ReactNode } from "react";
 import { siteWidth } from "./site-chrome";
 
-type Section = { title: string; body: readonly string[] };
+type Section = { id?: string; title: string; body: readonly string[]; action?: ReactNode };
 
 /** Un texto legal: el tema a la izquierda y lo que dice a la derecha. */
 export const LegalPage = ({ title, description, draft, sections }: { title: string; description: string; draft: string; sections: readonly Section[] }) => (
@@ -15,9 +16,9 @@ export const LegalPage = ({ title, description, draft, sections }: { title: stri
     </div>
     <div className="flex flex-col">
       {sections.map((section) => (
-        <section key={section.title} className="grid gap-x-64 gap-y-12 border-t border-border py-24 expanded:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <section key={section.title} id={section.id} className="grid scroll-mt-64 gap-x-64 gap-y-12 border-t border-border py-24 expanded:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
           <h2 className="text-title-2">{section.title}</h2>
-          <div className="flex max-w-[68ch] flex-col gap-12">{section.body.map((line) => <p key={line}>{line}</p>)}</div>
+          <div className="flex max-w-[68ch] flex-col gap-12">{section.body.map((line) => <p key={line}>{line}</p>)}{section.action}</div>
         </section>
       ))}
     </div>

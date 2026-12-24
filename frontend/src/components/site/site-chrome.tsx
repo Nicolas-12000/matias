@@ -71,6 +71,7 @@ export function SiteFooter() {
             )}
             <Link href="/terms" className={navLink}>{es.terms.link}</Link>
             <Link href="/privacy" className={navLink}>{es.privacy.link}</Link>
+            <Link href="/privacy#contact" className={navLink}>{es.privacy.contactTitle}</Link>
             <a href={PROJECT_LINKS.repo} className={navLink}>{es.about.repo}</a>
             <a href={PROJECT_LINKS.commercial} className={navLink}>{es.about.commercial}</a>
           </nav>

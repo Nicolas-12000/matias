@@ -17,19 +17,30 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.stereotype.Component;
 
 /**
  * Adaptador local, en memoria: el emisor de prueba no administra usuarios. Sirve para desarrollar y
- * probar sin AWS; el de Cognito se agrega al desplegar y lo reemplaza. Las cuentas se pierden al
- * reiniciar y no envía correos.
+ * probar sin AWS; con {@code MATIAS_COGNITO_USER_POOL_ID} lo reemplaza el de Cognito. Las cuentas
+ * se pierden al reiniciar y no envía correos, así que con un emisor real la API no arranca.
  */
 @Component
+@ConditionalOnExpression("'${matias.cognito.user-pool-id:}'.isEmpty()")
 public class LocalIdentityProviderAdmin implements IdentityProviderAdmin {
 
   private static final Logger log = LoggerFactory.getLogger(LocalIdentityProviderAdmin.class);
 
   private final Map<String, ProviderAccount> accounts = new ConcurrentHashMap<>();
+
+  LocalIdentityProviderAdmin(
+      @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri:}") String issuer) {
+    if (issuer.startsWith("https://")) {
+      throw new IllegalStateException(
+          "MATIAS_COGNITO_USER_POOL_ID is required with a real issuer: invitations would be lost");
+    }
+  }
 
   @Override
   public ProviderAccount createUser(String email, String displayName, Role role) {

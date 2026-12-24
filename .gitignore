@@ -42,3 +42,8 @@ nbproject/private/
 /.schemathesis/
 /.hypothesis/
 node_modules/
+
+# Terraform
+.terraform/
+*.tfstate*
+*.tfvars

@@ -59,6 +59,9 @@ matias:
     burst-per-ten-seconds: 20
     burst-per-five-minutes: 300
     failures-per-minute: 30
+  cognito:
+    # Grupo de usuarios donde se crean las cuentas (ADR-014). Vacío: cuentas de prueba en memoria, sin correos.
+    user-pool-id: ${MATIAS_COGNITO_USER_POOL_ID:}
   push:
     vapid:
       # Sin llave privada el aviso solo se escribe en el log (ADR-008). Genera el par con

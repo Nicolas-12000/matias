@@ -13,6 +13,10 @@ updates:
       - { dependency-name: typescript, versions: [">=7"] }
       # Los tipos siguen a la versión de Node que usa CI (22); subir ambos juntos.
       - { dependency-name: "@types/node", versions: [">=23"] }
+  - package-ecosystem: terraform
+    directories: [/infra/terraform/bootstrap, /infra/terraform/aws]
+    schedule: { interval: weekly }
+    groups: { terraform: { patterns: ["*"] } }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }

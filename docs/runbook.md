@@ -27,6 +27,7 @@ What exists today is the local environment. The AWS side (Terraform, Lambda, gua
 | `MATIAS_DB_URL`, `MATIAS_DB_USER`, `MATIAS_DB_PASSWORD` | Database | local Postgres, password required |
 | `MATIAS_ISSUER_URI` | OIDC issuer | local mock |
 | `MATIAS_CLIENT_ID` | App client of the web; tokens issued to any other client get 401. Required with an `https` issuer: without it the API does not start | empty |
+| `MATIAS_COGNITO_USER_POOL_ID` | User pool where accounts are created (ADR-014). Required with an `https` issuer. Empty: test accounts in memory, no emails | empty |
 | `MATIAS_ROLES_CLAIM` | Claim with the roles | `cognito:groups` |
 | `MATIAS_ALLOWED_ORIGIN` | Web origin for CORS (empty = no CORS) | empty |
 | `MATIAS_MIN_CLIENT_VERSION` | Oldest web version accepted (older gets 426) | `0.0.0` |
@@ -52,6 +53,15 @@ That is about 3 MB per user-year, so a 1 GiB database holds on the order of 300 
 - Tombstones (`deleted_at`) are kept: a device offline for months must still learn about deletions.
 - A new device pulls its whole history once: about 13 pages of 500 changes per user-year, gzip-compressed, then only deltas.
 - Revisit when a database passes 50 % of the free storage.
+
+## Infrastructure with Terraform
+Nothing has been created in AWS. `infra/terraform/bootstrap` has the USD 0.01 budget alert; `infra/terraform/aws` has Cognito: the user pool with sign-up closed, the web client, the `admin` group, the owner's account and the permissions of the API. The state goes to HCP Terraform (free), never to S3.
+
+- Check the files without an account or credentials: `terraform init -backend=false && terraform validate` in each folder.
+- To create it one day: set `TF_CLOUD_ORGANIZATION`, `TF_WORKSPACE` (`matias-bootstrap`, `matias-<env>`) and the `TF_VAR_*` variables (`account_id`, `owner_email`, and in `aws` also `owner_name` and `site_url`), apply `bootstrap` first and then `aws`. ADR-002 also asks for the burst alarm and the emergency shutdown before anything that can charge.
+- The outputs `api_environment` and `web_environment` are the variables of the API and of the web build.
+- First real invitation: check that the email arrives, that `{username}` shows the email address, and the daily limit of the default sender in Service Quotas.
+- `infra/scripts/destroy.sh <env> --confirm-users-exported` deletes everything, with a plan and a typed confirmation first. It has not been run against a real account.
 
 ## Web Push keys
 

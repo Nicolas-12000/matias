@@ -34,6 +34,8 @@
 		<java.version>21</java.version>
 		<spring-modulith.version>2.2.0-M1</spring-modulith.version>
 		<archunit.version>1.5.1</archunit.version>
+		<!-- CVE-2026-118028; quitar cuando Spring Boot traiga 11.0.29 o más nueva. -->
+		<tomcat.version>11.0.29</tomcat.version>
 		<aws-sdk.version>2.61.7</aws-sdk.version>
 		<datasource-proxy.version>1.11.2</datasource-proxy.version>
 	</properties>

@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
 import { expect, type Page } from "@playwright/test";
+import { es } from "@matias/i18n";
 
 /** Rutina de siete días entrenables con un ejercicio cada uno, lista para registrar hoy. */
 export async function createRoutineWithBench(page: Page) {
@@ -16,6 +17,14 @@ export async function createRoutineWithBench(page: Page) {
   await page.getByRole("button", { name: /^Press de banca con barra/ }).click();
   await expect(page.getByText("Ya está en este día")).toBeVisible();
   await page.keyboard.press("Escape");
+}
+
+/** Sin historial la app pregunta primero con cuánto se va a trabajar; de ahí salen las aproximaciones. */
+export async function chooseWork(page: Page, kg = "60") {
+  await page.getByRole("button", { name: es.today.work.choose }).click();
+  await page.getByRole("textbox", { name: /Peso/ }).fill(kg);
+  await page.getByRole("dialog").getByRole("button", { name: es.today.work.save }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
 }
 
 /** Cuenta filas de una tabla de IndexedDB: la prueba de «0 series duplicadas» mira la base, no la pantalla. */

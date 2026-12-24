@@ -21,9 +21,30 @@ export async function deloadDue(db: MatiasDatabase, today: string, gymId: string
   return suggestsDeload(db, { today, gymId, ageBand: band });
 }
 
+/** El gimnasio elegido; el predeterminado es null. */
+async function currentGymId(db: MatiasDatabase): Promise<string | null> {
+  const chosen = await db.meta.get("currentGym");
+  const gym = chosen ? await db.table<{ id: string; isDefault: boolean }>("gym").get(chosen.value as string) : undefined;
+  return gym && !gym.isDefault ? gym.id : null;
+}
+
+/** Un ejercicio de la rutina como saldría hoy: sirve para ver sus aproximaciones mientras se editan. */
+export async function previewExercise(db: MatiasDatabase, today: string, plan: { id: string; routineDayId: string }): Promise<WorkoutExercise | null> {
+  const [gymId, band] = await Promise.all([currentGymId(db), ageBand(db, today)]);
+  return (await loadWorkout(db, { today, routineDayId: plan.routineDayId, gymId, ageBand: band })).find((e) => e.plan.id === plan.id) ?? null;
+}
+
 /** La descarga que cubre hoy, si hay. */
 export const runningDeload = (db: MatiasDatabase, today: string) =>
   db.table<{ startsOn: string; endsOn: string }>("deloadPeriod").filter((d) => d.startsOn <= today && today <= d.endsOn).first();
+
+/** Lo que cambia esta semana en la rutina, por ejercicio. Se calcula, no se escribe: al terminar vuelve tal cual (REQ-ENG-10). */
+export async function loadRunningDeload(db: MatiasDatabase, today: string): Promise<{ until: string; plans: ReadonlyMap<string, WorkoutExercise> } | null> {
+  const running = await runningDeload(db, today);
+  if (!running) return null;
+  const exercises = (await loadDeloadPlan(db, today)).flatMap((d) => d.exercises);
+  return { until: running.endsOn, plans: new Map(exercises.filter((e) => e.target.reason === "DELOAD").map((e) => [e.plan.id, e])) };
+}
 
 export type DeloadDay = { id: string; dayOfWeek: number; title: string | null; exercises: WorkoutExercise[] };
 
@@ -31,12 +52,10 @@ export type DeloadDay = { id: string; dayOfWeek: number; title: string | null; e
 export async function loadDeloadPlan(db: MatiasDatabase, today: string): Promise<DeloadDay[]> {
   const routine = await db.table<{ id: string; isActive: boolean }>("routine").filter((r) => r.isActive).first();
   if (!routine) return [];
-  const [days, chosen, band] = await Promise.all([
+  const [days, gymId, band] = await Promise.all([
     db.table<Omit<DeloadDay, "exercises"> & { kind: string }>("routineDay").where("routineId").equals(routine.id).filter((d) => d.kind === "WORKOUT").sortBy("dayOfWeek"),
-    db.meta.get("currentGym"), ageBand(db, today),
+    currentGymId(db), ageBand(db, today),
   ]);
-  const gym = chosen ? await db.table<{ id: string; isDefault: boolean }>("gym").get(chosen.value as string) : undefined;
-  const gymId = gym && !gym.isDefault ? gym.id : null;
   const plans = await Promise.all(days.map((d) => loadWorkout(db, { today, routineDayId: d.id, gymId, ageBand: band, asDeload: true })));
   return days.map((d, i) => ({ id: d.id, dayOfWeek: d.dayOfWeek, title: d.title, exercises: plans[i]! })).filter((d) => d.exercises.length > 0);
 }

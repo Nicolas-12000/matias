@@ -143,7 +143,6 @@ const profileSettingsData: z.ZodType<Schemas["SyncDataProfileSettings"]> = z.obj
   sex: nullable(z.enum(["MALE", "FEMALE"])),
   level: nullable(z.enum(["BEGINNER", "INTERMEDIATE", "ADVANCED"])),
   trainingSince: nullable(month),
-  warmups: z.enum(["ALWAYS", "FIRST", "NEVER"]),
   cutKg: weeklyKg,
   maintainKg: weeklyKg,
   bulkFromKg: weeklyKg,

@@ -342,13 +342,13 @@ test("a person changes their name, password and email, and deletes the account i
   await page.goto("/app/profile");
   const own = es.ownAccount;
   const dialog = page.getByRole("dialog");
-  await page.getByRole("button", { name: own.name.sheet }).click();
+  await page.getByRole("button", { name: /^Nombre/ }).click();
   await dialog.getByLabel(own.name.title).fill("Ana María");
   await dialog.getByRole("button", { name: own.name.save }).click();
   await expect(page.getByText("Ana María").filter({ visible: true }).first()).toBeVisible();
   expect(server.edits).toEqual([{ displayName: "Ana María" }]);
 
-  await page.getByRole("button", { name: own.password.sheet }).click();
+  await page.getByRole("button", { name: /^Contraseña/ }).click();
   await dialog.getByLabel(own.password.current).fill("wrong");
   await dialog.getByLabel(es.account.fields.newPassword).fill("Una-Nueva-1");
   await dialog.getByRole("button", { name: own.password.save }).click();
@@ -357,7 +357,7 @@ test("a person changes their name, password and email, and deletes the account i
   await dialog.getByRole("button", { name: own.password.save }).click();
   await expect(dialog).toHaveCount(0);
 
-  await page.getByRole("button", { name: own.email.sheet }).click();
+  await page.getByRole("button", { name: /^Correo/ }).click();
   await dialog.getByLabel(own.email.field).fill("beto@example.com");
   await dialog.getByRole("button", { name: own.email.send }).click();
   await expect(dialog.getByRole("alert")).toHaveText(es.account.errors.EMAIL_TAKEN);
@@ -431,9 +431,9 @@ test("with a session the profile opens: a deload week is created once, and nobod
   await signIn(page);
   await expect(page).toHaveURL(/\/app$/);
   await page.goto("/app/profile");
-  await page.getByRole("button", { name: "Programar: Semana de descarga" }).click();
+  await page.getByRole("button", { name: /^Semana de descarga/ }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Guardar" }).dblclick();
-  await expect(page.getByRole("button", { name: "Terminar: Semana de descarga" })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /^Semana de descarga Del/ })).toHaveCount(1);
   const reminder = page.getByRole("checkbox", { name: /Recordarme pesarme/ });
   await reminder.click();
   await expect(reminder).not.toBeChecked();
@@ -550,15 +550,16 @@ test("birth date, weekly pace and the check-in are chosen in the profile", async
   await createRoutineWithBench(page);
   await page.goto("/app/profile");
   const dialog = page.getByRole("dialog");
-  await page.getByRole("button", { name: es.ownAccount.birth.sheet }).click();
+  await page.getByRole("button", { name: /^Edad/ }).click();
   await dialog.getByLabel(es.ownAccount.birth.field).fill("1998-03-14");
   await dialog.getByRole("button", { name: "Guardar" }).click();
   await expect(page.getByText(/^\d+ años · 14 de marzo de 1998$/)).toBeVisible();
   expect(server.edits).toEqual([{ birthDate: "1998-03-14" }]);
 
-  await page.getByText("Hombre", { exact: true }).click();
-  await expect(page.getByRole("radio", { name: "Hombre" })).toBeChecked();
-  await page.getByRole("button", { name: es.profile.pace.sheet }).click();
+  await page.getByRole("button", { name: /^Género/ }).click();
+  await dialog.getByRole("button", { name: "Hombre" }).click();
+  await expect(page.getByRole("button", { name: "Género Hombre" })).toBeVisible();
+  await page.getByRole("button", { name: /^Ritmo por semana/ }).click();
   await expect(dialog.getByLabel(es.profile.pace.fields.cut)).toHaveValue("0,45");
   await dialog.getByLabel(es.profile.pace.fields.to).fill("0,1");
   await dialog.getByRole("button", { name: "Guardar" }).click();

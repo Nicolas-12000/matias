@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { newId, openDatabase, writeEntity, type MatiasDatabase, type WritableEntity } from "./index";
 import { saveCheckIn } from "./check-in";
-import { acceptOffer, discardSession, loadWorkout, logSet, removeSet, restoreWarmups, skipWarmups, suggestsDeload, type LogSet } from "./workout";
+import { acceptOffer, discardSession, loadWorkout, logSet, planWorkWeight, removeSet, suggestsDeload, type LogSet } from "./workout";
 
 const TODAY = "2026-12-21";
 const at = (date: string, minute = 0) => `${date}T12:${String(minute).padStart(2, "0")}:00.000Z`;
@@ -107,7 +107,7 @@ describe("loadWorkout", () => {
     expect(bench!.target.reason).toBe("INCREASE");
     expect(bench!.rows.map((r) => [r.weight, r.goal])).toEqual([[65, 8], [65, 8], [65, 8]]);
     expect(bench!.rows[0]!.previous).toEqual({ weight: 60, unit: "KG", amount: 12 });
-    expect(bench!.warmups.map((w) => [w.weight, w.reps])).toEqual([[25, 8], [35, 5], [50, 3]]);
+    expect(bench!.warmups.map((w) => [w.weight, w.goal])).toEqual([[25, 8], [35, 5], [50, 3]]);
   });
 
   it("a tired day holds the weight, and changing the answer changes the suggestion (P46)", async () => {
@@ -208,7 +208,7 @@ describe("logging", () => {
     await pastSession("2026-12-14", BENCH, [[60, 12], [60, 12], [60, 12]]);
     await log({ isWarmup: true, weight: 25, amount: 8 });
     const [bench] = await load();
-    expect(bench!.warmups[0]!.savedId).toBeTruthy();
+    expect(bench!.warmups[0]!.saved).toMatchObject({ weight: 25, amount: 8 });
     expect(bench!.rows.every((r) => r.saved === null)).toBe(true);
   });
 
@@ -246,13 +246,21 @@ describe("choices for today", () => {
     expect((await db.table("workoutSession").get(open.id)).status).toBe("DISCARDED");
   });
 
-  it("skipping warmups hides them today and changes no suggestion (P43)", async () => {
+  it("without a known weight it is asked first, and the warm-ups come from it (REQ-WARM-6)", async () => {
+    const before = (await load())[0]!;
+    expect([before.asksWorkWeight, before.warmups, before.rows[0]!.weight]).toEqual([true, [], null]);
+    await planWorkWeight(db, TODAY, BENCH, 60, "KG");
+    const after = (await load())[0]!;
+    expect([after.asksWorkWeight, after.rows.map((r) => r.weight)]).toEqual([false, after.rows.map(() => 60)]);
+    expect(after.warmups.length).toBeGreaterThan(0);
+    expect(await db.table("setEntry").count()).toBe(0);
+  });
+
+  it("a warm-up already done stays when the ramp gets shorter", async () => {
     await pastSession("2026-12-14", BENCH, [[60, 12], [60, 12], [60, 12]]);
-    await skipWarmups(db, TODAY, BENCH);
-    const [bench] = await load();
-    expect([bench!.warmups.length, bench!.warmupsSkipped, bench!.rows[0]!.weight]).toEqual([0, true, 65]);
-    await restoreWarmups(db, TODAY, BENCH);
-    expect((await load())[0]!.warmups.length).toBeGreaterThan(0);
+    await log({ isWarmup: true, setNumber: 4, weight: 30, amount: 8 });
+    const { warmups } = (await load())[0]!;
+    expect(warmups.map((w) => [w.setNumber, w.saved !== null])).toEqual([[1, false], [2, false], [3, false], [4, true]]);
   });
 });
 

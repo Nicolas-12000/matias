@@ -125,7 +125,7 @@ async function upgradeToV3(tx: Transaction, { queueOperations = true, ownerId }:
   if (!level && !pace) return;
   const { sex = null, own } = (pace?.value ?? {}) as { sex?: string | null; own?: { cut: number | null; maintain: number | null; bulk: { from: number; to: number } | null } };
   const payload = {
-    sex, level: level?.value ?? null, trainingSince: null, warmups: "ALWAYS",
+    sex, level: level?.value ?? null, trainingSince: null,
     cutKg: own?.cut ?? null, maintainKg: own?.maintain ?? null, bulkFromKg: own?.bulk?.from ?? null, bulkToKg: own?.bulk?.to ?? null,
   };
   const id = ownerId ?? newId();

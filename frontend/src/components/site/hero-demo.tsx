@@ -7,7 +7,7 @@ import { Pause } from "@phosphor-icons/react/dist/ssr/Pause";
 import { Play } from "@phosphor-icons/react/dist/ssr/Play";
 import type { WeightUnit } from "@matias/engine";
 import { es, formatNumber, interpolate } from "@matias/i18n";
-import { TYPICAL_BARBELL, type WorkoutExercise, type WorkoutRow } from "@matias/local-db";
+import { TYPICAL_BARBELL, type ExerciseRow, type PlannedRow, type WorkoutExercise, type WorkoutRow } from "@matias/local-db";
 import { useEffect, useRef, useState } from "react";
 import { ExerciseCard, type CardActions } from "@/components/today/exercise-card";
 import { SetSheet } from "@/components/today/set-sheet";
@@ -28,15 +28,22 @@ const config: WorkoutExercise["config"] = {
   exerciseId: "demo", sets: REPS.length, repRange: { min: 8, max: 12 }, setScheme: "STRAIGHT", backoffPercent: 10, warmupEnabled: false,
   equipmentType: "BARBELL", measure: "REPS", loadDirection: "ADDED", laterality: "BILATERAL", bodyweightFactor: null,
 };
+const plan: PlannedRow = {
+  id: "demo", routineDayId: "demo", exerciseId: "demo", position: 0, sets: REPS.length, repMin: 8, repMax: 12, setScheme: "STRAIGHT", backoffPercent: 10, warmupEnabled: false, warmupSets: null, note: null,
+};
+const EXERCISE: ExerciseRow = {
+  id: "demo", scope: "GLOBAL", name: "Press de banca con barra", equipmentType: "BARBELL", measure: "REPS", loadDirection: "ADDED", laterality: "BILATERAL",
+  bodyweightFactor: null, defaultIncrement: null, archivedAt: null, muscles: [{ muscle: "CHEST", role: "PRIMARY" }],
+};
 const START: State = { sets: REPS.map(() => null), rest: 0 };
 
 const exerciseOf = (sets: Logged[], unit: WeightUnit, bar: number | null): WorkoutExercise => {
   const { now, before } = WEIGHTS[unit];
   return {
-    exerciseId: "demo", name: "Press de banca con barra", unit, step: 2.5, reason: "INCREASE", offerAccepted: false, alerts: [], elsewhere: null, bars: [], needsIncrement: false, record: null, context: { key: "demo", config, history: [] }, config,
-    profile: { ...TYPICAL_BARBELL[unit], barWeight: bar ?? TYPICAL_BARBELL[unit].barWeight }, target: { sets: REPS.map(() => ({ weight: now, repGoal: GOAL })), reason: "INCREASE" }, warmups: [], warmupsSkipped: false, note: null,
+    exerciseId: "demo", name: EXERCISE.name, unit, step: 2.5, reason: "INCREASE", offerAccepted: false, alerts: [], elsewhere: null, bars: [], needsIncrement: false, record: null, context: { key: "demo", config, history: [] }, config,
+    profile: { ...TYPICAL_BARBELL[unit], barWeight: bar ?? TYPICAL_BARBELL[unit].barWeight }, target: { sets: REPS.map(() => ({ weight: now, repGoal: GOAL })), reason: "INCREASE" }, warmups: [], asksWorkWeight: false, chosenWeight: null, plan, exercise: EXERCISE,
     rows: sets.map((set, i) => ({
-      setNumber: i + 1, side: null, weight: set?.weight ?? now, goal: GOAL, previous: { weight: before, unit, amount: 12 },
+      setNumber: i + 1, isWarmup: false, side: null, weight: set?.weight ?? now, goal: GOAL, previous: { weight: before, unit, amount: 12 },
       saved: set && { id: String(i), performedAt: "", unit, ...set },
     })),
   };
@@ -77,7 +84,7 @@ export function HeroDemo() {
     setUnit: (to) => { setUnit(to); setBar(null); setState(START); },
     setBar,
     // La demo no trae aproximaciones, ofertas ni saltos por definir: esos controles no se dibujan.
-    toggleWarmup() {}, skipWarmups() {}, restoreWarmups() {}, acceptOffer() {}, setIncrement() {},
+    chooseWork() {}, acceptOffer() {}, setIncrement() {},
   };
   return (
     <div ref={ref} className="flex w-full max-w-[480px] flex-col items-center gap-8">

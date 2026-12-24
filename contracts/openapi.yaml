@@ -1539,12 +1539,11 @@ components:
       type: object
       additionalProperties: false
       description: What the person tells about themselves. One row per person, with their own id. Weekly paces in kg.
-      required: [sex, level, trainingSince, warmups, cutKg, maintainKg, bulkFromKg, bulkToKg]
+      required: [sex, level, trainingSince, cutKg, maintainKg, bulkFromKg, bulkToKg]
       properties:
         sex: { type: [string, "null"], enum: [MALE, FEMALE, null] }
         level: { type: [string, "null"], enum: [BEGINNER, INTERMEDIATE, ADVANCED, null] }
         trainingSince: { type: [string, "null"], pattern: "^[0-9]{4}-[0-9]{2}$" }
-        warmups: { type: string, enum: [ALWAYS, FIRST, NEVER] }
         cutKg: { type: [number, "null"] }
         maintainKg: { type: [number, "null"] }
         bulkFromKg: { type: [number, "null"] }

@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
 import "fake-indexeddb/auto";
-import { loadWorkout, newId, openDatabase, saveSettings, writeEntity, type MatiasDatabase } from "@matias/local-db";
+import { loadWorkout, newId, openDatabase, writeEntity, type MatiasDatabase } from "@matias/local-db";
 import { beforeEach, expect, it } from "vitest";
 import { deloadDue, loadDeloadPlan, skipDeload } from "./deload";
 import { shiftDate } from "./workout-text";
@@ -47,10 +47,9 @@ it("shows the week already worked out: same weight, half the sets, the range min
 });
 
 it("reduces the warm-ups of the week, adds none, and the routine is back after it (REQ-WARM-8)", async () => {
-  const warmups = async (today: string) => (await loadWorkout(db, { today, routineDayId: day, gymId: null })).map((e) => ({ sets: e.target.sets.length, warmups: e.warmups.map((w) => `${w.weight}x${w.reps}`) }));
+  const warmups = async (today: string) => (await loadWorkout(db, { today, routineDayId: day, gymId: null })).map((e) => ({ sets: e.target.sets.length, warmups: e.warmups.map((w) => `${w.weight}x${w.goal}`) }));
   const normal = await warmups(TODAY);
   // Sin aproximaciones en la rutina no aparece ninguna; donde había dos queda una.
-  await saveSettings(db, { warmups: "ALWAYS" });
   await db.table("routineExercise").toCollection().modify((e) => { if (e.position === 1) e.warmupSets = 3; });
   const before = await warmups(TODAY);
   await put("deloadPeriod", newId(), { startsOn: TODAY, endsOn: shiftDate(TODAY, 6) });
@@ -60,9 +59,4 @@ it("reduces the warm-ups of the week, adds none, and the routine is back after i
   expect(during[0]).toEqual({ sets: 2, warmups: [] });
   expect(during[1]).toEqual({ sets: 2, warmups: ["30x8", "45x3"] });
   expect(await warmups(shiftDate(TODAY, 7))).toEqual(before);
-});
-
-it("the setting hides the warm-ups of every routine (REQ-WARM-7)", async () => {
-  await saveSettings(db, { warmups: "NEVER" });
-  expect((await loadWorkout(db, { today: TODAY, routineDayId: day, gymId: null })).flatMap((e) => e.warmups)).toEqual([]);
 });

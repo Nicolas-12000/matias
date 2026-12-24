@@ -3,7 +3,7 @@
 
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { count, createRoutineWithBench } from "./helpers";
+import { count, createRoutineWithBench, seedLastWeek } from "./helpers";
 
 test("creating the routine twice quickly makes one routine with seven days (category B)", async ({ page }) => {
   await page.goto("/app/routines");
@@ -157,4 +157,25 @@ test("a catalog exercise shows its plan, and editing it makes one own version in
   expect(await count(page, "routineExercise")).toBe(1);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: /^Press de banca con barra/ })).toBeVisible();
+});
+
+test("a deload week shows its sets in the routine and leaves the plan untouched", async ({ page }) => {
+  await createRoutineWithBench(page);
+  await seedLastWeek(page, [[60, 10], [60, 9], [60, 8]]);
+  await page.goto("/app/profile");
+  const row = page.getByRole("button", { name: /^Semana de descarga/ });
+  await row.click();
+  await page.getByRole("dialog").getByRole("button", { name: "Guardar" }).click();
+  await expect(row).toContainText("Del ");
+  await page.goto("/app/routines");
+  const bench = page.getByRole("button", { name: /^Ajustar Press de banca con barra/ });
+  await expect(bench).toContainText("2 × 8");
+  await expect(bench).toContainText("Normal: 3 × 8–12");
+  await page.goto("/app/profile");
+  await row.click();
+  await page.getByRole("dialog").getByRole("button", { name: "Terminar la descarga" }).click();
+  await expect(row).toContainText("Sin programar");
+  await page.goto("/app/routines");
+  await expect(bench).toContainText("3 × 8–12");
+  await expect(bench).not.toContainText("Normal");
 });

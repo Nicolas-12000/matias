@@ -275,11 +275,7 @@ class CoachingApiTest {
             UUID.randomUUID(),
             "UPSERT",
             "{\"startsOn\":\"2026-12-01\",\"endsOn\":\"2026-12-05\",\"reason\":\"ILLNESS\"}"),
-        op(
-            "profileSettings",
-            id(athlete),
-            "UPSERT",
-            "{\"sex\":\"FEMALE\",\"warmups\":\"ALWAYS\"}"));
+        op("profileSettings", id(athlete), "UPSERT", "{\"sex\":\"FEMALE\"}"));
     String body = "";
     String cursor = null;
     boolean more = true;

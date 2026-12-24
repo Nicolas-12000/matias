@@ -8,12 +8,13 @@ import { ArrowRight } from "@phosphor-icons/react/dist/ssr/ArrowRight";
 import { CaretDown } from "@phosphor-icons/react/dist/ssr/CaretDown";
 import { Check } from "@phosphor-icons/react/dist/ssr/Check";
 import type { Fatigue, WeightUnit } from "@matias/engine";
+import { PlanSheet } from "@/components/routines/plan-sheet";
 import { PeriodSheet } from "@/components/profile/profile-sheets";
 import { LogWeightSheet } from "@/components/progress/weight-sheet";
 import { SavedWhere } from "@/components/account/saved-where";
 import { es, formatNumber, interpolate } from "@matias/i18n";
 import {
-  acceptOffer, discardSession, finishSession, logSet, newId, removeSet, reopenSession, restoreWarmups, saveCheckIn, skipWarmups,
+  acceptOffer, discardSession, finishSession, logSet, newId, planWorkWeight, removeSet, reopenSession, saveCheckIn,
   type MatiasDatabase, type WorkoutExercise, type WorkoutRow,
 } from "@matias/local-db";
 import { Link } from "@/components/ui/link";
@@ -36,7 +37,7 @@ import { useBusy } from "@/lib/use-busy";
 import { useIdleClose, useWakeLock } from "@/lib/use-idle-close";
 import { RecordNote, withRecord } from "./record";
 import { DayPicker, UnfinishedSheet } from "./day-picker";
-import { ExerciseCard, type CardActions, type Warmup } from "./exercise-card";
+import { ExerciseCard, nextRow, type CardActions } from "./exercise-card";
 import { IncompleteSheet, type IncompleteReason } from "./session-sheets";
 import { SessionSummary } from "./session-summary";
 import { WeekOverview } from "./week-overview";
@@ -49,7 +50,7 @@ const SWIPE_MIN_PX = 64;
 const linkButton = "braided inline-flex min-h-touch items-center justify-center rounded-card bg-accent px-24 text-label text-accent-contrast";
 
 const isDone = (e: WorkoutExercise) => e.rows.every((r) => r.saved);
-type OpenSheet = { kind: "set"; row: WorkoutRow } | { kind: "days" } | { kind: "weight" } | { kind: "deload" } | { kind: "incomplete" } | { kind: "unfinished" } | { kind: "pending" } | null;
+type OpenSheet = { kind: "set"; row: WorkoutRow } | { kind: "work" } | { kind: "plan" } | { kind: "days" } | { kind: "weight" } | { kind: "deload" } | { kind: "incomplete" } | { kind: "unfinished" } | { kind: "pending" } | null;
 
 export function TodayScreen() {
   const { account } = useSyncState();
@@ -95,7 +96,7 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
     window.scrollTo({ top: 0 });
   };
 
-  const save = (row: WorkoutRow, weight: number, amount: number, warmup = false) => {
+  const save = (row: WorkoutRow, weight: number, amount: number) => {
     if (!exercise) return;
     // Las llaves nacen en el toque; el ejercicio queda fijo: nunca se cambia solo al completar.
     const ids = { opId: newId(), sessionOpId: newId(), sessionId: newId(), setId: row.saved?.id ?? newId() };
@@ -105,7 +106,7 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
     void act(async (db, now) => {
       await logSet(db, {
         ...ids, now, localDate: data.date, routineDayId: day?.id ?? null, gymId: data.gymId, exerciseId: exercise.exerciseId, setNumber: row.setNumber, side: row.side,
-        weight, unit: exercise.unit, amount, measure: exercise.config.measure, isWarmup: warmup, ...(row.saved && { performedAt: row.saved.performedAt }),
+        weight, unit: exercise.unit, amount, measure: exercise.config.measure, isWarmup: row.isWarmup, ...(row.saved && { performedAt: row.saved.performedAt }),
       });
       setSheet(null);
       setAgain(false);
@@ -135,14 +136,9 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
 
   const actions: CardActions = {
     save: (row) => row.weight !== null && save(row, row.weight, row.goal),
-    edit: (row) => setSheet({ kind: "set", row }),
-    toggleWarmup: (w: Warmup) => {
-      const opId = newId();
-      if (w.savedId) void act((db, now) => removeSet(db, w.savedId!, now, opId));
-      else save({ setNumber: w.setNumber, side: null, weight: w.weight, goal: w.reps, previous: null, saved: null }, w.weight, w.reps, true);
-    },
-    skipWarmups: () => exercise && void act((db) => skipWarmups(db, data.date, exercise.exerciseId)),
-    restoreWarmups: () => exercise && void act((db) => restoreWarmups(db, data.date, exercise.exerciseId)),
+    edit: (row) => setSheet(exercise?.asksWorkWeight ? { kind: "work" } : { kind: "set", row }),
+    chooseWork: () => setSheet({ kind: "work" }),
+    editPlan: () => setSheet({ kind: "plan" }),
     acceptOffer: () => exercise && void act((db) => acceptOffer(db, data.date, exercise.exerciseId)),
     setUnit: (unit) => void saveSettings({ unit }),
     setBar: (barWeight) => void saveSettings({ barWeight }),
@@ -255,6 +251,13 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
           onRemove={() => { const { saved } = sheet.row; const opId = newId(); setPicked(index); if (saved) void act(async (db, now) => { await removeSet(db, saved.id, now, opId); setSheet(null); }); }}
         />
       )}
+      {sheet?.kind === "work" && exercise && (
+        <SetSheet
+          exercise={exercise} row={exercise.rows[0]!} work busy={busy} onClose={() => setSheet(null)}
+          onSave={(weight) => { setPicked(index); void act(async (db) => { await planWorkWeight(db, data.date, exercise.exerciseId, weight, exercise.unit); setSheet(null); }); }}
+        />
+      )}
+      {sheet?.kind === "plan" && exercise && <PlanSheet item={exercise} removable={false} onClose={() => setSheet(null)} />}
       {sheet?.kind === "pending" && (
         <Sheet title={t.exercises} onClose={() => setSheet(null)}>
           <ol className="flex flex-col"><ExerciseRows exercises={exercises} current={index} onPick={(i) => { setSheet(null); goTo(i); }} /></ol>
@@ -266,7 +269,7 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
       {sheet?.kind === "days" && <DayPicker data={data} onClose={() => setSheet(null)} onPick={(id) => { setSheet(null); onPickDay(id); }} />}
       {sheet?.kind === "unfinished" && session && (
         <UnfinishedSheet
-          title={day?.title || (day && es.app.days[day.dayOfWeek - 1]) || t.title} startedAt={session.startedAt} canDiscard={doneCount === 0 && exercises.every((e) => e.warmups.every((w) => !w.savedId))}
+          title={day?.title || (day && es.app.days[day.dayOfWeek - 1]) || t.title} startedAt={session.startedAt} canDiscard={doneCount === 0 && exercises.every((e) => e.warmups.every((w) => !w.saved))}
           busy={busy} onClose={() => setSheet(null)} onFinish={tryFinish} onDiscard={() => finish(true)}
         />
       )}
@@ -274,20 +277,23 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
   );
 }
 
-/** El botón del pulgar: dice exactamente qué va a hacer (DESIGN.md §6.1.1). */
+/** El botón del pulgar: dice exactamente qué va a hacer (DESIGN.md §6.1.1). El margen negativo lo deja quieto: igual al final de la página que fijo. */
 function PrimaryAction({ exercises, index, busy, actions, onGo, onFinish }: {
   exercises: WorkoutExercise[]; index: number; busy: boolean; actions: CardActions; onGo: (index: number) => void; onFinish: () => void;
 }) {
   const exercise = exercises[index]!;
-  const row = exercise.rows.find((r) => !r.saved);
+  const row = nextRow(exercise);
   // Primero hacia adelante y luego lo que quedó atrás.
   const next = [...exercises.keys()].map((i) => (index + 1 + i) % exercises.length).find((i) => i !== index && !isDone(exercises[i]!));
   const params = row && { n: row.setNumber, side: row.side ? es.app.sides[row.side] : "", weight: formatNumber(row.weight ?? 0), unit: es.app.units[exercise.unit], amount: row.goal };
 
   let label: string;
   let onClick: () => void;
-  if (row && params) {
-    label = interpolate(row.weight === null ? t.chooseFirst : row.side ? t.saveSetSide : t.saveSet, params);
+  if (exercise.asksWorkWeight) {
+    label = t.work.choose;
+    onClick = actions.chooseWork;
+  } else if (row && params) {
+    label = interpolate(row.weight === null ? t.chooseFirst : row.isWarmup ? t.warmup.save : row.side ? t.saveSetSide : t.saveSet, params);
     onClick = () => (row.weight === null ? actions.edit(row) : actions.save(row));
   } else if (next !== undefined) {
     label = interpolate(t.goNext, { name: exercises[next]!.name });
@@ -297,7 +303,7 @@ function PrimaryAction({ exercises, index, busy, actions, onGo, onFinish }: {
     onClick = onFinish;
   }
   return (
-    <div className="sticky bottom-[calc(56px+env(safe-area-inset-bottom))] z-10 -mx-margin mt-auto bg-bg px-margin py-12 medium:static medium:mx-0 medium:mt-0 medium:bg-transparent medium:p-0">
+    <div className="sticky bottom-[calc(56px+env(safe-area-inset-bottom))] z-10 -mx-margin -mb-24 mt-auto bg-bg px-margin py-12 medium:static medium:m-0 medium:bg-transparent medium:p-0">
       <Button busy={busy} onClick={onClick} className="min-h-[56px] w-full text-body!">{label}</Button>
     </div>
   );

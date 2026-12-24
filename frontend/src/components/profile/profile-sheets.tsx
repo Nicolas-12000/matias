@@ -4,6 +4,7 @@
 "use client";
 
 import { FAST_LOSS_WEEKLY_PERCENT, GENERAL_WEEKLY_KG, SEX_WEEKLY_KG, weeklyAim, type PacePreferences } from "@matias/engine";
+import { Check } from "@phosphor-icons/react/dist/ssr/Check";
 import { es, formatNumber, interpolate, parseNumber } from "@matias/i18n";
 import { newId } from "@matias/local-db";
 import { useState } from "react";
@@ -12,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/choice";
 import { Sheet } from "@/components/ui/sheet";
 import { getDb } from "@/lib/db";
-import { savePeriod, setGoal, type PauseReason, type Period, type PeriodKind } from "@/lib/profile-data";
+import { endPeriod, savePeriod, setGoal, type PauseReason, type Period, type PeriodKind } from "@/lib/profile-data";
 import { setWeeklyPace } from "@/lib/training-level";
 import { useBusy } from "@/lib/use-busy";
 import { shiftDate } from "@/lib/workout-text";
@@ -20,6 +21,26 @@ import { DeloadPlan } from "./deload-plan";
 
 const t = es.profile;
 const REASONS = (Object.keys(t.pause.reasons) as PauseReason[]).map((value) => ({ value, label: t.pause.reasons[value] }));
+
+type Choice<T extends string> = { value: T; label: string; help?: string };
+/** Elegir una opción la guarda y cierra. */
+export function ChoiceSheet<T extends string>({ title, help, options, value, onChoose, onClose }: { title: string; help?: string; options: ReadonlyArray<Choice<T>>; value: T; onChoose: (value: T) => void; onClose: () => void }) {
+  return (
+    <Sheet title={title} onClose={onClose}>
+      {help && <p className="text-text-muted">{help}</p>}
+      <ul className="flex flex-col">
+        {options.map((o) => (
+          <li key={o.value} className="border-t border-border">
+            <button type="button" aria-pressed={o.value === value} onClick={() => { onChoose(o.value); onClose(); }} className="flex min-h-64 w-full items-center justify-between gap-16 py-12 text-left">
+              <span className="flex min-w-0 flex-col">{o.label}{o.help && <span className="text-label font-normal text-text-muted">{o.help}</span>}</span>
+              {o.value === value && <Check size={20} weight="bold" aria-hidden className="shrink-0 text-accent" />}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Sheet>
+  );
+}
 
 export function GoalSheet({ goalKg, onClose }: { goalKg: number | null; onClose: () => void }) {
   const save = async (kg: number | null) => { await setGoal(await getDb(), kg); onClose(); };
@@ -114,6 +135,7 @@ export function PeriodSheet({ kind, period, today, onClose }: { kind: PeriodKind
       >
         {es.app.save}
       </Button>
+      {period && <Button variant="danger" busy={busy} onClick={() => void run(async () => { await endPeriod(await getDb(), kind, period, today); onClose(); })}>{kind === "deloadPeriod" ? t.deload.end : t.pause.end}</Button>}
     </Sheet>
   );
 }

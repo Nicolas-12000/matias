@@ -12,7 +12,6 @@ import type { Schemas } from "@matias/api-client";
 import { readCheckIns, type CheckIns } from "./check-in";
 import type { EntityRow, MatiasDatabase } from "./db";
 import { rowData } from "./db";
-import { readSettings, type ProfileSettings } from "./settings";
 import { startSession, updateSession } from "./sessions";
 import { deleteEntity, writeEntity } from "./store";
 import { TYPICAL_BARBELL } from "./weights";
@@ -31,6 +30,8 @@ type Side = "LEFT" | "RIGHT";
 export type LoggedSet = { weight: number; unit: WeightUnit; amount: number };
 export type WorkoutRow = {
   setNumber: number;
+  /** Aproximación: prepara, no cuenta para nada más (REQ-WARM-5). */
+  isWarmup: boolean;
   side: Side | null;
   weight: number | null;
   goal: number;
@@ -50,10 +51,15 @@ export type WorkoutExercise = {
   reason: TargetReason;
   offerAccepted: boolean;
   rows: WorkoutRow[];
-  warmups: Array<{ setNumber: number; weight: number; reps: number; savedId: string | null }>;
-  /** La persona las saltó hoy y puede volver a verlas. */
-  warmupsSkipped: boolean;
-  note: string | null;
+  /** Lo primero que se hace; después van las series de trabajo. */
+  warmups: WorkoutRow[];
+  /** Sin peso no hay aproximaciones que calcular: se pregunta antes de empezar (REQ-WARM-6). */
+  asksWorkWeight: boolean;
+  /** El peso elegido hoy para calcularlas; se puede cambiar hasta la primera serie de trabajo. */
+  chosenWeight: number | null;
+  /** Cómo está en la rutina, para editarlo sin salir del entreno. */
+  plan: PlannedRow;
+  exercise: ExerciseRow;
   /** El más importante primero; durante el entreno solo se muestra ese (DESIGN.md §6.1). */
   alerts: Alert[];
   /** Último peso en otro gimnasio; `gymName` null es "Mi gimnasio". */
@@ -80,24 +86,22 @@ const dayGap = (from: string, to: string) => Math.round((Date.parse(to) - Date.p
 export const openSession = (db: MatiasDatabase): Promise<SessionRow | undefined> =>
   db.table<SessionRow, string>("workoutSession").where("status").equals("IN_PROGRESS").first();
 
-// Decisiones de hoy (bajar un peso, saltar aproximaciones): solo viven en este celular y vencen al cambiar de día.
-type DayChoices = { date: string; accepted: string[]; skipped: string[] };
+// Decisiones de hoy (bajar un peso, con cuánto se va a trabajar): solo viven en este celular y vencen al cambiar de día.
+type DayChoices = { date: string; accepted: string[]; work?: Record<string, { weight: number; unit: WeightUnit }> };
 async function readChoices(db: MatiasDatabase, date: string): Promise<DayChoices> {
   const stored = (await db.meta.get("dayChoices"))?.value as DayChoices | undefined;
-  return stored?.date === date ? stored : { date, accepted: [], skipped: [] };
+  return stored?.date === date ? stored : { date, accepted: [] };
 }
-const choose = (kind: "accepted" | "skipped") => (db: MatiasDatabase, date: string, exerciseId: string): Promise<void> =>
+const choose = (db: MatiasDatabase, date: string, change: (choices: DayChoices) => Partial<DayChoices>): Promise<void> =>
   db.transaction("rw", db.meta, async () => {
     const choices = await readChoices(db, date);
-    await db.meta.put({ key: "dayChoices", value: { ...choices, [kind]: [...new Set([...choices[kind], exerciseId])] } });
+    await db.meta.put({ key: "dayChoices", value: { ...choices, ...change(choices) } });
   });
-export const acceptOffer = choose("accepted");
-export const skipWarmups = choose("skipped");
-export const restoreWarmups = (db: MatiasDatabase, date: string, exerciseId: string): Promise<void> =>
-  db.transaction("rw", db.meta, async () => {
-    const choices = await readChoices(db, date);
-    await db.meta.put({ key: "dayChoices", value: { ...choices, skipped: choices.skipped.filter((id) => id !== exerciseId) } });
-  });
+export const acceptOffer = (db: MatiasDatabase, date: string, exerciseId: string) =>
+  choose(db, date, ({ accepted }) => ({ accepted: [...new Set([...accepted, exerciseId])] }));
+/** El peso con que se va a trabajar hoy. No es una serie: solo sirve para calcular las aproximaciones. */
+export const planWorkWeight = (db: MatiasDatabase, date: string, exerciseId: string, weight: number, unit: WeightUnit) =>
+  choose(db, date, ({ work }) => ({ work: { ...work, [exerciseId]: { weight, unit } } }));
 
 function configOf(planned: PlannedRow, exercise: ExerciseRow): RoutineExerciseConfig {
   return {
@@ -128,7 +132,7 @@ type Shared = {
   deloads: Array<{ startsOn: string; endsOn: string }>; choices: DayChoices; checkIns: CheckIns;
   /** Primer día que cuenta para un estancamiento, y si la rutina ya lleva tiempo (REQ-ROUTINE-11). */
   adapted: string; longRoutine: boolean;
-  ageBand: AgeBand | undefined; asDeload: boolean; warmups: ProfileSettings["warmups"];
+  ageBand: AgeBand | undefined; asDeload: boolean;
   /** Sesión de la que se buscan récords. */
   recordOf: SessionRow | undefined; bodyWeightKg: number | null;
 };
@@ -203,19 +207,27 @@ async function loadExercise(db: MatiasDatabase, planned: PlannedRow, exercise: E
   const calibrates = newHere && config.measure === "REPS" && config.loadDirection === "ADDED" && type !== "BODYWEIGHT";
   const previousSets = here[0] ? bySession.get(here[0].id)! : [];
   const step = settings?.increment ?? exercise.defaultIncrement ?? DEFAULT_STEP[unit];
-  const rows = buildRows({ config, targets: offerAccepted ? offer.sets : target.sets, work, previousSets, calibrates, profile, ladder, step, inUnit });
+  const chosen = shared.choices.work?.[exercise.id];
+  const rows = buildRows({ config, targets: offerAccepted ? offer.sets : target.sets, chosen: chosen ? inUnit(chosen.weight, chosen.unit) : null, work, previousSets, calibrates, profile, ladder, step, inUnit });
 
   const workWeight = rows[0]?.weight ?? 0;
   const scheme = chooseWarmupScheme(config, {
     compound: exercise.muscles.some((m) => m.role === "SECONDARY"), isFirstForPrimaryMuscleToday: firstForMuscle, workWeight, profile,
     // Un ejercicio que se hace por primera vez no tiene nada que descargar: calienta como siempre.
-    mode: shared.warmups, isDeload: target.reason === "DELOAD",
+    isDeload: target.reason === "DELOAD",
   });
-  const ramp = computeWarmupSets(workWeight, scheme, ladder, profile).map((w, i) => ({
-    ...w, setNumber: i + 1, savedId: current.find((s) => s.isWarmup && s.setNumber === i + 1)?.id ?? null,
-  }));
-  const warmupsSkipped = ramp.length > 0 && shared.choices.skipped.includes(exercise.id);
-  const warmups = warmupsSkipped ? [] : ramp;
+  const ramp = computeWarmupSets(workWeight, scheme, ladder, profile);
+  const warmed = current.filter((s) => s.isWarmup);
+  // Una ya hecha se respeta aunque el peso de trabajo cambie y la rampa quede más corta.
+  const warmups = Array.from({ length: Math.max(ramp.length, ...warmed.map((s) => s.setNumber)) }, (_, i): WorkoutRow | null => {
+    const saved = warmed.find((s) => s.setNumber === i + 1);
+    const planned = ramp[i];
+    if (!saved && !planned) return null;
+    return {
+      setNumber: i + 1, isWarmup: true, side: null, previous: null, goal: planned?.reps ?? amountOf(saved!),
+      weight: saved ? inUnit(saved.weight, saved.unit) : planned!.weight, saved: saved ? { ...logged(saved), id: saved.id, performedAt: saved.performedAt } : null,
+    };
+  }).filter((row) => row !== null);
 
   const ownContext: ContextHistory = { key: progressionContextKey(config, type, gymId), config, history };
   // Una señal de la última vez pide repetir el peso; si ya se bajó o toca otra cosa, no agrega nada (REQ-ENG-7).
@@ -237,7 +249,7 @@ async function loadExercise(db: MatiasDatabase, planned: PlannedRow, exercise: E
     record: recordIn(shared.recordOf, { config, bySession, sessions, bodyWeightKg: shared.bodyWeightKg }),
     exerciseId: exercise.id, name: exercise.name, config, unit, profile, step, target,
     reason: calibrates && work.length > 0 ? "CALIBRATING" : target.reason,
-    offerAccepted, rows, warmups, warmupsSkipped, note: planned.note ?? null, elsewhere,
+    offerAccepted, rows, warmups, asksWorkWeight: rows[0]?.weight === null && scheme.length > 0, chosenWeight: chosen && target.sets[0]?.weight === null && work.length === 0 ? rows[0]!.weight : null, plan: planned, exercise, elsewhere,
     bars: profileRow?.bars?.length ? [...new Set([...profileRow.bars, profileRow.barWeight ?? 0])] : [],
     alerts: alerts.sort((a, b) => rank(a) - rank(b)),
     context: ownContext,
@@ -265,12 +277,12 @@ function recordIn(session: SessionRow | undefined, { config, bySession, sessions
 }
 
 type RowsInput = {
-  config: RoutineExerciseConfig; targets: SetTarget[]; work: SetRow[]; previousSets: SetRow[]; calibrates: boolean;
+  config: RoutineExerciseConfig; targets: SetTarget[]; /** Peso elegido hoy cuando el motor no sugiere ninguno. */ chosen: number | null; work: SetRow[]; previousSets: SetRow[]; calibrates: boolean;
   profile: EquipmentProfile | null; ladder: WeightLadder; step: number; inUnit: (weight: number, from: WeightUnit) => number;
 };
 
 /** Series del día: lo guardado se respeta y lo pendiente se ajusta a lo que ya se hizo hoy. */
-function buildRows({ config, targets, work, previousSets, calibrates, profile, ladder, step, inUnit }: RowsInput): WorkoutRow[] {
+function buildRows({ config, targets, chosen, work, previousSets, calibrates, profile, ladder, step, inUnit }: RowsInput): WorkoutRow[] {
   const sides: Array<Side | null> = config.laterality === "UNILATERAL" ? ["LEFT", "RIGHT"] : [null];
   const count = Math.max(targets.length, ...work.map((s) => s.setNumber));
   const done: Array<{ setNumber: number; weight: number; reps: number }> = [];
@@ -279,7 +291,8 @@ function buildRows({ config, targets, work, previousSets, calibrates, profile, l
 
   for (let n = 1; n <= count; n += 1) {
     const planned = targets[n - 1] ?? targets[targets.length - 1]!;
-    let weight = planned.weight ?? (config.equipmentType === "BODYWEIGHT" ? 0 : null);
+    const known = chosen !== null && config.setScheme === "TOP_SET_BACKOFF" && n > 1 ? computeBackoffWeight(chosen, config.backoffPercent, ladder) : chosen;
+    let weight = planned.weight ?? (config.equipmentType === "BODYWEIGHT" ? 0 : known);
     const last = done.at(-1);
     if (last && calibrates) weight = calibrateNextSet(config, done, availableWeights(profile, step, last.weight * 2));
     else if (last && weight === null) weight = last.weight;
@@ -291,7 +304,7 @@ function buildRows({ config, targets, work, previousSets, calibrates, profile, l
       const saved = entries.find(matches);
       const previous = previousSets.find(matches);
       rows.push({
-        setNumber: n, side, goal: planned.repGoal,
+        setNumber: n, isWarmup: false, side, goal: planned.repGoal,
         weight: saved ? inUnit(saved.weight, saved.unit) : weight,
         previous: previous ? logged(previous) : null,
         saved: saved ? { ...logged(saved), id: saved.id, performedAt: saved.performedAt } : null,
@@ -329,7 +342,7 @@ async function startOfRoutine(db: MatiasDatabase, routineDayId: string, today: s
 export async function loadWorkout(db: MatiasDatabase, input: { today: string; routineDayId: string; gymId: string | null; finished?: SessionRow; ageBand?: AgeBand; /** Cómo quedaría en descarga, sin que la haya. */ asDeload?: boolean }): Promise<WorkoutExercise[]> {
   const planned = (await db.table<PlannedRow>("routineExercise").where("routineDayId").equals(input.routineDayId).toArray())
     .sort((a, b) => a.position - b.position);
-  const [exercises, open, gyms, phases, deloads, choices, checkIns, lastWeight, settings, start] = await Promise.all([
+  const [exercises, open, gyms, phases, deloads, choices, checkIns, lastWeight, start] = await Promise.all([
     db.table<ExerciseRow, string>("exercise").bulkGet(planned.map((p) => p.exerciseId)),
     openSession(db),
     db.table<GymRow>("gym").toArray(),
@@ -339,11 +352,10 @@ export async function loadWorkout(db: MatiasDatabase, input: { today: string; ro
     readCheckIns(db),
     // La llave natural del peso corporal es la fecha.
     db.table<{ localDate: string; weightKg: number }>("bodyWeightEntry").orderBy("naturalKey").last(),
-    readSettings(db),
     startOfRoutine(db, input.routineDayId, input.today),
   ]);
   const shared: Shared = {
-    today: input.today, gymId: input.gymId, ageBand: input.ageBand, asDeload: input.asDeload ?? false, open, gyms, deloads, choices, checkIns, warmups: settings.warmups, adapted: adaptedOn(start), longRoutine: isLongRoutine(start, input.today), phase: phases.find((p) => p.endedOn === null)?.phase ?? null,
+    today: input.today, gymId: input.gymId, ageBand: input.ageBand, asDeload: input.asDeload ?? false, open, gyms, deloads, choices, checkIns, adapted: adaptedOn(start), longRoutine: isLongRoutine(start, input.today), phase: phases.find((p) => p.endedOn === null)?.phase ?? null,
     recordOf: open ?? input.finished, bodyWeightKg: lastWeight?.weightKg ?? null,
   };
   const seen = new Set<string>();

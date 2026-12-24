@@ -5,9 +5,12 @@
 
 import { ArrowDown } from "@phosphor-icons/react/dist/ssr/ArrowDown";
 import { ArrowUp } from "@phosphor-icons/react/dist/ssr/ArrowUp";
+import { PencilSimple } from "@phosphor-icons/react/dist/ssr/PencilSimple";
 import { Plus } from "@phosphor-icons/react/dist/ssr/Plus";
 import { es, interpolate } from "@matias/i18n";
+import type { WorkoutExercise } from "@matias/local-db";
 import { useState } from "react";
+import { deloadDetail, deloadSets } from "@/components/profile/deload-plan";
 import { Button, IconButton } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/choice";
 import { RestingMatias } from "@/components/ui/matias";
@@ -22,7 +25,7 @@ import { PlanSheet } from "./plan-sheet";
 const t = es.routines;
 const KINDS = [{ value: "WORKOUT", label: t.workout }, { value: "REST", label: t.rest }] as const;
 
-export function DayEditor({ day, days }: { day: RoutineView["days"][number]; days: RoutineView["days"] }) {
+export function DayEditor({ day, days, deload }: { day: RoutineView["days"][number]; days: RoutineView["days"]; /** Lo que toca esta semana, por ejercicio, si hay descarga. */ deload?: ReadonlyMap<string, WorkoutExercise> }) {
   const getDb = useGetDb();
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
@@ -48,16 +51,20 @@ export function DayEditor({ day, days }: { day: RoutineView["days"][number]; day
           <InlineTitle label={t.dayTitle} value={day.title ?? ""} placeholder={t.dayTitleHint} className="mx-0! border-border! bg-bg! px-16! font-sans! text-body" onSave={(title) => void getDb().then((db) => updateDay(db, day, { title: title || null }))} />
           {items.length === 0 ? <p className="pt-24 text-center text-text-muted">{t.noExercises}</p> : (
             <ol className="flex flex-col rounded-card border border-border bg-surface expanded:bg-bg">
-              {items.map(({ plan, exercise }, i) => (
+              {items.map(({ plan, exercise }, i) => {
+                const now = deload?.get(plan.id);
+                const normal = planText({ sets: plan.sets, repRange: { min: plan.repMin, max: plan.repMax }, measure: exercise.measure });
+                return (
                 <li key={plan.id} className="flex items-center border-t border-border pr-4 first:border-t-0">
                   <button type="button" aria-haspopup="dialog" onClick={() => setEditing(plan.id)} className="flex min-h-64 min-w-0 flex-1 items-center justify-between gap-12 py-8 pr-12 pl-16 text-left">
                     <span className="flex min-w-0 flex-col">
                       <span><span className="sr-only">{interpolate(t.edit, { name: "" })}</span>{exercise.name}</span>
                       <span className="text-label font-normal text-text-muted">
-                        {primaryOf(exercise).map((m) => t.muscles[m]).join(", ")}{plan.setScheme === "TOP_SET_BACKOFF" && ` · ${t.schemes.TOP_SET_BACKOFF}`}
+                        {primaryOf(exercise).map((m) => t.muscles[m]).join(", ")}{plan.setScheme === "TOP_SET_BACKOFF" && ` · ${t.schemes.TOP_SET_BACKOFF}`} · {plan.warmupEnabled ? es.exercises.withWarmups : es.exercises.withoutWarmups}
                       </span>
+                      {now && <span className="text-label font-normal text-text-muted">{deloadDetail(now)}{interpolate(es.profile.deload.normal, { plan: normal })}</span>}
                     </span>
-                    <span className="shrink-0 rounded-field bg-surface-2 px-12 py-8 text-label whitespace-nowrap">{planText({ sets: plan.sets, repRange: { min: plan.repMin, max: plan.repMax }, measure: exercise.measure })}</span>
+                    <span className="inline-flex shrink-0 items-center gap-8 rounded-field bg-surface-2 px-12 py-8 text-label whitespace-nowrap">{now ? deloadSets(now) : normal}<PencilSimple size={14} aria-hidden className="text-text-muted" /></span>
                   </button>
                   {items.length > 1 && (
                     <>
@@ -66,7 +73,8 @@ export function DayEditor({ day, days }: { day: RoutineView["days"][number]; day
                     </>
                   )}
                 </li>
-              ))}
+                );
+              })}
             </ol>
           )}
           <Button variant={items.length === 0 ? "primary" : "secondary"} className="min-h-[56px]" onClick={() => setAdding(true)}><Plus size={20} aria-hidden />{t.add}</Button>

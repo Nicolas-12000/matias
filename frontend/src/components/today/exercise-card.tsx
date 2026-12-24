@@ -4,6 +4,7 @@
 "use client";
 
 import { CaretDown } from "@phosphor-icons/react/dist/ssr/CaretDown";
+import { PencilSimple } from "@phosphor-icons/react/dist/ssr/PencilSimple";
 import { Question } from "@phosphor-icons/react/dist/ssr/Question";
 import { plateBreakdown, type WeightUnit } from "@matias/engine";
 import { alertMessage, es, formatNumber, interpolate, parseNumber } from "@matias/i18n";
@@ -21,13 +22,12 @@ import { planText, reasonOf } from "@/lib/workout-text";
 const t = es.today;
 const UNITS = [{ value: "KG", label: es.app.units.KG }, { value: "LB", label: es.app.units.LB }] as const;
 
-export type Warmup = WorkoutExercise["warmups"][number];
 export type CardActions = {
   save: (row: WorkoutRow) => void;
   edit: (row: WorkoutRow) => void;
-  toggleWarmup: (warmup: Warmup) => void;
-  skipWarmups: () => void;
-  restoreWarmups: () => void;
+  chooseWork: () => void;
+  /** Editar el ejercicio en la rutina. Sin él no hay botón. */
+  editPlan?: () => void;
   acceptOffer: () => void;
   setUnit: (unit: WeightUnit) => void;
   setIncrement: (increment: number) => void;
@@ -41,21 +41,27 @@ export const platesText = (exercise: Pick<WorkoutExercise, "profile">, weight: n
   return plates.length === 0 ? t.sheet.emptyBar : interpolate(t.sheet.perSide, { plates: plates.map(formatNumber).join(" + ") });
 };
 
+/** Lo que sigue: primero las aproximaciones, luego las series. Quien ya empezó a trabajar no vuelve atrás. */
+export const nextRow = ({ rows, warmups }: Pick<WorkoutExercise, "rows" | "warmups">): WorkoutRow | undefined =>
+  (rows.some((r) => r.saved) ? undefined : warmups.find((w) => !w.saved)) ?? rows.find((r) => !r.saved);
+
 /** Un ejercicio: encabezado, aproximaciones, series y como máximo un aviso (DESIGN.md §6.1). */
 export function ExerciseCard({ exercise, busy, actions }: { exercise: WorkoutExercise; busy: boolean; actions: CardActions }) {
   const [showWhy, setShowWhy] = useState(false);
   const [showBars, setShowBars] = useState(false);
-  const { config, rows, unit, profile } = exercise;
+  const { config, unit, profile, plan } = exercise;
   const bar = profile?.equipment === "BARBELL" ? profile.barWeight : null;
   const reason = reasonOf(exercise);
-  const active = rows.find((r) => r.saved === null);
-  const started = rows.some((r) => r.saved !== null);
+  const active = exercise.asksWorkWeight ? undefined : nextRow(exercise);
   const firstTime = exercise.reason === "FIRST_TIME";
 
   return (
     <article className="flex flex-col gap-16" aria-label={exercise.name}>
       <header className="flex flex-col gap-8">
-        <h2 className="text-title-1">{exercise.name}</h2>
+        <div className="flex items-start justify-between gap-12">
+          <h2 className="text-title-1">{exercise.name}</h2>
+          {actions.editPlan && <Button variant="ghost" className="-mr-12 shrink-0 px-12!" aria-label={interpolate(t.editPlan.label, { name: exercise.name })} onClick={actions.editPlan}><PencilSimple size={16} aria-hidden />{t.editPlan.action}</Button>}
+        </div>
         <div className="flex min-h-touch flex-wrap items-center gap-x-12 gap-y-4">
           <span className="text-text-muted">{planText(config)}</span>
           {reason && (
@@ -77,23 +83,17 @@ export function ExerciseCard({ exercise, busy, actions }: { exercise: WorkoutExe
             {interpolate(t.elsewhere, { gym: exercise.elsewhere.gymName ?? t.defaultGym, weight: formatNumber(exercise.elsewhere.weight) })}
           </p>
         )}
-        {exercise.note && (
-          <p className="max-w-[65ch] text-label font-normal text-text-muted"><span className="font-medium text-text">{t.note}:</span> {exercise.note}</p>
+        {plan.note && (
+          <p className="max-w-[65ch] text-label font-normal text-text-muted"><span className="font-medium text-text">{t.note}:</span> {plan.note}</p>
         )}
-        {firstTime && <p className="max-w-[65ch] text-text-muted">{config.equipmentType === "BARBELL" ? t.firstTimeBar : t.firstTimeGuide}</p>}
+        {firstTime && exercise.chosenWeight === null && <p className="max-w-[65ch] text-text-muted">{t.firstTime[config.equipmentType === "BARBELL" ? "bar" : config.equipmentType === "CABLE" || config.equipmentType === "MACHINE" ? "stack" : "other"]}</p>}
+        {exercise.chosenWeight !== null && exercise.warmups.length > 0 && (
+          <p className="flex flex-wrap items-center gap-x-8 text-label text-text-muted">
+            {interpolate(t.work.chosen, { weight: formatNumber(exercise.chosenWeight), unit: es.app.units[unit] })}
+            <Button variant="ghost" className="px-8!" onClick={actions.chooseWork}>{t.work.change}</Button>
+          </p>
+        )}
       </header>
-
-      {/* Con la primera serie hecha se pliegan, no se van: se pueden revisar y corregir. */}
-      {exercise.warmups.length > 0 && <Warmups key={String(started)} started={started} exercise={exercise} busy={busy} actions={actions} />}
-      {config.warmupEnabled && config.warmupSets !== 0 && rows[0]?.weight === null && config.measure === "REPS" && config.loadDirection === "ADDED" && config.equipmentType !== "BODYWEIGHT" && (
-        <p className="max-w-[65ch] text-label font-normal text-text-muted">{t.warmup.needWeight}</p>
-      )}
-      {exercise.warmupsSkipped && (
-        <p className="flex flex-wrap items-center gap-x-8 text-label text-text-muted">
-          {t.warmup.skipped}
-          <Button variant="ghost" className="px-8!" onClick={actions.restoreWarmups}>{t.warmup.restore}</Button>
-        </p>
-      )}
 
       <SetTable exercise={exercise} active={active} busy={busy} actions={actions} />
 
@@ -114,7 +114,8 @@ export function ExerciseCard({ exercise, busy, actions }: { exercise: WorkoutExe
 }
 
 function SetTable({ exercise, active, busy, actions }: { exercise: WorkoutExercise; active: WorkoutRow | undefined; busy: boolean; actions: CardActions }) {
-  const { config, rows, unit } = exercise;
+  const { config, rows, warmups, unit } = exercise;
+  const shared = { unit, busy, actions };
   return (
     <table className="w-full table-fixed border-collapse overflow-hidden rounded-card bg-surface text-center outline outline-border">
       <caption className="sr-only">{exercise.name}</caption>
@@ -127,15 +128,27 @@ function SetTable({ exercise, active, busy, actions }: { exercise: WorkoutExerci
           <th scope="col" className="w-[60px] py-8"><span className="sr-only">{t.columns.done}</span></th>
         </tr>
       </thead>
+      {warmups.length > 0 && (
+        <tbody>
+          <Section title={t.warmup.title} />
+          {warmups.map((row) => <SetRow key={row.setNumber} row={row} active={row === active} plates={row.weight === null ? null : platesText(exercise, row.weight)} {...shared} />)}
+        </tbody>
+      )}
       <tbody>
-        {rows.map((row) => <SetRow key={`${row.setNumber}${row.side}`} row={row} unit={unit} active={row === active} record={row.saved !== null && (exercise.record?.setIds.includes(row.saved.id) ?? false)} busy={busy} actions={actions} />)}
+        {warmups.length > 0 && <Section title={t.warmup.work} />}
+        {rows.map((row) => <SetRow key={`${row.setNumber}${row.side}`} row={row} active={row === active} record={row.saved !== null && (exercise.record?.setIds.includes(row.saved.id) ?? false)} {...shared} />)}
       </tbody>
     </table>
   );
 }
 
-export function SetRow({ row, unit, active, record = false, busy, actions }: { row: WorkoutRow; unit: WeightUnit; active: boolean; record?: boolean; busy: boolean; actions: Pick<CardActions, "save" | "edit"> }) {
+const Section = ({ title }: { title: string }) => (
+  <tr className="border-t border-border bg-surface-2"><th scope="rowgroup" colSpan={5} className="px-12 py-8 text-left text-label text-text-muted">{title}</th></tr>
+);
+
+function SetRow({ row, unit, active, record = false, plates, busy, actions }: { row: WorkoutRow; unit: WeightUnit; active: boolean; record?: boolean; /** Discos de una aproximación: no tiene serie anterior con qué compararse. */ plates?: string | null; busy: boolean; actions: Pick<CardActions, "save" | "edit"> }) {
   const { saved, previous } = row;
+  const text = row.isWarmup ? t.warmup : t;
   const n = row.side ? `${row.setNumber} ${es.app.sides[row.side]}` : String(row.setNumber);
   const weight = row.weight === null ? t.chooseWeight : formatNumber(row.weight);
   const amount = String(saved?.amount ?? row.goal);
@@ -144,24 +157,24 @@ export function SetRow({ row, unit, active, record = false, busy, actions }: { r
   return (
     <tr aria-current={active ? "step" : undefined} className={`border-t border-border ${saved ? "set-saved" : ""}`}>
       <th scope="row" className={`font-normal ${active ? "text-text" : "text-text-muted"}`}>
-        <span className="flex flex-col leading-tight">{row.setNumber}{row.side && <span className="text-caption">{es.app.sides[row.side]}</span>}</span>
+        <span className="flex flex-col leading-tight">{row.isWarmup ? interpolate(t.warmup.short, { n }) : row.setNumber}{row.side && <span className="text-caption">{es.app.sides[row.side]}</span>}</span>
       </th>
       <td className="text-label font-normal text-text-muted">
-        {previous ? `${formatNumber(previous.weight)}${previous.unit === unit ? "" : ` ${es.app.units[previous.unit]}`} × ${previous.amount}` : <span aria-label={t.noPrevious}>–</span>}
+        {row.isWarmup ? plates : previous ? `${formatNumber(previous.weight)}${previous.unit === unit ? "" : ` ${es.app.units[previous.unit]}`} × ${previous.amount}` : <span aria-label={t.noPrevious}>–</span>}
       </td>
       <td>
-        <button type="button" className={`${cell} ${isText ? "text-label! text-accent" : ""}`} onClick={() => actions.edit(row)} aria-label={`${interpolate(t.editSet, { n })}: ${weight} ${isText ? "" : es.app.units[unit]}`}>
+        <button type="button" className={`${cell} ${isText ? "text-label! text-accent" : ""}`} onClick={() => actions.edit(row)} aria-label={`${interpolate(text.editSet, { n })}: ${weight} ${isText ? "" : es.app.units[unit]}`}>
           <span key={weight} className={`value-roll ${record ? "record-mark" : ""}`}>{weight}</span>
         </button>
       </td>
       <td>
-        <button type="button" className={cell} onClick={() => actions.edit(row)} aria-label={`${interpolate(t.editSet, { n })}: ${amount}`}>
+        <button type="button" className={cell} onClick={() => actions.edit(row)} aria-label={`${interpolate(text.editSet, { n })}: ${amount}`}>
           <span key={amount} className="value-roll">{amount}</span>
         </button>
       </td>
       <td>
         <button
-          type="button" aria-label={interpolate(saved ? t.saved : t.markSet, { n })} aria-pressed={saved !== null} aria-disabled={busy || undefined}
+          type="button" aria-label={interpolate(saved ? text.saved : text.markSet, { n })} aria-pressed={saved !== null} aria-disabled={busy || undefined}
           // Una serie guardada se abre para corregirla: un segundo toque nunca la borra.
           onClick={() => { if (!busy) (saved || row.weight === null ? actions.edit : actions.save)(row); }}
           className="mx-auto flex size-touch items-center justify-center"
@@ -172,38 +185,6 @@ export function SetRow({ row, unit, active, record = false, busy, actions }: { r
         </button>
       </td>
     </tr>
-  );
-}
-
-/** Cada paso con su peso, sus repeticiones y sus discos, a la vista; se pueden saltar por ejercicio. */
-function Warmups({ exercise, started, busy, actions }: { exercise: WorkoutExercise; started: boolean; busy: boolean; actions: CardActions }) {
-  return (
-    <details open={!started} className="group text-label">
-      <summary className="flex min-h-touch cursor-pointer list-none items-center gap-8 text-text-muted">
-        <h3>{t.warmup.title}</h3>
-        <span className="font-normal">{interpolate(t.warmup.done, { done: exercise.warmups.filter((w) => w.savedId).length, total: exercise.warmups.length })}</span>
-        <CaretDown size={14} aria-hidden className="ml-auto group-open:rotate-180" />
-      </summary>
-      <ul className="flex flex-col">
-        {exercise.warmups.map((w) => {
-          const weight = formatNumber(w.weight);
-          const plates = platesText(exercise, w.weight);
-          return (
-            <li key={w.setNumber}>
-              <label className="flex min-h-touch cursor-pointer items-center gap-12 border-t border-border">
-                <input
-                  type="checkbox" className="size-24" checked={w.savedId !== null} onChange={() => { if (!busy) actions.toggleWarmup(w); }}
-                  aria-label={interpolate(w.savedId ? t.warmup.unmark : t.warmup.mark, { weight })}
-                />
-                <span className="tabular-nums">{weight} {es.app.units[exercise.unit]} × {w.reps}</span>
-                {plates && <span className="ml-auto text-right font-normal text-text-muted">{plates}</span>}
-              </label>
-            </li>
-          );
-        })}
-      </ul>
-      {!started && <Button variant="ghost" className="-ml-8 px-8!" onClick={actions.skipWarmups}>{t.warmup.skip}</Button>}
-    </details>
   );
 }
 

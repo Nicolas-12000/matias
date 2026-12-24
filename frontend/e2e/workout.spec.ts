@@ -3,7 +3,7 @@
 
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { count, createRoutineWithBench, seedLastWeek } from "./helpers";
+import { chooseWork, count, createRoutineWithBench, seedLastWeek } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await createRoutineWithBench(page);
@@ -11,9 +11,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function saveFirstSetWith60(page: import("@playwright/test").Page) {
-  await page.getByRole("button", { name: "Elegir peso de la serie 1" }).click();
-  await page.getByRole("textbox", { name: /Peso/ }).fill("60");
-  return page.getByRole("dialog").getByRole("button", { name: /Guardar serie 1/ });
+  await chooseWork(page);
+  return page.getByRole("button", { name: "Guardar serie 1", exact: true });
 }
 
 test("a double tap on «save set» leaves one set and one session (category A)", async ({ page }) => {
@@ -67,9 +66,8 @@ test("a record is announced once, does not move the next button and shows in the
   await seedLastWeek(page, [[60, 12], [60, 12], [60, 12]]);
   await page.reload();
   const thumb = page.getByRole("button", { name: /^Guardar serie \d ·/ });
-  await expect(thumb).toHaveText("Guardar serie 1 · 65 kg × 8");
-  // La primera serie cambia la pantalla (se pliegan las aproximaciones), así que el récord se mide en la segunda.
-  await thumb.click();
+  // Las aproximaciones son opcionales: se puede ir directo a la serie 1 (REQ-WARM-5).
+  await page.getByRole("button", { name: "Guardar serie 1", exact: true }).click();
   await expect(thumb).toHaveText(/^Guardar serie 2/);
   await expect(page.getByText(/^Récord en/)).toHaveCount(0);
   const before = await thumb.boundingBox();
@@ -143,20 +141,32 @@ test("an open workout shows what is left, also from the notices", async ({ page 
   expect(await count(page, "setEntry")).toBe(1);
 });
 
-test("the warm-ups fold after the first set and can still be corrected", async ({ page }) => {
-  await expect(page.getByText("aquí salen tus aproximaciones")).toBeVisible();
+test("each exercise asks for its warm-ups first and then for its working sets", async ({ page }) => {
   await seedLastWeek(page, [[60, 12], [60, 12], [60, 12]]);
   await page.reload();
-  const first = page.getByRole("checkbox", { name: /^Aproximación de/ }).first();
-  // Al marcarla cambia de nombre: no se puede volver a buscar por el de antes.
-  await first.click();
-  await page.getByRole("button", { name: /^Guardar serie 1 ·/ }).click();
-  const line = page.getByText(/^1 de \d hechas$/);
-  await expect(line).toBeVisible();
-  await expect(page.getByRole("checkbox", { name: /^Quitar aproximación/ })).toBeHidden();
-  await line.click();
-  // El bloqueo de 600 ms contra el doble toque sigue activo tras guardar.
-  await page.waitForTimeout(700);
-  await page.getByRole("checkbox", { name: /^Quitar aproximación/ }).click();
-  await expect(page.getByText(/^0 de \d hechas$/)).toBeVisible();
+  const thumb = page.getByRole("button", { name: /^Guardar (aproximación|serie) \d ·/ });
+  await expect(thumb).toBeVisible();
+  const total = await page.getByRole("button", { name: /^Guardar aproximación \d$/ }).count();
+  expect(total).toBeGreaterThan(1);
+  for (let n = 1; n <= total; n += 1) {
+    await expect(thumb).toHaveText(new RegExp(`^Guardar aproximación ${n} ·`));
+    await thumb.dblclick();
+  }
+  await expect(thumb).toHaveText("Guardar serie 1 · 65 kg × 8");
+  expect(await count(page, "setEntry")).toBe(3 + total);
+});
+
+test("the exercise and its warm-ups are edited without leaving the workout", async ({ page }) => {
+  await seedLastWeek(page, [[60, 12], [60, 12], [60, 12]]);
+  await page.reload();
+  const warmups = page.getByRole("button", { name: /^Guardar aproximación \d$/ });
+  await expect(warmups).not.toHaveCount(1);
+  await page.getByRole("button", { name: "Editar Press de banca con barra" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("group", { name: "Series de aproximación" }).getByText("1", { exact: true }).click();
+  await expect(dialog.getByText(/^Te salen: [^,]+ kg × 4$/)).toBeVisible();
+  await expect(dialog).toHaveCSS("opacity", "1");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(warmups).toHaveCount(1);
 });

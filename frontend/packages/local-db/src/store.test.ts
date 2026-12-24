@@ -210,12 +210,12 @@ describe("schema versions", () => {
     old.close();
 
     const upgraded = openDatabase(name, { ownerId: owner });
-    const moved = { sex: "FEMALE", level: "ADVANCED", trainingSince: null, warmups: "ALWAYS", cutKg: 0.3, maintainKg: null, bulkFromKg: 0.1, bulkToKg: 0.2 };
+    const moved = { sex: "FEMALE", level: "ADVANCED", trainingSince: null, cutKg: 0.3, maintainKg: null, bulkFromKg: 0.1, bulkToKg: 0.2 };
     expect(await readSettings(upgraded)).toEqual(moved);
     // Con la fecha más vieja: si la cuenta ya tiene ajustes, ganan esos.
     expect(await takeBatch(upgraded, 10)).toMatchObject([{ entity: "profileSettings", entityId: owner, clientUpdatedAt: "1970-01-01T00:00:00.000Z", payload: moved }]);
     expect(await upgraded.meta.get("weeklyPace")).toBeUndefined();
-    await saveSettings(upgraded, { warmups: "NEVER" });
-    expect(await upgraded.table("profileSettings").toArray()).toMatchObject([{ id: owner, sex: "FEMALE", warmups: "NEVER" }]);
+    await saveSettings(upgraded, { cutKg: 0.4 });
+    expect(await upgraded.table("profileSettings").toArray()).toMatchObject([{ id: owner, sex: "FEMALE", cutKg: 0.4 }]);
   });
 });

@@ -1011,8 +1011,6 @@ export interface components {
             /** @enum {string|null} */
             level: "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | null;
             trainingSince: string | null;
-            /** @enum {string} */
-            warmups: "ALWAYS" | "FIRST" | "NEVER";
             cutKg: number | null;
             maintainKg: number | null;
             bulkFromKg: number | null;

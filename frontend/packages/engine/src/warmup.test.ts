@@ -70,14 +70,6 @@ describe("chooseWarmupScheme (REQ-WARM)", () => {
     expect(pick({ warmupEnabled: false }, deload)).toEqual([]);
   });
 
-  it("the setting of the person hides warm-ups, never adds them (REQ-WARM-7)", () => {
-    const later = { isFirstForPrimaryMuscleToday: false };
-    expect(pick({ warmupSets: 3 }, { mode: "NEVER" })).toEqual([]);
-    expect(pick({ warmupSets: 3 }, { mode: "FIRST", ...later })).toEqual([]);
-    expect(pick({}, { mode: "FIRST" })).toEqual(pick({}));
-    expect(pick({ warmupSets: 0 }, { mode: "ALWAYS" })).toEqual([]);
-  });
-
   it("is empty when disabled, assisted or timed", () => {
     expect(pick({ warmupEnabled: false, warmupSets: 3 })).toEqual([]);
     expect(pick({ loadDirection: "ASSISTED" })).toEqual([]);

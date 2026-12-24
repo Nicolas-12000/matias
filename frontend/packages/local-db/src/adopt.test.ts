@@ -140,9 +140,9 @@ describe("weight goal", () => {
   it("the settings of the account are never replaced by those of a browser just opened", async () => {
     user = openDatabase(`user-${newId()}`, { ownerId: newId() });
     await saveSettings(user, { sex: "FEMALE", trainingSince: "2020-01" });
-    await saveSettings(demo, { warmups: "NEVER" });
+    await saveSettings(demo, { level: "ADVANCED" });
     await adoptDemoData(demo, user, newId);
-    expect(await readSettings(user)).toMatchObject({ sex: "FEMALE", trainingSince: "2020-01", warmups: "ALWAYS" });
+    expect(await readSettings(user)).toMatchObject({ sex: "FEMALE", trainingSince: "2020-01", level: null });
   });
 
   it("keeps the choices of this device unless the account already has its own", async () => {

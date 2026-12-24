@@ -3,18 +3,19 @@
 
 "use client";
 
-import { es } from "@matias/i18n";
+import { es, interpolate } from "@matias/i18n";
+import type { PlannedRow, WorkoutExercise } from "@matias/local-db";
 import { useContext, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
 import { Link } from "@/components/ui/link";
-import { DeloadDayPanel } from "@/components/profile/deload-plan";
 import { InlineTitle } from "@/components/ui/inline-title";
 import { AthleteDb, useGetDb, useLive } from "@/lib/db";
+import { loadRunningDeload } from "@/lib/deload";
 import { loadRoutine, listRoutines, updateRoutine, type RoutineView } from "@/lib/routine-data";
 import { useIdleClose } from "@/lib/use-idle-close";
 import { useViewState } from "@/lib/use-view-state";
-import { dayOfWeek, localDate } from "@/lib/workout-text";
+import { dayOfWeek, formatDate, localDate } from "@/lib/workout-text";
 import { LastChange } from "./last-change";
 import { DayEditor } from "./day-editor";
 import { MyRoutines } from "./my-routines";
@@ -44,11 +45,22 @@ export function RoutinesScreen() {
   );
 }
 
+/** El plan con las series y repeticiones de la descarga. */
+const deloadPlan = (plan: PlannedRow, now: WorkoutExercise | undefined): PlannedRow => {
+  if (!now) return plan;
+  const goal = now.target.sets[0]!.repGoal;
+  return { ...plan, sets: now.target.sets.length, repMin: goal, repMax: goal };
+};
+
 export function Editor({ routine, onCreate }: { routine: RoutineView; onCreate?: () => void }) {
   const getDb = useGetDb();
   const athlete = useContext(AthleteDb) !== null;
   const [browsing, setBrowsing] = useState(false);
   const { days } = routine;
+  const today = localDate();
+  const deload = useLive((db) => (athlete ? Promise.resolve(null) : loadRunningDeload(db, today)), [athlete, today]);
+  // Solo para mostrar: quien edita sigue tocando los valores de siempre.
+  const shown = deload ? days.map((d) => ({ ...d, items: d.items.map((item) => ({ ...item, plan: deloadPlan(item.plan, deload.plans.get(item.plan.id)) })) })) : days;
   // Se abre en el primer día por armar; si no falta ninguno, en hoy.
   const [first] = useState(() => (days.find((d) => d.kind === "WORKOUT" && d.items.length === 0) ?? days.find((d) => d.dayOfWeek === dayOfWeek()) ?? days[0]!).id);
   const [stored, setSelected] = useViewState("day");
@@ -75,11 +87,15 @@ export function Editor({ routine, onCreate }: { routine: RoutineView; onCreate?:
       )}
       {!athlete && <LastChange />}
       <WeekStrip days={days} selected={day.id} onSelect={setSelected} />
-      <WeekBoard days={days} selected={day.id} onSelect={setSelected} />
-      {!athlete && <DeloadDayPanel dayId={day.id} today={localDate()} />}
+      <WeekBoard days={shown} selected={day.id} onSelect={setSelected} />
+      {deload && (
+        <p role="note" className="rounded-card border border-border bg-surface px-16 py-12 text-label font-normal text-text-muted">
+          <span className="font-medium text-text">{interpolate(es.profile.deload.running, { date: formatDate(deload.until) })}.</span> {es.profile.deload.inRoutine}
+        </p>
+      )}
       <div className="flex flex-col gap-24 expanded:flex-row large:items-start">
-        <DayEditor key={day.id} day={day} days={days} />
-        <div className="shrink-0 expanded:w-[300px] large:w-[340px]"><WeekVolume days={days} /></div>
+        <DayEditor key={day.id} day={day} days={days} deload={deload?.plans} />
+        <div className="shrink-0 expanded:w-[300px] large:w-[340px]"><WeekVolume days={shown} /></div>
       </div>
     </div>
   );

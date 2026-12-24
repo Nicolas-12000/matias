@@ -15,13 +15,22 @@ const WARMUPS = ["auto", "0", "1", "2", "3", "4"].map((value) => ({ value, label
 const MAX_SETS = 10;
 const LIMIT = { REPS: 100, SECONDS: 200 } as const;
 
-/** Series, rango, esquema, aproximaciones y la clave. Cada cambio es válido: el mínimo nunca pasa del máximo. */
-export function PlanFields({ plan, measure, onChange }: { plan: Plan; measure: ExerciseRow["measure"]; onChange: (changes: Partial<Plan>) => void }) {
+/** En el orden en que se entrena: aproximaciones, series efectivas y la clave. Cada cambio es válido: el mínimo nunca pasa del máximo. */
+export function PlanFields({ plan, measure, warmupsToday, onChange }: { plan: Plan; measure: ExerciseRow["measure"]; /** Cómo saldrían hoy, con sus pesos. */ warmupsToday?: string; onChange: (changes: Partial<Plan>) => void }) {
   const step = measure === "SECONDS" ? 5 : 1;
   const unit = es.app.amount[measure];
   const topSet = plan.setScheme === "TOP_SET_BACKOFF";
   return (
     <div className="flex flex-col gap-16">
+      <div className="flex flex-col gap-8">
+        <h3 aria-hidden className="font-medium">{t.warmups}</h3>
+        <Segmented
+          compact label={t.warmups} options={WARMUPS} value={plan.warmupEnabled ? String(plan.warmupSets ?? "auto") : "0"}
+          onChange={(v) => onChange({ warmupEnabled: v !== "0", warmupSets: v === "auto" || v === "0" ? null : Number(v) })}
+        />
+        <p className="text-label font-normal text-text-muted">{warmupsToday ?? t.warmupsHelp}</p>
+      </div>
+      <h3 className="-mb-12 border-t border-border pt-16 font-medium">{t.workSets}</h3>
       <div className="flex flex-col divide-y divide-border">
         <MiniStepper label={t.sets} value={plan.sets} min={topSet ? 2 : 1} max={MAX_SETS} onChange={(sets) => onChange({ sets })} />
         <MiniStepper label={`${t.min} (${unit})`} value={plan.repMin} min={step} max={plan.repMax} step={step} onChange={(repMin) => onChange({ repMin })} />
@@ -30,14 +39,6 @@ export function PlanFields({ plan, measure, onChange }: { plan: Plan; measure: E
       <div className="flex flex-col gap-8">
         <Segmented label={t.scheme} options={SCHEMES} value={plan.setScheme} onChange={(setScheme) => onChange({ setScheme, ...(setScheme === "TOP_SET_BACKOFF" && { sets: Math.max(2, plan.sets) }) })} />
         <p className="text-label font-normal text-text-muted">{interpolate(t.schemeHelp[plan.setScheme], { percent: plan.backoffPercent })}</p>
-      </div>
-      <div className="flex flex-col gap-8">
-        <p aria-hidden>{t.warmups}</p>
-        <Segmented
-          compact label={t.warmups} options={WARMUPS} value={plan.warmupEnabled ? String(plan.warmupSets ?? "auto") : "0"}
-          onChange={(v) => onChange({ warmupEnabled: v !== "0", warmupSets: v === "auto" || v === "0" ? null : Number(v) })}
-        />
-        <p className="text-label font-normal text-text-muted">{t.warmupsHelp}</p>
       </div>
       <label className="flex flex-col gap-4">
         {t.note}

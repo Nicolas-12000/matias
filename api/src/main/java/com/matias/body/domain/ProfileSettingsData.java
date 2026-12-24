@@ -11,14 +11,12 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 /**
- * Lo que la persona cuenta de sí (REQ-SETTINGS). Todo es opcional salvo {@code warmups}; los ritmos
- * van en kg por semana.
+ * Lo que la persona cuenta de sí (REQ-SETTINGS). Todo es opcional; los ritmos van en kg por semana.
  */
 public record ProfileSettingsData(
     String sex,
     String level,
     String trainingSince,
-    String warmups,
     BigDecimal cutKg,
     BigDecimal maintainKg,
     BigDecimal bulkFromKg,
@@ -26,13 +24,11 @@ public record ProfileSettingsData(
 
   private static final Set<String> SEXES = Set.of("MALE", "FEMALE");
   private static final Set<String> LEVELS = Set.of("BEGINNER", "INTERMEDIATE", "ADVANCED");
-  private static final Set<String> WARMUPS = Set.of("ALWAYS", "FIRST", "NEVER");
   private static final BigDecimal MAX_WEEKLY_KG = new BigDecimal("5");
 
   public void validate() {
     require(sex == null || SEXES.contains(sex), "sex must be MALE, FEMALE or null");
     require(level == null || LEVELS.contains(level), "level is not valid");
-    require(warmups != null && WARMUPS.contains(warmups), "warmups is not valid");
     require(
         trainingSince == null || PastMonth.isValid(trainingSince), "trainingSince must be YYYY-MM");
     require(

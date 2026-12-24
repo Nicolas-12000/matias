@@ -4,15 +4,15 @@
 import { expect, test, type Page } from "@playwright/test";
 import { es } from "@matias/i18n";
 import AxeBuilder from "@axe-core/playwright";
-import { count, createRoutineWithBench, seedLastWeek } from "./helpers";
+import { chooseWork, count, createRoutineWithBench, seedLastWeek } from "./helpers";
 
 /** Sin historial la app pide el peso: se guarda una serie desde la hoja. */
 async function saveFirstSet(page: Page) {
   await createRoutineWithBench(page);
   await page.goto("/app");
-  await page.getByRole("button", { name: "Elegir peso de la serie 1" }).last().click();
-  await page.getByRole("dialog").getByRole("button", { name: "Guardar serie 1" }).click();
-  await expect(page.getByRole("dialog")).toBeHidden();
+  await chooseWork(page, "20");
+  await page.getByRole("button", { name: "Guardar serie 1", exact: true }).click();
+  await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
 }
 
 test("filters survive leaving the screen and reloading", async ({ page }) => {
@@ -71,15 +71,15 @@ test("signed out the profile works in this browser, and erasing the local data t
   await seedLastWeek(page, [[60, 10], [60, 9], [60, 8]]);
   await page.goto("/app/profile");
   await expect(page.getByRole("main").getByRole("link", { name: "Iniciar sesión" })).toBeVisible();
-  await page.getByRole("button", { name: es.ownAccount.birth.sheet }).click();
+  await page.getByRole("button", { name: /^Edad/ }).click();
   await page.getByRole("dialog").getByLabel(es.ownAccount.birth.field).fill("1961-03-14");
   await page.getByRole("dialog").getByRole("button", { name: "Guardar" }).click();
   await expect(page.getByText(/^\d+ años · 14 de marzo de 1961$/)).toBeVisible();
-  await page.getByRole("button", { name: "Programar: Semana de descarga" }).click();
+  await page.getByRole("button", { name: /^Semana de descarga/ }).click();
   // Tres series normales quedan en dos.
   await expect(page.getByRole("dialog").getByText("2 × 8 · 60 kg")).toBeVisible();
   await page.getByRole("dialog").getByRole("button", { name: "Guardar" }).dblclick();
-  await expect(page.getByRole("button", { name: "Terminar: Semana de descarga" })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /^Semana de descarga Del/ })).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Invitar persona" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: /Mi gimnasio/ })).toBeVisible();
   await page.getByRole("button", { name: "Borrar mis datos" }).click();
@@ -159,17 +159,15 @@ test("the changelog is one click away and reads well", async ({ page }) => {
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
-test("the warm-up setting and the training start stay after a reload", async ({ page }) => {
+test("the training start and the level it suggests stay after a reload", async ({ page }) => {
   await page.goto("/app/profile");
-  await page.getByText("Nunca", { exact: true }).click();
-  await page.getByRole("button", { name: "Cambiar desde cuándo entrenas" }).click();
+  await page.getByRole("button", { name: /^Entrenas desde/ }).click();
   const sheet = page.getByRole("dialog");
   await sheet.getByLabel("Año").selectOption("2020");
   await sheet.getByRole("button", { name: "Guardar" }).click();
   await expect(page.getByText(/2020/)).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("radio", { name: "Nunca" })).toBeChecked();
-  await expect(page.getByRole("radio", { name: "Avanzado" })).toBeChecked();
+  await expect(page.getByRole("button", { name: "Nivel Avanzado" })).toBeVisible();
 });
 
 test("strength starts from today's marks and opens an exercise, without a flat 0 % line", async ({ page }) => {
@@ -217,6 +215,8 @@ test("a routine remembers since when it is followed, and the date can be removed
   const sheet = page.getByRole("dialog");
   await sheet.getByLabel(es.profile.since.month).selectOption("03");
   await sheet.getByLabel(es.profile.since.year).selectOption("2024");
+  // axe no debe medir el contraste a mitad del fundido de la hoja.
+  await expect(page.getByRole("dialog").last()).toHaveCSS("opacity", "1");
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await sheet.getByRole("button", { name: es.app.save }).click();
   await expect(page.getByText("La sigues desde marzo de 2024")).toBeVisible();
@@ -233,4 +233,12 @@ test("without an account there can be several routines, and nothing to publish",
   expect(await count(page, "routine")).toBe(2);
   await expect(page.getByRole("button", { name: new RegExp(`^${es.routines.mine.publish}`) })).toHaveCount(0);
   await expect(page.getByRole("link", { name: es.routines.mine.community })).toHaveCount(0);
+});
+
+test("the streak is always on the profile, before the first workout too", async ({ page }) => {
+  await page.goto("/app/profile");
+  await expect(page.getByRole("heading", { name: es.progress.consistency.title })).toBeVisible();
+  await createRoutineWithBench(page);
+  await page.goto("/app/profile");
+  await expect(page.getByText(es.progress.consistency.current)).toBeVisible();
 });

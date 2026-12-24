@@ -19,16 +19,12 @@ export type WarmupContext = {
   isFirstForPrimaryMuscleToday: boolean;
   workWeight: number;
   profile: EquipmentProfile | null;
-  /** Cuándo quiere verlas la persona (REQ-WARM-7); sin decirlo, siempre. */
-  mode?: WarmupMode;
   /** En descarga se hace la mitad (REQ-WARM-8). */
   isDeload?: boolean;
 };
-export type WarmupMode = "ALWAYS" | "FIRST" | "NEVER";
 
 /** Qué pasos hacer antes de las series de trabajo (REQ-WARM). Lo que la persona elige manda. */
 export function chooseWarmupScheme(config: RoutineExerciseConfig, context: WarmupContext): WarmupScheme {
-  if (context.mode === "NEVER" || (context.mode === "FIRST" && !context.isFirstForPrimaryMuscleToday)) return [];
   const scheme = plannedScheme(config, context);
   // El peso no baja en descarga, así que calentar sigue haciendo falta; lo que baja es el volumen, como en las series.
   const count = context.isDeload ? Math.ceil(scheme.length / 2) : scheme.length;

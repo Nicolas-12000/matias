@@ -56,7 +56,7 @@ class JdbcBodySyncStore implements BodySyncStore {
   static final String SETTINGS_UPDATE =
       """
       UPDATE body_profile_settings
-      SET sex = :sex, level = :level, training_since = :trainingSince, warmups = :warmups, cut_kg = :cutKg,
+      SET sex = :sex, level = :level, training_since = :trainingSince, cut_kg = :cutKg,
           maintain_kg = :maintainKg, bulk_from_kg = :bulkFromKg, bulk_to_kg = :bulkToKg, deleted_at = NULL,
           client_updated_at = :clientAt, updated_at = now()
       WHERE owner_id = :owner AND client_updated_at <= :clientAt
@@ -65,9 +65,9 @@ class JdbcBodySyncStore implements BodySyncStore {
       "SELECT owner_id FROM body_profile_settings WHERE owner_id = :id";
   static final String SETTINGS_INSERT =
       """
-      INSERT INTO body_profile_settings (owner_id, sex, level, training_since, warmups, cut_kg, maintain_kg,
+      INSERT INTO body_profile_settings (owner_id, sex, level, training_since, cut_kg, maintain_kg,
           bulk_from_kg, bulk_to_kg, client_updated_at)
-      VALUES (:owner, :sex, :level, :trainingSince, :warmups, :cutKg, :maintainKg, :bulkFromKg, :bulkToKg, :clientAt)
+      VALUES (:owner, :sex, :level, :trainingSince, :cutKg, :maintainKg, :bulkFromKg, :bulkToKg, :clientAt)
       """;
   static final String SETTINGS_DELETE =
       """
@@ -118,7 +118,6 @@ class JdbcBodySyncStore implements BodySyncStore {
     f.put("sex", d.sex());
     f.put("level", d.level());
     f.put("trainingSince", d.trainingSince());
-    f.put("warmups", d.warmups());
     f.put("cutKg", d.cutKg());
     f.put("maintainKg", d.maintainKg());
     f.put("bulkFromKg", d.bulkFromKg());

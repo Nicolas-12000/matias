@@ -271,7 +271,7 @@ class RoutinesSyncApiTest {
     UUID me = owner(sub);
     Instant t0 = Instant.now().minusSeconds(60);
     String good =
-        "{\"sex\":\"FEMALE\",\"level\":null,\"trainingSince\":\"2024-03\",\"warmups\":\"FIRST\",\"cutKg\":0.3,\"maintainKg\":null,\"bulkFromKg\":0.1,\"bulkToKg\":0.2}";
+        "{\"sex\":\"FEMALE\",\"level\":null,\"trainingSince\":\"2024-03\",\"cutKg\":0.3,\"maintainKg\":null,\"bulkFromKg\":0.1,\"bulkToKg\":0.2}";
     push(
             sub,
             op("profileSettings", me, t0, good),
@@ -286,15 +286,14 @@ class RoutinesSyncApiTest {
         .andExpect(jsonPath("$.results[3].code").value("VALIDATION_FAILED"))
         .andExpect(jsonPath("$.results[4].code").value("VALIDATION_FAILED"))
         .andExpect(jsonPath("$.results[5].code").value("VALIDATION_FAILED"));
-    push(sub, op("profileSettings", me, t0.plusSeconds(5), good.replace("FIRST", "NEVER")))
+    push(sub, op("profileSettings", me, t0.plusSeconds(5), good.replace("FEMALE", "MALE")))
         .andExpect(jsonPath("$.results[0].status").value("APPLIED"));
     assertThat(
-            jdbc.sql(
-                    "SELECT sex || training_since || warmups FROM body_profile_settings WHERE owner_id = :o")
+            jdbc.sql("SELECT sex || training_since FROM body_profile_settings WHERE owner_id = :o")
                 .param("o", me)
                 .query(String.class)
                 .single())
-        .isEqualTo("FEMALE2024-03NEVER");
+        .isEqualTo("MALE2024-03");
   }
 
   @Test

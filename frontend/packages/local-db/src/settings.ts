@@ -9,14 +9,17 @@ import { writeEntity } from "./store";
 
 export type ProfileSettings = Schemas["SyncDataProfileSettings"];
 export const DEFAULT_SETTINGS: ProfileSettings = {
-  sex: null, level: null, trainingSince: null, warmups: "ALWAYS", cutKg: null, maintainKg: null, bulkFromKg: null, bulkToKg: null,
+  sex: null, level: null, trainingSince: null, cutKg: null, maintainKg: null, bulkFromKg: null, bulkToKg: null,
 };
 
 const table = (db: MatiasDatabase) => db.table<EntityRow, string>("profileSettings");
 /** Lo que la persona cuenta de sí, o los valores de siempre (REQ-SETTINGS). */
 export async function readSettings(db: MatiasDatabase): Promise<ProfileSettings> {
   const row = await table(db).toCollection().first();
-  return row ? (rowData(row) as ProfileSettings) : DEFAULT_SETTINGS;
+  if (!row) return DEFAULT_SETTINGS;
+  // Solo lo que existe hoy: una fila vieja puede traer campos retirados y el servidor los rechaza.
+  const data = rowData(row);
+  return Object.fromEntries(Object.entries(DEFAULT_SETTINGS).map(([key, initial]) => [key, data[key] ?? initial])) as ProfileSettings;
 }
 
 export function saveSettings(db: MatiasDatabase, change: Partial<ProfileSettings>): Promise<void> {

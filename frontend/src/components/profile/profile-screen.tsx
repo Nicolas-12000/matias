@@ -25,7 +25,7 @@ import { ACCOUNTS_ENABLED, PUSH_KEY } from "@/lib/auth/provider";
 import { localBirthDate, setLocalBirthDate } from "@/lib/age";
 import { readReminder } from "@/lib/daily-reminder";
 import { getDb, useLive } from "@/lib/db";
-import { endPeriod, exportData, loadProfile, setPhase, type Period, type PeriodKind, type Profile } from "@/lib/profile-data";
+import { exportData, loadProfile, setPhase, type Period, type PeriodKind, type Profile } from "@/lib/profile-data";
 import { loadConsistency, type Consistency } from "@/lib/progress-data";
 import { useSyncState } from "@/lib/sync-state";
 import { readTheme, saveTheme, subscribeTheme, type Theme } from "@/lib/theme";
@@ -35,20 +35,19 @@ import { setWeighInReminder, weighInReminder } from "@/lib/weigh-in";
 import { formatDate, formatMonth, localDate } from "@/lib/workout-text";
 import { BirthDateForm, OwnAccountSheet, type AccountSheet } from "@/components/account/own-account";
 import { DailyReminderSetting } from "./daily-reminder";
-import { EraseSheet, GoalSheet, PeriodSheet, PaceSheet } from "./profile-sheets";
+import { ChoiceSheet, EraseSheet, GoalSheet, PeriodSheet, PaceSheet } from "./profile-sheets";
 
 const t = es.profile;
 const own = es.ownAccount;
 // Solo quien administra la descarga, al tocar el botón.
 const InviteSheet = lazy(() => import("@/components/account/people-screen").then((m) => ({ default: m.InviteSheet })));
 const LEVELS = (Object.keys(t.level.options) as TrainingLevel[]).map((value) => ({ value, label: t.level.options[value] }));
-const WARMUPS = (Object.keys(t.warmups.options) as Array<ProfileSettings["warmups"]>).map((value) => ({ value, label: t.warmups.options[value] }));
 type PhaseChoice = keyof typeof t.phase.options;
-const PHASES = (Object.keys(t.phase.options) as PhaseChoice[]).map((value) => ({ value, label: t.phase.options[value] }));
+const PHASES = (Object.keys(t.phase.options) as PhaseChoice[]).map((value) => ({ value, label: t.phase.options[value], help: t.phase.help[value] }));
 const PHASES_OPEN: BodyPhase[] = ["CUT", "MAINTAIN", "BULK"];
 const THEMES = (Object.keys(t.theme.options) as Theme[]).map((value) => ({ value, label: t.theme.options[value] }));
 const GENDERS = (Object.keys(t.gender.options) as Array<Sex | "GENERAL">).map((value) => ({ value, label: t.gender.options[value] }));
-type OpenSheet = AccountSheet | "weight" | "goal" | "pace" | "since" | "erase" | "signOut" | "invite" | "localBirth" | PeriodKind | null;
+type OpenSheet = AccountSheet | "weight" | "goal" | "pace" | "since" | "phase" | "gender" | "level" | "erase" | "signOut" | "invite" | "localBirth" | PeriodKind | null;
 
 async function download(account: boolean) {
   // Con cuenta, el servidor sabe más que este dispositivo: entrenadores y sus cambios.
@@ -92,68 +91,48 @@ export function ProfileScreen() {
         {sync.account?.role === "ADMIN" && <Button onClick={() => { setInvited(null); setSheet("invite"); }}><UserPlus size={20} aria-hidden />{es.people.invite}</Button>}
       </div>
       {invited && <p role="status">{invited}</p>}
-      {profile.consistency && profile.consistency.total > 0 && <StreakPanel consistency={profile.consistency} />}
+      {profile.consistency ? <StreakPanel consistency={profile.consistency} /> : (
+        <Panel about={c.title} title={c.title}>
+          <p className="text-text-muted">{c.noPlan}</p>
+          <Link href="/app/routines" className="inline-flex min-h-touch items-center self-start text-label text-accent underline underline-offset-4">{es.today.noRoutine.action}</Link>
+        </Panel>
+      )}
       <div className="grid items-start gap-24 expanded:grid-cols-2">
         <div className="flex flex-col gap-24">
         <Group title={t.body}>
-          <Row title={t.weight.title} detail={weight ? interpolate(t.weight.on, { kg: formatNumber(weight.weightKg), date: formatDate(weight.localDate) }) : t.weight.none}>
-            <Button variant="secondary" aria-label={es.progress.body.log} onClick={() => setSheet("weight")}>{t.weight.log}</Button>
-          </Row>
+          <EditRow title={t.weight.title} value={weight ? interpolate(t.weight.on, { kg: formatNumber(weight.weightKg), date: formatDate(weight.localDate) }) : t.weight.none} onClick={() => setSheet("weight")} />
+          <EditRow title={t.goal.title} value={goalText(profile)} onClick={() => setSheet("goal")} />
+          <EditRow title={t.phase.title} value={t.phase.options[phase]} onClick={() => setSheet("phase")} />
+          <EditRow title={t.pace.title} value={(profile.phase ? [profile.phase.phase] : PHASES_OPEN).map((p) => aimText(p, profile.pace)).join(" · ")} onClick={() => setSheet("pace")} />
           <label className={rowClass}>
             <RowText title={t.weight.remind} detail={t.weight.remindDetail} />
             <input type="checkbox" className="size-24 shrink-0" checked={profile.reminds} onChange={(e) => { const on = e.target.checked; void getDb().then((db) => setWeighInReminder(db, on)); }} />
           </label>
-          <Row title={t.goal.title} detail={goalText(profile)}>
-            <Button variant="ghost" className="-mr-16" onClick={() => setSheet("goal")}>{profile.goalKg === null ? t.goal.set : t.goal.edit}</Button>
-          </Row>
-          <Row title={own.birth.title} detail={birthDate ? interpolate(own.birth.age, { age: ageOn(birthDate, today), date: formatDate(birthDate, "full") }) : own.birth.none}>
-            <Button variant="ghost" className="-mr-16" aria-label={own.birth.sheet} onClick={() => (sync.account ? openAccount("birth") : setSheet("localBirth"))}>{own.birth.edit}</Button>
-          </Row>
-          <div className="flex flex-col gap-12 border-t border-border pt-16 pb-12">
-            <h3>{t.gender.title}</h3>
-            <Segmented label={t.gender.title} options={GENDERS} value={profile.pace.sex ?? "GENERAL"} onChange={(sex) => change({ sex: sex === "GENERAL" ? null : sex })} />
-            <p className="text-label font-normal text-text-muted">{t.gender.help}</p>
-          </div>
-          <div className="flex flex-col gap-12 border-t border-border pt-16 pb-12">
-            <h3 id="phase">{t.phase.title}</h3>
-            <div className="@container"><Segmented label={t.phase.title} options={PHASES} value={phase} onChange={setPhaseChoice} pairs /></div>
-            <p className="text-label font-normal text-text-muted">{t.phase.help[phase]}</p>
-          </div>
-          <Row title={t.since.title} detail={profile.settings.trainingSince ? formatMonth(profile.settings.trainingSince) : t.since.none}>
-            <Button variant="ghost" className="-mr-16" aria-label={t.since.sheet} onClick={() => setSheet("since")}>{t.since.edit}</Button>
-          </Row>
-          <div className="flex flex-col gap-12 border-t border-border pt-16 pb-12">
-            <h3>{t.level.title}</h3>
-            <div className="@container"><Segmented label={t.level.title} options={LEVELS} value={profile.pace.level} onChange={(level) => change({ level })} pairs /></div>
-            <p className="text-label font-normal text-text-muted">{profile.settings.level === null && profile.settings.trainingSince ? t.level.derived : t.level.help}</p>
-          </div>
-          <Row title={t.pace.title} detail={(profile.phase ? [profile.phase.phase] : PHASES_OPEN).map((p) => aimText(p, profile.pace)).join(" · ")}>
-            <Button variant="ghost" className="-mr-16" aria-label={t.pace.sheet} onClick={() => setSheet("pace")}>{t.pace.edit}</Button>
-          </Row>
+        </Group>
+        <Group title={t.aboutYou}>
+          <EditRow title={own.birth.title} value={birthDate ? interpolate(own.birth.age, { age: ageOn(birthDate, today), date: formatDate(birthDate, "full") }) : own.birth.none} onClick={() => (sync.account ? openAccount("birth") : setSheet("localBirth"))} />
+          <EditRow title={t.gender.title} value={t.gender.options[profile.pace.sex ?? "GENERAL"]} onClick={() => setSheet("gender")} />
+          <EditRow title={t.since.title} value={profile.settings.trainingSince ? formatMonth(profile.settings.trainingSince) : t.since.none} onClick={() => setSheet("since")} />
+          <EditRow title={t.level.title} value={t.level.options[profile.pace.level]} onClick={() => setSheet("level")} />
         </Group>
         <Group title={t.training}>
-          <PeriodRow kind="deloadPeriod" period={profile.deload} today={today} onEdit={setSheet} />
-          <PeriodRow kind="pausePeriod" period={profile.pause} today={today} onEdit={setSheet} />
+          <LinkRow href="/app/gym" title={t.gym.title} detail={t.gym.detail} />
+          <LinkRow href="/app/exercises" title={es.exercises.title} detail={es.exercises.profileDetail} />
+          <EditRow title={t.deload.title} value={periodText(profile.deload) ?? t.deload.off} onClick={() => setSheet("deloadPeriod")} />
+          <EditRow title={t.pause.title} value={periodText(profile.pause) ?? t.pause.off} onClick={() => setSheet("pausePeriod")} />
           <label className={rowClass}>
             <RowText title={t.checkIn.title} detail={t.checkIn.detail} />
             <input type="checkbox" className="size-24 shrink-0" checked={profile.asks} onChange={(e) => { const on = e.target.checked; void getDb().then((db) => setAsksCheckIn(db, on)); }} />
           </label>
-          <div className="flex flex-col gap-12 border-t border-border pt-16 pb-12">
-            <h3>{t.warmups.title}</h3>
-            <Segmented label={t.warmups.title} options={WARMUPS} value={profile.settings.warmups} onChange={(warmups) => change({ warmups })} />
-            <p className="text-label font-normal text-text-muted">{t.warmups.help[profile.settings.warmups]}</p>
-          </div>
-          <LinkRow href="/app/gym" title={t.gym.title} detail={t.gym.detail} />
-          <LinkRow href="/app/exercises" title={es.exercises.title} detail={es.exercises.profileDetail} />
         </Group>
         </div>
         <div className="flex flex-col gap-24">
           {signedOut && <AccountOffer />}
           {sync.account && (
             <div id="account" className="scroll-mt-32"><Group title={own.title}>
-              <Row title={own.name.title} detail={sync.account.displayName ?? es.coaching.noName}><Button variant="ghost" className="-mr-16" aria-label={own.name.sheet} onClick={() => openAccount("name")}>{own.name.edit}</Button></Row>
-              <Row title={own.email.title} detail={sync.account.email}><Button variant="ghost" className="-mr-16" aria-label={own.email.sheet} onClick={() => openAccount("email")}>{own.email.edit}</Button></Row>
-              <Row title={own.password.title} detail={own.password.detail}><Button variant="ghost" className="-mr-16" aria-label={own.password.sheet} onClick={() => openAccount("password")}>{own.password.edit}</Button></Row>
+              <EditRow title={own.name.title} value={sync.account.displayName ?? es.coaching.noName} onClick={() => openAccount("name")} />
+              <EditRow title={own.email.title} value={sync.account.email} onClick={() => openAccount("email")} />
+              <EditRow title={own.password.title} value={own.password.detail} onClick={() => openAccount("password")} />
               <LinkRow href="/app/coaches" title={es.coaching.title} detail={t.coachingDetail} />
               {sync.account.role === "ADMIN" && <LinkRow href="/app/admin/users" title={es.admin.title} detail={es.admin.detail} />}
               <Row title={es.account.signOut.title} detail={es.account.signOut.body}><Button variant="secondary" onClick={() => setSheet("signOut")}>{es.account.signOut.action}</Button></Row>
@@ -185,6 +164,9 @@ export function ProfileScreen() {
       {sheet === "goal" && <GoalSheet goalKg={profile.goalKg} onClose={close} />}
       {sheet === "pace" && <PaceSheet pace={profile.pace} weightKg={weight?.weightKg ?? null} onClose={close} />}
       {sheet === "since" && <SinceSheet title={t.since.title} help={t.since.help} since={profile.settings.trainingSince} onSave={async (trainingSince) => saveSettings(await getDb(), { trainingSince })} onClose={close} />}
+      {sheet === "phase" && <ChoiceSheet title={t.phase.title} options={PHASES} value={phase} onChoose={setPhaseChoice} onClose={close} />}
+      {sheet === "gender" && <ChoiceSheet title={t.gender.title} help={t.gender.help} options={GENDERS} value={profile.pace.sex ?? "GENERAL"} onChoose={(sex) => change({ sex: sex === "GENERAL" ? null : sex })} onClose={close} />}
+      {sheet === "level" && <ChoiceSheet title={t.level.title} help={profile.settings.level === null && profile.settings.trainingSince ? t.level.derived : t.level.help} options={LEVELS} value={profile.pace.level} onChoose={(level) => change({ level })} onClose={close} />}
       {sheet === "signOut" && <SignOutSheet onClose={close} />}
       {(sheet === "name" || sheet === "birth" || sheet === "email" || sheet === "password" || sheet === "remove") && <OwnAccountSheet kind={sheet} onClose={close} onSaved={() => { setSaved(true); close(); }} />}
       {sheet === "invite" && <Suspense fallback={null}><InviteSheet onClose={close} onDone={(message) => { setInvited(message); close(); }} /></Suspense>}
@@ -254,18 +236,14 @@ const RowText = ({ title, detail }: { title: string; detail?: string }) => (
 const Row = ({ title, detail, children }: { title: string; detail: string; children: ReactNode }) => (
   <div className={rowClass}><RowText title={title} detail={detail} /><div className="flex shrink-0">{children}</div></div>
 );
+/** La fila entera se toca: dice qué es, cuánto vale hoy y abre su hoja. */
+const EditRow = ({ title, value, onClick }: { title: string; value: string; onClick: () => void }) => (
+  <button type="button" aria-haspopup="dialog" onClick={onClick} className={`group w-full text-left ${rowClass}`}>
+    <RowText title={title} detail={value} /><CaretRight size={16} className="shrink-0 text-text-muted transition-[translate,color] group-hover:translate-x-4 group-hover:text-text" aria-hidden />
+  </button>
+);
 const LinkRow = ({ href, title, detail }: { href: string; title: string; detail?: string }) => (
   <Link href={href} className={`group ${rowClass}`}><RowText title={title} detail={detail} /><CaretRight size={16} className="shrink-0 text-text-muted transition-[translate,color] group-hover:translate-x-4 group-hover:text-text" aria-hidden /></Link>
 );
 
-function PeriodRow({ kind, period, today, onEdit }: { kind: PeriodKind; period: Period | null; today: string; onEdit: (kind: PeriodKind) => void }) {
-  const text = kind === "deloadPeriod" ? t.deload : t.pause;
-  const [busy, run] = useBusy();
-  const detail = period ? interpolate(t.period.span, { from: formatDate(period.startsOn), to: formatDate(period.endsOn) }) : text.none;
-  return (
-    <Row title={text.title} detail={detail}>
-      {period && <Button variant="ghost" busy={busy} aria-label={`${text.end}: ${text.title}`} onClick={() => void run(async () => endPeriod(await getDb(), kind, period, today))}>{text.end}</Button>}
-      <Button variant="ghost" className="-mr-16" aria-label={`${period ? text.edit : text.start}: ${text.title}`} onClick={() => onEdit(kind)}>{period ? text.edit : text.start}</Button>
-    </Row>
-  );
-}
+const periodText = (period: Period | null) => period && interpolate(t.period.span, { from: formatDate(period.startsOn), to: formatDate(period.endsOn) });

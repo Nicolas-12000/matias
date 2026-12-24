@@ -6,6 +6,7 @@ import { es } from "@matias/i18n";
 import type { Metadata } from "next";
 import { Link } from "@/components/ui/link";
 import type { ReactNode } from "react";
+import { InstallButton } from "@/components/install-button";
 import { Emblem } from "@/components/ui/matias";
 import { GuideList } from "@/components/site/guide-list";
 import { JsonLd } from "@/components/site/json-ld";
@@ -35,7 +36,7 @@ function Home() {
         <div className="flex flex-col items-start gap-24">
           <h1 className="max-w-[18ch] font-serif text-display expanded:text-hero">{t.hero.title}</h1>
           <p className="max-w-[44ch] text-text-muted expanded:text-title-2 expanded:font-normal">{t.hero.body}</p>
-          <StartLink />
+          <div className="flex flex-wrap gap-12"><StartLink /><InstallButton /></div>
           <InviteNote className="max-w-[44ch] text-label font-normal text-text-muted" />
         </div>
         <div className="flex justify-center expanded:justify-end"><HeroDemo /></div>

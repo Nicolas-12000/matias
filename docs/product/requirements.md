@@ -259,6 +259,7 @@ Stories: US-30, US-31. Architecture decision: [ADR-012](../adr/ADR-012-coach-rel
 
 ## Public site: search, assistants and reserved mode (REQ-SITE)
 
+- REQ-SITE-6: the home page and the profile (group "La app") have an "Instalar app" button. It opens the browser's own install dialog; on iPhone and iPad, where a page cannot open it, it shows the steps in Safari. It is hidden inside the installed app, once installed, and in browsers that offer no way to install. On iPhone it stays in Safari after installing, because Safari does not tell the page.
 - REQ-SITE-1: a production build needs its public address (`NEXT_PUBLIC_SITE_URL`); without it the build stops, so a local address can never be published in the canonical links, the sitemap or the share image. An address without https is built but asks not to be indexed.
 - REQ-SITE-2: every public page has its own title, description, canonical address, Open Graph data and a share image of 1200×630.
 - REQ-SITE-3: `robots.txt` lets search engines and the assistants that visit for a person read the public pages, and asks the crawlers that collect text to train models to stay out. It also states it as `Content-Signal: search=yes, ai-input=yes, ai-train=no`. The terms forbid training, bulk copying and probing the service. `/llms.txt` sums up the app for assistants, with the same conditions. These are requests that serious companies honour, not a lock: what protects the data is that nothing personal is on the public site and the API asks for a session (AGENTS.md §10).

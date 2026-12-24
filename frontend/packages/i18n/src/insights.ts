@@ -151,6 +151,13 @@ export const profile = {
   period: { from: "Desde", to: "Hasta", span: "Del {from} al {to}", invalid: "La fecha final debe ser igual o posterior a la inicial." },
   gym: { title: "Mi gimnasio", detail: "Discos, barra y mancuernas" },
   app: "La app",
+  install: {
+    title: "Instalar app",
+    detail: "Un ícono en tu pantalla de inicio, y abre sin señal.",
+    action: "Instalar",
+    steps: ["En Safari, toca Compartir (el cuadro con la flecha hacia arriba).", "Elige «Agregar a inicio».", "Toca «Agregar». Ya la tienes con el ícono de Matías."],
+    keep: "Lo que registraste aquí sin cuenta se queda en Safari: la app instalada empieza vacía.",
+  },
   theme: { title: "Tema", options: { light: "Claro", dark: "Oscuro" } },
   about: "Acerca de Matías",
   data: "Tus datos",

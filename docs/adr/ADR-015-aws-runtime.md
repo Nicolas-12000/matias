@@ -1,6 +1,6 @@
 # ADR-015: How the API runs on AWS: Lambda adapter, DSQL connector, guardian and shutdown
 
-- **Status:** proposed
+- **Status:** accepted (approved by the owner on 2026-12-23)
 - **Date:** 2026-12-23
 - **Author:** Nicolás Alejandro García Pasmiño
 

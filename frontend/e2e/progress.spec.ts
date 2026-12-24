@@ -242,3 +242,34 @@ test("the streak is always on the profile, before the first workout too", async 
   await page.goto("/app/profile");
   await expect(page.getByText(es.progress.consistency.current)).toBeVisible();
 });
+
+test("the install button opens the browser dialog and goes away once installed (REQ-SITE-6)", async ({ page }) => {
+  for (const path of ["/", "/app/profile"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const button = page.getByRole("button", { name: es.profile.install.title });
+    await expect(button).toHaveCount(0);
+    // Playwright no ofrece instalar: se simula el aviso del navegador.
+    await expect(async () => {
+      await page.evaluate(() => window.dispatchEvent(Object.assign(new Event("beforeinstallprompt"), { prompt: async () => { document.title = "prompted"; } })));
+      await expect(button).toBeVisible({ timeout: 500 });
+    }).toPass();
+    await button.click();
+    await expect(page).toHaveTitle("prompted");
+    await expect(button).toHaveCount(0);
+  }
+});
+
+test("on iPhone the install button shows the steps, and not inside the installed app (REQ-SITE-6)", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: false, configurable: true }));
+  await page.goto("/app/profile");
+  await page.getByRole("button", { name: es.profile.install.title }).click();
+  await expect(page.getByRole("dialog").getByRole("listitem")).toHaveCount(3);
+  await expect(page.getByRole("dialog")).toHaveCSS("opacity", "1");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true, configurable: true }));
+  await page.reload();
+  await expect(page.getByText(es.profile.app, { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: es.profile.install.title })).toHaveCount(0);
+});

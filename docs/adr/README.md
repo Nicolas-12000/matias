@@ -18,4 +18,4 @@ One file per decision: context, decision, alternatives considered, consequences.
 | [012](ADR-012-coach-relationship.md) | Coach access as a revocable link between two accounts, many to many and audited |
 | [013](ADR-013-web-sign-in-and-session.md) | In-app sign-in, tokens in memory and a rotating refresh token on the device |
 | [014](ADR-014-aws-sdk-for-cognito-accounts.md) | AWS SDK for Java, only to manage accounts in Cognito |
-| [015](ADR-015-aws-runtime.md) | How the API runs on AWS: Lambda adapter, DSQL connector, guardian and shutdown (proposed) |
+| [015](ADR-015-aws-runtime.md) | How the API runs on AWS: Lambda adapter, DSQL connector, guardian and shutdown |

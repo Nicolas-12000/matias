@@ -6,6 +6,8 @@
 import { es } from "@matias/i18n";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+// Se escucha desde cualquier pantalla: el navegador ofrece instalar una sola vez.
+import "@/lib/install";
 
 const t = es.app.update;
 

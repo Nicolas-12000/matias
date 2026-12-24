@@ -16,6 +16,7 @@ import { LogWeightSheet } from "@/components/progress/weight-sheet";
 import { Benefits } from "@/components/account/benefits";
 import { SignOutSheet } from "@/components/account/account-section";
 import { SyncButton } from "@/components/account/sync-button";
+import { InstallButton } from "@/components/install-button";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/choice";
 import { Panel } from "@/components/ui/panel";
@@ -25,6 +26,7 @@ import { ACCOUNTS_ENABLED, PUSH_KEY } from "@/lib/auth/provider";
 import { localBirthDate, setLocalBirthDate } from "@/lib/age";
 import { readReminder } from "@/lib/daily-reminder";
 import { getDb, useLive } from "@/lib/db";
+import { useInstall } from "@/lib/install";
 import { exportData, loadProfile, setPhase, type Period, type PeriodKind, type Profile } from "@/lib/profile-data";
 import { loadConsistency, type Consistency } from "@/lib/progress-data";
 import { useSyncState } from "@/lib/sync-state";
@@ -68,6 +70,7 @@ export function ProfileScreen() {
   const theme = useSyncExternalStore(subscribeTheme, readTheme, () => null);
   const [sheet, setSheet] = useState<OpenSheet>(null);
   const sync = useSyncState();
+  const install = useInstall();
   const [exporting, runExport] = useBusy();
   const [exportFailed, setExportFailed] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -144,6 +147,7 @@ export function ProfileScreen() {
               <h3>{t.theme.title}</h3>
               <Segmented label={t.theme.title} options={THEMES} value={theme} onChange={saveTheme} />
             </div>
+            {install && <Row title={t.install.title} detail={t.install.detail}><InstallButton label={t.install.action} /></Row>}
             {sync.account && PUSH_KEY && <DailyReminderSetting reminder={profile.reminder} />}
             <LinkRow href="/about" title={t.about} />
             <LinkRow href="/terms" title={es.terms.link} />

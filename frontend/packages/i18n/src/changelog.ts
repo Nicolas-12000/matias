@@ -10,6 +10,7 @@ export const changelog = {
       date: "2026-12-23",
       title: "Más tuya, y todo a la vista",
       changes: [
+        "Instala la app con un botón, desde la portada o desde tu perfil.",
         "Marca las barras que hay en tu gimnasio, igual que los discos, y elígelas en cada ejercicio.",
         "Cambia de gimnasio desde una lista, ponles nombre o elimina los que ya no uses.",
         "Cuéntale desde cuándo entrenas, tu fecha de nacimiento y tu género, si quieres: ajustan el ritmo y las sugerencias.",

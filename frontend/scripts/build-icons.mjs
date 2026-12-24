@@ -71,7 +71,23 @@ await share.evaluate(({ title, note }) => {
   document.body.replaceChildren(emblem, text);
 }, { title, note });
 await share.waitForTimeout(400);
-// Con paleta pesa una fracción: es arte plano de pocos tonos, y en un chat aparece al instante.
 const sharp = createRequire(createRequire(import.meta.url).resolve("next/package.json"))("sharp");
-writeFileSync("public/brand/share.png", await sharp(await share.screenshot()).png({ palette: true, colours: 32, effort: 10 }).toBuffer());
+const save = async (path, shot) => writeFileSync(path, await sharp(shot).png({ palette: true, colours: 32, effort: 10 }).toBuffer());
+// Con paleta pesa una fracción: es arte plano de pocos tonos, y en un chat aparece al instante.
+await save("public/brand/share.png", await share.screenshot());
+
+// La cabecera del correo de invitación (infra/terraform/aws/emails), al doble de su ancho de 560.
+const invitation = await browser.newPage({ viewport: { width: 1120, height: 640 }, colorScheme: "dark" });
+await invitation.goto("http://127.0.0.1:4173/about");
+await invitation.evaluate(() => {
+  const emblem = document.querySelector(".emblem");
+  Object.assign(emblem.style, { width: "500px", height: "500px", maxWidth: "none" });
+  Object.assign(document.body.style, { display: "grid", placeItems: "center", height: "640px", overflow: "hidden", background: "var(--bg)" });
+  const rule = () => Object.assign(document.createElement("div"), { style: "position:absolute;top:50%;width:200px;border-top:2px solid var(--text-muted)" });
+  const [left, right] = [rule(), rule()];
+  left.style.left = "56px"; right.style.right = "56px";
+  document.body.replaceChildren(left, emblem, right);
+});
+await invitation.waitForTimeout(400);
+await save("public/brand/invitation.png", await invitation.screenshot());
 await browser.close();

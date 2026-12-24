@@ -38,6 +38,9 @@ import tools.jackson.databind.json.JsonMapper;
 /** El adaptador contra un Cognito falso por HTTP: qué se le pide y cómo se leen sus respuestas. */
 class CognitoIdentityProviderAdminTest {
 
+  /** Cumple la política del pool y se lee igual dentro de un correo en HTML. */
+  private static final String TEMPORARY = "([A-Z][a-z]{2}[2-9]-){3}[A-Z][a-z]{2}[2-9]";
+
   private static final String POOL = "us-east-1_test";
   private static final String SUB = "0193f6c2-0000-7000-8000-000000000001";
 
@@ -133,8 +136,9 @@ class CognitoIdentityProviderAdminTest {
     assertThat(body.get("UserPoolId").asString()).isEqualTo(POOL);
     assertThat(body.get("Username").asString()).isEqualTo("ana@example.com");
     assertThat(body.get("DesiredDeliveryMediums").get(0).asString()).isEqualTo("EMAIL");
-    // Sin MessageAction Cognito envía el correo; sin contraseña, la genera él.
-    assertThat(body.has("MessageAction") || body.has("TemporaryPassword")).isFalse();
+    // Sin MessageAction Cognito envía el correo.
+    assertThat(body.has("MessageAction")).isFalse();
+    assertThat(body.get("TemporaryPassword").asString()).matches(TEMPORARY);
     assertThat(body.get("UserAttributes").toString())
         .contains("{\"Name\":\"email_verified\",\"Value\":\"true\"}");
     assertThat(calls.getLast().body().get("GroupName").asString()).isEqualTo("admin");
@@ -148,6 +152,7 @@ class CognitoIdentityProviderAdminTest {
     assertThat(calls.getLast().operation()).isEqualTo("AdminCreateUser");
     assertThat(body.get("Username").asString()).isEqualTo("ana@example.com");
     assertThat(body.get("MessageAction").asString()).isEqualTo("RESEND");
+    assertThat(body.get("TemporaryPassword").asString()).matches(TEMPORARY);
 
     calls.clear();
     existing("CONFIRMED", true);

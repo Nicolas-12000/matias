@@ -32,8 +32,8 @@ resource "aws_cognito_user_pool" "people" {
   admin_create_user_config {
     allow_admin_create_user_only = var.admin_only_sign_up
     invite_message_template {
-      email_subject = "Tu cuenta de M.A.T.I.A.S."
-      email_message = "Te invitaron a M.A.T.I.A.S. Entra en ${var.site_url}/app/sign-in con {username} y esta contraseña temporal: {####} Al entrar eliges la tuya. Vence en 7 días."
+      email_subject = "Tu invitación a M.A.T.I.A.S."
+      email_message = templatefile("${path.module}/emails/invitation.html.tftpl", { site_url = var.site_url })
       # Cognito exige el texto aunque nunca se envíen SMS.
       sms_message = "{username} {####}"
     }
@@ -47,7 +47,7 @@ resource "aws_cognito_user_pool" "people" {
   verification_message_template {
     default_email_option = "CONFIRM_WITH_CODE"
     email_subject        = "Tu código de M.A.T.I.A.S."
-    email_message        = "Tu código es {####}. Si no lo pediste, no hagas nada."
+    email_message        = file("${path.module}/emails/code.html")
   }
 
   account_recovery_setting {

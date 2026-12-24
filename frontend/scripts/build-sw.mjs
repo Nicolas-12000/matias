@@ -14,7 +14,7 @@ function onlineOnly(outDir) {
   // Los navegadores con service worker nunca piden los polyfills `noModule`.
   const polyfills = [...index.matchAll(/<script src="\/([^"]+)"[^>]* noModule/g)].map(([, src]) => src);
   // De las fuentes, Next marca con `.p.` las latinas; cirílico, griego y vietnamita se piden solo si hacen falta.
-  return [...polyfills, "brand/share.png", "robots.txt", "llms.txt", "_next/static/media/!(*.p.*).woff2"];
+  return [...polyfills, "brand/share.png", "brand/invitation.png", "robots.txt", "llms.txt", "_next/static/media/!(*.p.*).woff2"];
 }
 
 export async function buildServiceWorker(outDir, swSource = "sw/sw.ts") {

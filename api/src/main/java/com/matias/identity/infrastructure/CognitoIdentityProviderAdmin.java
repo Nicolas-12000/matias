@@ -9,6 +9,7 @@ import com.matias.identity.domain.AccountStatus;
 import com.matias.shared.error.ErrorCode;
 import com.matias.shared.error.NotFoundException;
 import com.matias.shared.error.RuleViolationException;
+import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -16,6 +17,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
@@ -48,6 +50,14 @@ class CognitoIdentityProviderAdmin implements IdentityProviderAdmin {
   /** Por debajo del límite de 10 s de la Lambda, contando los reintentos del SDK. */
   private static final Duration TIMEOUT = Duration.ofSeconds(5);
 
+  private static final SecureRandom RANDOM = new SecureRandom();
+
+  /** Sin letras ni números que se confundan al copiarlos a mano. */
+  private static final String UPPER = "ABCDEFGHJKMNPQRSTUVWXYZ";
+
+  private static final String LOWER = "abcdefghjkmnpqrstuvwxyz";
+  private static final String DIGITS = "23456789";
+
   private final CognitoIdentityProviderClient cognito;
   private final String pool;
 
@@ -68,6 +78,20 @@ class CognitoIdentityProviderAdmin implements IdentityProviderAdmin {
     this.pool = pool;
   }
 
+  /**
+   * Como {@code Kfm7-Rtx4-Wpn9-Hbd5}. La que genera Cognito puede traer {@code <} o {@code &}, que
+   * un correo en HTML no muestra bien.
+   */
+  static String temporaryPassword() {
+    return IntStream.range(0, 4)
+        .mapToObj(i -> pick(UPPER) + pick(LOWER) + pick(LOWER) + pick(DIGITS))
+        .collect(Collectors.joining("-"));
+  }
+
+  private static String pick(String from) {
+    return String.valueOf(from.charAt(RANDOM.nextInt(from.length())));
+  }
+
   @Override
   public ProviderAccount createUser(String email, String displayName, Role role) {
     UserType user =
@@ -76,6 +100,7 @@ class CognitoIdentityProviderAdmin implements IdentityProviderAdmin {
                 .adminCreateUser(r ->
                     r.userPoolId(pool)
                         .username(email)
+                        .temporaryPassword(temporaryPassword())
                         .desiredDeliveryMediums(DeliveryMediumType.EMAIL)
                         // Verificado: sin esto no podría recuperar su contraseña.
                         .userAttributes(
@@ -100,6 +125,7 @@ class CognitoIdentityProviderAdmin implements IdentityProviderAdmin {
         cognito.adminCreateUser(r ->
             r.userPoolId(pool)
                 .username(account.email())
+                .temporaryPassword(temporaryPassword())
                 .messageAction(MessageActionType.RESEND)
                 .desiredDeliveryMediums(DeliveryMediumType.EMAIL)));
   }

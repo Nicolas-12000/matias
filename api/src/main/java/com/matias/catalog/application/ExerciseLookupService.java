@@ -25,8 +25,8 @@ class ExerciseLookupService implements ExerciseLookup {
 
   @Override
   @Transactional(readOnly = true)
-  public java.util.Map<UUID, String> namesOf(java.util.Collection<UUID> exerciseIds) {
-    return exerciseIds.isEmpty() ? java.util.Map.of() : repository.namesOf(exerciseIds);
+  public java.util.Map<UUID, Label> labelsOf(java.util.Collection<UUID> exerciseIds) {
+    return exerciseIds.isEmpty() ? java.util.Map.of() : repository.labelsOf(exerciseIds);
   }
 
   @Override

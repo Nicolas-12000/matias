@@ -19,6 +19,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { errorText } from "@/lib/error-text";
 import { useSyncState } from "@/lib/sync-state";
 import { useBusy } from "@/lib/use-busy";
+import { planText } from "@/lib/workout-text";
 import { useViewState } from "@/lib/use-view-state";
 
 const t = es.routines.community;
@@ -154,7 +155,7 @@ export function RoutineDays({ routine, children }: { routine: Summary; children:
             {day.exercises.map((e) => (
               <li key={e.exerciseId} className="flex items-baseline justify-between gap-12">
                 <span className="min-w-0">{e.name}{e.note && <span className="block text-label font-normal text-text-muted">{e.note}</span>}</span>
-                <span className="shrink-0 tabular-nums text-text-muted">{interpolate(t.line, { sets: e.sets, min: e.repMin, max: e.repMax })}</span>
+                <span className="shrink-0 tabular-nums text-text-muted">{planText({ sets: e.sets, repRange: { min: e.repMin, max: e.repMax }, measure: e.measure ?? "REPS" })}</span>
               </li>
             ))}
           </ul>

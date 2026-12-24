@@ -34,8 +34,8 @@ const monthYear = new Intl.DateTimeFormat("es-CO", { month: "long", year: "numer
 /** `YYYY-MM` en palabras. */
 export const formatMonth = (month: string): string => monthYear.format(new Date(`${month}-15T12:00:00`));
 
-export const planText = (config: Pick<RoutineExerciseConfig, "sets" | "repRange">): string =>
-  interpolate(es.today.plan, { sets: config.sets, min: config.repRange.min, max: config.repRange.max });
+export const planText = (config: Pick<RoutineExerciseConfig, "sets" | "repRange" | "measure">): string =>
+  interpolate(config.measure === "SECONDS" ? es.today.planSeconds : es.today.plan, { sets: config.sets, min: config.repRange.min, max: config.repRange.max });
 
 type DoneSet = { setNumber: number; side: "LEFT" | "RIGHT" | null; weight: number; unit: WeightUnit; reps: number | null; durationSeconds: number | null };
 

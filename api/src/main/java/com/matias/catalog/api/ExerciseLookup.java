@@ -18,10 +18,13 @@ public interface ExerciseLookup {
 
   Usage usageFor(UUID ownerId, UUID exerciseId);
 
-  /** Nombres para mostrar un plan ajeno ya autorizado (una rutina pública). */
-  java.util.Map<UUID, String> namesOf(java.util.Collection<UUID> exerciseIds);
+  /** Cómo se muestra un ejercicio: su nombre y si se cuenta en repeticiones o en segundos. */
+  record Label(String name, Measure measure) {}
 
-  /** Músculos principales de cada ejercicio, con la misma condición que {@link #namesOf}. */
+  /** Para mostrar un plan ajeno ya autorizado (una rutina pública). */
+  java.util.Map<UUID, Label> labelsOf(java.util.Collection<UUID> exerciseIds);
+
+  /** Músculos principales de cada ejercicio, con la misma condición que {@link #labelsOf}. */
   java.util.Map<UUID, java.util.Set<Muscle>> primaryMusclesOf(
       java.util.Collection<UUID> exerciseIds);
 }

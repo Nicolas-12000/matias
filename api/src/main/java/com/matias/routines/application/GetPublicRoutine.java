@@ -25,14 +25,15 @@ public class GetPublicRoutine {
   }
 
   /**
-   * Con el nombre de cada ejercicio: los propios del autor no están en el catálogo de quien mira.
+   * Con el nombre y la medida de cada ejercicio: los propios del autor no están en el catálogo de
+   * quien mira.
    */
-  public record Named(RoutineDetail routine, Map<UUID, String> names) {}
+  public record Labeled(RoutineDetail routine, Map<UUID, ExerciseLookup.Label> labels) {}
 
   @Transactional(readOnly = true)
-  public Named execute(UUID id) {
+  public Labeled execute(UUID id) {
     RoutineDetail routine = repository.findPublic(id).orElseThrow(() -> notFound(id));
-    return new Named(routine, exercises.namesOf(routine.exerciseIds()));
+    return new Labeled(routine, exercises.labelsOf(routine.exerciseIds()));
   }
 
   static NotFoundException notFound(UUID id) {

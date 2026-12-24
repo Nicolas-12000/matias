@@ -61,7 +61,7 @@ export function WeekBoard({ days, selected, onSelect }: Props) {
                 {day.items.slice(0, hidden === 1 ? BOARD_ROWS + 1 : BOARD_ROWS).map(({ plan, exercise }) => (
                   <span key={plan.id} className="flex flex-col text-label">
                     <span className="truncate">{exercise.name}</span>
-                    <span className="font-normal text-text-muted">{planText({ sets: plan.sets, repRange: { min: plan.repMin, max: plan.repMax } })}</span>
+                    <span className="font-normal text-text-muted">{planText({ sets: plan.sets, repRange: { min: plan.repMin, max: plan.repMax }, measure: exercise.measure })}</span>
                   </span>
                 ))}
                 {hidden > 1 && <span className="text-label font-normal text-text-muted">{interpolate(es.routines.moreExercises, { n: hidden })}</span>}

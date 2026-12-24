@@ -62,7 +62,7 @@ async function fakeServers(page: Page, { first = false, consented = true, disabl
     if (path === "/v1/admin/catalog/exercises") { edits.push(request.postDataJSON(), request.headers()["idempotency-key"]); return route.fulfill({ status: 201, headers: cors, json: {} }); }
     if (/^\/v1\/admin\/catalog\/exercises\/[^/]+\/archive$/.test(path)) return route.fulfill({ status: 200, headers: cors, json: {} });
     if (path === "/v1/routines/public") return route.fulfill({ headers: cors, json: { items: [{ id: "r9", name: "Torso y pierna", author: "Beto", mine: false, workoutDays: 2, days: [{ dayOfWeek: 1, title: "Torso" }, { dayOfWeek: 4, title: "Pierna" }], exercises: 9, sets: 27, muscles: ["CHEST", "BACK", "QUADS", "GLUTES", "BICEPS"] }] } });
-    if (path === "/v1/routines/public/r9") return route.fulfill({ headers: cors, json: { id: "r9", name: "Torso y pierna", visibility: "PUBLIC", days: [{ dayOfWeek: 1, kind: "WORKOUT", title: "Torso", exercises: [{ exerciseId: "e1", name: "Press de banca", position: 0, sets: 3, repMin: 8, repMax: 12, setScheme: "STRAIGHT", backoffPercent: 10, warmupEnabled: true }] }] } });
+    if (path === "/v1/routines/public/r9") return route.fulfill({ headers: cors, json: { id: "r9", name: "Torso y pierna", visibility: "PUBLIC", days: [{ dayOfWeek: 1, kind: "WORKOUT", title: "Torso", exercises: [{ exerciseId: "e1", name: "Press de banca", position: 0, sets: 3, repMin: 8, repMax: 12, setScheme: "STRAIGHT", backoffPercent: 10, warmupEnabled: true }, { exerciseId: "e2", name: "Plancha", measure: "SECONDS", position: 1, sets: 3, repMin: 30, repMax: 60, setScheme: "STRAIGHT", backoffPercent: 10, warmupEnabled: false }] }] } });
     if (path === "/v1/routines/r9/copy") { edits.push(request.headers()["idempotency-key"]); return route.fulfill({ status: 201, headers: cors, json: { id: "r10", name: "Torso y pierna", visibility: "PRIVATE", days: [] } }); }
     if (path.startsWith("/v1/admin/users")) {
       if (request.method() === "POST") { edits.push(request.postDataJSON(), request.headers()["idempotency-key"]); return route.fulfill({ status: 201, headers: cors, json: {} }); }
@@ -417,6 +417,7 @@ test("several routines: one in use, publish, a new one, and copy from the commun
   await card.click();
   const detail = page.getByRole("dialog", { name: "Torso y pierna" });
   await expect(detail.getByText("Press de banca")).toBeVisible();
+  await expect(detail.getByText("3 × 30–60 seg")).toBeVisible();
   // La hoja entra con un fundido: axe mediría el contraste a medio aparecer.
   await page.waitForTimeout(500);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);

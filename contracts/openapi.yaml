@@ -1320,6 +1320,7 @@ components:
       properties:
         exerciseId: { type: string, format: uuid }
         name: { type: string, description: "Exercise name, only in the detail of a public routine." }
+        measure: { type: string, enum: [REPS, SECONDS], description: "What repMin and repMax count; only in the detail of a public routine." }
         position: { type: integer }
         sets: { type: integer, minimum: 1, maximum: 10 }
         repMin: { type: integer, minimum: 1 }
@@ -1484,6 +1485,7 @@ components:
         equipmentType: { type: string, enum: [BARBELL, DUMBBELL, MACHINE, CABLE, BODYWEIGHT] }
         unit: { type: string, enum: [KG, LB, MACHINE_UNITS] }
         barWeight: { type: [number, "null"], minimum: 0, maximum: 50, description: Only for BARBELL. }
+        bars: { type: array, maxItems: 40, items: { type: number, minimum: 0, maximum: 50 }, description: "Only for BARBELL: the bars of the gym; `barWeight` is the usual one. Empty means nobody chose them yet; when it is missing, the server keeps the ones it has." }
         plates: { type: array, maxItems: 40, items: { type: number, minimum: 0.25, maximum: 100 }, description: Only for BARBELL; at most two decimals, no duplicates. }
         rack: { type: array, maxItems: 40, items: { type: number, exclusiveMinimum: 0, maximum: 1000 }, description: Only for DUMBBELL; weight per dumbbell. }
         addedLoads: { type: array, maxItems: 40, items: { type: number, exclusiveMinimum: 0, maximum: 1000 }, description: Only for BODYWEIGHT. }

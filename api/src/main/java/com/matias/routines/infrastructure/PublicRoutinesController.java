@@ -4,6 +4,8 @@
 package com.matias.routines.infrastructure;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.matias.catalog.api.ExerciseLookup;
+import com.matias.catalog.api.Measure;
 import com.matias.catalog.api.Muscle;
 import com.matias.identity.api.CurrentUserProvider;
 import com.matias.routines.api.DayKind;
@@ -66,6 +68,7 @@ class PublicRoutinesController {
   record ExerciseBody(
       UUID exerciseId,
       String name,
+      Measure measure,
       int position,
       int sets,
       int repMin,
@@ -78,8 +81,11 @@ class PublicRoutinesController {
 
   record DayBody(int dayOfWeek, DayKind kind, String title, List<ExerciseBody> exercises) {}
 
+  /** Un ejercicio que ya no existe no rompe el plan: sale sin nombre. */
+  private static final ExerciseLookup.Label UNKNOWN = new ExerciseLookup.Label(null, null);
+
   record DetailBody(UUID id, String name, Visibility visibility, List<DayBody> days) {
-    static DetailBody from(RoutineDetail r, Map<UUID, String> names) {
+    static DetailBody from(RoutineDetail r, Map<UUID, ExerciseLookup.Label> labels) {
       return new DetailBody(
           r.id(),
           r.name(),
@@ -94,7 +100,8 @@ class PublicRoutinesController {
                           .map(e ->
                               new ExerciseBody(
                                   e.exerciseId(),
-                                  names.get(e.exerciseId()),
+                                  labels.getOrDefault(e.exerciseId(), UNKNOWN).name(),
+                                  labels.getOrDefault(e.exerciseId(), UNKNOWN).measure(),
                                   e.position(),
                                   e.plan().sets(),
                                   e.plan().repMin(),
@@ -143,7 +150,7 @@ class PublicRoutinesController {
   @GetMapping("/public/{id}")
   DetailBody detail(@PathVariable UUID id) {
     var found = getPublic.execute(id);
-    return DetailBody.from(found.routine(), found.names());
+    return DetailBody.from(found.routine(), found.labels());
   }
 
   @PostMapping("/{id}/copy")

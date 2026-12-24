@@ -57,7 +57,7 @@ export function DayEditor({ day, days }: { day: RoutineView["days"][number]; day
                         {primaryOf(exercise).map((m) => t.muscles[m]).join(", ")}{plan.setScheme === "TOP_SET_BACKOFF" && ` · ${t.schemes.TOP_SET_BACKOFF}`}
                       </span>
                     </span>
-                    <span className="shrink-0 rounded-field bg-surface-2 px-12 py-8 text-label whitespace-nowrap">{planText({ sets: plan.sets, repRange: { min: plan.repMin, max: plan.repMax } })}</span>
+                    <span className="shrink-0 rounded-field bg-surface-2 px-12 py-8 text-label whitespace-nowrap">{planText({ sets: plan.sets, repRange: { min: plan.repMin, max: plan.repMax }, measure: exercise.measure })}</span>
                   </button>
                   {items.length > 1 && (
                     <>

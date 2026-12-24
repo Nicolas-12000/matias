@@ -131,7 +131,7 @@ function ExerciseSheet({ exercise, onClose, onEdit }: { exercise: ExerciseRow; o
               <div key={plan.id} className="border-t border-border">
                 <button type="button" aria-expanded={isOpen} onClick={() => setOpenDay(isOpen ? null : day.id)} className="flex min-h-[56px] w-full items-center justify-between gap-12 py-8 text-left">
                   <span className="flex min-w-0 flex-col">
-                    <span>{interpolate(t.planOf, { day: es.app.days[day.dayOfWeek - 1]!, plan: planText({ sets: plan.sets, repRange: { min: plan.repMin, max: plan.repMax } }) })}</span>
+                    <span>{interpolate(t.planOf, { day: es.app.days[day.dayOfWeek - 1]!, plan: planText({ sets: plan.sets, repRange: { min: plan.repMin, max: plan.repMax }, measure: exercise.measure }) })}</span>
                     <span className="text-label font-normal text-text-muted">{es.routines.schemes[plan.setScheme]}, {plan.warmupEnabled ? t.withWarmups : t.withoutWarmups}</span>
                   </span>
                   <CaretDown size={16} aria-hidden className={`shrink-0 text-text-muted transition-transform duration-[180ms] ${isOpen ? "rotate-180" : ""}`} />

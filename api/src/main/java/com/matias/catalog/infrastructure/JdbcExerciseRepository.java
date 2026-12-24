@@ -106,7 +106,7 @@ class JdbcExerciseRepository implements ExerciseRepository {
       WHERE id = :id AND deleted_at IS NULL AND (scope = 'GLOBAL' OR owner_id = :owner)
       """;
 
-  static final String NAMES = "SELECT id, name FROM catalog_exercises WHERE id IN (:ids)";
+  static final String LABELS = "SELECT id, name, measure FROM catalog_exercises WHERE id IN (:ids)";
 
   static final String PRIMARY_MUSCLES =
       "SELECT exercise_id, muscle FROM catalog_exercise_muscles"
@@ -287,13 +287,17 @@ class JdbcExerciseRepository implements ExerciseRepository {
   }
 
   @Override
-  public Map<UUID, String> namesOf(Collection<UUID> exerciseIds) {
-    Map<UUID, String> names = new java.util.HashMap<>();
-    jdbc.sql(NAMES)
+  public Map<UUID, ExerciseLookup.Label> labelsOf(Collection<UUID> exerciseIds) {
+    Map<UUID, ExerciseLookup.Label> labels = new HashMap<>();
+    jdbc.sql(LABELS)
         .param("ids", exerciseIds)
-        .query((rs, row) -> names.put(rs.getObject("id", UUID.class), rs.getString("name")))
+        .query((rs, row) ->
+            labels.put(
+                rs.getObject("id", UUID.class),
+                new ExerciseLookup.Label(
+                    rs.getString("name"), Measure.valueOf(rs.getString("measure")))))
         .list();
-    return names;
+    return labels;
   }
 
   @Override

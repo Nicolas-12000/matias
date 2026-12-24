@@ -777,6 +777,11 @@ export interface components {
             exerciseId: string;
             /** @description Exercise name, only in the detail of a public routine. */
             name?: string;
+            /**
+             * @description What repMin and repMax count; only in the detail of a public routine.
+             * @enum {string}
+             */
+            measure?: "REPS" | "SECONDS";
             position: number;
             sets: number;
             repMin: number;
@@ -946,6 +951,8 @@ export interface components {
             unit: "KG" | "LB" | "MACHINE_UNITS";
             /** @description Only for BARBELL. */
             barWeight: number | null;
+            /** @description Only for BARBELL: the bars of the gym; `barWeight` is the usual one. Empty means nobody chose them yet; when it is missing, the server keeps the ones it has. */
+            bars?: number[];
             /** @description Only for BARBELL; at most two decimals */
             plates: number[];
             /** @description Only for DUMBBELL; weight per dumbbell. */

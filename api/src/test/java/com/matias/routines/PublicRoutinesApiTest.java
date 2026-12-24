@@ -202,6 +202,7 @@ class PublicRoutinesApiTest {
         .andExpect(jsonPath("$.days[0].exercises.length()").value(2))
         // El ejercicio propio del autor no está en el catálogo de quien mira: viaja con su nombre.
         .andExpect(jsonPath("$.days[0].exercises[0].name").isNotEmpty())
+        .andExpect(jsonPath("$.days[0].exercises[0].measure").value("REPS"))
         .andExpect(jsonPath("$.days[0].exercises[1].name").value("My curl"))
         .andExpect(jsonPath("$.days[1].kind").value("REST"));
   }

@@ -1,6 +1,6 @@
 # ADR-014: AWS SDK for Java, only to manage accounts in Cognito
 
-- **Status:** proposed (the code exists and is off by default; needs the owner's approval)
+- **Status:** accepted (approved by the owner on 2026-12-23)
 - **Date:** 2026-12-23
 - **Author:** Nicolás Alejandro García Pasmiño
 

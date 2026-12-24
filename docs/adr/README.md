@@ -17,4 +17,4 @@ One file per decision: context, decision, alternatives considered, consequences.
 | [011](ADR-011-native-ui-primitives.md) | Native UI primitives before libraries (proposed) |
 | [012](ADR-012-coach-relationship.md) | Coach access as a revocable link between two accounts, many to many and audited |
 | [013](ADR-013-web-sign-in-and-session.md) | In-app sign-in, tokens in memory and a rotating refresh token on the device |
-| [014](ADR-014-aws-sdk-for-cognito-accounts.md) | AWS SDK for Java, only to manage accounts in Cognito (proposed) |
+| [014](ADR-014-aws-sdk-for-cognito-accounts.md) | AWS SDK for Java, only to manage accounts in Cognito |

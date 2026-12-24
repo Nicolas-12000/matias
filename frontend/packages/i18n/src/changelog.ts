@@ -10,6 +10,8 @@ export const changelog = {
       date: "2026-12-23",
       title: "Más tuya, y todo a la vista",
       changes: [
+        "Marca las barras que hay en tu gimnasio, igual que los discos, y elígelas en cada ejercicio.",
+        "Cambia de gimnasio desde una lista, ponles nombre o elimina los que ya no uses.",
         "Cuéntale desde cuándo entrenas, tu fecha de nacimiento y tu género, si quieres: ajustan el ritmo y las sugerencias.",
         "En una semana de descarga, la rutina muestra las series y aproximaciones de esos días. Al terminar vuelve sola a la normal.",
         "Elige si quieres ver las aproximaciones siempre, solo en el primer ejercicio de cada músculo o nunca.",

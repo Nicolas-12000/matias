@@ -140,6 +140,33 @@ class GymsAndSessionStatusSyncTest {
   }
 
   @Test
+  void theBarsOfAGymAreKeptWhenAnOlderAppDoesNotSendThem() throws Exception {
+    String sub = "gym-" + UUID.randomUUID();
+    UUID gym = UUID.randomUUID();
+    UUID profile = UUID.randomUUID();
+    Instant t0 = Instant.now().minusSeconds(60);
+    String withBars =
+        barbell(gym, "20", "[5]").replace("\"plates\"", "\"bars\":[20,10,0],\"plates\"");
+    push(
+            sub,
+            op("gym", gym, t0, gym("Mi gimnasio", true)),
+            op("equipmentProfile", profile, t0, withBars))
+        .andExpect(jsonPath("$.results[1].status").value("APPLIED"));
+    push(sub, op("equipmentProfile", profile, t0.plusSeconds(5), barbell(gym, "20", "[5]")));
+    mvc.perform(get("/v1/sync/pull").with(user(sub)))
+        .andExpect(
+            jsonPath("$.changes[?(@.entity=='equipmentProfile')].data.bars.length()").value(3));
+    push(
+            sub,
+            op(
+                "equipmentProfile",
+                profile,
+                t0.plusSeconds(9),
+                withBars.replace("[20,10,0]", "[51]")))
+        .andExpect(jsonPath("$.results[0].code").value("VALIDATION_FAILED"));
+  }
+
+  @Test
   void rejectsValuesOutsideTheAllowedRanges() throws Exception {
     String sub = "gym-" + UUID.randomUUID();
     UUID gym = UUID.randomUUID();

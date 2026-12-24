@@ -13,13 +13,15 @@ import java.util.UUID;
 
 /**
  * Perfil de equipo de un gimnasio (AGENTS.md §5 y §6). Los discos, el estante y los lastres viajan
- * como listas en el payload y se guardan como filas hijas.
+ * como listas en el payload y se guardan como filas hijas. {@code bars} null = una versión de la
+ * app que no las conoce: se conservan las guardadas.
  */
 public record EquipmentProfileData(
     UUID gymId,
     String equipmentType,
     String unit,
     BigDecimal barWeight,
+    List<BigDecimal> bars,
     List<BigDecimal> plates,
     List<BigDecimal> rack,
     List<BigDecimal> addedLoads) {
@@ -31,6 +33,10 @@ public record EquipmentProfileData(
   private static final BigDecimal MAX_BAR = new BigDecimal("50");
   private static final BigDecimal MAX_LOAD = new BigDecimal("1000");
   private static final int MAX_VALUES = 40;
+
+  public List<BigDecimal> barsOrEmpty() {
+    return bars == null ? List.of() : bars;
+  }
 
   public List<BigDecimal> platesOrEmpty() {
     return plates == null ? List.of() : plates;
@@ -63,9 +69,11 @@ public record EquipmentProfileData(
     if (barbell && (barWeight.signum() < 0 || barWeight.compareTo(MAX_BAR) > 0)) {
       throw reject("barWeight must be between 0 and 50");
     }
+    requireOnly(barbell, barsOrEmpty(), "bars");
     requireOnly(barbell, platesOrEmpty(), "plates");
     requireOnly(equipmentType.equals("DUMBBELL"), rackOrEmpty(), "rack");
     requireOnly(equipmentType.equals("BODYWEIGHT"), addedLoadsOrEmpty(), "addedLoads");
+    checkValues(barsOrEmpty(), BigDecimal.ZERO, MAX_BAR, "bar");
     checkValues(platesOrEmpty(), MIN_PLATE, MAX_PLATE, "plate");
     checkValues(rackOrEmpty(), new BigDecimal("0.01"), MAX_LOAD, "rack weight");
     checkValues(addedLoadsOrEmpty(), new BigDecimal("0.01"), MAX_LOAD, "added load");

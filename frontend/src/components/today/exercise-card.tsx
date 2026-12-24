@@ -15,6 +15,7 @@ import { Segmented } from "@/components/ui/choice";
 import { CheckMark } from "@/components/ui/check-mark";
 import { Sheet } from "@/components/ui/sheet";
 import { barName } from "@/lib/bars";
+import { Link } from "@/components/ui/link";
 import { planText, reasonOf } from "@/lib/workout-text";
 
 const t = es.today;
@@ -104,7 +105,8 @@ export function ExerciseCard({ exercise, busy, actions }: { exercise: WorkoutExe
       {showBars && bar !== null && (
         <Sheet title={t.bar.title} onClose={() => setShowBars(false)}>
           <p className="max-w-[65ch] text-text-muted">{t.bar.help}</p>
-          <BarChoice unit={unit} value={bar} onChange={(next) => { actions.setBar(next); setShowBars(false); }} />
+          <BarChoice unit={unit} bars={exercise.bars} value={bar} onChange={(next) => { actions.setBar(next); setShowBars(false); }} />
+          <Link href="/app/gym" className="inline-flex min-h-touch items-center self-start text-label text-accent">{t.bar.edit}</Link>
         </Sheet>
       )}
     </article>

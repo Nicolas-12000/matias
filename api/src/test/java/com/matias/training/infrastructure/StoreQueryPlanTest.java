@@ -49,6 +49,7 @@ class StoreQueryPlanTest {
           sql.replace(":clientAt", "now()")
               .replace(":equipmentType", "'BARBELL'")
               .replace(":unit", "'KG'")
+              .replace(":replaceBars", "true")
               .replaceAll(":\\w+", "'0193f6c2-0000-7000-8000-000000000000'::uuid");
       try (ResultSet rs = s.executeQuery("EXPLAIN " + bound)) {
         while (rs.next()) lines.add(rs.getString(1));

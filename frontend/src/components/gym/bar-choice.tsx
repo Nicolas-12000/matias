@@ -7,14 +7,28 @@ import { ToggleChip } from "@/components/ui/choice";
 import { BAR_OPTIONS, barName } from "@/lib/bars";
 import { AddValue } from "./add-value";
 
-/** Elegir una barra: la habitual del gimnasio o la de un ejercicio. */
-export function BarChoice({ unit, value, onChange }: { unit: WeightUnit; value: number; onChange: (bar: number) => void }) {
+const heaviestFirst = (bars: number[]) => [...new Set(bars)].sort((a, b) => b - a);
+
+/** Elegir la barra de un ejercicio entre las del gimnasio; sin marcar ninguna, entre las típicas. */
+export function BarChoice({ unit, bars, value, onChange }: { unit: WeightUnit; bars: number[]; value: number; onChange: (bar: number) => void }) {
   return (
     <div className="flex flex-wrap gap-8">
-      {[...new Set([...BAR_OPTIONS[unit], value])].sort((a, b) => b - a).map((bar) => (
+      {heaviestFirst([...(bars.length > 0 ? bars : BAR_OPTIONS[unit]), value]).map((bar) => (
         <ToggleChip key={bar} label={barName(bar, unit)} pressed={bar === value} onToggle={() => onChange(bar)} />
       ))}
       <AddValue label={es.gym.otherBar} validate={validateBarWeight} onAdd={onChange} />
+    </div>
+  );
+}
+
+/** Las barras que hay en el gimnasio: se marcan como los discos. */
+export function BarsOwned({ unit, bars, onToggle }: { unit: WeightUnit; bars: number[]; onToggle: (bar: number) => void }) {
+  return (
+    <div className="flex flex-wrap gap-8">
+      {heaviestFirst([...BAR_OPTIONS[unit], ...bars]).map((bar) => (
+        <ToggleChip key={bar} label={barName(bar, unit)} pressed={bars.includes(bar)} onToggle={() => onToggle(bar)} />
+      ))}
+      <AddValue label={es.gym.otherBar} validate={validateBarWeight} onAdd={(bar) => { if (!bars.includes(bar)) onToggle(bar); }} />
     </div>
   );
 }

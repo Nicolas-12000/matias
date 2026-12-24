@@ -58,6 +58,8 @@ export type WorkoutExercise = {
   alerts: Alert[];
   /** Último peso en otro gimnasio; `gymName` null es "Mi gimnasio". */
   elsewhere: { weight: number; gymName: string | null } | null;
+  /** Barras que hay en este gimnasio; vacío si nadie las ha marcado. */
+  bars: number[];
   /** Toca subir y no se conoce el siguiente peso: la pantalla pide el salto una vez. */
   needsIncrement: boolean;
   /** Récord de la sesión abierta, o de la que se acaba de terminar (REQ-RECORD). */
@@ -179,7 +181,8 @@ async function loadExercise(db: MatiasDatabase, planned: PlannedRow, exercise: E
   const context = here.filter(sameContext);
   const history = toHistory(context);
 
-  const away = perGym(type) ? sessions.find((s) => s.gymId !== gymId) : undefined;
+  // Un gimnasio eliminado ya no tiene nombre que mostrar.
+  const away = perGym(type) ? sessions.find((s) => s.gymId !== gymId && (s.gymId === null || gyms.some((g) => g.id === s.gymId))) : undefined;
   const awaySet = away && bySession.get(away.id)!.find((e) => e.setNumber === 1);
   const elsewhere = here.length === 0 && away && awaySet
     ? { weight: awaySet.weight, gymName: gyms.find((g) => g.id === away.gymId)?.name ?? null } : null;
@@ -235,6 +238,7 @@ async function loadExercise(db: MatiasDatabase, planned: PlannedRow, exercise: E
     exerciseId: exercise.id, name: exercise.name, config, unit, profile, step, target,
     reason: calibrates && work.length > 0 ? "CALIBRATING" : target.reason,
     offerAccepted, rows, warmups, warmupsSkipped, note: planned.note ?? null, elsewhere,
+    bars: profileRow?.bars?.length ? [...new Set([...profileRow.bars, profileRow.barWeight ?? 0])] : [],
     alerts: alerts.sort((a, b) => rank(a) - rank(b)),
     context: ownContext,
     needsIncrement: readyLastTime && nextLadderStep(ladder, top) === null && (profile === null || possibleWeights(profile, top * 2).every((w) => w <= top)),

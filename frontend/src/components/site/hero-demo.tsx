@@ -33,7 +33,7 @@ const START: State = { sets: REPS.map(() => null), rest: 0 };
 const exerciseOf = (sets: Logged[], unit: WeightUnit, bar: number | null): WorkoutExercise => {
   const { now, before } = WEIGHTS[unit];
   return {
-    exerciseId: "demo", name: "Press de banca con barra", unit, step: 2.5, reason: "INCREASE", offerAccepted: false, alerts: [], elsewhere: null, needsIncrement: false, record: null, context: { key: "demo", config, history: [] }, config,
+    exerciseId: "demo", name: "Press de banca con barra", unit, step: 2.5, reason: "INCREASE", offerAccepted: false, alerts: [], elsewhere: null, bars: [], needsIncrement: false, record: null, context: { key: "demo", config, history: [] }, config,
     profile: { ...TYPICAL_BARBELL[unit], barWeight: bar ?? TYPICAL_BARBELL[unit].barWeight }, target: { sets: REPS.map(() => ({ weight: now, repGoal: GOAL })), reason: "INCREASE" }, warmups: [], warmupsSkipped: false, note: null,
     rows: sets.map((set, i) => ({
       setNumber: i + 1, side: null, weight: set?.weight ?? now, goal: GOAL, previous: { weight: before, unit, amount: 12 },

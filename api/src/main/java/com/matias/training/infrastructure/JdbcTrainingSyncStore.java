@@ -154,7 +154,10 @@ class JdbcTrainingSyncStore implements TrainingSyncStore {
       WHERE id = :id AND owner_id = :owner AND client_updated_at <= :clientAt AND deleted_at IS NULL
       """;
   static final String VALUES_CLEAR =
-      "DELETE FROM training_equipment_profile_values WHERE profile_id = :profileId";
+      """
+      DELETE FROM training_equipment_profile_values
+      WHERE profile_id = :profileId AND (kind <> 'BAR' OR :replaceBars)
+      """;
   static final String VALUE_INSERT =
       """
       INSERT INTO training_equipment_profile_values (profile_id, kind, value)
@@ -373,7 +376,11 @@ class JdbcTrainingSyncStore implements TrainingSyncStore {
 
   // shortcut: una sentencia por valor (como máximo 40 por lista); pasar a lote si se vuelve lento
   private void replaceValues(UUID profileId, EquipmentProfileData d) {
-    jdbc.sql(VALUES_CLEAR).param("profileId", profileId).update();
+    jdbc.sql(VALUES_CLEAR)
+        .param("profileId", profileId)
+        .param("replaceBars", d.bars() != null)
+        .update();
+    insertValues(profileId, "BAR", d.barsOrEmpty());
     insertValues(profileId, "PLATE", d.platesOrEmpty());
     insertValues(profileId, "RACK", d.rackOrEmpty());
     insertValues(profileId, "ADDED_LOAD", d.addedLoadsOrEmpty());

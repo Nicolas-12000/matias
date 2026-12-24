@@ -3,26 +3,30 @@
 
 "use client";
 
+import { CaretDown } from "@phosphor-icons/react/dist/ssr/CaretDown";
 import { Check } from "@phosphor-icons/react/dist/ssr/Check";
 import { es, interpolate } from "@matias/i18n";
 import { Button } from "@/components/ui/button";
-import { Segmented } from "@/components/ui/choice";
 import { Sheet } from "@/components/ui/sheet";
-import { getDb } from "@/lib/db";
+import { GymList } from "@/components/gym/gym-list";
 import type { TodayData } from "@/lib/today-data";
 import { dayOfWeek } from "@/lib/workout-text";
+import { useState } from "react";
 
 const t = es.today;
 
 export function DayPicker({ data, onClose, onPick }: { data: TodayData; onClose: () => void; onPick: (id: string) => void }) {
   const current = data.gymId ?? data.gyms.find((g) => g.isDefault)?.id ?? null;
+  const [choosingGym, setChoosingGym] = useState(false);
+  if (choosingGym) return <Sheet key="gym" title={es.gym.choose} onClose={onClose}><GymList gyms={data.gyms} current={current} onChosen={() => setChoosingGym(false)} /></Sheet>;
   return (
-    <Sheet title={t.picker.title} onClose={onClose}>
+    <Sheet key="day" title={t.picker.title} onClose={onClose}>
       {data.gyms.length > 1 && (
-        <div className="flex flex-col gap-8">
-          <p className="text-label text-text-muted">{t.picker.gym}</p>
-          <Segmented label={t.picker.gym} options={data.gyms.map((g) => ({ value: g.id, label: g.name }))} value={current} onChange={(id) => void getDb().then((db) => db.meta.put({ key: "currentGym", value: id }))} />
-        </div>
+        <button type="button" onClick={() => setChoosingGym(true)} className="flex min-h-[56px] items-center gap-12 rounded-card border border-border px-16 text-left hover:border-text-muted">
+          <span className="text-label font-normal text-text-muted">{t.picker.gym}</span>
+          <span className="min-w-0 flex-1 truncate">{data.gyms.find((g) => g.id === current)?.name}</span>
+          <CaretDown size={16} aria-hidden />
+        </button>
       )}
       <ul className="flex flex-col">
         {data.days.map((d) => (

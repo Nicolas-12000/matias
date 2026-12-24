@@ -29,6 +29,49 @@ test("gym plates can be toggled and survive a reload", async ({ page }) => {
   await expect(plate()).toHaveAttribute("aria-pressed", "true");
 });
 
+test("gyms stay in one card: change, rename, remove, and the bars marked are the ones an exercise offers", async ({ page }) => {
+  await createRoutineWithBench(page);
+  await page.goto("/app/gym");
+  const add = async (name: string) => {
+    await page.getByRole("button", { name: "Otro gimnasio" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Nombre del gimnasio").fill(name);
+    await dialog.getByRole("button", { name: "Crear gimnasio" }).dblclick();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByLabel("Nombre del gimnasio")).toHaveValue(name);
+  };
+  for (const name of ["Hotel", "Casa", "Sede norte", "Sede sur", "Playa", "Finca", "Oficina"]) await add(name);
+  await page.getByRole("button", { name: "Otro gimnasio" }).click();
+  await page.getByRole("dialog").getByLabel("Nombre del gimnasio").fill("hotel");
+  await expect(page.getByRole("dialog").getByRole("alert")).toHaveText("Ya tienes un gimnasio con ese nombre.");
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: "Eliminar gimnasio" }).click();
+  await page.getByRole("button", { name: "Sí, eliminar" }).click();
+  await expect(page.getByLabel("Nombre del gimnasio")).toHaveValue("Mi gimnasio");
+  await add("Bodega");
+  await page.getByRole("button", { name: "Cambiar de gimnasio" }).click();
+  await page.getByLabel("Buscar gimnasio").fill("mi g");
+  await expect(page.getByRole("dialog").getByRole("listitem")).toHaveCount(1);
+  await page.getByRole("dialog").getByRole("button", { name: "Mi gimnasio" }).click();
+
+  const bars = page.getByRole("region", { name: "Barras" });
+  await bars.getByRole("button", { name: "Barra Z · 10 kg" }).click();
+  await expect(bars.getByRole("group", { name: /Cuál usas más/ }).getByRole("button", { name: "20 kg" })).toHaveAttribute("aria-pressed", "true");
+  await page.goto("/app");
+  await page.getByRole("button", { name: "Barra: 20 kg" }).click();
+  const offered = page.getByRole("dialog");
+  await expect(offered.getByRole("button", { name: "Barra Z · 10 kg" })).toBeVisible();
+  await expect(offered.getByRole("button", { name: "15 kg" })).toHaveCount(0);
+});
+
+test("the contact address is not in the page until someone asks for it", async ({ page, request }) => {
+  expect(await (await request.get("/privacy")).text()).not.toContain("hello@");
+  await page.goto("/privacy#contact");
+  await page.getByRole("button", { name: "Ver el correo" }).click();
+  await expect(page.getByRole("link", { name: "hello@matias.test" })).toHaveAttribute("href", "mailto:hello@matias.test");
+});
+
 test("a short number can be typed, and a number out of range goes back to the nearest allowed one", async ({ page }) => {
   await page.goto("/");
   const reps = page.getByRole("spinbutton").first();

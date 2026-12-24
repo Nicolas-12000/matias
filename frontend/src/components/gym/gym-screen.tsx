@@ -6,15 +6,20 @@
 import { es, formatNumber, interpolate } from "@matias/i18n";
 import { TYPICAL_BARBELL } from "@matias/local-db";
 import { validatePlate } from "@matias/engine";
+import { CaretDown } from "@phosphor-icons/react/dist/ssr/CaretDown";
 import { Plus } from "@phosphor-icons/react/dist/ssr/Plus";
 import { BackLink } from "@/components/ui/back-link";
 import { useId, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Segmented, ToggleChip } from "@/components/ui/choice";
+import { InlineTitle } from "@/components/ui/inline-title";
+import { Sheet } from "@/components/ui/sheet";
+import { barName } from "@/lib/bars";
 import { getDb, useLive } from "@/lib/db";
-import { loadGym, PLATE_OPTIONS, RACK_STEPS, rackOf, rackStepOf, setGymUnit, updateEquipment, type GymView } from "@/lib/gym-data";
+import { loadGym, PLATE_OPTIONS, RACK_STEPS, rackOf, rackStepOf, removeGym, renameGym, sameName, setGymUnit, updateEquipment, type GymView } from "@/lib/gym-data";
 import { AddValue } from "./add-value";
-import { BarChoice } from "./bar-choice";
+import { BarsOwned } from "./bar-choice";
+import { GymList } from "./gym-list";
 import { NewGym } from "./new-gym";
 import { Preview } from "./preview";
 
@@ -22,9 +27,8 @@ const t = es.gym;
 const UNITS = [{ value: "KG", label: es.app.units.KG }, { value: "LB", label: es.app.units.LB }] as const;
 const ascending = (values: number[]) => [...values].sort((a, b) => a - b);
 
-const saveBarbell = async (change: (view: GymView) => Partial<Pick<GymView, "barWeight" | "plates">>) => updateEquipment(await getDb(), "BARBELL", change);
+const saveBarbell = async (change: (view: GymView) => Partial<Pick<GymView, "barWeight" | "bars" | "plates">>) => updateEquipment(await getDb(), "BARBELL", change);
 const saveRack = async (change: (rack: number[]) => number[]) => updateEquipment(await getDb(), "DUMBBELL", (view) => ({ rack: change(view.rack) }));
-const chooseGym = async (id: string) => { await (await getDb()).meta.put({ key: "currentGym", value: id }); };
 
 export function GymScreen() {
   const view = useLive(loadGym, []);
@@ -37,11 +41,8 @@ export function GymScreen() {
       </header>
       {view && (
         <div className="grid items-start gap-32 expanded:grid-cols-[minmax(0,1fr)_minmax(320px,440px)] expanded:gap-24">
-          <div className="grid min-w-0 gap-32 expanded:gap-24 large:grid-cols-2 large:[&>*:nth-child(n+3)]:col-span-2">
-            <Gyms view={view} />
-            <Group title={t.unit}>
-              <div className="max-w-[240px]"><Segmented label={t.unit} options={UNITS} value={view.unit} onChange={(next) => void getDb().then((db) => setGymUnit(db, next))} /></div>
-            </Group>
+          <div className="grid min-w-0 gap-32 expanded:gap-24">
+            <Gyms key={view.gym?.id} view={view} />
             <BarbellFields view={view} />
             <RackFields key={`${view.gym?.id}${view.unit}`} view={view} />
           </div>
@@ -52,22 +53,47 @@ export function GymScreen() {
   );
 }
 
-function Gyms({ view: { gym, gyms } }: { view: GymView }) {
-  const [adding, setAdding] = useState(false);
-  const shown = gyms.length > 0 ? gyms : [{ id: undefined, name: es.today.defaultGym }];
+type Open = "choose" | "create" | "remove" | null;
+
+/** El gimnasio en uso y un botón para cambiarlo: la tarjeta mide lo mismo con uno que con veinte. */
+function Gyms({ view: { gym, gyms, unit } }: { view: GymView }) {
+  const [open, setOpen] = useState<Open>(null);
+  const [error, setError] = useState<string | null>(null);
+  const close = () => setOpen(null);
+  const rename = (name: string) => {
+    const taken = gyms.some((g) => g.id !== gym?.id && sameName(g.name, name));
+    setError(taken ? t.sameName : null);
+    if (!taken) void getDb().then((db) => renameGym(db, name));
+  };
+  const remove = async () => { if (gym && !(await removeGym(await getDb(), gym))) { setError(t.removeOpen); close(); } };
   return (
-    <Group title={t.gyms}>
-      <div className="flex flex-wrap gap-8">
-        {shown.map((g) => <ToggleChip key={g.name + g.id} label={g.name} pressed={g.id === gym?.id} onToggle={() => { if (g.id) void chooseGym(g.id); }} />)}
-        <Button variant="ghost" className="px-12!" onClick={() => setAdding(true)}><Plus size={16} aria-hidden />{t.newGym}</Button>
+    <Group title={t.gyms} error={error}>
+      <div className="flex flex-col gap-16 medium:flex-row medium:items-center medium:justify-between">
+        <InlineTitle label={t.newGymName} value={gym?.name ?? es.today.defaultGym} maxLength={60} required className="text-title-1" onSave={rename} />
+        <div className="w-full shrink-0 medium:w-[160px]"><Segmented label={t.unit} options={UNITS} value={unit} onChange={(next) => void getDb().then((db) => setGymUnit(db, next))} /></div>
       </div>
-      {adding && <NewGym onClose={() => setAdding(false)} />}
+      {gyms.length > 1 && <p className="text-label font-normal text-text-muted">{interpolate(t.count, { n: gyms.length })}</p>}
+      <div className="flex flex-wrap gap-8">
+        {gyms.length > 1 && <Button variant="secondary" aria-haspopup="dialog" onClick={() => setOpen("choose")}>{t.change}<CaretDown size={14} aria-hidden /></Button>}
+        <Button variant="ghost" className="px-12!" aria-haspopup="dialog" onClick={() => setOpen("create")}><Plus size={16} aria-hidden />{t.newGym}</Button>
+        {gym && !gym.isDefault && <Button variant="danger" className="px-12!" aria-haspopup="dialog" onClick={() => setOpen("remove")}>{t.remove}</Button>}
+      </div>
+      {open === "choose" && <Sheet title={t.choose} onClose={close}><GymList gyms={gyms} current={gym?.id ?? null} onChosen={close} /></Sheet>}
+      {open === "create" && <NewGym names={gyms.length > 0 ? gyms.map((g) => g.name) : [es.today.defaultGym]} onClose={close} />}
+      {open === "remove" && gym && (
+        <Sheet title={t.remove} onClose={close}>
+          <p className="text-text-muted">{interpolate(t.removeHelp, { name: gym.name })}</p>
+          <Button variant="danger" onClick={() => void remove()}>{t.removeSure}</Button>
+        </Sheet>
+      )}
     </Group>
   );
 }
 
-function BarbellFields({ view: { unit, plates, barWeight } }: { view: GymView }) {
+function BarbellFields({ view: { unit, plates, barWeight, bars } }: { view: GymView }) {
   const [error, setError] = useState<string | null>(null);
+  const [barError, setBarError] = useState<string | null>(null);
+  const usual = useId();
   const typical = TYPICAL_BARBELL[unit];
   const isTypical = barWeight === typical.barWeight && ascending(plates).join() === typical.plates.join();
   const togglePlate = (plate: number) => {
@@ -80,10 +106,29 @@ function BarbellFields({ view: { unit, plates, barWeight } }: { view: GymView })
       return { plates: without.length > 0 ? without : v.plates };
     });
   };
+  const toggleBar = (bar: number) => {
+    const isLast = bars.length === 1 && bars[0] === bar;
+    setBarError(isLast ? t.errors.LAST_BAR : null);
+    if (isLast) return;
+    void saveBarbell((v) => {
+      if (!v.bars.includes(bar)) return { bars: [...v.bars, bar] };
+      const left = v.bars.filter((b) => b !== bar);
+      if (left.length === 0) return {};
+      return { bars: left, barWeight: v.barWeight === bar ? Math.max(...left) : v.barWeight };
+    });
+  };
   return (
     <>
-      <Group title={t.bar} help={t.barHelp}>
-        <BarChoice unit={unit} value={barWeight} onChange={(bar) => void saveBarbell(() => ({ barWeight: bar }))} />
+      <Group title={t.bars} help={t.barsHelp} error={barError}>
+        <BarsOwned unit={unit} bars={bars} onToggle={toggleBar} />
+        {bars.length > 1 && (
+          <div role="group" aria-labelledby={usual} className="flex flex-col gap-8 pt-4">
+            <h3 id={usual} className="text-label">{t.usualBar} <span className="font-normal text-text-muted">{t.usualBarHelp}</span></h3>
+            <div className="flex flex-wrap gap-8">
+              {[...bars].sort((a, b) => b - a).map((bar) => <ToggleChip key={bar} label={barName(bar, unit)} pressed={bar === barWeight} onToggle={() => void saveBarbell(() => ({ barWeight: bar }))} />)}
+            </div>
+          </div>
+        )}
       </Group>
       <Group title={t.plates} error={error}>
         <div className="flex flex-wrap gap-8">
@@ -93,7 +138,7 @@ function BarbellFields({ view: { unit, plates, barWeight } }: { view: GymView })
           <AddValue label={t.otherPlate} validate={(value) => validatePlate(value, plates)} onAdd={(value) => { setError(null); void saveBarbell((v) => ({ plates: ascending([...new Set([...v.plates, value])]) })); }} />
         </div>
         {!isTypical && (
-          <Button variant="ghost" className="-ml-16 self-start" onClick={() => { setError(null); void saveBarbell(() => ({ barWeight: typical.barWeight, plates: typical.plates })); }}>{t.typical}</Button>
+          <Button variant="ghost" className="-ml-16 self-start" onClick={() => { setError(null); void saveBarbell((v) => ({ barWeight: typical.barWeight, bars: [...new Set([...v.bars, typical.barWeight])], plates: typical.plates })); }}>{t.typical}</Button>
         )}
       </Group>
     </>

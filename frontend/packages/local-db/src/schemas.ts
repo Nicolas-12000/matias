@@ -98,6 +98,7 @@ const equipmentProfileData: z.ZodType<Schemas["SyncDataEquipmentProfile"]> = z.o
   equipmentType: z.enum(["BARBELL", "DUMBBELL", "MACHINE", "CABLE", "BODYWEIGHT"]),
   unit: z.enum(["KG", "LB", "MACHINE_UNITS"]),
   barWeight: nullable(z.number().min(0).max(50)),
+  bars: z.array(z.number().min(0).max(50)).max(50).default([]),
   plates: loads,
   rack: loads,
   addedLoads: loads,

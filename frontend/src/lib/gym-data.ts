@@ -2,13 +2,13 @@
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
 import type { WeightUnit } from "@matias/engine";
-import { newId, TYPICAL_BARBELL, writeEntity, type MatiasDatabase } from "@matias/local-db";
+import { deleteEntity, newId, openSession, TYPICAL_BARBELL, writeEntity, type MatiasDatabase } from "@matias/local-db";
 import { es } from "@matias/i18n";
 
 export type Gym = { id: string; name: string; unit: WeightUnit; isDefault: boolean };
 type Kind = "BARBELL" | "DUMBBELL";
-type ProfileRow = { id: string; gymId: string; equipmentType: Kind; unit: WeightUnit; barWeight: number | null; plates: number[]; rack: number[]; addedLoads: number[] };
-export type GymView = { gym: Gym | null; gyms: Gym[]; unit: WeightUnit; barWeight: number; plates: number[]; rack: number[] };
+type ProfileRow = { id: string; gymId: string; equipmentType: Kind; unit: WeightUnit; barWeight: number | null; bars?: number[]; plates: number[]; rack: number[]; addedLoads: number[] };
+export type GymView = { gym: Gym | null; gyms: Gym[]; unit: WeightUnit; barWeight: number; /** Las que hay, con la habitual entre ellas. */ bars: number[]; plates: number[]; rack: number[] };
 
 /** Opciones que se muestran para marcar; las típicas ya vienen marcadas (AGENTS.md §6). */
 export const PLATE_OPTIONS: Record<WeightUnit, number[]> = { KG: [1.25, 2.5, 5, 10, 15, 20, 25], LB: [2.5, 5, 10, 25, 35, 45, 100] };
@@ -26,9 +26,10 @@ export async function loadGym(db: MatiasDatabase): Promise<GymView> {
   const rows = gym ? await db.table<ProfileRow>("equipmentProfile").where("gymId").equals(gym.id).filter((p) => p.unit === unit).toArray() : [];
   const barbell = rows.find((r) => r.equipmentType === "BARBELL");
   const typical = TYPICAL_BARBELL[unit];
+  const barWeight = barbell?.barWeight ?? typical.barWeight;
   return {
     gym, unit, gyms: gyms.sort((a, b) => Number(b.isDefault) - Number(a.isDefault) || (a.id < b.id ? -1 : 1)),
-    barWeight: barbell?.barWeight ?? typical.barWeight, plates: barbell?.plates ?? typical.plates,
+    barWeight, bars: [...new Set([...(barbell?.bars ?? []), barWeight])], plates: barbell?.plates ?? typical.plates,
     rack: rows.find((r) => r.equipmentType === "DUMBBELL")?.rack ?? [],
   };
 }
@@ -55,13 +56,14 @@ export const setGymUnit = (db: MatiasDatabase, unit: WeightUnit) => inGym(db, as
 });
 
 /** Lee y escribe en la misma transacción: marcar varios discos rápido no pierde ninguno. */
-export const updateEquipment = (db: MatiasDatabase, kind: Kind, change: (view: GymView) => Partial<Pick<GymView, "barWeight" | "plates" | "rack">>) => inGym(db, async () => {
+export const updateEquipment = (db: MatiasDatabase, kind: Kind, change: (view: GymView) => Partial<Pick<GymView, "barWeight" | "bars" | "plates" | "rack">>) => inGym(db, async () => {
   const view = await ensureGym(db);
-  const next = { ...view, ...change(view) };
+  const changes = change(view);
+  const next = { ...view, ...changes };
   const existing = await db.table<ProfileRow>("equipmentProfile").where("naturalKey").equals(`${view.gym.id}|${kind}|${view.unit}`).first();
   await put(db, "equipmentProfile", existing?.id ?? newId(), {
     gymId: view.gym.id, equipmentType: kind, unit: view.unit, addedLoads: [],
-    barWeight: kind === "BARBELL" ? next.barWeight : null, plates: kind === "BARBELL" ? next.plates : [], rack: kind === "DUMBBELL" ? next.rack : [],
+    barWeight: kind === "BARBELL" ? next.barWeight : null, bars: changes.bars ?? existing?.bars ?? [], plates: kind === "BARBELL" ? next.plates : [], rack: kind === "DUMBBELL" ? next.rack : [],
   });
 });
 
@@ -71,3 +73,24 @@ export const createGym = (db: MatiasDatabase, name: string) => inGym(db, async (
   await put(db, "gym", id, { name, unit: gym.unit, isDefault: false });
   await db.meta.put({ key: "currentGym", value: id });
 });
+
+export const renameGym = (db: MatiasDatabase, name: string) => inGym(db, async () => {
+  const { gym } = await ensureGym(db);
+  await put(db, "gym", gym.id, { ...gymFields(gym), name });
+});
+
+/** Los entrenos hechos ahí se quedan. No se puede con uno abierto en ese gimnasio. */
+export async function removeGym(db: MatiasDatabase, gym: Gym): Promise<boolean> {
+  if (gym.isDefault || (await openSession(db))?.gymId === gym.id) return false;
+  await inGym(db, async () => {
+    const now = new Date().toISOString();
+    for (const id of await db.table("equipmentProfile").where("gymId").equals(gym.id).primaryKeys()) {
+      await deleteEntity(db, { opId: newId(), entity: "equipmentProfile", entityId: String(id), now });
+    }
+    await deleteEntity(db, { opId: newId(), entity: "gym", entityId: gym.id, now });
+    if ((await db.meta.get("currentGym"))?.value === gym.id) await db.meta.delete("currentGym");
+  });
+  return true;
+}
+
+export const sameName = (a: string, b: string) => a.trim().localeCompare(b.trim(), "es", { sensitivity: "base" }) === 0;

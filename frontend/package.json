@@ -15,7 +15,8 @@
     "tokens": "node scripts/build-tokens.mjs",
     "catalog": "node scripts/build-catalog.mjs",
     "icons": "node scripts/build-icons.mjs",
-    "e2e": "node scripts/e2e.mjs"
+    "e2e": "node scripts/e2e.mjs",
+    "e2e:reserved": "SITE_MODE=reserved pnpm build:e2e && SITE_MODE=reserved pnpm e2e"
   },
   "dependencies": {
     "@matias/api-client": "workspace:*",

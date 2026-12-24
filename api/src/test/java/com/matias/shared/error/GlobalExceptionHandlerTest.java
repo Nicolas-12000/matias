@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.QueryTimeoutException;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -67,6 +68,11 @@ class GlobalExceptionHandlerTest {
       throw new IllegalStateException("SELECT * FROM secret_table failed");
     }
 
+    @GetMapping("/slow-database")
+    void slowDatabase() {
+      throw new QueryTimeoutException("SELECT * FROM secret_table took too long");
+    }
+
     @PostMapping("/validate")
     void validate(@Valid @RequestBody Body body) {}
   }
@@ -108,6 +114,14 @@ class GlobalExceptionHandlerTest {
         .andExpect(status().isInternalServerError())
         .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
         .andExpect(jsonPath("$.errorId").value(matchesPattern(ERROR_ID)))
+        .andExpect(content().string(not(containsString("secret_table"))));
+  }
+
+  @Test
+  void slowDatabaseAsksToRetryWithoutLeaks() throws Exception {
+    mvc.perform(get("/slow-database"))
+        .andExpect(status().isServiceUnavailable())
+        .andExpect(jsonPath("$.code").value("SERVICE_UNAVAILABLE"))
         .andExpect(content().string(not(containsString("secret_table"))));
   }
 

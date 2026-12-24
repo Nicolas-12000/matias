@@ -29,7 +29,8 @@ public class AccountDeletionOrchestrator {
     this.provider = provider;
   }
 
-  @Transactional
+  // Más que los 5 s de siempre: también llama a Cognito.
+  @Transactional(timeout = 9)
   public void execute(String authSubject) {
     var user = users.findOrCreate(authSubject);
     ports.forEach(p -> p.deleteFor(user.id()));

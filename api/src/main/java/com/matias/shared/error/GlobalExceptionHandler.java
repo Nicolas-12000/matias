@@ -7,12 +7,16 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.dao.QueryTimeoutException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.transaction.CannotCreateTransactionException;
+import org.springframework.transaction.TransactionTimedOutException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -63,6 +67,22 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     return respond(
         ErrorCode.VALIDATION_FAILED,
         ErrorCode.VALIDATION_FAILED.status(),
+        List.of(),
+        ex,
+        HttpHeaders.EMPTY);
+  }
+
+  // Base caída, lenta o sin conexiones libres: es pasajero, así que la app debe reintentar.
+  @ExceptionHandler({
+    QueryTimeoutException.class,
+    DataAccessResourceFailureException.class,
+    CannotCreateTransactionException.class,
+    TransactionTimedOutException.class
+  })
+  ResponseEntity<Object> handleDatabaseUnavailable(Exception ex) {
+    return respond(
+        ErrorCode.SERVICE_UNAVAILABLE,
+        ErrorCode.SERVICE_UNAVAILABLE.status(),
         List.of(),
         ex,
         HttpHeaders.EMPTY);

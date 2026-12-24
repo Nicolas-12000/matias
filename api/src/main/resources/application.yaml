@@ -11,6 +11,13 @@ spring:
     hikari:
       # AGENTS.md §10.8: pool pequeño; en DSQL más conexiones solo aumentan los conflictos.
       maximum-pool-size: 4
+      connection-timeout: 3000
+  # AGENTS.md §10.3: nada lento se acumula. Al pasarse, 503 y la app reintenta.
+  jdbc:
+    template:
+      query-timeout: 3s
+  transaction:
+    default-timeout: 5s
   servlet:
     multipart:
       # La API solo recibe JSON: sin esto, un Content-Type multipart mal formado daba 500.

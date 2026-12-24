@@ -28,6 +28,8 @@ Health-related personal data (body weight, history) under Colombian Law 1581 of 
 4. `X-Client-Version` below the minimum gives 426 `CLIENT_UPDATE_REQUIRED`.
 5. Token (401), then per-subject burst check, then content validation (422), then use case and database.
 
+**Time limits.** Waiting for a connection and a query take at most 3 s and a transaction 5 s (9 s when the request also calls the identity provider), so slow work cannot pile up. The answer is 503 `SERVICE_UNAVAILABLE` and the app keeps the data and retries.
+
 **Burst block, not usage limits.** There is no per-person quota or rate limit: people are never throttled. Only machine-like behaviour is cut: more than 20 requests in 10 s or 300 in 5 min from one key, or more than 30 responses of 401 or 404 in a minute from one IP. The key is the subject when there is a token (gym wifi is shared) and the IP when there is none. Escalation 1 min, 10 min, 1 h within an hour. Blocks live in memory and in `security_blocks` (refreshed at most every 30 s), always expire, and IPs are stored hashed. Never read `X-Forwarded-For`.
 
 **Other**

@@ -11,6 +11,7 @@ What exists today is the local environment. The AWS side (Terraform, Lambda, gua
 ### The web app with test accounts
 `cd frontend && pnpm dev` runs the app without accounts, so sign-in, coaches and people do not appear. To see them, with the containers above running, stop that server and run `pnpm dev:accounts`. It starts the same app on `localhost:3000` plus a small local gateway (`127.0.0.1:4000`) that imitates the identity provider and forwards `/v1` to the API. The gateway is for development only and listens only on this machine.
 
+- To try everything: `demo@local.test`, password `local`. It is an `ADMIN` account; `pnpm seed:demo` (from `frontend/`, with `pnpm dev:accounts` running) gives it a routine and eight weeks of workouts. Running it again the same day changes nothing.
 - Accounts: `ana@local.test`, `beto@local.test` (both `USER`) and `admin@local.test` (`ADMIN`). Password `local`; every emailed code is `123456`. Passwords and emails changed in the app last until the gateway stops.
 - To try coaching, use two browsers (or one private window): one account generates the code, the other types it.
 - To try invitations, sign in as `admin@local.test` and invite any address. No email is sent: that person signs in with the temporary password `local` and chooses their own. Invited accounts live in memory: restarting the API or the gateway forgets them, and the list keeps showing them as invited. After changing `infra/local/oidc-config.json` run `docker compose restart oidc`.

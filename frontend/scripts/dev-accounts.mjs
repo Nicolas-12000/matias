@@ -13,6 +13,8 @@ const accounts = [
   { email: "ana@local.test", client: "matias-user", password: "local" },
   { email: "beto@local.test", client: "matias-user-2", password: "local" },
   { email: "admin@local.test", client: "matias-admin", password: "local" },
+  // Puede todo y, tras `pnpm seed:demo`, ya trae historia.
+  { email: "demo@local.test", client: "invited-admin", subject: "00000000-0000-7000-8000-00000000de40", password: "local" },
 ];
 
 const read = async (stream) => { const parts = []; for await (const part of stream) parts.push(part); return Buffer.concat(parts); };

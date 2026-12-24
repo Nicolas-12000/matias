@@ -39,7 +39,7 @@ export async function loadRoutine(db: MatiasDatabase): Promise<RoutineView | nul
   };
 }
 
-export type RoutineRow = { id: string; name: string; visibility: "PRIVATE" | "PUBLIC"; copiedFromId: string | null; isActive: boolean };
+export type RoutineRow = { id: string; name: string; visibility: "PRIVATE" | "PUBLIC"; copiedFromId: string | null; isActive: boolean; /** `YYYY-MM`; falta en filas de antes de que existiera. */ startedOn?: string | null };
 const routines = (db: MatiasDatabase) => db.table<RoutineRow, string>("routine");
 const hasOpenWorkout = async (db: MatiasDatabase) => (await db.table("workoutSession").filter((s) => s.status === "IN_PROGRESS").count()) > 0;
 /** La activa primero; las demás por nombre. */
@@ -81,7 +81,7 @@ export function activateRoutine(db: MatiasDatabase, id: string): Promise<boolean
   });
 }
 
-export async function updateRoutine(db: MatiasDatabase, id: string, changes: Partial<Pick<RoutineRow, "name" | "visibility">>): Promise<void> {
+export async function updateRoutine(db: MatiasDatabase, id: string, changes: Partial<Pick<RoutineRow, "name" | "visibility" | "startedOn">>): Promise<void> {
   const row = await routines(db).get(id);
   if (row) await put(db, "routine", id, { ...data(row), ...changes });
 }

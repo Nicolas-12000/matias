@@ -19,7 +19,7 @@ beforeEach(async () => {
   db = openDatabase(newId(), { queueOperations: false });
   const routine = newId();
   await db.table("exercise").bulkPut(exercises.map((id) => ({ id, scope: "GLOBAL", name: "Press", equipmentType: "BARBELL", measure: "REPS", loadDirection: "ADDED", laterality: "BILATERAL", bodyweightFactor: null, defaultIncrement: null, archivedAt: null, muscles: [], clientUpdatedAt: "2026-01-01T00:00:00.000Z" })));
-  await put("routine", routine, { name: "R", visibility: "PRIVATE", copiedFromId: null, isActive: true });
+  await put("routine", routine, { name: "R", visibility: "PRIVATE", copiedFromId: null, isActive: true, startedOn: "2026-01" });
   await put("routineDay", day, { routineId: routine, dayOfWeek: 1, kind: "WORKOUT", title: "Upper" });
   for (const [position, exerciseId] of exercises.entries()) await put("routineExercise", newId(), { routineDayId: day, exerciseId, position, sets: 3, repMin: 8, repMax: 12, setScheme: "STRAIGHT", backoffPercent: 10, warmupEnabled: position > 0, warmupSets: null, note: null });
   // Cuatro sesiones iguales: estancado.

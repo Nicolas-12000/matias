@@ -21,15 +21,15 @@ class JdbcRoutineSyncStore implements RoutineSyncStore {
   static final String ROUTINE_UPDATE =
       """
       UPDATE routines
-      SET name = :name, visibility = :visibility, is_active = :isActive, deleted_at = NULL,
+      SET name = :name, visibility = :visibility, is_active = :isActive, started_on = :startedOn, deleted_at = NULL,
           client_updated_at = :clientAt, updated_at = now()
       WHERE id = :id AND owner_id = :owner AND client_updated_at <= :clientAt
       """;
   static final String ROUTINE_OWNER = "SELECT owner_id FROM routines WHERE id = :id";
   static final String ROUTINE_INSERT =
       """
-      INSERT INTO routines (id, owner_id, name, visibility, is_active, client_updated_at)
-      VALUES (:id, :owner, :name, :visibility, :isActive, :clientAt)
+      INSERT INTO routines (id, owner_id, name, visibility, is_active, started_on, client_updated_at)
+      VALUES (:id, :owner, :name, :visibility, :isActive, :startedOn, :clientAt)
       """;
   static final String ROUTINE_DELETE =
       """
@@ -119,6 +119,7 @@ class JdbcRoutineSyncStore implements RoutineSyncStore {
     f.put("name", d.name());
     f.put("visibility", d.visibility().name());
     f.put("isActive", d.isActive());
+    f.put("startedOn", d.startedOn());
     var outcome =
         rows.upsert(ROUTINE_UPDATE, ROUTINE_OWNER, ROUTINE_INSERT, owner, id, clientAt, f);
     if (outcome == OwnedRows.Outcome.WRITTEN && d.isActive()) {

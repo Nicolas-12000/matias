@@ -3,16 +3,15 @@
 
 /** Comparar el dispositivo con la cuenta y resolver lo que no se guardó (REQ-DATA). */
 export const dataCheck = {
-  title: "Revisar mis datos",
-  intro: "Aquí ves si tu cuenta tiene lo mismo que este dispositivo.",
-  needsAccount: "Sin cuenta tus datos viven solo en este navegador, así que no hay con qué comparar.",
-  checking: "Comparando…",
-  same: "Todo coincide",
-  differs: "Hay diferencias",
+  title: "Sincronización",
+  compared: "Este dispositivo y tu cuenta",
+  checking: "Comparando con tu cuenta…",
+  same: "Este dispositivo y tu cuenta tienen lo mismo",
+  differs: "Este dispositivo y tu cuenta no tienen lo mismo",
   unknown: "No pudimos comparar",
   offline: "Necesitas conexión para esto. Lo que registraste sigue guardado aquí.",
   pending: "Por enviar: {n}. Se envían solos y pueden explicar una diferencia.",
-  again: "Volver a comparar",
+  again: "Sincronizar ahora",
   refetch: "Volver a traer todo",
   refetchHelp: "Descarga otra vez lo de tu cuenta. No borra nada de este dispositivo.",
   columns: { kind: "Registro", here: "Aquí", account: "En tu cuenta" },
@@ -22,7 +21,7 @@ export const dataCheck = {
     pausePeriod: "Pausas", gym: "Gimnasios", equipmentProfile: "Equipo", exerciseSettings: "Ajustes de ejercicios", profileSettings: "Ajustes del perfil",
   },
   rejected: {
-    title: "No se pudieron guardar", none: "Nada por resolver", noneBody: "Todo lo que enviaste a tu cuenta se guardó.",
+    title: "No se pudieron guardar",
     body: "Siguen en este dispositivo, pero no llegaron a tu cuenta.", deleted: "Borrar: {what}", old: "Un registro anterior",
     reasons: { VALIDATION_FAILED: "Tiene un dato que tu cuenta no acepta.", RESOURCE_NOT_FOUND: "Depende de algo que tu cuenta no tiene.", SYNC_OPERATION_REJECTED: "Choca con otro registro de tu cuenta." },
     other: "Tu cuenta no lo aceptó.", on: "{date} · Código {id}", retry: "Reintentar", remove: "Quitar de la lista", retryOne: "Reintentar: {what}", removeOne: "Quitar de la lista: {what}",
@@ -71,7 +70,7 @@ export const account = {
     pendingOne: "1 cambio sin sincronizar",
     pending: "{n} cambios sin sincronizar",
     hint: {
-      idle: "Toca para buscar cambios", pending: "Toca para sincronizar ahora", syncing: "Un momento",
+      idle: "Toca para revisar tus datos", pending: "Toca para sincronizar ahora", syncing: "Un momento",
       waiting: "No se pudo conectar. Toca para reintentar", offline: "Sin conexión. Se envían al volver", error: "Toca para reintentar",
       auth: "Tu sesión expiró", update: "Toca para actualizar",
     },

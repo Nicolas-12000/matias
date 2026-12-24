@@ -11,11 +11,14 @@ const date = z.iso.date();
 const instant = z.iso.datetime({ offset: true });
 const nullable = <T extends z.ZodType>(schema: T) => schema.nullable();
 
+const month = z.string().regex(/^\d{4}-\d{2}$/);
 const routineData: z.ZodType<Schemas["SyncDataRoutine"]> = z.object({
   name: z.string().max(200),
   visibility: z.enum(["PRIVATE", "PUBLIC"]),
   copiedFromId: nullable(uuid),
   isActive: z.boolean(),
+  // Lo guardado antes de que existiera el campo no lo trae.
+  startedOn: nullable(month).default(null),
 });
 
 const routineDayData: z.ZodType<Schemas["SyncDataRoutineDay"]> = z.object({
@@ -138,7 +141,7 @@ const weeklyKg = nullable(z.number().positive().max(5));
 const profileSettingsData: z.ZodType<Schemas["SyncDataProfileSettings"]> = z.object({
   sex: nullable(z.enum(["MALE", "FEMALE"])),
   level: nullable(z.enum(["BEGINNER", "INTERMEDIATE", "ADVANCED"])),
-  trainingSince: nullable(z.string().regex(/^\d{4}-\d{2}$/)),
+  trainingSince: nullable(month),
   warmups: z.enum(["ALWAYS", "FIRST", "NEVER"]),
   cutKg: weeklyKg,
   maintainKg: weeklyKg,

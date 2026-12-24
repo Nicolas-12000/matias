@@ -2,8 +2,8 @@
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
 import {
-  alertsFromTarget, buildWeightLadder, calibrateNextSet, chooseWarmupScheme, computeBackoffWeight, computeWarmupSets,
-  convertWorkingWeight, evaluateExercise, findRecord, nextLadderStep, possibleWeights, RETURN_BREAK_DAYS, suggestNextTarget, toKg,
+  adaptedOn, alertsFromTarget, buildWeightLadder, calibrateNextSet, chooseWarmupScheme, computeBackoffWeight, computeWarmupSets,
+  convertWorkingWeight, evaluateExercise, findRecord, isLongRoutine, nextLadderStep, possibleWeights, RETURN_BREAK_DAYS, routineStart, suggestNextTarget, toKg,
   fatigueSignals, progressionContextKey, type AgeBand, type Alert, type AlertCode, type ContextHistory, type BodyPhase, type EquipmentProfile, type RoutineExerciseConfig, type SessionResult,
   type SetTarget, type Target, type TargetContext, type TargetReason, type WeightLadder, type WeightUnit,
 } from "@matias/engine";
@@ -124,6 +124,8 @@ function toEngineProfile(type: string, unit: WeightUnit, row: ProfileRow | undef
 type Shared = {
   today: string; gymId: string | null; open: SessionRow | undefined; gyms: GymRow[]; phase: BodyPhase | null;
   deloads: Array<{ startsOn: string; endsOn: string }>; choices: DayChoices; checkIns: CheckIns;
+  /** Primer día que cuenta para un estancamiento, y si la rutina ya lleva tiempo (REQ-ROUTINE-11). */
+  adapted: string; longRoutine: boolean;
   ageBand: AgeBand | undefined; asDeload: boolean; warmups: ProfileSettings["warmups"];
   /** Sesión de la que se buscan récords. */
   recordOf: SessionRow | undefined; bodyWeightKg: number | null;
@@ -168,6 +170,7 @@ async function loadExercise(db: MatiasDatabase, planned: PlannedRow, exercise: E
       excluded: unfinished || afterBreak || inDeload(s.localDate),
       declaredFatigue: s.incompleteReason === "FATIGUE",
       tired: shared.checkIns[s.localDate] === "TIRED",
+      adapting: s.localDate < shared.adapted,
       sets: own.map((e) => ({ setNumber: e.setNumber, weight: inUnit(e.weight, e.unit), reps: amountOf(e), ...(e.side && { side: e.side }) })),
     };
   };
@@ -183,7 +186,7 @@ async function loadExercise(db: MatiasDatabase, planned: PlannedRow, exercise: E
 
   const ladder: WeightLadder = buildWeightLadder(history, settings?.increment ?? exercise.defaultIncrement ?? null);
   const targetContext: TargetContext = {
-    today, phase: shared.phase, isDeload: shared.asDeload || inDeload(today), fatigue: shared.checkIns[today], ageBand: shared.ageBand,
+    today, phase: shared.phase, isDeload: shared.asDeload || inDeload(today), fatigue: shared.checkIns[today], ageBand: shared.ageBand, longRoutine: shared.longRoutine,
     fallbackHistory: toHistory(here.filter((s) => !sameContext(s))),
     gymReference: elsewhere && awaySet ? { lastWorkWeight: elsewhere.weight, unit: awaySet.unit, gymName: elsewhere.gymName ?? "" } : null,
   };
@@ -306,11 +309,23 @@ function availableWeights(profile: EquipmentProfile | null, step: number, upTo: 
   return known.length > 0 ? known : Array.from({ length: Math.floor(upTo / step) }, (_, i) => (i + 1) * step);
 }
 
+async function startOfRoutine(db: MatiasDatabase, routineDayId: string, today: string): Promise<string> {
+  const day = await db.table<{ routineId: string }, string>("routineDay").get(routineDayId);
+  if (!day) return today;
+  const [routine, days] = await Promise.all([
+    db.table<{ startedOn?: string | null }, string>("routine").get(day.routineId),
+    db.table("routineDay").where("routineId").equals(day.routineId).primaryKeys(),
+  ]);
+  const own = new Set<unknown>(days);
+  const first = await db.table<SessionRow>("workoutSession").orderBy("localDate").filter((s) => own.has(s.routineDayId) && s.status !== "DISCARDED").first();
+  return routineStart(routine?.startedOn ?? null, first?.localDate ?? null, today);
+}
+
 /** Ejercicios de un día con la sugerencia, lo guardado hoy, aproximaciones y avisos. */
 export async function loadWorkout(db: MatiasDatabase, input: { today: string; routineDayId: string; gymId: string | null; finished?: SessionRow; ageBand?: AgeBand; /** Cómo quedaría en descarga, sin que la haya. */ asDeload?: boolean }): Promise<WorkoutExercise[]> {
   const planned = (await db.table<PlannedRow>("routineExercise").where("routineDayId").equals(input.routineDayId).toArray())
     .sort((a, b) => a.position - b.position);
-  const [exercises, open, gyms, phases, deloads, choices, checkIns, lastWeight, settings] = await Promise.all([
+  const [exercises, open, gyms, phases, deloads, choices, checkIns, lastWeight, settings, start] = await Promise.all([
     db.table<ExerciseRow, string>("exercise").bulkGet(planned.map((p) => p.exerciseId)),
     openSession(db),
     db.table<GymRow>("gym").toArray(),
@@ -321,9 +336,10 @@ export async function loadWorkout(db: MatiasDatabase, input: { today: string; ro
     // La llave natural del peso corporal es la fecha.
     db.table<{ localDate: string; weightKg: number }>("bodyWeightEntry").orderBy("naturalKey").last(),
     readSettings(db),
+    startOfRoutine(db, input.routineDayId, input.today),
   ]);
   const shared: Shared = {
-    today: input.today, gymId: input.gymId, ageBand: input.ageBand, asDeload: input.asDeload ?? false, open, gyms, deloads, choices, checkIns, warmups: settings.warmups, phase: phases.find((p) => p.endedOn === null)?.phase ?? null,
+    today: input.today, gymId: input.gymId, ageBand: input.ageBand, asDeload: input.asDeload ?? false, open, gyms, deloads, choices, checkIns, warmups: settings.warmups, adapted: adaptedOn(start), longRoutine: isLongRoutine(start, input.today), phase: phases.find((p) => p.endedOn === null)?.phase ?? null,
     recordOf: open ?? input.finished, bodyWeightKg: lastWeight?.weightKg ?? null,
   };
   const seen = new Set<string>();

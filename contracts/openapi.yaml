@@ -1390,12 +1390,16 @@ components:
     SyncDataRoutine:
       type: object
       additionalProperties: false
-      required: [name, visibility, copiedFromId, isActive]
+      required: [name, visibility, copiedFromId, isActive, startedOn]
       properties:
         name: { type: string }
         visibility: { type: string, enum: [PRIVATE, PUBLIC] }
         copiedFromId: { type: [string, "null"], format: uuid }
         isActive: { type: boolean }
+        startedOn:
+          description: Month the person started following it. Optional when pushing.
+          type: [string, "null"]
+          pattern: "^[0-9]{4}-[0-9]{2}$"
     SyncDataRoutineDay:
       type: object
       additionalProperties: false

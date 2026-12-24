@@ -29,9 +29,14 @@ export const WARMUP_HEAVY_REPS = 5;
 /** Cuanto más cerca del peso de trabajo, menos repeticiones: por encima de `over` (fracción), como mucho `reps`. */
 export const WARMUP_REP_CAPS = [{ over: 0.75, reps: 3 }, { over: 0.6, reps: 5 }] as const;
 
-/** Meses entrenando: por debajo del primero, principiante; desde el segundo, avanzado (REQ-SETTINGS-3). */
+/** Meses entrenando: por debajo del primero, principiante; desde el segundo, avanzado (REQ-SETTINGS-3: ACSM 2009 y Steele 2022). */
 export const BEGINNER_MONTHS = 6;
 export const ADVANCED_MONTHS = 24;
+
+/** Semanas de una rutina nueva que no cuentan para un estancamiento (REQ-ROUTINE-12). */
+export const ADAPTATION_WEEKS = 3;
+/** Semanas con la misma rutina desde las que un estancamiento pide variar (REQ-ROUTINE-13). */
+export const ROUTINE_REVIEW_WEEKS = 12;
 
 /** Ritmo semanal objetivo del peso por fase, en % del peso (REQ-WEIGH-7 y 8). */
 export const PHASE_WEEKLY_PERCENT = {

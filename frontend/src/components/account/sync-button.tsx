@@ -6,17 +6,18 @@
 import { ArrowsClockwise } from "@phosphor-icons/react/dist/ssr/ArrowsClockwise";
 import { CheckCircle } from "@phosphor-icons/react/dist/ssr/CheckCircle";
 import { es } from "@matias/i18n";
+import { useState } from "react";
 import { Link } from "@/components/ui/link";
 import { useSyncState } from "@/lib/sync-state";
-import { useBusy } from "@/lib/use-busy";
 import { syncText } from "./account-section";
+import { SyncSheet } from "./sync-sheet";
 
 const t = es.account.sync;
 
-/** El estado de la sincronización y su plan B: un toque la intenta ya (REQ-SIGNIN-13). */
+/** El estado de la sincronización y su plan B: un toque la intenta ya y abre el detalle (REQ-SIGNIN-13). */
 export function SyncButton({ className = "", compact = false, titled = false }: { className?: string; /** Una sola línea, para la barra de tablet. */ compact?: boolean; /** Con nombre propio, para la lista de Perfil. */ titled?: boolean }) {
   const sync = useSyncState();
-  const [busy, run] = useBusy();
+  const [open, setOpen] = useState(false);
   if (!sync.account) return null;
   const { status, pending } = sync;
   const calm = status === "idle" && pending === 0;
@@ -33,9 +34,10 @@ export function SyncButton({ className = "", compact = false, titled = false }: 
     </>
   );
   if (status === "auth") return <Link href="/app/sign-in" className={className}>{content}</Link>;
-  const act = async () => {
-    if (status === "update") location.reload();
-    else await (await import("@/lib/auth/start")).syncByHand();
-  };
-  return <button type="button" aria-disabled={busy || undefined} onClick={() => void run(act)} className={className}>{content}</button>;
+  return (
+    <>
+      <button type="button" aria-haspopup="dialog" onClick={() => (status === "update" ? location.reload() : setOpen(true))} className={className}>{content}</button>
+      {open && <SyncSheet onClose={() => setOpen(false)} />}
+    </>
+  );
 }

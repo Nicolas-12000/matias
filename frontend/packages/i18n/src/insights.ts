@@ -155,7 +155,6 @@ export const profile = {
   theme: { title: "Tema", options: { light: "Claro", dark: "Oscuro" } },
   about: "Acerca de Matías",
   data: "Tus datos",
-  check: { title: "Revisar mis datos", detail: "Compara este dispositivo con tu cuenta" },
   export: { title: "Descargar mis datos", action: "Descargar", detail: "Un archivo JSON con todo lo que registraste." },
   erase: {
     title: "Borrar mis datos", action: "Borrar", detail: "Vacía este navegador. No se puede deshacer.", sheetTitle: "¿Borrar todo?",

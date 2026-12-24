@@ -43,7 +43,7 @@ const log = (over: Partial<LogSet> = {}) =>
 
 beforeEach(async () => {
   db = openDatabase(`matias-${newId()}`, { queueOperations: false });
-  await put("routine", ROUTINE, { name: "Mi rutina", visibility: "PRIVATE", copiedFromId: null, isActive: true });
+  await put("routine", ROUTINE, { name: "Mi rutina", visibility: "PRIVATE", copiedFromId: null, isActive: true, startedOn: "2026-10" });
   await put("routineDay", DAY, { routineId: ROUTINE, dayOfWeek: 1, kind: "WORKOUT", title: "Upper A" });
   await put("personalExercise", BENCH, exercise("Press de banca", "BARBELL"));
   await put("personalExercise", PRESS, exercise("Press en máquina", "MACHINE"));
@@ -70,6 +70,26 @@ describe("fatigue across the routine (REQ-ENG-6, REQ-ENG-7)", () => {
     await pastSession("2026-12-15", BENCH, [[60, 10], [60, 10], [60, 10]]);
     await pastSession("2026-12-18", BENCH, [[60, 11], [60, 8], [60, 6]]);
     expect((await load())[0]!.alerts.map((a) => a.code)).toEqual(["HOLD_TODAY"]);
+  });
+});
+
+describe("age of the routine (REQ-ROUTINE-11 to 13)", () => {
+  const start = (startedOn: string | null) => put("routine", ROUTINE, { name: "Mi rutina", visibility: "PRIVATE", copiedFromId: null, isActive: true, startedOn });
+  const flat = async (dates: string[]) => { for (const date of dates) await pastSession(date, BENCH, [[60, 10], [60, 9], [60, 8]]); };
+
+  it("the first three weeks do not count toward a stall, and saying it started before does", async () => {
+    await flat(["2026-12-11", "2026-12-15", "2026-12-19"]);
+    await start(null);
+    expect((await load())[0]!.target.reason).toBe("HOLD");
+    await start("2026-10");
+    expect((await load())[0]!.target.reason).toBe("STALL");
+  });
+
+  it("after twelve weeks a lasting stall suggests a variation instead of a reset", async () => {
+    await flat(["2026-12-10", "2026-12-13", "2026-12-16", "2026-12-19"]);
+    expect((await load())[0]!.target.offer).toMatchObject({ kind: "RESET" });
+    await start("2026-08");
+    expect((await load())[0]!.target.offer).toEqual({ kind: "CHANGE_STIMULUS" });
   });
 });
 

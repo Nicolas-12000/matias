@@ -439,15 +439,16 @@ test("with a session the profile opens: a deload week is created once, and nobod
   await expect(page.getByRole("button", { name: es.people.invite })).toHaveCount(0);
 });
 
-test("the data screen compares this device with the account and can fetch everything again", async ({ page }) => {
+test("the sync button compares this device with the account and can fetch everything again", async ({ page }) => {
   const server = await fakeServers(page);
   await signIn(page);
   await expect(page).toHaveURL(/\/app$/);
   await page.goto("/app/profile");
-  await page.getByRole("link", { name: es.dataCheck.title }).click();
-  await expect(page.getByRole("heading", { name: es.dataCheck.differs })).toBeVisible();
-  await expect(page.getByRole("row", { name: "Series 0 3" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: es.dataCheck.rejected.none })).toBeVisible();
+  await page.getByRole("button", { name: /Todo sincronizado/ }).click();
+  const sheet = page.getByRole("dialog", { name: es.dataCheck.title });
+  await expect(sheet.getByRole("heading", { name: es.dataCheck.differs })).toBeVisible();
+  await expect(sheet.getByRole("row", { name: "Series 0 3" })).toBeVisible();
+  await expect(sheet.getByRole("heading", { name: es.dataCheck.rejected.title })).toHaveCount(0);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   const pulls = () => server.calls.filter((c) => c === "GET /v1/sync/pull").length;
   const before = pulls();
@@ -501,8 +502,9 @@ test("when syncing fails it says so, and one tap sends everything (REQ-SIGNIN-13
   await page.setViewportSize(size);
   server.setDown(false);
   await button.click();
+  await expect.poll(() => server.operations.size).toBe(9);
+  await page.getByRole("dialog").getByRole("button", { name: es.app.close }).click();
   await expect(page.getByRole("button", { name: /Todo sincronizado/ })).toBeVisible();
-  expect(server.operations.size).toBe(9);
 });
 
 test("an admin adds to the catalog once, archives in two steps and takes a routine out (REQ-ACCOUNT-13)", async ({ page }) => {

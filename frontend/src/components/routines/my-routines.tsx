@@ -9,10 +9,12 @@ import { es, interpolate } from "@matias/i18n";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/components/ui/link";
+import { SinceSheet } from "@/components/ui/since-sheet";
 import { getDb, useLive } from "@/lib/db";
-import { activateRoutine, duplicateRoutine, listRoutines, removeRoutine, updateRoutine } from "@/lib/routine-data";
+import { activateRoutine, duplicateRoutine, listRoutines, removeRoutine, updateRoutine, type RoutineRow } from "@/lib/routine-data";
 import { useSyncState } from "@/lib/sync-state";
 import { useBusy } from "@/lib/use-busy";
+import { formatMonth } from "@/lib/workout-text";
 
 const t = es.routines.mine;
 
@@ -21,6 +23,7 @@ export function MyRoutines({ onCreate }: { onCreate: () => void }) {
   const routines = useLive(listRoutines, []);
   const account = useSyncState().account;
   const [sure, setSure] = useState<string | null>(null);
+  const [since, setSince] = useState<RoutineRow | null>(null);
   const [blocked, setBlocked] = useState(false);
   const [busy, run] = useBusy();
   const act = (action: (db: Awaited<ReturnType<typeof getDb>>) => Promise<unknown>) =>
@@ -36,6 +39,7 @@ export function MyRoutines({ onCreate }: { onCreate: () => void }) {
               <div className="flex min-w-0 flex-col gap-4">
                 <p className="break-words">{r.name}</p>
                 {account && <p className="flex items-center gap-8 text-label font-normal text-text-muted">{r.visibility === "PUBLIC" ? <GlobeSimple size={16} className="shrink-0" aria-hidden /> : <LockSimple size={16} className="shrink-0" aria-hidden />}{t.state[r.visibility]}</p>}
+                {r.startedOn && <p className="text-label font-normal text-text-muted">{interpolate(t.since.line, { month: formatMonth(r.startedOn) })}</p>}
               </div>
               {r.isActive
                 ? <span className="shrink-0 rounded-full border border-accent px-12 py-4 text-label">{t.inUse}</span>
@@ -44,6 +48,7 @@ export function MyRoutines({ onCreate }: { onCreate: () => void }) {
             <div className="flex flex-wrap items-center gap-8">
               {account && <Button variant="secondary" busy={busy} onClick={() => act((db) => updateRoutine(db, r.id, { visibility: r.visibility === "PUBLIC" ? "PRIVATE" : "PUBLIC" }))}>{r.visibility === "PUBLIC" ? <LockSimple size={16} aria-hidden /> : <GlobeSimple size={16} aria-hidden />}{r.visibility === "PUBLIC" ? t.unpublish : t.publish}<span className="sr-only"> {r.name}</span></Button>}
               <Button variant="ghost" busy={busy} onClick={() => act((db) => duplicateRoutine(db, r.id, interpolate(t.copyName, { name: r.name }).slice(0, 200)))}>{t.duplicate}<span className="sr-only"> {r.name}</span></Button>
+              <Button variant="ghost" onClick={() => setSince(r)}>{t.since.action}<span className="sr-only">: {r.name}</span></Button>
               {!r.isActive && (sure === r.id
                 ? <Button key="sure" variant="danger" busy={busy} onClick={() => act((db) => removeRoutine(db, r.id))}>{t.sure}<span className="sr-only">: {r.name}</span></Button>
                 : <Button key="ask" variant="danger" onClick={() => setSure(r.id)}>{t.remove}<span className="sr-only"> {r.name}</span></Button>)}
@@ -52,6 +57,7 @@ export function MyRoutines({ onCreate }: { onCreate: () => void }) {
           </li>
         ))}
       </ul>
+      {since && <SinceSheet title={since.name} help={t.since.help} since={since.startedOn ?? null} onSave={async (startedOn) => updateRoutine(await getDb(), since.id, { startedOn })} onClose={() => setSince(null)} />}
       <div className="flex flex-wrap gap-8">
         <Button onClick={onCreate}>{t.create}</Button>
         {account && <Link href="/app/routines/community" className="outlined inline-flex min-h-touch items-center rounded-card border border-border px-16 text-label">{t.community}</Link>}

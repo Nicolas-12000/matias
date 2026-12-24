@@ -36,6 +36,8 @@ export type SessionResult = {
   declaredFatigue?: boolean;
   /** Se entrenó con el chequeo "Cansado": cuenta como evidencia a favor, no en contra (REQ-ENG-9). */
   tired?: boolean;
+  /** De antes de acostumbrarse a la rutina: no cuenta para un estancamiento (REQ-ROUTINE-12). */
+  adapting?: boolean;
 };
 
 /** `steps` ordenados de menor a mayor y sin duplicados. */
@@ -61,6 +63,8 @@ export type TargetContext = {
   phase: BodyPhase | null;
   isDeload: boolean;
   ageBand?: AgeBand;
+  /** La rutina ya lleva tiempo: un estancamiento pide variar antes que reiniciar (REQ-ROUTINE-13). */
+  longRoutine?: boolean;
   /** Con TIRED no se sugiere subir ese día. */
   fatigue?: Fatigue;
   /** Se está cerrando el ejercicio: solo entonces se avisa de series que faltaron. */

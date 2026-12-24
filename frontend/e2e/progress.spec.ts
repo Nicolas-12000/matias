@@ -208,6 +208,23 @@ test("each period counts the workouts inside it", async ({ page }) => {
   }
 });
 
+test("a routine remembers since when it is followed, and the date can be removed (REQ-ROUTINE-10)", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const t = es.routines.mine.since;
+  await createRoutineWithBench(page);
+  await page.getByRole("button", { name: es.routines.mine.open }).click();
+  await page.getByRole("button", { name: new RegExp(`^${t.action}`) }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByLabel(es.profile.since.month).selectOption("03");
+  await sheet.getByLabel(es.profile.since.year).selectOption("2024");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await sheet.getByRole("button", { name: es.app.save }).click();
+  await expect(page.getByText("La sigues desde marzo de 2024")).toBeVisible();
+  await page.getByRole("button", { name: new RegExp(`^${t.action}`) }).click();
+  await sheet.getByRole("button", { name: es.profile.since.remove }).click();
+  await expect(page.getByText(/^La sigues desde/)).toHaveCount(0);
+});
+
 test("without an account there can be several routines, and nothing to publish", async ({ page }) => {
   await createRoutineWithBench(page);
   await page.getByRole("button", { name: es.routines.mine.open }).click();

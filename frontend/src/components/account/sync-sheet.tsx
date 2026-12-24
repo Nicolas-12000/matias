@@ -6,64 +6,52 @@
 import { es, formatNumber, interpolate } from "@matias/i18n";
 import { dismissRejected, retryRejected } from "@matias/local-db";
 import { useEffect, useState } from "react";
-import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
-import { Panel } from "@/components/ui/panel";
-import { ACCOUNTS_ENABLED } from "@/lib/auth/provider";
+import { Sheet } from "@/components/ui/sheet";
 import { compare, loadLocalData, type Comparison, type RejectedItem } from "@/lib/data-check";
 import { getDb, useLive } from "@/lib/db";
 import { useSyncState } from "@/lib/sync-state";
 import { useBusy } from "@/lib/use-busy";
 import { formatDate, localDate } from "@/lib/workout-text";
+import { syncText } from "./account-section";
 
 const t = es.dataCheck;
-type Counts = Record<string, number> | "failed" | undefined;
-
+type Counts = Record<string, number> | "failed";
+const start = () => import("@/lib/auth/start");
 const accountCounts = async (): Promise<Counts> => {
   try { return await (await import("@/lib/auth/own-account")).accountCounts(); } catch { return "failed"; }
 };
+// Primero se sincroniza: así una diferencia que se arregla sola no se muestra.
+const syncAndCount = async (): Promise<Counts> => { await (await start()).syncByHand(); return accountCounts(); };
 
-/** Si la cuenta y el dispositivo tienen lo mismo, y qué hacer con lo que no se guardó (REQ-DATA). */
-export function DataScreen() {
-  const { account } = useSyncState();
+/** Sincroniza al abrirse y muestra si la cuenta y el dispositivo tienen lo mismo (REQ-SIGNIN-13, REQ-DATA). */
+export function SyncSheet({ onClose }: { onClose: () => void }) {
+  const sync = useSyncState();
   const local = useLive(loadLocalData, []);
-  return (
-    <div className="flex flex-col gap-24">
-      <BackLink href="/app/profile#data" name={es.profile.title} />
-      <header className="flex flex-col gap-4"><h1 className="text-title-1">{t.title}</h1><p className="text-text-muted">{t.intro}</p></header>
-      {(!ACCOUNTS_ENABLED || account === null) && <p>{t.needsAccount}</p>}
-      {account && local && (
-        <div className="grid items-start gap-24 expanded:grid-cols-2">
-          <CountsPanel here={local.counts} pending={local.pending} />
-          <RejectedPanel items={local.rejected} />
-        </div>
-      )}
-    </div>
-  );
-}
-
-function CountsPanel({ here, pending }: { here: Parameters<typeof compare>[0]; pending: number }) {
   const [counts, setCounts] = useState<Counts>();
   const [busy, run] = useBusy();
-  const load = () => accountCounts().then(setCounts);
-  // Una sola consulta al abrir: comparar cuesta una lectura en el servidor.
-  useEffect(() => { void accountCounts().then(setCounts); }, []);
-  const rows = counts && counts !== "failed" ? compare(here, counts) : [];
-  const same = rows.every((r) => r.here === r.account);
-  const title = counts === undefined ? t.checking : counts === "failed" ? t.unknown : same ? t.same : t.differs;
+  useEffect(() => { void syncAndCount().then(setCounts); }, []);
+  const again = (work: () => Promise<Counts>) => void run(async () => { setCounts(undefined); setCounts(await work()); });
+  const rows = local && counts && counts !== "failed" ? compare(local.counts, counts) : [];
+  const same = rows.every((row) => row.here === row.account);
+  const checking = counts === undefined || !local;
   return (
-    <Panel about={t.title} title={title}>
-      <div className="flex flex-col gap-16" aria-live="polite">
+    <Sheet title={t.title} onClose={onClose}>
+      {/* «Todo sincronizado» junto a una diferencia se contradice: ahí manda la diferencia. */}
+      <p role="status" className={same || sync.pending > 0 || sync.status !== "idle" ? "" : "hidden"}>{syncText(sync)}</p>
+      {local && local.rejected.length > 0 && <RejectedList items={local.rejected} />}
+      <section aria-label={t.compared} className="flex flex-col gap-12">
+        <h3 aria-live="polite">{checking ? t.checking : counts === "failed" ? t.unknown : same ? t.same : t.differs}</h3>
         {counts === "failed" && <p className="text-text-muted">{t.offline}</p>}
-        {pending > 0 && <p className="text-text-muted">{interpolate(t.pending, { n: pending })}</p>}
+        {rows.length > 0 && !same && sync.pending > 0 && <p className="text-text-muted">{interpolate(t.pending, { n: sync.pending })}</p>}
         {rows.length > 0 && <Table rows={rows} />}
-        <div className="flex flex-wrap gap-12">
-          <Button variant="secondary" busy={busy} onClick={() => void run(load)}>{t.again}</Button>
-          {rows.length > 0 && !same && <Button busy={busy} onClick={() => void run(async () => { await (await import("@/lib/auth/start")).pullEverything(); await load(); })}>{t.refetch}</Button>}
-        </div>
         {rows.length > 0 && !same && <p className="text-label font-normal text-text-muted">{t.refetchHelp}</p>}
+      </section>
+      <div className="flex flex-wrap gap-12">
+        <Button variant={same ? "primary" : "secondary"} busy={busy || checking} onClick={() => again(syncAndCount)}>{t.again}</Button>
+        {rows.length > 0 && !same && <Button busy={busy} onClick={() => again(async () => { await (await start()).pullEverything(); return accountCounts(); })}>{t.refetch}</Button>}
       </div>
-    </Panel>
+    </Sheet>
   );
 }
 
@@ -89,14 +77,13 @@ const Table = ({ rows }: { rows: Comparison[] }) => (
 );
 
 const r = t.rejected;
-function RejectedPanel({ items }: { items: RejectedItem[] }) {
-  return (
-    <Panel about={r.title} title={items.length > 0 ? r.title : r.none}>
-      <p className="text-text-muted">{items.length > 0 ? r.body : r.noneBody}</p>
-      {items.length > 0 && <ul className="-mb-12 flex flex-col">{items.map((item) => <Rejected key={item.opId} item={item} />)}</ul>}
-    </Panel>
-  );
-}
+const RejectedList = ({ items }: { items: RejectedItem[] }) => (
+  <section aria-label={r.title} className="flex flex-col gap-8">
+    <h3>{r.title}</h3>
+    <p className="text-text-muted">{r.body}</p>
+    <ul className="flex flex-col">{items.map((item) => <Rejected key={item.opId} item={item} />)}</ul>
+  </section>
+);
 
 function Rejected({ item }: { item: RejectedItem }) {
   const [busy, run] = useBusy();

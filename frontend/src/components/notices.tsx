@@ -12,6 +12,7 @@ import { Trash } from "@phosphor-icons/react/dist/ssr/Trash";
 import { WarningCircle } from "@phosphor-icons/react/dist/ssr/WarningCircle";
 import { es, interpolate } from "@matias/i18n";
 import { useState } from "react";
+import { SyncSheet } from "@/components/account/sync-sheet";
 import { Button, IconButton } from "@/components/ui/button";
 import { Link } from "@/components/ui/link";
 import { Sheet } from "@/components/ui/sheet";
@@ -20,7 +21,7 @@ import { loadNotices, markNotices, type Notice } from "@/lib/notices";
 import { formatDate } from "@/lib/workout-text";
 
 const t = es.app.notices;
-const HREF = { workout: "/app", autoClosed: "/app", weighIn: "/app/progress", coach: "/app/coaches", rejected: "/app/data" } as const;
+const HREF = { workout: "/app", autoClosed: "/app", weighIn: "/app/progress", coach: "/app/coaches" } as const;
 const ICON = { workout: Barbell, autoClosed: ArrowUUpLeft, weighIn: Scales, coach: ClipboardText, rejected: WarningCircle } as const;
 function detail(n: Notice): string {
   if (n.kind === "workout") return n.left === 0 ? t.workout.done : n.left === 1 ? t.workout.one : interpolate(t.workout.body, { n: n.left });
@@ -32,13 +33,13 @@ const mark = async (notices: Notice[], as: "read" | "gone") => markNotices(await
 
 /** La campana de la navegación y su hoja (REQ-NOTICE-1 y 3). */
 export function Notices({ className }: { className: string }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<"list" | "sync">();
   const notices = useLive((db) => loadNotices(db), []) ?? [];
   const unread = notices.filter((n) => !n.read);
   const read = notices.filter((n) => n.read);
   return (
     <>
-      <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className={`${className} text-text-muted hover:text-text`}>
+      <button type="button" aria-haspopup="dialog" onClick={() => setOpen("list")} className={`${className} text-text-muted hover:text-text`}>
         <span className="relative">
           <Bell size={24} weight="light" aria-hidden />
           {unread.length > 0 && <span className="absolute top-0 right-0 size-8 rounded-full bg-accent" />}
@@ -46,11 +47,12 @@ export function Notices({ className }: { className: string }) {
         <span className="medium:max-expanded:sr-only">{t.title}</span>
         {unread.length > 0 && <span className="sr-only">, {interpolate(t.count, { n: unread.length })}</span>}
       </button>
-      {open && (
-        <Sheet title={t.title} onClose={() => setOpen(false)}>
+      {open === "sync" && <SyncSheet onClose={() => setOpen(undefined)} />}
+      {open === "list" && (
+        <Sheet title={t.title} onClose={() => setOpen(undefined)}>
           {notices.length === 0 && <p className="pb-16 text-text-muted">{t.none}</p>}
-          <List title={t.unread} notices={unread} onOpen={() => setOpen(false)} />
-          <List title={t.read} notices={read} onOpen={() => setOpen(false)} />
+          <List title={t.unread} notices={unread} onOpen={(n) => setOpen(n.kind === "rejected" ? "sync" : undefined)} />
+          <List title={t.read} notices={read} onOpen={(n) => setOpen(n.kind === "rejected" ? "sync" : undefined)} />
           {notices.length > 0 && (
             <div className="flex flex-wrap gap-8">
               {unread.length > 0 && <Button variant="secondary" onClick={() => void mark(unread, "read")}>{t.readAll}</Button>}
@@ -63,7 +65,7 @@ export function Notices({ className }: { className: string }) {
   );
 }
 
-function List({ title, notices, onOpen }: { title: string; notices: Notice[]; onOpen: () => void }) {
+function List({ title, notices, onOpen }: { title: string; notices: Notice[]; onOpen: (notice: Notice) => void }) {
   if (notices.length === 0) return null;
   return (
     <section aria-label={title} className="flex flex-col">
@@ -71,7 +73,7 @@ function List({ title, notices, onOpen }: { title: string; notices: Notice[]; on
       <ul className="flex flex-col">
         {notices.map((n) => {
           const Icon = ICON[n.kind];
-          const href = HREF[n.kind];
+          const go = () => { void mark([n], "read"); onOpen(n); };
           const row = "flex min-h-[64px] min-w-0 flex-1 items-center gap-12 py-8 text-left";
           const content = (
             <>
@@ -81,7 +83,8 @@ function List({ title, notices, onOpen }: { title: string; notices: Notice[]; on
           );
           return (
             <li key={n.id} className="flex items-center gap-8 border-t border-border">
-              <Link href={href} onClick={() => { void mark([n], "read"); onOpen(); }} className={row}>{content}</Link>
+              {/* Lo que no se guardó se resuelve en la hoja de sincronización, no en otra pantalla. */}
+              {n.kind === "rejected" ? <button type="button" onClick={go} className={row}>{content}</button> : <Link href={HREF[n.kind]} onClick={go} className={row}>{content}</Link>}
               <IconButton label={interpolate(t.remove, { title: t[n.kind].title })} className="-mr-12 text-text-muted!" onClick={() => void mark([n], "gone")}><Trash size={20} aria-hidden /></IconButton>
             </li>
           );

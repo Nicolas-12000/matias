@@ -130,6 +130,7 @@ export const routines = {
     help: "Entrenas con una a la vez. Si la haces pública, otras personas ven tu nombre y el de la rutina, sus días, ejercicios, series y claves, y pueden copiarla. Nunca tus pesos, tu historial ni tu peso corporal.",
     helpLocal: "Entrenas con una a la vez. Viven solo en este navegador.",
     inUse: "En uso", use: "Usar", state: { PRIVATE: "Privada: solo la ves tú", PUBLIC: "Pública: otras personas pueden verla y copiarla" }, publish: "Hacer pública", unpublish: "Hacer privada", useOf: "Usar {name}",
+    since: { action: "Desde cuándo", line: "La sigues desde {month}", help: "Mes y año en que empezaste con esta rutina, aunque fuera antes de usar la app. Las primeras tres semanas no cuentan como estancamiento." },
     duplicate: "Duplicar", copyName: "Copia de {name}",
     remove: "Borrar", sure: "Sí, borrar", removeHelp: "Los entrenos que hiciste con ella se quedan en tu historial.",
     create: "Nueva rutina", cancel: "Volver a mis rutinas",

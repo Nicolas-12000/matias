@@ -840,6 +840,8 @@ export interface components {
             /** Format: uuid */
             copiedFromId: string | null;
             isActive: boolean;
+            /** @description Month the person started following it. Optional when pushing. */
+            startedOn: string | null;
         };
         SyncDataRoutineDay: {
             /** Format: uuid */

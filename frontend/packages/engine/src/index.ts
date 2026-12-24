@@ -8,6 +8,7 @@ export * from "./fatigue";
 export * from "./ladder";
 export * from "./profile";
 export * from "./records";
+export * from "./routine-age";
 export * from "./session-lifecycle";
 export * from "./strength";
 export * from "./suggest";

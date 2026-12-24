@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/choice";
 import { Panel } from "@/components/ui/panel";
 import { Sheet } from "@/components/ui/sheet";
+import { SinceSheet } from "@/components/ui/since-sheet";
 import { ACCOUNTS_ENABLED, PUSH_KEY } from "@/lib/auth/provider";
 import { localBirthDate, setLocalBirthDate } from "@/lib/age";
 import { readReminder } from "@/lib/daily-reminder";
@@ -31,10 +32,10 @@ import { readTheme, saveTheme, subscribeTheme, type Theme } from "@/lib/theme";
 import { useBusy } from "@/lib/use-busy";
 import { paceOf } from "@/lib/training-level";
 import { setWeighInReminder, weighInReminder } from "@/lib/weigh-in";
-import { formatDate, localDate } from "@/lib/workout-text";
+import { formatDate, formatMonth, localDate } from "@/lib/workout-text";
 import { BirthDateForm, OwnAccountSheet, type AccountSheet } from "@/components/account/own-account";
 import { DailyReminderSetting } from "./daily-reminder";
-import { EraseSheet, GoalSheet, PeriodSheet, PaceSheet, SinceSheet } from "./profile-sheets";
+import { EraseSheet, GoalSheet, PeriodSheet, PaceSheet } from "./profile-sheets";
 
 const t = es.profile;
 const own = es.ownAccount;
@@ -42,7 +43,6 @@ const own = es.ownAccount;
 const InviteSheet = lazy(() => import("@/components/account/people-screen").then((m) => ({ default: m.InviteSheet })));
 const LEVELS = (Object.keys(t.level.options) as TrainingLevel[]).map((value) => ({ value, label: t.level.options[value] }));
 const WARMUPS = (Object.keys(t.warmups.options) as Array<ProfileSettings["warmups"]>).map((value) => ({ value, label: t.warmups.options[value] }));
-const monthYear = new Intl.DateTimeFormat("es-CO", { month: "long", year: "numeric" });
 type PhaseChoice = keyof typeof t.phase.options;
 const PHASES = (Object.keys(t.phase.options) as PhaseChoice[]).map((value) => ({ value, label: t.phase.options[value] }));
 const PHASES_OPEN: BodyPhase[] = ["CUT", "MAINTAIN", "BULK"];
@@ -119,7 +119,7 @@ export function ProfileScreen() {
             <div className="@container"><Segmented label={t.phase.title} options={PHASES} value={phase} onChange={setPhaseChoice} pairs /></div>
             <p className="text-label font-normal text-text-muted">{t.phase.help[phase]}</p>
           </div>
-          <Row title={t.since.title} detail={profile.settings.trainingSince ? monthYear.format(new Date(`${profile.settings.trainingSince}-15T12:00:00`)) : t.since.none}>
+          <Row title={t.since.title} detail={profile.settings.trainingSince ? formatMonth(profile.settings.trainingSince) : t.since.none}>
             <Button variant="ghost" className="-mr-16" aria-label={t.since.sheet} onClick={() => setSheet("since")}>{t.since.edit}</Button>
           </Row>
           <div className="flex flex-col gap-12 border-t border-border pt-16 pb-12">
@@ -173,7 +173,6 @@ export function ProfileScreen() {
           <div id="data" className="scroll-mt-32"><Group title={t.data}>
             <p className="pb-16 text-text-muted">{sync.account ? es.account.dataDetail : es.app.localOnlyDetail}</p>
             <SyncButton titled className="flex min-h-64 w-full items-center gap-12 border-t border-border py-12 text-left medium:hidden" />
-            {sync.account && <LinkRow href="/app/data" title={t.check.title} detail={t.check.detail} />}
             <Row title={t.export.title} detail={t.export.detail}><Button variant="secondary" busy={exporting} onClick={() => void runExport(async () => { setExportFailed(false); await download(Boolean(sync.account)).catch(() => setExportFailed(true)); })}>{t.export.action}</Button></Row>
             {exportFailed && <p role="alert" className="pb-12 text-label font-normal text-danger">{es.account.errors.OFFLINE}</p>}
             {sync.account && <Row title={own.remove.title} detail={own.remove.detail}><Button variant="danger" className="-mr-16" aria-label={own.remove.title} onClick={() => openAccount("remove")}>{own.remove.action}</Button></Row>}
@@ -185,7 +184,7 @@ export function ProfileScreen() {
       {sheet === "weight" && <LogWeightSheet latest={weight?.weightKg ?? null} today={today} onClose={close} />}
       {sheet === "goal" && <GoalSheet goalKg={profile.goalKg} onClose={close} />}
       {sheet === "pace" && <PaceSheet pace={profile.pace} weightKg={weight?.weightKg ?? null} onClose={close} />}
-      {sheet === "since" && <SinceSheet since={profile.settings.trainingSince} onClose={close} />}
+      {sheet === "since" && <SinceSheet title={t.since.title} help={t.since.help} since={profile.settings.trainingSince} onSave={async (trainingSince) => saveSettings(await getDb(), { trainingSince })} onClose={close} />}
       {sheet === "signOut" && <SignOutSheet onClose={close} />}
       {(sheet === "name" || sheet === "birth" || sheet === "email" || sheet === "password" || sheet === "remove") && <OwnAccountSheet kind={sheet} onClose={close} onSaved={() => { setSaved(true); close(); }} />}
       {sheet === "invite" && <Suspense fallback={null}><InviteSheet onClose={close} onDone={(message) => { setInvited(message); close(); }} /></Suspense>}

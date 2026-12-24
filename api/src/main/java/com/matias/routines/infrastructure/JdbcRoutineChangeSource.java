@@ -22,7 +22,7 @@ public class JdbcRoutineChangeSource implements SyncChangeSource {
 
   static final String ROUTINE_ROWS =
       """
-      SELECT 'routine' AS entity, id AS id, updated_at, deleted_at IS NOT NULL AS deleted, jsonb_build_object('name', t.name, 'visibility', t.visibility, 'copiedFromId', t.copied_from_id, 'isActive', t.is_active) AS data
+      SELECT 'routine' AS entity, id AS id, updated_at, deleted_at IS NOT NULL AS deleted, jsonb_build_object('name', t.name, 'visibility', t.visibility, 'copiedFromId', t.copied_from_id, 'isActive', t.is_active, 'startedOn', t.started_on) AS data
       FROM routines t
       """;
   static final String DAY_ROWS =

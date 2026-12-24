@@ -30,6 +30,9 @@ const longDate = new Intl.DateTimeFormat("es-CO", { weekday: "long", day: "numer
 const fullDate = new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "long", year: "numeric" });
 export const formatDate = (date: string, style: "short" | "long" | "full" = "short"): string =>
   ({ short: shortDate, long: longDate, full: fullDate })[style].format(new Date(`${date}T12:00:00`));
+const monthYear = new Intl.DateTimeFormat("es-CO", { month: "long", year: "numeric" });
+/** `YYYY-MM` en palabras. */
+export const formatMonth = (month: string): string => monthYear.format(new Date(`${month}-15T12:00:00`));
 
 export const planText = (config: Pick<RoutineExerciseConfig, "sets" | "repRange">): string =>
   interpolate(es.today.plan, { sets: config.sets, min: config.repRange.min, max: config.repRange.max });

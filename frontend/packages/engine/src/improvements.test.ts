@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { detectStall, suggestNextTarget } from "./suggest";
+import { adaptedOn, isLongRoutine, routineStart } from "./routine-age";
 import { addDays } from "./session";
 import { ageBandOf, ageOn, PARAMS_BY_AGE_BAND, paramsFor } from "./thresholds";
 import type { RoutineExerciseConfig, SessionResult, WeightLadder } from "./types";
@@ -120,6 +121,32 @@ describe("the session after coming back from a break", () => {
   it("a long break: only if that day's mark is enough for it", () => {
     expect(weights(back(90, [10, 9, 8]))).toEqual([70, 70, 70]);
     expect(weights(back(90, [15, 14, 13]))).toEqual([80, 80, 80]);
+  });
+});
+
+describe("REQ-ROUTINE-11 to 13 age of the routine", () => {
+  it("starts at the earliest of the typed month, counted from its last day, and the first workout", () => {
+    expect(routineStart(null, null, TODAY)).toBe(TODAY);
+    expect(routineStart("2026-12", null, TODAY)).toBe(TODAY);
+    expect(routineStart("2026-12", "2026-12-03", TODAY)).toBe("2026-12-03");
+    expect(routineStart("2026-02", "2026-12-03", TODAY)).toBe("2026-02-28");
+    expect(routineStart("2026-11", "2026-08-01", TODAY)).toBe("2026-08-01");
+    expect(adaptedOn("2026-12-01")).toBe("2026-12-22");
+    expect([isLongRoutine("2026-09-25", TODAY), isLongRoutine("2026-09-24", TODAY)]).toEqual([false, true]);
+  });
+
+  const flat = ["2026-12-15", "2026-12-12", "2026-12-09", "2026-12-06"].map((d) => session(d, 80, [10, 9, 8]));
+
+  it("sessions of the first weeks never make a stall", () => {
+    const adapting = flat.map((s, i) => ({ ...s, adapting: i > 1 }));
+    expect([detectStall(config(), flat), detectStall(config(), adapting)]).toEqual([true, false]);
+    expect(suggestNextTarget(config(), adapting, ladder([70, 75, 80]), null, ctx()).reason).toBe("HOLD");
+  });
+
+  it("in a long routine the second stall offers a variation; the first one still holds", () => {
+    const long = ctx({ longRoutine: true });
+    expect(suggestNextTarget(config(), flat, ladder([70, 75, 80]), null, long)).toMatchObject({ reason: "STALL", offer: { kind: "CHANGE_STIMULUS" } });
+    expect(suggestNextTarget(config(), flat.slice(0, 3), ladder([70, 75, 80]), null, long).offer).toBeUndefined();
   });
 });
 

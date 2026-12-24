@@ -112,7 +112,7 @@ function improvedOver(config: RoutineExerciseConfig, session: SessionResult, bas
 /** Estancamiento mirando desde `history[start]`; recorre la ventana y no el historial completo. */
 function stalledFrom(config: RoutineExerciseConfig, history: SessionResult[], start: number, band: AgeBand | undefined): boolean {
   const params = paramsFor(band);
-  const window = stallWindow(config, history, start, params.stallWindowDays);
+  const window = stallWindow(config, history.filter((s) => !s.adapting), start, params.stallWindowDays);
   if (window.length < params.stallMinSessions) return false;
   const first = window[window.length - 1]!;
   return !window.slice(0, -1).some((session) => improvedOver(config, session, first));
@@ -524,7 +524,7 @@ export function suggestNextTarget(
   if (run === 0) return { reason: "HOLD", sets: build(weightList, stepGoals(config, last)) };
 
   const goalsNow = sameGoals(config, last);
-  if (resetsAt(config, counted) >= STALL_RESETS_BEFORE_CHANGE) {
+  if (resetsAt(config, counted) >= STALL_RESETS_BEFORE_CHANGE || (run >= 2 && context.longRoutine)) {
     return { reason: "STALL", sets: build(weightList, goalsNow), offer: { kind: "CHANGE_STIMULUS" } };
   }
   if (run >= 2) {

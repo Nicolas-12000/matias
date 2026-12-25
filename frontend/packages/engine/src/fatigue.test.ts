@@ -36,6 +36,13 @@ describe("fatigue signals", () => {
     expect(r.suggestDeload).toBe(false);
   });
 
+  it("less help in an assisted exercise is progress, not a bad day", () => {
+    const history = [session("2026-12-20", 60, [10, 10, 10]), ...steady()];
+    expect(fatigueSignals([ctxOf("a", history)], TODAY).perContext.get("a")).toEqual(["LOW_PERFORMANCE"]);
+    const assisted = { ...ctxOf("a", history), config: { ...config("a"), loadDirection: "ASSISTED" as const } };
+    expect(fatigueSignals([assisted], TODAY).perContext.get("a")).toEqual([]);
+  });
+
   it("a much bigger drop inside the session than usual is a signal", () => {
     const history = [session("2026-12-20", 80, [10, 8, 5]), ...steady().slice(0, 5)];
     expect(fatigueSignals([ctxOf("a", history)], TODAY).perContext.get("a")).toContain("DROP_IN_SESSION");

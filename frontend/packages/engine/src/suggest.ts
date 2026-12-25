@@ -379,6 +379,10 @@ function firstInContext(
   const sameGoals = Array(config.sets).fill(min);
   const previous = context.fallbackHistory?.find((s) => s.sets.length > 0);
   if (previous !== undefined) {
+    // Asistidos y por tiempo no tienen un 1RM comparable: se parte de lo último que se usó.
+    if (config.loadDirection === "ASSISTED" || config.measure === "SECONDS") {
+      return { reason: "NEW_CONTEXT", sets: build(Array(config.sets).fill(workWeight(previous)), sameGoals) };
+    }
     const oneRepMax = bestOneRepMax(previous);
     const weights = candidateWeights(ladder, profile, oneRepMax);
     const fitting = weights.filter((w) => estimateRepsAtWeight(oneRepMax, w) >= min);

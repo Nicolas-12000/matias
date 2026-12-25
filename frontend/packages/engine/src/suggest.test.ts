@@ -148,6 +148,13 @@ describe("suggestNextTarget: breaks, deload, bodyweight, assisted, timed (cases 
     expect(weights(t)).toEqual([35, 35, 35]);
   });
 
+  it("assisted with another range starts from the help last used, never from a 1RM of the help", () => {
+    const cfg = config({ loadDirection: "ASSISTED", repRange: { min: 12, max: 15 }, equipmentType: "MACHINE" });
+    const t = suggestNextTarget(cfg, [], ladder([30, 35, 40]), null, { ...ctx(), fallbackHistory: [session("2026-12-15", 40, [10, 10, 10])] });
+    expect(t.reason).toBe("NEW_CONTEXT");
+    expect(weights(t)).toEqual([40, 40, 40]);
+  });
+
   it("case 19: timed sets add 5 seconds up to the ceiling", () => {
     const cfg = config({ measure: "SECONDS", repRange: { min: 30, max: 60 }, equipmentType: "BODYWEIGHT" });
     const t = suggestNextTarget(cfg, [session("2026-12-15", 0, [40, 35, 30])], ladder([0]), null, ctx());

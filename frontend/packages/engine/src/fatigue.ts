@@ -41,7 +41,7 @@ function median(values: number[]): number {
   return sorted.length % 2 === 1 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
 }
 
-function signalsOf(counted: SessionResult[]): FatigueSignal[] {
+function signalsOf(config: RoutineExerciseConfig, counted: SessionResult[]): FatigueSignal[] {
   const latest = counted[0];
   if (latest === undefined) return [];
   const signals: FatigueSignal[] = [];
@@ -51,7 +51,8 @@ function signalsOf(counted: SessionResult[]): FatigueSignal[] {
     const usual = drops.reduce((sum, d) => sum + d, 0) / drops.length;
     if ((drop - usual) * 100 >= DROP_EXCESS_POINTS) signals.push("DROP_IN_SESSION");
   }
-  const previous = counted.slice(1, 1 + LOW_PERFORMANCE_BASELINE_SESSIONS).map(bestOneRepMax);
+  // En asistidos el número es la ayuda: usar menos es progreso y no un 1RM más bajo.
+  const previous = config.loadDirection === "ASSISTED" ? [] : counted.slice(1, 1 + LOW_PERFORMANCE_BASELINE_SESSIONS).map(bestOneRepMax);
   if (previous.length >= MIN_BASELINE) {
     const usual = median(previous);
     if (usual > 0 && ((usual - bestOneRepMax(latest)) / usual) * 100 > LOW_PERFORMANCE_PERCENT) {
@@ -78,7 +79,7 @@ export function fatigueSignals(
   let flagged = 0;
   for (const { key, config, history } of contexts) {
     const counted = history.filter((s) => !s.excluded);
-    perContext.set(key, signalsOf(counted));
+    perContext.set(key, signalsOf(config, counted));
     const latest = counted[0];
     if (latest === undefined || daysBetween(latest.localDate, today) > WEEK_DAYS) continue;
     ofTheWeek += 1;

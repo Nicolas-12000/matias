@@ -4,11 +4,14 @@
 # Los apagados que cuidan los USD 0,00 (ADR-002, ADR-015). El guardián de cada hora vive en jobs.tf.
 
 # Todo lo que llega a este tema apaga la API.
+# Sin llave propia: cuesta 1 USD al mes y por aquí solo pasan alertas de consumo. Aprobado por el dueño, 2026-12-25; revisar 2027-12.
+#trivy:ignore:AWS-0095
 resource "aws_sns_topic" "shutdown" {
   name = "matias-shutdown"
 }
 
-# Lo que el dueño debe saber, por correo.
+# Lo que el dueño debe saber, por correo. Misma excepción que el de apagado.
+#trivy:ignore:AWS-0095
 resource "aws_sns_topic" "owner" {
   name = "matias-owner"
 }

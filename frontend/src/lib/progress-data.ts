@@ -31,9 +31,19 @@ const isPerGym = (e: ExerciseRow) => e.equipmentType === "MACHINE" || e.equipmen
 const byDate = (a: { localDate: string }, b: { localDate: string }) => (a.localDate < b.localDate ? -1 : 1);
 const since = (range: Range, today: string) => (RANGES[range] === null ? "" : shiftDate(today, -RANGES[range]!));
 const sessionsFrom = (db: MatiasDatabase, from: string) =>
-  db.table<SessionRow>("workoutSession").where("localDate").aboveOrEqual(from).filter((s) => COUNTS.has(s.status)).toArray();
-const workSets = async (db: MatiasDatabase, sessions: Array<{ id: string }>) =>
-  (await db.table<SetRow>("setEntry").where("sessionId").anyOf(sessions.map((s) => s.id)).toArray()).filter((s) => !s.isWarmup);
+  db.table<SessionRow>("workoutSession").where("localDate").aboveOrEqual(from).toArray().then((rows) => rows.filter((s) => COUNTS.has(s.status)));
+/** Desde aquí, leer la tabla entera de una vez es más rápido que pedir entreno por entreno (medido con 5 años de series). */
+const WHOLE_TABLE_SESSIONS = 200;
+
+/** Sin `anyOf` ni `filter` de Dexie: recorren fila por fila, y con años de series tardan segundos. */
+async function workSets(db: MatiasDatabase, sessions: Array<{ id: string }>): Promise<SetRow[]> {
+  const table = db.table<SetRow>("setEntry");
+  if (sessions.length > WHOLE_TABLE_SESSIONS) {
+    const ids = new Set(sessions.map((s) => s.id));
+    return (await table.toArray()).filter((s) => !s.isWarmup && ids.has(s.sessionId));
+  }
+  return (await db.transaction("r", table, () => Promise.all(sessions.map((s) => table.where("sessionId").equals(s.id).toArray())))).flat().filter((s) => !s.isWarmup);
+}
 
 export type HeatDay = { date: string; kind: "done" | "rest" | "empty" | "future"; sets: number; title: string | null };
 export type Consistency = { weeks: HeatDay[][]; streak: number; best: number; total: number; week: WeekAdherence; mostSets: number; past: PastWeek[] };
@@ -71,10 +81,16 @@ export async function loadConsistency(db: MatiasDatabase, today: string): Promis
     }));
 
   const dates = sessions.map((s) => s.localDate).sort();
+  const datesByWeek = new Map<string, string[]>();
+  for (const date of dates) {
+    const week = datesByWeek.get(weekStart(date));
+    if (week) week.push(date);
+    else datesByWeek.set(weekStart(date), [date]);
+  }
   const history: PastWeek[] = [];
   for (let at = dates[0] ? weekStart(dates[0]) : monday; at < monday; at = shiftDate(at, 7)) {
     const end = shiftDate(at, 6);
-    history.push({ weekStart: at, met: computeWeeklyAdherence(planned, dates, at).met, paused: pauses.some((p) => p.startsOn <= end && p.endsOn >= at) });
+    history.push({ weekStart: at, met: computeWeeklyAdherence(planned, datesByWeek.get(at) ?? [], at).met, paused: pauses.some((p) => p.startsOn <= end && p.endsOn >= at) });
   }
   return { past: history, weeks, streak: computeStreak(history, monday), best: computeLongestStreak(history), total: sessions.length, week: computeWeeklyAdherence(planned, dates, monday), mostSets: Math.max(1, ...weeks.flat().map((d) => d.sets)) };
 }
@@ -91,12 +107,6 @@ export type Strength = {
   relative: Point[];
   needsBodyWeight: boolean;
   bands: Band[];
-};
-
-const averageOn = (entries: BodyRow[], date: string, days: number): number | null => {
-  const from = shiftDate(date, -(days - 1));
-  const near = entries.filter((e) => e.localDate >= from && e.localDate <= date);
-  return near.length === 0 ? null : near.reduce((sum, e) => sum + e.weightKg, 0) / near.length;
 };
 
 type Series = { unit: MarkUnit; points: Point[]; relative: Point[]; needsBodyWeight: boolean };
@@ -174,7 +184,7 @@ export type OverviewRow = ExerciseOption & { muscle: Muscle; unit: MarkUnit; poi
 export async function loadOverview(db: MatiasDatabase, { today, range }: { today: string; range: Range }): Promise<OverviewRow[]> {
   const [found, body] = await Promise.all([
     // Con el entreno de hoy abierto, igual que en el detalle de un ejercicio.
-    db.table<SessionRow>("workoutSession").where("localDate").aboveOrEqual(since(range, today)).filter((s) => s.status !== "DISCARDED").toArray(),
+    db.table<SessionRow>("workoutSession").where("localDate").aboveOrEqual(since(range, today)).toArray().then((rows) => rows.filter((s) => s.status !== "DISCARDED")),
     db.table<BodyRow>("bodyWeightEntry").toArray(),
   ]);
   const sessions = found.sort(byDate);
@@ -244,6 +254,7 @@ export async function loadBody(db: MatiasDatabase, { today, range }: { today: st
   const from = since(range, today);
   const shown = entries.filter((e) => e.localDate >= from);
   const open = phases.find((ph) => ph.endedOn === null);
+  const averageOn = bodyWeightLookup(entries);
   const trend = bodyWeightTrend(entries, goal?.targetKg ?? null, today);
   let pace: Pace | null = null;
   if (open) {
@@ -253,7 +264,7 @@ export async function loadBody(db: MatiasDatabase, { today, range }: { today: st
   }
   return {
     daily: shown.map((e) => ({ date: e.localDate, value: e.weightKg })),
-    average: shown.map((e) => ({ date: e.localDate, value: Math.round(averageOn(entries, e.localDate, 7)! * 10) / 10 })),
+    average: shown.map((e) => ({ date: e.localDate, value: Math.round(averageOn(e.localDate)! * 10) / 10 })),
     goal: goal?.targetKg ?? null,
     trend,
     latest: entries.at(-1) ?? null,

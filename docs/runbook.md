@@ -55,6 +55,24 @@ That is about 3 MB per user-year, so a 1 GiB database holds on the order of 300 
 - A new device pulls its whole history once: about 13 pages of 500 changes per user-year, gzip-compressed, then only deltas.
 - Revisit when a database passes 50 % of the free storage.
 
+On the device, with the same 5 years (37,560 sets, desktop Chromium at phone size): "Hoy" is ready in 0.26 s, Progreso in 0.35 s and Progreso with the whole history in 1.4 s.
+
+## Free tiers, checked on 2026-12-25
+
+| Service | Free every month | Source |
+| --- | --- | --- |
+| Lambda | 1,000,000 requests and 400,000 GB-s | [pricing](https://aws.amazon.com/lambda/pricing/) |
+| Aurora DSQL | 100,000 DPU and 1 GB | [pricing](https://aws.amazon.com/rds/aurora/dsql/pricing/) |
+| Cognito Essentials | 10,000 active users, no expiry; 50 emails a day with the default sender | [pricing](https://aws.amazon.com/cognito/pricing/), [quotas](https://docs.aws.amazon.com/cognito/latest/developerguide/quotas.html) |
+| CloudWatch | 5 GB of logs, 10 alarms, 1,000,000 API calls (`GetMetricData` is always charged) | [pricing](https://aws.amazon.com/cloudwatch/pricing/) |
+| EventBridge Scheduler | 14,000,000 invocations | [pricing](https://aws.amazon.com/eventbridge/pricing/) |
+| SNS | 1,000,000 requests and 1,000 emails | [FAQ](https://aws.amazon.com/sns/faqs/) |
+| KMS with AWS managed keys | 20,000 requests; a key of our own costs USD 1 a month | [pricing](https://aws.amazon.com/kms/pricing/) |
+| Amplify Basic | 1,000,000 requests and 100 GB; it pauses, it never charges | [pricing](https://aws.amazon.com/amplify/pricing/) |
+
+- Never turn on DSQL point-in-time recovery: it is off by default and its storage is [outside the free tier](https://aws.amazon.com/rds/aurora/dsql/pricing/).
+- Lambda keeps [100 units of concurrency unreserved](https://docs.aws.amazon.com/lambda/latest/dg/configuration-concurrency.html) and new accounts start with less, so reserving 5 may need a quota increase first (free).
+
 ## Infrastructure with Terraform
 Nothing has been created in AWS. `infra/terraform/bootstrap` has the USD 0.01 budget alert and the role GitHub Actions uses to deploy; `infra/terraform/aws` has Cognito, DSQL, the two Lambda functions, the schedules and the shutdowns (ADR-015). The state goes to HCP Terraform (free), never to S3.
 
@@ -70,7 +88,7 @@ Nothing has been created in AWS. `infra/terraform/bootstrap` has the USD 0.01 bu
    - secrets: `TF_API_TOKEN`, `OWNER_EMAIL`, `VAPID_SUBJECT`, `PRIVACY_CONTACT`.
 5. Run the `deploy` workflow from `main`, then confirm the subscription email from SNS.
 6. Check that the API is still on: creating the budget might send a test message to the shutdown topic.
-7. Confirm the metric names the guardian reads with `aws cloudwatch list-metrics` (`AWS/AuroraDSQL`, and `AWS/AmplifyGen3` once the site exists).
+7. Confirm the metric names the guardian reads with `aws cloudwatch list-metrics` (`AWS/AuroraDSQL`, and `AWS/AmplifyGen3` once the site exists). The AWS page names the DSQL dimension both `ClusterId` and `ResourceId`; the code uses `ClusterId`. A metric without data counts as "could not be measured", never as zero: an email about it in the first hours after a deploy is normal, later it means a name changed.
 8. Run the `site-mode` workflow. The deploy role has no Amplify permissions yet; add them when the site is created.
 
 First real invitation: check that the email arrives, that `{username}` shows the email address, and the daily limit of the default sender in Service Quotas.

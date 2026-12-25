@@ -39,6 +39,15 @@ beforeEach(async () => {
 });
 afterEach(() => db.delete());
 
+it("counts the same with years of sessions, when the whole table is read at once", async () => {
+  const at = (i: number) => new Date(Date.parse("2026-12-20") - i * 86_400_000).toISOString();
+  const n = 201;
+  await db.table("workoutSession").bulkPut(Array.from({ length: n + 1 }, (_, i) => ({ id: `s${i}`, routineDayId: routineDays[0], gymId: null, localDate: at(i).slice(0, 10), startedAt: at(i), finishedAt: at(i), status: i === n ? "DISCARDED" : "COMPLETED" })));
+  await db.table("setEntry").bulkPut(Array.from({ length: n + 1 }, (_, i) => [false, true].map((isWarmup) => ({ id: `${i}${isWarmup}`, naturalKey: `${i}${isWarmup}`, sessionId: `s${i}`, exerciseId: bench, setNumber: 1, side: null, weight: 60, unit: "KG", reps: 10, durationSeconds: null, performedAt: at(i), isWarmup }))).flat());
+  expect(await loadTotals(db, { today: TODAY, range: "all" })).toEqual({ sessions: n, sets: n });
+  expect(await loadTotals(db, { today: TODAY, range: "4w" })).toEqual({ sessions: 26, sets: 26 });
+});
+
 describe("consistency", () => {
   it("rest days are never a miss and a paused week does not break the streak", async () => {
     for (const date of ["2026-11-30", "2026-12-01", "2026-12-14", "2026-12-16", "2026-12-21"]) await train(date, [[60, 10]]);

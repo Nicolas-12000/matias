@@ -29,4 +29,4 @@ Goal: a bill of USD 0.00 every month for at least 6 months, with up to 5 registe
 - During a large attack the API is off until the owner reactivates it (accepted risk).
 - A human creating a paid resource by hand is not stopped by the guardian: all resources go through Terraform.
 - Any billing line above zero is an incident with a post-mortem in `docs/audit`.
-- Terraform covers the budget and Cognito so far, and nothing has been applied. The burst alarm, the guardian, the emergency shutdown, DSQL, Lambda and hosting are not written yet.
+- Terraform covers the budgets, Cognito, DSQL, Lambda, the burst alarm, the guardian and the emergency shutdown (ADR-015). Hosting is not in Terraform, and nothing has been applied.

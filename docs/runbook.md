@@ -56,13 +56,30 @@ That is about 3 MB per user-year, so a 1 GiB database holds on the order of 300 
 - Revisit when a database passes 50 % of the free storage.
 
 ## Infrastructure with Terraform
-Nothing has been created in AWS. `infra/terraform/bootstrap` has the USD 0.01 budget alert; `infra/terraform/aws` has Cognito: the user pool with sign-up closed, the web client, the `admin` group, the owner's account and the permissions of the API. The state goes to HCP Terraform (free), never to S3.
+Nothing has been created in AWS. `infra/terraform/bootstrap` has the USD 0.01 budget alert and the role GitHub Actions uses to deploy; `infra/terraform/aws` has Cognito, DSQL, the two Lambda functions, the schedules and the shutdowns (ADR-015). The state goes to HCP Terraform (free), never to S3.
 
 - Check the files without an account or credentials: `terraform init -backend=false && terraform validate` in each folder.
-- To create it one day: set `TF_CLOUD_ORGANIZATION`, `TF_WORKSPACE` (`matias-bootstrap`, `matias-<env>`) and the `TF_VAR_*` variables (`account_id`, `owner_email`, and in `aws` also `owner_name` and `site_url`), apply `bootstrap` first and then `aws`. ADR-002 also asks for the burst alarm and the emergency shutdown before anything that can charge.
 - The outputs `api_environment` and `web_environment` are the variables of the API and of the web build.
-- First real invitation: check that the email arrives, that `{username}` shows the email address, and the daily limit of the default sender in Service Quotas.
-- `infra/scripts/destroy.sh <env> --confirm-users-exported` deletes everything, with a plan and a typed confirmation first. It has not been run against a real account.
+
+### First deploy
+1. Apply `bootstrap` by hand, with `TF_CLOUD_ORGANIZATION`, `TF_WORKSPACE=matias-bootstrap`, `TF_VAR_account_id`, `TF_VAR_owner_email` and `TF_VAR_github_repository` (`owner/name`).
+2. In Service Quotas, check that the Lambda concurrency of the account allows reserving 5; ask for more if not.
+3. Write the VAPID private key to SSM Parameter Store as a `SecureString` named `/matias/vapid-private-key`.
+4. In GitHub, create the environment `production` with required approval, and set:
+   - variables: `TF_CLOUD_ORGANIZATION`, `AWS_ACCOUNT_ID`, `AWS_DEPLOY_ROLE_ARN`, `OWNER_NAME`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `AMPLIFY_APP` (empty until the site exists), and for the site `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_AUTH_URL`, `NEXT_PUBLIC_AUTH_CLIENT_ID`;
+   - secrets: `TF_API_TOKEN`, `OWNER_EMAIL`, `VAPID_SUBJECT`, `PRIVACY_CONTACT`.
+5. Run the `deploy` workflow from `main`, then confirm the subscription email from SNS.
+6. Check that the API is still on: creating the budget might send a test message to the shutdown topic.
+7. Confirm the metric names the guardian reads with `aws cloudwatch list-metrics` (`AWS/AuroraDSQL`, and `AWS/AmplifyGen3` once the site exists).
+8. Run the `site-mode` workflow. The deploy role has no Amplify permissions yet; add them when the site is created.
+
+First real invitation: check that the email arrives, that `{username}` shows the email address, and the daily limit of the default sender in Service Quotas.
+
+### Turning the API on again
+After the burst alarm or the budget turns it off: find the cause, then set the reserved concurrency of `matias-api` to 5 and remove its tag `matias:off-by`. The guardian only turns it on by itself, on a new month, when a free tier turned it off.
+
+### Destroy
+`infra/scripts/destroy.sh <env> --confirm-users-exported` deletes everything, with a plan and a typed confirmation first. It needs `MATIAS_AWS_ACCOUNT_ID` and the `TF_VAR_*` of the stack, including `TF_VAR_api_package` pointing to a built ZIP. It has not been run against a real account.
 
 ## Web Push keys
 

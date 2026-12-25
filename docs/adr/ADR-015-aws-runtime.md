@@ -6,7 +6,7 @@
 
 ## Context
 
-ADR-002, 003 and 004 chose Lambda, Aurora DSQL and the $0 safety nets, but not the libraries that connect them, and ADR-014 allows the AWS SDK only for Cognito. Nothing is applied in AWS yet.
+ADR-002, 003 and 004 chose Lambda, Aurora DSQL and the $0 safety nets, but not the libraries that connect them, and ADR-014 allows the AWS SDK only for Cognito. Nothing is applied in AWS yet, so nothing here is verified on a real account or cluster.
 
 ## Decision
 
@@ -16,18 +16,24 @@ ADR-002, 003 and 004 chose Lambda, Aurora DSQL and the $0 safety nets, but not t
 | --- | --- |
 | `com.amazonaws.serverless:aws-serverless-java-container-springboot4` | Turns a Function URL event into a request for the same Spring application |
 | `software.amazon.dsql:aurora-dsql-jdbc-connector` | Signs in to DSQL with short-lived IAM tokens: no database password exists |
-| AWS SDK `lambda` and `cloudwatch` | The guardian reads usage and turns the API off and on |
-| Maven Shade plugin (build only) | Packages the ZIP that Lambda expects |
+| AWS SDK `lambda`, `cloudwatch` and `sns` | The guardian reads usage, turns the API off and on and emails the owner |
+| maven-assembly-plugin (build only) | `./mvnw -Plambda package` makes the ZIP, with the libraries in `lib/` |
+
+The ZIP is 47.9 MB and a direct upload allows 50 MB (S3 would cost money). To fit, the Spring Modulith starter and its runtime were removed, leaving `spring-modulith-api`, and the one SSM call is signed by hand (`SsmSecret`) without the SSM client.
 
 **Two functions, one JAR**
 - `matias-api`: Function URL, arm64, SnapStart, 10 s, reserved concurrency 5. It checks the token itself; without a valid one a request never reaches a use case.
-- `matias-jobs`: no public address. EventBridge Scheduler starts the daily reminder, the cleanup and the guardian; SNS starts the shutdown.
+- `matias-jobs`: no public address. EventBridge Scheduler has two schedules: an hourly one for the guardian and the daily reminder, and a daily one for the cleanup. SNS starts the shutdown.
 
-**Shutdown.** Three triggers end in the same action, reserved concurrency 0 on `matias-api`: more than 2,000 invocations in one minute (alarm), 80 % of any free tier (guardian, every hour) and a cost above USD 0.01 (budget). With 0, the URL answers 429 without running code, and the app keeps working offline. The guardian turns the API on again on day 1, only if the guardian itself turned it off. After a burst, the owner does it by hand.
+**Secrets.** The VAPID private key is written by hand once to SSM at `/matias/vapid-private-key`, so Terraform never sees it. Only `matias-jobs` reads it.
 
-**Database.** The application role can only read and write rows; migrations use another role, only from the deploy workflow. Hikari closes connections at 55 minutes because DSQL cuts them at 60. The `dsql` folders are written for its rules: one schema change per transaction and `CREATE INDEX ASYNC`. Flyway is tried first on a real cluster; if it cannot run there, a small runner replaces it and is recorded here.
+**Outside Lambda.** `ServerlessAutoConfiguration`, which comes with the adapter, replaces the web server and leaves the API with no open port. It is excluded by default and allowed again in the `lambda` profile.
 
-**Deploy.** GitHub Actions signs in with OIDC, without stored keys, and its role is limited to the services in ADR-002. Order: budget, alarm and shutdown first, then the database, the API and the site.
+**Shutdown.** Three triggers end in the same action, reserved concurrency 0 on `matias-api`: more than 2,000 invocations in one minute (alarm), 80 % of any free tier (guardian, every hour) and a cost above USD 0.01 (budget). With 0, the URL answers 429 without running code, and the app keeps working offline. The guardian turns the API on again on day 1, only if the guardian itself turned it off. After a burst, the owner does it by hand. Database storage at 80 % turns the whole API off too, not only the writes. The guardian measures Lambda, DSQL, logs and, once it exists, the Amplify site (which only warns); it does not measure Cognito users.
+
+**Database.** The application role can only read and write rows; migrations use another role, only from the deploy workflow. Hikari closes connections at 55 minutes because DSQL cuts them at 60. The `dsql` folders are written for its rules: one schema change per transaction and `CREATE INDEX ASYNC`. On DSQL the migrations are applied by `infra/scripts/migrate-dsql.sh` instead of Flyway: `psql`, one statement per transaction, waiting for the asynchronous indexes. It also creates `matias_app` with read and write of rows only. A transaction changes at most 3,000 rows, so large deletes run in batches of 1,000.
+
+**Deploy.** GitHub Actions signs in with OIDC, without stored keys, and its role is limited to the services in ADR-002. `deploy.yml` creates the database and the roles, runs the migrations and then applies everything else, alarm and budget included, in the same run. The site is published apart, with `site-mode.yml`; the Amplify app is not managed by Terraform.
 
 ## Alternatives considered
 

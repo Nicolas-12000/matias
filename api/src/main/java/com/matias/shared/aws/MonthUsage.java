@@ -78,9 +78,13 @@ final class MonthUsage {
   private double sum(String namespace, String metric, Map<String, String> dimensions) {
     Instant start =
         now.atOffset(ZoneOffset.UTC).withDayOfMonth(1).truncatedTo(ChronoUnit.DAYS).toInstant();
-    return read(namespace, metric, dimensions, start, Statistic.SUM, Datapoint::sum).stream()
-        .mapToDouble(Double::doubleValue)
-        .sum();
+    List<Double> days = read(namespace, metric, dimensions, start, Statistic.SUM, Datapoint::sum);
+    // El primer día del mes puede no haber datos todavía; después, vacío es que la métrica cambió
+    // de nombre.
+    if (days.isEmpty() && now.isAfter(start.plus(Duration.ofDays(1)))) {
+      throw new IllegalStateException("no data for " + metric);
+    }
+    return days.stream().mapToDouble(Double::doubleValue).sum();
   }
 
   private double latest(String namespace, String metric, Map<String, String> dimensions) {
@@ -89,7 +93,7 @@ final class MonthUsage {
         .stream()
         .mapToDouble(Double::doubleValue)
         .max()
-        .orElse(0);
+        .orElseThrow(() -> new IllegalStateException("no data for " + metric));
   }
 
   private List<Double> read(

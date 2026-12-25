@@ -17,8 +17,6 @@ CREATE TABLE IF NOT EXISTS training_deload_periods (
     CONSTRAINT training_deload_periods_check CHECK (ends_on >= starts_on)
 );
 
-CREATE INDEX ASYNC IF NOT EXISTS training_deload_periods_owner_idx ON training_deload_periods (owner_id, starts_on);
-
 CREATE INDEX ASYNC IF NOT EXISTS training_deload_periods_sync_idx ON training_deload_periods (owner_id, updated_at, id);
 
 CREATE TABLE IF NOT EXISTS training_equipment_profiles (
@@ -106,8 +104,6 @@ CREATE TABLE IF NOT EXISTS training_pause_periods (
     CONSTRAINT training_pause_periods_reason_check CHECK (reason = ANY (ARRAY['TRAVEL'::text, 'ILLNESS'::text, 'OTHER'::text]))
 );
 
-CREATE INDEX ASYNC IF NOT EXISTS training_pause_periods_owner_idx ON training_pause_periods (owner_id, starts_on);
-
 CREATE INDEX ASYNC IF NOT EXISTS training_pause_periods_sync_idx ON training_pause_periods (owner_id, updated_at, id);
 
 CREATE TABLE IF NOT EXISTS training_sessions (
@@ -130,8 +126,6 @@ CREATE TABLE IF NOT EXISTS training_sessions (
 );
 
 CREATE UNIQUE INDEX ASYNC IF NOT EXISTS training_sessions_one_open ON training_sessions (owner_id) WHERE ((status = 'IN_PROGRESS'::text) AND (deleted_at IS NULL));
-
-CREATE INDEX ASYNC IF NOT EXISTS training_sessions_owner_idx ON training_sessions (owner_id, local_date);
 
 CREATE INDEX ASYNC IF NOT EXISTS training_sessions_sync_idx ON training_sessions (owner_id, updated_at, id);
 

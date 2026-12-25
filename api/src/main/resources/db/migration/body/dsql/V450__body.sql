@@ -49,8 +49,6 @@ CREATE TABLE IF NOT EXISTS body_phases (
 
 CREATE UNIQUE INDEX ASYNC IF NOT EXISTS body_phases_one_open ON body_phases (owner_id) WHERE ((ended_on IS NULL) AND (deleted_at IS NULL));
 
-CREATE INDEX ASYNC IF NOT EXISTS body_phases_owner_idx ON body_phases (owner_id, started_on);
-
 CREATE INDEX ASYNC IF NOT EXISTS body_phases_sync_idx ON body_phases (owner_id, updated_at, id);
 
 CREATE TABLE IF NOT EXISTS body_profile_settings (

@@ -2,16 +2,16 @@
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
 /**
- * Textos legales (Ley 1581 de 2012, Decreto 1377 de 2013, Ley 1480 de 2011 y Código Civil). Borradores: falta la revisión de una
- * persona abogada. Los términos son amplios donde protegen al equipo; la política dice lo que la ley pide, con los derechos y plazos por
+ * Textos legales (Ley 1581 de 2012, Decreto 1377 de 2013, Ley 1480 de 2011 y Código Civil). Falta la revisión de una
+ * persona abogada (REQ-CONSENT-8). Los términos son amplios donde protegen al equipo; la política dice lo que la ley pide, con los derechos y plazos por
  * remisión a ella, sin promesas de más. Nada niega un derecho: una cláusula así no tiene efecto (Ley 1480, arts. 42 y 43).
  */
-const draft = "Borrador en revisión legal. Versión 2026-12.";
+const version = "Versión 2026-12.";
 
 export const terms = {
   title: "Términos de uso",
   description: "Hicimos M.A.T.I.A.S. de buena fe para entrenar mejor. Estas son las reglas para usarla.",
-  draft, link: "Términos de uso",
+  version, link: "Términos de uso",
   sections: [
     { title: "Aceptación", body: ["Al usar la app, con o sin cuenta, aceptas estos términos. Si no estás de acuerdo, no la uses."] },
     { title: "Qué es", body: [
@@ -46,7 +46,7 @@ export const terms = {
       "Hasta donde la ley lo permite, el equipo de M.A.T.I.A.S. y quienes colaboran en ella no responden por lesiones, pérdida de datos, pérdidas económicas ni otros daños que vengan de usar o no poder usar la app, de decisiones de entrenamiento, de datos equivocados, de lo que hagan otras personas o de fallas fuera de su control.",
     ] },
     { title: "Propiedad", body: ["El nombre, el dibujo y los textos son de quienes los crearon. El código se usa según su licencia."] },
-    { title: "Cambios y ley", body: [
+    { id: "law", title: "Cambios y ley", body: [
       "Los cambios importantes se avisan en la app. Si una parte de estos términos no fuera válida, lo demás sigue vigente.",
       "Se aplica la ley de Colombia. Si algo no te funciona, escríbenos primero: queremos resolverlo directamente contigo.",
     ] },
@@ -56,7 +56,7 @@ export const terms = {
 export const privacy = {
   title: "Política de datos",
   description: "Pedimos lo justo para que la app funcione, y tú decides qué escribes.",
-  draft, link: "Política de datos",
+  version, link: "Política de datos",
   contactTitle: "Contacto",
   contact: "Para consultas, correcciones o para retirar tu autorización, escríbenos desde el correo de tu cuenta. Podemos pedirte que confirmes quién eres. Respondemos en los plazos de la ley.",
   copyEmail: "Copiar correo", emailCopied: "Listo, correo copiado",

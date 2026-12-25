@@ -10,7 +10,7 @@ import { hideEmail } from "@/lib/contact";
 const t = es.privacy;
 // Sin NEXT_PUBLIC a propósito: así Next nunca lo escribe tal cual en un script.
 const CONTACT = process.env.PRIVACY_CONTACT;
-// Mientras sea un borrador no se indexa ni va en el mapa del sitio.
+// Hasta la revisión legal no se indexa ni va en el mapa del sitio.
 export const metadata: Metadata = { title: t.title, description: t.description, robots: { index: false } };
 
 export default function PrivacyPage() {

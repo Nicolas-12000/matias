@@ -17,7 +17,7 @@ resource "aws_cloudwatch_log_group" "jobs" {
   retention_in_days = 7
 }
 
-# La llave se escribe a mano una vez (runbook): Terraform nunca la ve, ni queda en su estado.
+# La llave se escribe a mano una vez: Terraform nunca la ve, ni queda en su estado.
 locals {
   vapid_parameter = "/matias/vapid-private-key"
 }

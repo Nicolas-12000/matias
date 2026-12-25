@@ -1,6 +1,17 @@
 # Runbook
 
-Today the project runs locally. The AWS side is written, but nothing has been applied (see "Infrastructure with Terraform").
+How to run, test and understand the project on your own machine.
+
+## Where it runs
+
+| Part | Local | Production (not live yet) |
+| --- | --- | --- |
+| Web app | `localhost:3000` | AWS Amplify Hosting, static files only |
+| API and scheduled jobs | `localhost:8080` | AWS Lambda, in `us-east-1` |
+| Database | PostgreSQL | Aurora DSQL |
+| Accounts | Mock OIDC issuer | Amazon Cognito |
+
+Nothing is deployed yet. The reasons behind each service are in [ADR-002](adr/ADR-002-zero-cost-aws.md) and [ADR-015](adr/ADR-015-aws-runtime.md).
 
 ## Run everything locally (no AWS)
 1. `cp .env.example .env` and set the database password (never commit `.env`).
@@ -32,6 +43,7 @@ Today the project runs locally. The AWS side is written, but nothing has been ap
 | `MATIAS_ROLES_CLAIM` | Claim with the roles | `cognito:groups` |
 | `MATIAS_ALLOWED_ORIGIN` | Web origin for CORS (empty = no CORS) | empty |
 | `MATIAS_MIN_CLIENT_VERSION` | Oldest web version accepted (older gets 426) | `0.0.0` |
+| `MATIAS_VAPID_PUBLIC_KEY`, `MATIAS_VAPID_PRIVATE_KEY`, `MATIAS_VAPID_SUBJECT` | Web Push keys. Without a private key the API only logs the reminder (ADR-008) | empty |
 
 ## Operating notes
 - A blocked client (429 `TEMPORARILY_BLOCKED`) clears by itself; blocks live in `security_blocks`. To lift one early, delete its row.
@@ -70,46 +82,20 @@ On the device, with the same 5 years (37,560 sets, desktop Chromium at phone siz
 | KMS with AWS managed keys | 20,000 requests; a key of our own costs USD 1 a month | [pricing](https://aws.amazon.com/kms/pricing/) |
 | Amplify Basic | 1,000,000 requests and 100 GB; it pauses, it never charges | [pricing](https://aws.amazon.com/amplify/pricing/) |
 
-- Never turn on DSQL point-in-time recovery: it is off by default and its storage is [outside the free tier](https://aws.amazon.com/rds/aurora/dsql/pricing/).
-- Lambda keeps [100 units of concurrency unreserved](https://docs.aws.amazon.com/lambda/latest/dg/configuration-concurrency.html) and new accounts start with less, so reserving 5 may need a quota increase first (free).
-
-## Infrastructure with Terraform
-Nothing has been created in AWS. `infra/terraform/bootstrap` has the USD 0.01 budget alert and the role GitHub Actions uses to deploy; `infra/terraform/aws` has Cognito, DSQL, the two Lambda functions, the schedules and the shutdowns (ADR-015). The state goes to HCP Terraform (free), never to S3.
-
-- Check the files without an account or credentials: `terraform init -backend=false && terraform validate` in each folder.
-- The outputs `api_environment` and `web_environment` are the variables of the API and of the web build.
-
-### First deploy
-1. Apply `bootstrap` by hand, with `TF_CLOUD_ORGANIZATION`, `TF_WORKSPACE=matias-bootstrap`, `TF_VAR_account_id`, `TF_VAR_owner_email` and `TF_VAR_github_repository` (`owner/name`).
-2. In Service Quotas, check that the Lambda concurrency of the account allows reserving 5; ask for more if not.
-3. Write the VAPID private key to SSM Parameter Store as a `SecureString` named `/matias/vapid-private-key`.
-4. In GitHub, create the environment `production` with required approval, and set:
-   - variables: `TF_CLOUD_ORGANIZATION`, `AWS_ACCOUNT_ID`, `AWS_DEPLOY_ROLE_ARN`, `OWNER_NAME`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `AMPLIFY_APP` (empty until the site exists), and for the site `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_AUTH_URL`, `NEXT_PUBLIC_AUTH_CLIENT_ID`;
-   - secrets: `TF_API_TOKEN`, `OWNER_EMAIL`, `VAPID_SUBJECT`, `PRIVACY_CONTACT`.
-5. Run the `deploy` workflow from `main`, then confirm the subscription email from SNS.
-6. Check that the API is still on: creating the budget might send a test message to the shutdown topic.
-7. Confirm the metric names the guardian reads with `aws cloudwatch list-metrics` (`AWS/AuroraDSQL`, and `AWS/AmplifyGen3` once the site exists). The AWS page names the DSQL dimension both `ClusterId` and `ResourceId`; the code uses `ClusterId`. A metric without data counts as "could not be measured", never as zero: an email about it in the first hours after a deploy is normal, later it means a name changed.
-8. Run the `site-mode` workflow. The deploy role has no Amplify permissions yet; add them when the site is created.
-
-First real invitation: check that the email arrives, that `{username}` shows the email address, and the daily limit of the default sender in Service Quotas.
-
-### Turning the API on again
-After the burst alarm or the budget turns it off: find the cause, then set the reserved concurrency of `matias-api` to 5 and remove its tag `matias:off-by`. The guardian only turns it on by itself, on a new month, when a free tier turned it off.
-
-### Destroy
-`infra/scripts/destroy.sh <env> --confirm-users-exported` deletes everything, with a plan and a typed confirmation first. It needs `MATIAS_AWS_ACCOUNT_ID` and the `TF_VAR_*` of the stack, including `TF_VAR_api_package` pointing to a built ZIP. It has not been run against a real account.
-
-## Web Push keys
-
-Generate a VAPID pair once with `java infra/scripts/GenerateVapidKeys.java` and set `MATIAS_VAPID_PUBLIC_KEY`, `MATIAS_VAPID_PRIVATE_KEY` and `MATIAS_VAPID_SUBJECT` (a `mailto:` address you own) in the environment. The private key never goes in the repository. The web gets the public key through its build variables. Without a private key the API only logs the reminder (ADR-008).
-
 ## Quality and security gates
 
 - TDD: a failing test first, then the minimum code, then refactor. No domain code without its test.
-- Layers: engine (Vitest, fast-check), Java domain (JUnit), architecture (ArchUnit, Spring Modulith), persistence and API (Testcontainers PostgreSQL), permission matrix, OpenAPI contract, E2E (Playwright, offline and double tap), load (k6: 5 users plus an abusive client), nightly sync against real DSQL, and `EXPLAIN` and query-count tests so no query scans a growing table or runs inside a loop.
-- Gates in CI, one tool per question: SonarQube Cloud (quality gate, coverage of new code at least 80 %), mutation testing (PIT and Stryker, 80 % on the engine and 70 % on the Java domain), Semgrep with project rules, Trivy (dependencies, licenses, Terraform and compose), Gitleaks, OWASP ZAP and Schemathesis against the API, Lighthouse and axe on the web, OpenSSF Scorecard, CycloneDX SBOM per release, Dependabot weekly, Spotless, ESLint and Prettier.
+
+| When | What runs |
+| --- | --- |
+| Every pull request | API: unit, architecture (ArchUnit, Spring Modulith), contract, permission matrix, query plans and integration tests on PostgreSQL, plus Spotless. Web: ESLint, types, contract, unit and property tests, build, Stryker on the engine (at least 80 %) and Lighthouse. Security: Gitleaks, Trivy (dependencies, licenses, Terraform and compose) and Semgrep with project rules. Licence headers. SonarQube Cloud, when its token is set |
+| Every night | Security again, Schemathesis and OWASP ZAP against the API, and the k6 load test |
+| Every week | OpenSSF Scorecard and Dependabot |
+| Every release | CycloneDX SBOM |
+| By hand, before a pull request | Playwright and axe (`cd frontend && pnpm build:e2e && pnpm e2e`), and PIT on the Java domain (at least 70 %) |
+
 - Dropped as duplicates: OWASP Dependency-Check, CodeQL, Checkov, tfsec, `pnpm audit`.
-- Cognitive complexity at most 15 per Java method, ESLint `complexity` at most 10. Algorithms worse than O(n log n) on growing data are forbidden; no N+1.
+- Algorithms worse than O(n log n) on growing data are forbidden; no N+1.
 - A finding that cannot be fixed is documented with reason, approver and review date; never silenced silently.
 
 Every PR updates the contract, error codes and docs it touches.

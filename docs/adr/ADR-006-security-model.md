@@ -50,7 +50,7 @@ Health-related personal data (body weight, history) under Colombian Law 1581 of 
 
 ### Context
 
-Users need to change their password. The API only validates tokens (see above); handling passwords there would add a sensitive surface, new code to audit and a bypass of the provider's rules (strength, history, lockout). The web must not depend on a vendor SDK (ADR-008).
+Users need to change their password. The API only validates tokens (see above); handling passwords there would add a sensitive surface, new code to audit and a bypass of the provider's rules (strength, history, lockout). The web must not depend on a vendor SDK (ADR-004).
 
 ### Decision
 

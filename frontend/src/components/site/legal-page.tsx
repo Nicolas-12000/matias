@@ -7,12 +7,12 @@ import { siteWidth } from "./site-chrome";
 type Section = { id?: string; title: string; body: readonly string[]; action?: ReactNode };
 
 /** Un texto legal: el tema a la izquierda y lo que dice a la derecha. */
-export const LegalPage = ({ title, description, draft, sections }: { title: string; description: string; draft: string; sections: readonly Section[] }) => (
+export const LegalPage = ({ title, description, version, sections }: { title: string; description: string; version: string; sections: readonly Section[] }) => (
   <article className={`${siteWidth} flex flex-col gap-48 py-48 expanded:py-64`}>
     <div className="flex flex-col gap-16">
       <h1 className="text-display">{title}</h1>
       <p className="max-w-[52ch] text-title-2">{description}</p>
-      <p className="text-label font-normal text-text-muted">{draft}</p>
+      <p className="text-label font-normal text-text-muted">{version}</p>
     </div>
     <div className="flex flex-col">
       {sections.map((section) => (

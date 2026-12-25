@@ -6,7 +6,7 @@
 
 ## Context
 
-DSQL has an always-free tier (100,000 DPU and 1 GiB per month), IAM token authentication and optimistic concurrency. It has no sequences and limits some DDL. The database must stay replaceable (ADR-008).
+DSQL has an always-free tier (100,000 DPU and 1 GiB per month), IAM token authentication and optimistic concurrency. It has no sequences and limits some DDL. The database must stay replaceable (see «Portability» below).
 
 ## Decision
 
@@ -42,12 +42,12 @@ The free tier or the owner's plans may change. Moving provider must mean changin
 
 - No cloud SDK in `domain` or `application` (ArchUnit rule on `software.amazon.*`).
 - Configuration only through environment variables: no ARNs, names or regions in code.
-- Standard OIDC (configurable issuer and roles claim); the web uses a generic OIDC client with PKCE, not a vendor SDK.
+- Standard OIDC (configurable issuer and roles claim); the web signs in through an `AuthProvider` port with plain HTTPS calls, not a vendor SDK (ADR-013 replaced the generic OIDC client with PKCE planned here).
 - Ports for provider-specific things: `DatabaseCredentialsProvider`, `SecretProvider`, `Metrics`, and the `BlockStore` and `IdempotencyGate` implementations.
 - Scheduled work is a use case with two triggers: the scheduled Lambda in AWS, and `POST /internal/jobs/{jobName}` (shared secret) anywhere else.
 - Web Push is standard VAPID, not SNS or Pinpoint. Logs are JSON on stdout.
 - The web is a static export that deploys to Amplify, Vercel, Cloudflare Pages or S3 plus CDN; the API URL and issuer arrive as `NEXT_PUBLIC_*`.
-- `docker compose up` runs PostgreSQL, a mock OIDC issuer, the API and the web, without any AWS account. The E2E suite runs against it in CI.
+- `docker compose up` runs PostgreSQL, a mock OIDC issuer and the API, without any AWS account.
 
 ### Alternatives considered
 
@@ -57,4 +57,4 @@ The free tier or the owner's plans may change. Moving provider must mean changin
 
 - Some adapters exist twice (AWS and generic).
 - Java does not run natively on Vercel, so a move there splits web and API (ADR-003).
-- Today the compose file runs PostgreSQL, the OIDC mock and the API; the web service is not in it yet.
+- The web is not in the compose file: it runs with `pnpm dev`, and its E2E suite uses the production build with the network mocked.

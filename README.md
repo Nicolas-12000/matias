@@ -61,7 +61,7 @@ The [architecture page](docs/architecture.md) has the C4 diagrams, the sync sequ
 | Engine | Pure TypeScript, Vitest, fast-check |
 | API | Java, Spring Boot, Spring Modulith, Spring Security (JWT), `JdbcClient` (no ORM) |
 | Data | Aurora DSQL in production, PostgreSQL locally |
-| Auth | Amazon Cognito, standard OIDC with PKCE |
+| Auth | Amazon Cognito, standard OIDC tokens (JWT), rotating refresh token |
 | Tests | JUnit 5, ArchUnit, Testcontainers, Playwright, k6 |
 | Infra | Terraform, GitHub Actions (OIDC), Lambda, EventBridge Scheduler, Amplify Hosting |
 
@@ -90,20 +90,20 @@ API modules: `identity`, `catalog`, `routines`, `training`, `body`, `sync`, `not
 
 ## Getting started
 
-Requirements: Java 21, Node.js, pnpm.
+Requirements: Docker, Node.js and pnpm. To work on the API or run its tests, also Java 21.
 
 ```bash
-# API
-cd api
-./mvnw spring-boot:run
+# API, PostgreSQL and a test OIDC issuer (set a database password in .env first)
+cp .env.example .env
+docker compose up -d --build
 
-# Web
+# Web, at localhost:3000
 cd frontend
 pnpm install
 pnpm dev
 ```
 
-The whole stack runs locally with `docker compose up` (PostgreSQL, API and a test OIDC issuer), with no cloud account.
+No cloud account is needed. `pnpm dev` alone is enough to try the app without an account. Test accounts, tests and configuration are in the [runbook](docs/runbook.md).
 
 ## Notice for AI agents
 

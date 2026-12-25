@@ -62,7 +62,7 @@ resource "aws_lambda_permission" "shutdown" {
 # El uso normal no llega a 5 por minuto (AGENTS.md §10.5). Nunca prende sola.
 resource "aws_cloudwatch_metric_alarm" "burst" {
   alarm_name          = "matias-api-burst"
-  alarm_description   = "Turns the API off. Turn it on by hand (docs/runbook.md)."
+  alarm_description   = "Turns the API off. It never turns it on again by itself."
   namespace           = "AWS/Lambda"
   metric_name         = "Invocations"
   dimensions          = { FunctionName = aws_lambda_function.api.function_name }

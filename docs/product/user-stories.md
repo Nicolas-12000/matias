@@ -59,6 +59,10 @@ Format: *As a (who), I want (what), so that (why).* Each story lists acceptance 
 **US-17 Keep my body weight up to date.** As a lifter, I want a weekly reminder to weigh in, and my pull-ups and dips measured with the weight I had that day, so that my progression stays true when my body changes.
 - One tap to log it or to skip this week; I can turn the reminder off.
 
+**US-18 Show my progress.** As a lifter, I want an image of what I achieved that is ready for a story, so that I can share it without explaining it.
+
+**US-19 Hand over a report.** As a lifter, I want a clear PDF of my training, my body weight or my routine, so that my doctor or my coach can read it without the app.
+
 ## Admin
 
 **US-20 Maintain the catalog.** As an admin, I want to create, edit and archive global exercises, so that everyone starts from a good catalog.
@@ -80,13 +84,9 @@ Format: *As a (who), I want (what), so that (why).* Each story lists acceptance 
 
 ## Owner / operator
 
-**US-18 Show my progress.** As a lifter, I want an image of what I achieved that is ready for a story, so that I can share it without explaining it.
-
-**US-19 Hand over a report.** As a lifter, I want a clear PDF of my training, my body weight or my routine, so that my doctor or my coach can read it without the app.
-
 **US-42 Find who built it.** As someone who may want to hire the author, I want to reach a page with their work and a way to write to them when I search their name, so that I can contact them.
 
 **US-40 Never pay.** As the owner, I want the bill to be USD 0.00, so that the project costs nothing to keep alive.
 - The API shuts itself down before leaving any free tier. See ADR-002.
 
-**US-41 Run it locally.** As a developer, I want `docker compose up` to run API and web without an AWS account, so that I can work and test anywhere.
+**US-41 Run it locally.** As a developer, I want to run the API and the web without an AWS account, so that I can work and test anywhere.

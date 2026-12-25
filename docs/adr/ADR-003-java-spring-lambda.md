@@ -26,5 +26,5 @@ The project is also a senior-engineering portfolio piece. The API must run on La
 ## Consequences
 
 - Cold start must be measured with and without SnapStart and published in the README.
-- Java cannot run natively on Vercel; moving the web to Vercel means the API runs elsewhere as a container (ADR-008).
+- Java cannot run natively on Vercel; moving the web to Vercel means the API runs elsewhere as a container (ADR-004).
 - Changing the persistence approach requires a new ADR.

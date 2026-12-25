@@ -105,6 +105,24 @@ test("signing in syncs, and signing out leaves nothing on the device", async ({ 
   await expect.poll(() => page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name))).not.toContain(`matias-${USER_ID}`);
 });
 
+test("a deleted notice stays deleted after signing out and back in (REQ-NOTICE-3)", async ({ page }) => {
+  await fakeServers(page);
+  await signIn(page);
+  await expect(page).toHaveURL(/\/app$/);
+  const bell = page.getByRole("navigation").getByRole("button", { name: /^Avisos/ });
+  await bell.click();
+  await page.getByRole("dialog").getByRole("button", { name: /^Eliminar aviso/ }).click();
+  await expect(page.getByRole("dialog").getByText(es.app.notices.none)).toBeVisible();
+  await page.goto("/app/profile");
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: /^Cerrar sesión/ }).click();
+  await expect(page).toHaveURL(/\/app$/);
+  await signIn(page);
+  await expect(page).toHaveURL(/\/app$/);
+  await bell.click();
+  await expect(page.getByRole("dialog").getByText(es.app.notices.none)).toBeVisible();
+});
+
 test("the first sign-in asks for a password and for consent before letting anyone in", async ({ page }) => {
   const server = await fakeServers(page, { first: true, consented: false });
   await signIn(page, "temporary");

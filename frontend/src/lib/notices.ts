@@ -19,6 +19,7 @@ type Marks = Record<string, "read" | "gone">;
 
 const COACH_DAYS = 14;
 const KEY = "noticeMarks";
+const KEPT = 50;
 const readMarks = async (db: MatiasDatabase): Promise<Marks> => ((await db.meta.get(KEY))?.value as Marks | undefined) ?? {};
 
 /** Lo que está esperando ahora: se calcula, no se guarda (REQ-NOTICE-1). */
@@ -47,11 +48,10 @@ export async function loadNotices(db: MatiasDatabase, today = localDate()): Prom
   return found.filter((n) => marks[n.id] !== "gone").map((n) => ({ ...n, read: marks[n.id] === "read" }));
 }
 
-/** Leído o eliminado, solo en este dispositivo (REQ-NOTICE-3). Lo ya resuelto se olvida: la lista nunca crece. */
-export async function markNotices(db: MatiasDatabase, ids: string[], mark: "read" | "gone", today = localDate()): Promise<void> {
-  const alive = new Set((await causes(db, today)).map((n) => n.id));
+/** Leído o eliminado, solo en este dispositivo (REQ-NOTICE-3). Un aviso puede esconderse y volver, así que no se olvida por no estar a la vista. */
+export async function markNotices(db: MatiasDatabase, ids: string[], mark: "read" | "gone"): Promise<void> {
   await db.transaction("rw", db.meta, async () => {
-    const marks = { ...(await readMarks(db)), ...Object.fromEntries(ids.map((id) => [id, mark])) };
-    await db.meta.put({ key: KEY, value: Object.fromEntries(Object.entries(marks).filter(([id]) => alive.has(id))) });
+    const others = Object.entries(await readMarks(db)).filter(([id]) => !ids.includes(id));
+    await db.meta.put({ key: KEY, value: Object.fromEntries([...others, ...ids.map((id) => [id, mark])].slice(-KEPT)) });
   });
 }

@@ -47,5 +47,5 @@ export async function accountCounts(): Promise<Record<string, number>> {
 }
 export async function deleteAccount(): Promise<void> {
   await call("/v1/me", { accessToken: await token() }, { method: "DELETE" });
-  await signOut();
+  await signOut({ forget: true });
 }

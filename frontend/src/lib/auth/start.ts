@@ -5,6 +5,7 @@ import { adoptDemoData, databaseName, newId, type MatiasDatabase } from "@matias
 import Dexie from "dexie";
 import { getDb, openAccountDb, openDemo } from "@/lib/db";
 import { readReminder } from "@/lib/daily-reminder";
+import { keepChoices, restoreChoices } from "@/lib/device-choices";
 import { createSync } from "@/lib/sync";
 import { forgetAccount, readAccount, saveAccount } from "./account";
 import { forgetAthletes } from "./athlete";
@@ -42,6 +43,8 @@ export async function enter(tokens: Tokens, me: Me, email: string): Promise<bool
   await saveAccount({ userId: me.id, email, displayName: me.displayName ?? null, birthDate: me.birthDate ?? null, role: me.role, refreshToken: tokens.refreshToken });
   // Sin esto el navegador puede borrar la base si le falta espacio (AGENTS.md §7).
   await navigator.storage?.persist?.().catch(() => false);
+  // Perder una marca de leído no puede impedir entrar.
+  await openAccountDb(me.id).then(restoreChoices).catch(() => undefined);
   if (!(await Dexie.exists(databaseName(null)))) return false;
   const demo = await openDemo();
   const counts = await Promise.all(["routine", "workoutSession", "bodyWeightEntry", "gym"].map((name) => demo.table(name).count()));
@@ -60,7 +63,7 @@ export async function moveDemoData(): Promise<void> {
 }
 
 /** Borra lo de la cuenta de este dispositivo. Avisar al proveedor es lo ideal, pero sin red también se sale. */
-export async function signOut(): Promise<void> {
+export async function signOut({ forget = false } = {}): Promise<void> {
   current?.stop();
   const [account, db] = [await readAccount(), await getDb()];
   // Quien use después este dispositivo no debe recibir los avisos de otra persona.
@@ -68,6 +71,7 @@ export async function signOut(): Promise<void> {
   if (reminder) await turnOff(db, reminder).catch(() => undefined);
   await forgetAccount();
   await forgetAthletes();
+  if (!forget) await keepChoices(db).catch(() => undefined);
   await db.delete();
   if (account?.refreshToken) await provider.revoke(account.refreshToken).catch(() => undefined);
   openApp();

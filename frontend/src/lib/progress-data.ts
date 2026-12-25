@@ -358,3 +358,15 @@ export async function loadSession(db: MatiasDatabase, id: string): Promise<Sessi
     })),
   };
 }
+
+export type HeaviestBar = { exercise: string; weight: number; unit: WeightUnit; reps: number; date: string };
+
+/** La serie con barra más pesada del periodo. Solo barra: ahí los kilos son kilos, no el número de una máquina. */
+export async function loadHeaviestBar(db: MatiasDatabase, { today, range, part }: { today: string; range: Range; part: Group | null }): Promise<HeaviestBar | null> {
+  const sessions = new Map((await sessionsFrom(db, since(range, today))).map((s) => [s.id, s]));
+  const exercises = new Map((await db.table<ExerciseRow, string>("exercise").toArray()).filter((e) => e.equipmentType === "BARBELL" && (!part || groupOf(primaryOf(e)[0]!) === part)).map((e) => [e.id, e]));
+  const kilos = (s: SetRow) => toKg(s.weight, s.unit);
+  const best = (await workSets(db, [...sessions.values()])).filter((s) => exercises.has(s.exerciseId) && s.weight > 0 && (s.reps ?? 0) > 0)
+    .reduce<SetRow | null>((top, s) => (!top || kilos(s) > kilos(top) || (kilos(s) === kilos(top) && s.reps! > top.reps!) ? s : top), null);
+  return best && { exercise: exercises.get(best.exerciseId)!.name, weight: best.weight, unit: best.unit, reps: best.reps!, date: sessions.get(best.sessionId)!.localDate };
+}

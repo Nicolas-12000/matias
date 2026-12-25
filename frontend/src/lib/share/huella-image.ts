@@ -4,6 +4,7 @@
 import { colors } from "@matias/design-tokens";
 import { es, formatNumber } from "@matias/i18n";
 import { brandFonts, canvasOf, drawLine, MATIAS_RATIO, matiasImage, toBlob, wrap, type Fonts } from "./canvas";
+import { fingerprint } from "./fingerprint";
 import type { Art, Fact, Huella, HuellaKind } from "./huellas";
 
 export const STORY = { width: 1080, height: 1920 } as const;
@@ -13,6 +14,7 @@ const RIGHT = MARGIN + WIDTH;
 /** Instagram pone sus botones arriba y abajo: entre 230 y 1610 va todo lo que hay que leer. */
 const HEAD = 290;
 const ART = { y: 400, height: 440 };
+const PRINT = { y: 385, height: 590 };
 const VALUE = 1060;
 const FACTS = 1400;
 const FOOT = 1510;
@@ -23,7 +25,7 @@ type Look = { bg: string; text: string; muted: string };
 const NIGHT: Look = { bg: dark.bg, text: dark.text, muted: dark["text-muted"] };
 const BLUE: Look = { bg: light.data, text: light["accent-contrast"], muted: light["surface-2"] };
 const PAPER: Look = { bg: light.bg, text: light.text, muted: light["text-muted"] };
-const LOOKS: Record<HuellaKind, Look> = { ROUTINE: NIGHT, WEEKS: PAPER, STRENGTH: BLUE, LIFT: NIGHT, SETS: PAPER, BODY: BLUE };
+const LOOKS: Record<HuellaKind, Look> = { ROUTINE: NIGHT, PRINT: BLUE, WORKOUT: PAPER, BAR: NIGHT, WEEKS: PAPER, STRENGTH: BLUE, LIFT: NIGHT, SETS: PAPER, BODY: BLUE };
 
 const CROSSINGS = 48;
 const FILL_ALPHA = 0.14;
@@ -117,16 +119,65 @@ function drawBars(brush: Brush, { bars }: Extract<Art, { type: "bars" }>) {
   });
 }
 
-function drawWeek(brush: Brush, { days }: Extract<Art, { type: "week" }>, y: number) {
-  const { ctx, look } = brush;
-  const step = WIDTH / days.length;
-  days.forEach(({ letter, workout }, i) => {
-    const x = MARGIN + (i + 0.5) * step;
-    ctx.fillStyle = look.text; ctx.strokeStyle = look.text; ctx.lineWidth = 3;
-    if (workout) dot(ctx, x, y, 46);
-    else faint(brush, FAINT_ALPHA, () => { ctx.beginPath(); ctx.arc(x, y, 45, 0, 2 * Math.PI); ctx.stroke(); });
-    write(brush, letter, { size: 40, x, y: y + 14, align: "center", ...(workout ? { color: look.bg } : { muted: true }) });
+/** La semana entera, un día por línea. */
+function drawWeek(brush: Brush, { days }: Extract<Art, { type: "week" }>, top: number) {
+  const { ctx, look, fonts } = brush;
+  const row = 80;
+  days.forEach(({ letter, workout, text, count }, i) => {
+    const y = top + i * row;
+    ctx.fillStyle = look.text; ctx.strokeStyle = look.text; ctx.lineWidth = 2;
+    if (workout) dot(ctx, MARGIN + 28, y, 28);
+    else faint(brush, FAINT_ALPHA, () => { ctx.beginPath(); ctx.arc(MARGIN + 28, y, 27, 0, 2 * Math.PI); ctx.stroke(); });
+    write(brush, letter, { size: 30, x: MARGIN + 28, y: y + 10, align: "center", ...(workout ? { color: look.bg } : { muted: true }) });
+    ctx.font = `400 28px ${fonts.sans}`;
+    const room = WIDTH - 110 - ctx.measureText(count).width;
+    write(brush, text, { size: fit(brush, text, 38, room), x: MARGIN + 84, y: y + 13, muted: !workout });
+    write(brush, count, { size: 28, x: RIGHT, y: y + 11, font: "sans", muted: true, align: "right" });
   });
+}
+
+function drawPrint(brush: Brush, { marks }: Extract<Art, { type: "print" }>) {
+  const { ctx, look } = brush;
+  const steps = 240;
+  const rings = fingerprint(marks, steps);
+  const at = rings.map((ring) => ring.map((r, s) => ({ x: r * Math.cos((s / steps) * 2 * Math.PI), y: r * Math.sin((s / steps) * 2 * Math.PI) })));
+  // Se centra lo dibujado y no su origen: quien solo entrena pierna la vería pegada a un borde.
+  const [xs, ys] = [at.flat().map((p) => p.x), at.flat().map((p) => p.y)];
+  const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const [height, y0] = [PRINT.height, PRINT.y];
+  const scale = Math.min(WIDTH / (right - left), height / (bottom - top));
+  ctx.strokeStyle = look.text; ctx.lineJoin = "round";
+  at.forEach((ring, i) => {
+    ctx.beginPath();
+    ring.forEach((p, s) => { const [x, y] = [STORY.width / 2 + (p.x - (left + right) / 2) * scale, y0 + height / 2 + (p.y - (top + bottom) / 2) * scale]; if (s === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+    ctx.closePath();
+    // El último anillo, el de hoy, va más marcado.
+    ctx.lineWidth = i === rings.length - 1 ? 9 : 4.5;
+    ctx.stroke();
+  });
+}
+
+/** Alto de cada disco en la imagen, como en el gimnasio: del más grande al de 1,25. */
+const PLATE_SIZES = { KG: [[25, 400, 46], [20, 400, 40], [15, 340, 36], [10, 280, 32], [5, 220, 26], [2.5, 170, 22], [0, 130, 18]], LB: [[45, 400, 44], [35, 340, 38], [25, 290, 34], [10, 230, 28], [5, 180, 24], [0, 140, 18]] } as const;
+
+function drawBar(brush: Brush, { plates, unit }: Extract<Art, { type: "bar" }>) {
+  const { ctx, look } = brush;
+  const [cx, cy] = [STORY.width / 2, ART.y + ART.height / 2 + 10];
+  const sizes = plates.map((p) => PLATE_SIZES[unit].find(([from]) => p >= from)!);
+  const [collar, gap] = [190, 7];
+  // Con muchos discos se angostan antes que salirse de la barra.
+  const room = WIDTH / 2 - collar - 50;
+  const thin = Math.min(1, room / sizes.reduce((total, [, , width]) => total + width + gap, 0));
+  ctx.fillStyle = look.text;
+  const block = (x: number, width: number, height: number, radius: number) => { ctx.beginPath(); ctx.roundRect(x, cy - height / 2, width, height, radius); ctx.fill(); };
+  block(MARGIN, WIDTH, 14, 7);
+  for (const side of [-1, 1]) {
+    const place = (from: number, width: number, height: number, radius: number) => block(side === 1 ? cx + from : cx - from - width, width, height, radius);
+    place(collar - 22, 18, 56, 5);
+    let x = collar;
+    for (const [, height, width] of sizes) { place(x, width * thin, height, 9); x += (width + gap) * thin; }
+    place(x, 26, 40, 6);
+  }
 }
 
 function drawFacts(brush: Brush, facts: Fact[]) {
@@ -149,35 +200,41 @@ function draw(huella: Huella, fonts: Fonts, matias: HTMLImageElement): HTMLCanva
   faint(brush, FAINT_ALPHA, () => { ctx.strokeStyle = look.text; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(FRAME, FRAME, STORY.width - 2 * FRAME, STORY.height - 2 * FRAME, 28); ctx.stroke(); });
 
   // La de la rutina lleva el nombre que le puso la persona.
-  const heading = huella.art.type === "week" ? huella.phrase : es.share.huellas.names[huella.kind];
+  const heading = huella.kind === "ROUTINE" ? huella.phrase : es.share.huellas.names[huella.kind];
   write(brush, heading, { size: fit(brush, heading, 44, WIDTH - 400), x: MARGIN, y: HEAD });
   write(brush, huella.period, { size: 30, x: RIGHT, y: HEAD, font: "sans", muted: true, align: "right" });
   drawBraid(brush, huella.crossings, HEAD + 50);
   const { art } = huella;
 
   if (art.type === "week") {
-    // Matías en grande y una frase que no explica quién es: esa pregunta es la que abre la conversación.
-    const face = 480;
-    ctx.drawImage(matias, (STORY.width - face * MATIAS_RATIO) / 2, 385, face * MATIAS_RATIO, face);
-    ctx.font = `500 124px ${fonts.serif}`;
-    wrap(ctx, huella.value, 700).forEach((line, i) => write(brush, line, { size: 124, x: STORY.width / 2, y: 1000 + i * 126, align: "center" }));
-    drawWeek(brush, art, 1255);
+    // Matías y una frase que no explica quién es: esa pregunta es la que abre la conversación.
+    const face = 330;
+    ctx.drawImage(matias, (STORY.width - face * MATIAS_RATIO) / 2, 375, face * MATIAS_RATIO, face);
+    ctx.font = `500 108px ${fonts.serif}`;
+    wrap(ctx, huella.value, 640).forEach((line, i) => write(brush, line, { size: 108, x: STORY.width / 2, y: 815 + i * 108, align: "center" }));
+    drawWeek(brush, art, 1010);
+    write(brush, es.app.name, { size: 44, x: STORY.width / 2, y: 1605, align: "center" });
+    return ctx.canvas;
+  }
+  if (art.type === "print") {
+    // El dibujo manda: la cifra acompaña.
+    drawPrint(brush, art);
+    write(brush, huella.value, { size: fit(brush, huella.value, 150, WIDTH), x: MARGIN - 4, y: PRINT.y + PRINT.height + 160 });
   } else {
-    if (art.type === "line") drawTrend(brush, art);
+    if (art.type === "bar") drawBar(brush, art);
+    else if (art.type === "line") drawTrend(brush, art);
     else if (art.type === "calendar") drawCalendar(brush, art);
     else drawBars(brush, art);
     write(brush, huella.value, { size: fit(brush, huella.value, 230, WIDTH), x: MARGIN - 6, y: VALUE });
-    ctx.font = `500 58px ${fonts.serif}`;
-    let y = VALUE + 122;
-    for (const line of wrap(ctx, huella.phrase, WIDTH)) { write(brush, line, { size: 58, x: MARGIN, y }); y += 68; }
-    if (huella.note) write(brush, huella.note, { size: 28, x: MARGIN, y: y - 14, font: "sans", muted: true });
   }
+  const print = art.type === "print";
+  const size = print ? 48 : 58;
+  ctx.font = `500 ${size}px ${fonts.serif}`;
+  let y = print ? PRINT.y + PRINT.height + 238 : VALUE + 122;
+  for (const line of wrap(ctx, huella.phrase, WIDTH)) { write(brush, line, { size, x: MARGIN, y }); y += size + 10; }
+  if (huella.note) write(brush, huella.note, { size: 28, x: MARGIN, y: y - 14, font: "sans", muted: true });
   drawFacts(brush, huella.facts);
 
-  if (art.type === "week") {
-    write(brush, es.app.name, { size: 48, x: STORY.width / 2, y: FOOT + 60, align: "center" });
-    return ctx.canvas;
-  }
   // La firma: quién lleva la cuenta, sin decir qué es ni invitar a nadie.
   const face = 96;
   ctx.drawImage(matias, MARGIN, FOOT, face * MATIAS_RATIO, face);

@@ -3,11 +3,11 @@
 
 "use client";
 
-import { FilePdf } from "@phosphor-icons/react/dist/ssr/FilePdf";
+import { ShareNetwork } from "@phosphor-icons/react/dist/ssr/ShareNetwork";
 import { es, interpolate } from "@matias/i18n";
 import type { PlannedRow, WorkoutExercise } from "@matias/local-db";
 import { useContext, useState } from "react";
-import { RoutinePdfSheet } from "@/components/share-sheets";
+import { RoutineShareSheet } from "@/components/share-sheets";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
 import { Link } from "@/components/ui/link";
@@ -59,7 +59,7 @@ export function Editor({ routine, onCreate }: { routine: RoutineView; onCreate?:
   const getDb = useGetDb();
   const athlete = useContext(AthleteDb) !== null;
   const [browsing, setBrowsing] = useState(false);
-  const [exporting, setExporting] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const { account } = useSyncState();
   const { days } = routine;
   const today = localDate();
@@ -84,7 +84,7 @@ export function Editor({ routine, onCreate }: { routine: RoutineView; onCreate?:
         {!athlete && <Button variant="secondary" onClick={() => setBrowsing(true)}>{t.mine.open}</Button>}
         {!athlete && <Link href="/app/exercises" className="outlined inline-flex min-h-touch items-center rounded-card border border-border px-16 text-label">{t.library}</Link>}
         {!athlete && account && <Link href="/app/routines/community" className="outlined inline-flex min-h-touch items-center rounded-card border border-border px-16 text-label">{t.mine.community}</Link>}
-        {!athlete && <Button variant="secondary" aria-haspopup="dialog" aria-label={es.share.routine.actionLabel} onClick={() => setExporting(true)}><FilePdf size={16} aria-hidden />{es.share.routine.action}</Button>}
+        {!athlete && <Button variant="secondary" aria-haspopup="dialog" aria-label={es.share.routine.actionLabel} onClick={() => setSharing(true)}><ShareNetwork size={16} aria-hidden />{es.share.routine.action}</Button>}
       </div>
       </div>
       {browsing && onCreate && (
@@ -92,7 +92,7 @@ export function Editor({ routine, onCreate }: { routine: RoutineView; onCreate?:
           <MyRoutines onCreate={onCreate} />
         </Sheet>
       )}
-      {exporting && <RoutinePdfSheet onClose={() => setExporting(false)} />}
+      {sharing && <RoutineShareSheet onClose={() => setSharing(false)} />}
       {!athlete && <LastChange />}
       <WeekStrip days={days} selected={day.id} onSelect={setSelected} />
       <WeekBoard days={shown} selected={day.id} onSelect={setSelected} />

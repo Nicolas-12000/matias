@@ -12,7 +12,7 @@ const link = (title: string, path: string, about: string) => `- [${title}](${SIT
 /** Resumen para asistentes, hecho con los mismos textos del sitio: no puede prometer otra cosa (REQ-SITE-3). */
 const SUMMARY = [
   `# ${es.app.name}`, `> ${es.app.description}`, t.hero.body, t.invite,
-  `## ${t.llms.does}`, [t.progression, t.warmup, t.week, t.progress, ...t.more.points].map((p) => `- ${p.title}: ${p.body}`).join("\n"),
+  `## ${t.llms.does}`, [t.progression, t.warmup, t.week, t.progress, t.huellas, ...t.more.points].map((p) => `- ${p.title}: ${p.body}`).join("\n"),
   `## ${t.guides.title}`, es.guides.items.map((g) => link(g.title, `/guides/${g.slug}`, g.description)).join("\n"),
   `## ${t.faq.title}`, t.faq.items.map((x) => `- ${x.q} ${x.a}`).join("\n"),
   `## ${t.llms.author}`, link(es.about.author, "/about", t.llms.authorBody),

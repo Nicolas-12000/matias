@@ -41,11 +41,14 @@ async function download(page: Page, extension: string) {
   return readFile(path);
 }
 
-test("the routine leaves as a PDF without any request to a server (REQ-SHARE-5)", async ({ page }) => {
+test("the routine leaves as an image or a PDF without any request to a server (REQ-SHARE-5, REQ-SHARE-8)", async ({ page }) => {
   await createRoutineWithBench(page);
   const outside: string[] = [];
   page.on("request", (request) => { if (/^https?:/.test(request.url()) && !request.url().startsWith("http://127.0.0.1")) outside.push(request.url()); });
   await page.getByRole("button", { name: t.routine.actionLabel }).click();
+  await expect(page.getByRole("img", { name: t.routine.imageAlt })).toBeVisible();
+  expect((await download(page, "png")).length).toBeGreaterThan(10_000);
+  await page.getByRole("dialog").getByText(t.routine.pdf, { exact: true }).click();
   await expect(page.getByRole("img", { name: t.pdf.preview })).toBeVisible();
   const pdf = await download(page, "pdf");
   expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
@@ -70,16 +73,16 @@ test("the report carries only the chosen parts, and never none (REQ-SHARE-6)", a
   expect(textOf(await download(page, "pdf"))).not.toContain("Rutina actual");
 });
 
-test("Huellas start with the routine, follow the filters of Progreso and are downloaded (REQ-SHARE-2)", async ({ page }) => {
+test("Huellas start with the first workout, follow the filters of Progreso and are downloaded (REQ-SHARE-2)", async ({ page }) => {
   await createRoutineWithBench(page);
+  await seedLastWeek(page, [[70, 10], [70, 9], [70, 9]], 3);
   await page.goto("/app/progress?range=6m&part=CHEST");
   await page.getByRole("button", { name: t.huellas.action }).click();
-  await expect(page.getByRole("dialog").getByRole("img", { name: new RegExp(t.huellas.routine) })).toBeVisible();
+  await expect(page.getByRole("dialog").getByRole("img", { name: /Mi mejor serie: 70 kg × 10/ })).toBeVisible();
   await expect(page.getByText(/6 meses, pecho/)).toBeVisible();
   await page.keyboard.press("Escape");
   await seedLastWeek(page, [[60, 10], [60, 9], [60, 8]], 26);
   await seedLastWeek(page, [[65, 10], [65, 9], [65, 9]], 12);
-  await seedLastWeek(page, [[70, 10], [70, 9], [70, 9]], 3);
   await page.reload();
   await page.getByRole("button", { name: t.huellas.action }).click();
   const options = page.getByRole("group", { name: t.huellas.pick }).getByRole("button");

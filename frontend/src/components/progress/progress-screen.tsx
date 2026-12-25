@@ -54,11 +54,8 @@ export function ProgressScreen() {
         {heading}
         <EmptyState title={t.empty.title} body={t.empty.body}>
           <Link href="/app" className="braided inline-flex min-h-touch items-center rounded-card bg-accent px-24 text-label text-accent-contrast">{t.empty.action}</Link>
-          {/* La de la rutina no necesita ningún entreno: se puede presumir desde el primer día. */}
-          <Button variant="secondary" aria-haspopup="dialog" onClick={() => setSharing("huellas")}><PawPrint size={16} aria-hidden />{es.share.huellas.action}</Button>
         </EmptyState>
         <BodyPanel body={body} today={today} />
-        {sharing === "huellas" && <HuellasSheet range={range} onClose={() => setSharing(null)} />}
       </div>
     );
   }

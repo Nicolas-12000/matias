@@ -10,8 +10,8 @@ export const changelog = {
       date: "2026-12-25",
       title: "Para compartir, si quieres",
       changes: [
-        "Tus Huellas: imágenes listas para tus historias con tu rutina, tu constancia, tu fuerza o tu peso. Están en Progreso, siguen sus filtros y solo salen si tú las compartes.",
-        "Descarga tu rutina en un PDF para imprimirla o mandársela a alguien.",
+        "Tus Huellas: imágenes listas para tus historias con tu último entreno, tu constancia, tu fuerza o un dibujo hecho con tus series que nadie más tiene. Están en Progreso, siguen sus filtros y solo salen si tú las compartes.",
+        "Comparte tu rutina desde Rutinas: como imagen para tus historias o en un PDF para imprimirla.",
         "Un informe en PDF para tu médico o tu entrenador, y tú eliges qué lleva.",
         "Las rutinas de la comunidad quedan a un toque desde tu rutina, cuando entras con tu cuenta.",
       ],

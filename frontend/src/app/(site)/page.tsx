@@ -10,6 +10,7 @@ import { InstallButton } from "@/components/install-button";
 import { Emblem } from "@/components/ui/matias";
 import { GuideList } from "@/components/site/guide-list";
 import { JsonLd } from "@/components/site/json-ld";
+import { HuellaDemo } from "@/components/site/huella-demo";
 import { HeroDemo } from "@/components/site/hero-demo";
 import { ProgressionDemo } from "@/components/site/progression-demo";
 import { ProgressDemo } from "@/components/site/progress-demo";
@@ -59,6 +60,7 @@ function Home() {
             <Copy centered title={t.progress.title} body={t.progress.body} />
             <ProgressDemo />
           </section>
+          <Feature copy={<Copy title={t.huellas.title} body={t.huellas.body} />}><HuellaDemo /></Feature>
 
           <section className="flex flex-col gap-32">
             <h2 className="text-title-1 expanded:text-center expanded:text-display">{t.more.title}</h2>

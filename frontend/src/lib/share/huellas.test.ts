@@ -3,23 +3,23 @@
 
 import { describe, expect, it } from "vitest";
 import type { OverviewRow } from "../progress-data";
-import { huellasFrom } from "./huellas";
+import { huellasFrom, routineHuella } from "./huellas";
 
 const row = (name: string, points: Array<[string, number]>, unit: OverviewRow["unit"] = "KG"): OverviewRow => ({
   id: name, name, group: "CHEST", muscle: "CHEST", unit, points: points.map(([date, value]) => ({ date, value })), days: points.map(([date]) => ({ date, value: 4 })),
 });
-const nothing: Parameters<typeof huellasFrom>[0] = { today: "2026-12-01", part: null, calendar: null, routine: null, streak: 0, sessions: 0, sets: 0, rows: [], body: [] };
+const nothing: Parameters<typeof huellasFrom>[0] = { today: "2026-12-01", part: null, calendar: null, last: null, bar: null, streak: 0, sessions: 0, sets: 0, rows: [], body: [] };
 const kinds = (input: Partial<typeof nothing>) => huellasFrom({ ...nothing, ...input }).map((h) => h.kind);
 
 describe("Huellas (REQ-SHARE)", () => {
   it("has nothing to show on the first day, and never invents it", () => {
     expect(huellasFrom(nothing)).toEqual([]);
     expect(kinds({ streak: 1, sessions: 1, sets: 9, rows: [row("Press", [["2026-12-01", 60]])] })).toEqual([]);
-    expect(kinds({ sessions: 2, rows: [row("Press", [["2026-12-01", 60], ["2026-12-04", 70]])] })).toEqual([]);
+    expect(kinds({ sessions: 2, rows: [row("Press", [["2026-12-01", 60], ["2026-12-04", 70]])] })).toEqual(["PRINT"]);
   });
 
   it("counts the period from the data, not from the filter", () => {
-    const [strength, lift] = huellasFrom({ ...nothing, sessions: 6, rows: [row("Press", [["2026-11-02", 80], ["2026-11-30", 90]]), row("Remo", [["2026-11-02", 50], ["2026-11-30", 52]])] });
+    const [, strength, lift] = huellasFrom({ ...nothing, sessions: 6, rows: [row("Press", [["2026-11-02", 80], ["2026-11-30", 90]]), row("Remo", [["2026-11-02", 50], ["2026-11-30", 52]])] });
     expect(strength).toMatchObject({ kind: "STRENGTH", phrase: "más fuerte que hace 4 semanas" });
     expect(lift).toMatchObject({ kind: "LIFT", value: "+10 kg", phrase: "más en press que hace 4 semanas", note: "Máximo estimado", crossings: 6 });
   });
@@ -34,14 +34,28 @@ describe("Huellas (REQ-SHARE)", () => {
     expect(huellasFrom({ ...nothing, body: body(82) })[0]).toMatchObject({ value: "+2 kg", phrase: "en 4 semanas, a mi ritmo" });
   });
 
-  it("shows the week of the routine from the first day, with nothing lifted yet", () => {
-    const item = { plan: { sets: 3 } };
-    const day = (dayOfWeek: number, kind: string, items: unknown[] = []) => ({ dayOfWeek, kind, items });
-    const routine = { name: "Torso y pierna", days: [day(1, "WORKOUT", [item, item]), day(2, "REST"), day(4, "WORKOUT", [item])] } as unknown as Parameters<typeof huellasFrom>[0]["routine"];
-    const [huella] = huellasFrom({ ...nothing, routine });
-    expect(huella).toMatchObject({ kind: "ROUTINE", value: "Yo entreno con Matías", facts: [{ value: "2" }, { value: "3" }, { value: "9" }] });
-    expect(huella!.art).toMatchObject({ days: [{ workout: true }, { workout: false }, { workout: false }, { workout: true }, { workout: false }, { workout: false }, { workout: false }] });
-    expect(huellasFrom({ ...nothing, routine: { ...routine!, days: [] } })).toEqual([]);
+  it("has the last workout and the loaded bar from the first day, and the fingerprint from the second", () => {
+    const marks = [{ group: "CHEST", exercise: "Press" }, { group: "CHEST", exercise: "Press" }] as const;
+    const first = { ...nothing, sessions: 1, sets: 2, rows: [row("Press", [["2026-12-01", 80]])], last: { title: "Torso", date: "2026-12-01", minutes: 40, marks: [...marks], best: { exercise: "Press de banca", weight: 60, unit: "KG" as const, reps: 10 } }, bar: { exercise: "Press de banca", weight: 72.5, unit: "KG" as const, reps: 8, date: "2026-12-01" } };
+    const [workout, bar, ...rest] = huellasFrom(first);
+    expect(workout).toMatchObject({ kind: "WORKOUT", value: "Torso", phrase: "Mi mejor serie: 60 kg × 10 en press de banca", facts: [{ value: "2" }, { value: "40" }] });
+    // Sin nombre de día, la cifra grande ya son las series y no se repiten abajo.
+    expect(huellasFrom({ ...first, last: { ...first.last, title: null } })[0]).toMatchObject({ value: "2 series", facts: [{ value: "40" }] });
+    expect(bar).toMatchObject({ kind: "BAR", value: "72,5 kg", art: { plates: [25, 1.25] } });
+    expect(rest).toEqual([]);
+    expect(huellasFrom({ ...first, sessions: 2 })[0]).toMatchObject({ kind: "PRINT", value: "2" });
+    // Un peso que no se arma con discos típicos no se dibuja mal: no se dibuja.
+    expect(huellasFrom({ ...first, bar: { ...first.bar, weight: 61 } }).map((h) => h.kind)).toEqual(["WORKOUT"]);
+  });
+
+  it("shows the whole week of the routine, with nothing lifted yet (REQ-SHARE-8)", () => {
+    const item = { exercise: { muscles: [{ muscle: "CHEST", role: "PRIMARY" }] } };
+    const day = (dayOfWeek: number, kind: string, title: string | null, items: unknown[] = []) => ({ dayOfWeek, kind, title, items });
+    const routine = { name: "Fuerza", days: [day(1, "WORKOUT", "Torso", [item, item]), day(2, "REST", null), day(4, "WORKOUT", null, [item])] } as unknown as Parameters<typeof routineHuella>[0];
+    const huella = routineHuella(routine, "2026-12-01")!;
+    expect(huella).toMatchObject({ value: "Yo entreno con Matías", phrase: "Fuerza" });
+    expect(huella.art).toMatchObject({ days: [{ workout: true, text: "Torso", count: "2 ejercicios" }, { workout: false, text: "Descanso" }, { workout: false }, { workout: true, text: "Pecho", count: "1 ejercicio" }, {}, {}, {}] });
+    expect(routineHuella({ ...routine, days: [] }, "2026-12-01")).toBeNull();
   });
 
   it("follows the chosen body part, and compares its exercises", () => {

@@ -8,6 +8,7 @@ import { ShareNetwork } from "@phosphor-icons/react/dist/ssr/ShareNetwork";
 import { es, interpolate } from "@matias/i18n";
 import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { Segmented } from "@/components/ui/choice";
 import { Sheet } from "@/components/ui/sheet";
 import { getDb } from "@/lib/db";
 import { GROUP_NAMES } from "@/lib/exercise-data";
@@ -83,10 +84,10 @@ export function HuellasSheet({ range, onClose }: { range: Range; onClose: () => 
         <>
           <Preview image={shown.file} alt={interpolate(h.alt, { value: shown.huella.value, phrase: shown.huella.phrase })} className="mx-auto h-[44dvh] rounded-card border border-border" />
           {made.length > 1 && (
-            <div role="group" aria-label={h.pick} className="flex justify-center gap-4">
+            <div role="group" aria-label={h.pick} className="mx-auto flex max-w-full gap-4 overflow-x-auto">
               {made.map(({ huella, file }, i) => (
-                <button key={huella.kind} type="button" aria-pressed={i === picked} aria-label={h.names[huella.kind]} onClick={() => setPicked(i)} className={`rounded-field border p-4 ${i === picked ? "border-accent" : "border-transparent"}`}>
-                  <Preview image={file} alt="" className="h-64 rounded-field" />
+                <button key={huella.kind} type="button" aria-pressed={i === picked} aria-label={h.names[huella.kind]} onClick={() => setPicked(i)} className={`shrink-0 rounded-field border p-4 ${i === picked ? "border-accent" : "border-transparent"}`}>
+                  <Preview image={file} alt="" className="h-64 w-auto max-w-none rounded-field" />
                 </button>
               ))}
             </div>
@@ -99,7 +100,7 @@ export function HuellasSheet({ range, onClose }: { range: Range; onClose: () => 
   );
 }
 
-function DocumentSheet({ title, help, make, onClose, children }: { title: string; help: string; make: () => Promise<Made | null>; onClose: () => void; children?: ReactNode }) {
+function DocumentSheet({ title, help, alt = t.pdf.preview, make, onClose, children }: { title: string; help: string; alt?: string; make: () => Promise<Made | null>; onClose: () => void; children?: ReactNode }) {
   // `from` dice de qué pedido salió: al cambiar lo que se incluye, el anterior deja de servir.
   const [result, setResult] = useState<{ from: () => Promise<Made | null>; made: Made | null } | null>(null);
   useEffect(() => {
@@ -114,16 +115,34 @@ function DocumentSheet({ title, help, make, onClose, children }: { title: string
       {children}
       {/* La hoja anterior se queda mientras llega la nueva, para que nada salte. */}
       {!result && <div className="h-[40dvh]" />}
-      {result?.made && <Preview image={result.made.preview} alt={t.pdf.preview} className={`mx-auto h-[40dvh] rounded-field border border-border ${current ? "" : "opacity-50"}`} />}
+      {result?.made && <Preview image={result.made.preview} alt={alt} className={`mx-auto h-[40dvh] rounded-field border border-border ${current ? "" : "opacity-50"}`} />}
       {current?.made ? <FileActions file={current.made.file} /> : <Status failed={current !== null} />}
     </Sheet>
   );
 }
 
-export function RoutinePdfSheet({ onClose }: { onClose: () => void }) {
+async function makeRoutineImage(): Promise<Made | null> {
+  const [{ routineHuella }, { drawHuellas }, { loadRoutine }, db] = await Promise.all([import("@/lib/share/huellas"), import("@/lib/share/huella-image"), import("@/lib/routine-data"), getDb()]);
+  const routine = await loadRoutine(db);
+  const huella = routine && routineHuella(routine, localDate());
+  const [file] = huella ? await drawHuellas([huella]) : [];
+  return file ? { file, preview: file } : null;
+}
+
+type Format = "image" | "pdf";
+const FORMATS: ReadonlyArray<{ value: Format; label: string }> = [{ value: "image", label: t.routine.image }, { value: "pdf", label: t.routine.pdf }];
+
+/** La rutina, como imagen para presumirla o como PDF para usarla (REQ-SHARE-8). */
+export function RoutineShareSheet({ onClose }: { onClose: () => void }) {
   const author = useSyncState().account?.displayName ?? null;
-  const [make] = useState(() => async () => (await import("@/lib/share/documents")).routinePdf(await getDb(), author));
-  return <DocumentSheet title={t.routine.title} help={t.routine.help} make={make} onClose={onClose} />;
+  const [format, setFormat] = useState<Format>("image");
+  const [makePdf] = useState(() => async () => (await import("@/lib/share/documents")).routinePdf(await getDb(), author));
+  const image = format === "image";
+  return (
+    <DocumentSheet title={t.routine.title} help={image ? t.routine.imageHelp : t.routine.help} alt={image ? t.routine.imageAlt : undefined} make={image ? makeRoutineImage : makePdf} onClose={onClose}>
+      <Segmented label={t.routine.as} options={FORMATS} value={format} onChange={setFormat} />
+    </DocumentSheet>
+  );
 }
 
 const PARTS = Object.keys(t.report.parts) as Part[];

@@ -32,6 +32,7 @@ function AboutPage() {
         <h2 className="sr-only">{t.contact}</h2>
         <div className="flex flex-wrap items-center gap-12">
           {CONTACT && <ContactEmail hidden={hideEmail(CONTACT)} />}
+          <a href={PROJECT_LINKS.linkedin} rel="me" className={outlined}>{t.linkedin}</a>
           <a href={PROJECT_LINKS.author} rel="me" className={outlined}>{t.github}</a>
           <a href={PROJECT_LINKS.repo} className={outlined}>{es.about.repo}</a>
         </div>

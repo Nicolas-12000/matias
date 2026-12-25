@@ -164,8 +164,6 @@ CREATE TABLE IF NOT EXISTS training_set_entries (
     CONSTRAINT training_set_entries_weight_check CHECK (weight >= 0::numeric)
 );
 
-CREATE INDEX ASYNC IF NOT EXISTS training_set_entries_history_idx ON training_set_entries (owner_id, exercise_id, performed_at);
-
 CREATE UNIQUE INDEX ASYNC IF NOT EXISTS training_set_entries_natural_key ON training_set_entries (session_id, exercise_id, is_warmup, set_number, COALESCE(side, ''::text)) WHERE (deleted_at IS NULL);
 
 CREATE INDEX ASYNC IF NOT EXISTS training_set_entries_session_idx ON training_set_entries (session_id);

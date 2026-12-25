@@ -39,7 +39,7 @@ Today the project runs locally. The AWS side is written, but nothing has been ap
 
 ## Data growth
 
-Measured on PostgreSQL 17 with the real migrations (3 tables, indexes included): 5 users x 5 years at the heaviest assumed use (6 sessions a week, 20 sets each) is 156,400 set entries.
+Measured on PostgreSQL with the real migrations (3 tables, indexes included): 5 users x 5 years at the heaviest assumed use (6 sessions a week, 20 sets each) is 156,400 set entries.
 
 | Table | Size | Bytes per row |
 | --- | --- | --- |

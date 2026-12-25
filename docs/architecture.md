@@ -38,7 +38,7 @@ flowchart LR
   end
   subgraph aws["AWS, inside the always-free tiers"]
     hosting["<b>Amplify Hosting</b><br/>Static files only"]
-    api["<b>matias-api</b><br/>Lambda, Java 21, SnapStart"]
+    api["<b>matias-api</b><br/>Lambda, Java, SnapStart"]
     jobs["<b>matias-jobs</b><br/>Lambda, same JAR, no public address"]
     dsql[("<b>Aurora DSQL</b><br/>PostgreSQL-compatible")]
     cognito["<b>Cognito</b><br/>User pool"]

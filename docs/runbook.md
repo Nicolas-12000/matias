@@ -1,6 +1,6 @@
 # Runbook
 
-What exists today is the local environment. The AWS side (Terraform, Lambda, guardian) is not built yet.
+Today the project runs locally. The AWS side is written, but nothing has been applied (see "Infrastructure with Terraform").
 
 ## Run everything locally (no AWS)
 1. `cp .env.example .env` and set the database password (never commit `.env`).

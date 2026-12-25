@@ -1,0 +1,30 @@
+# Solo en AWS (ADR-015). Lo demás es igual que en local.
+spring:
+  # En Lambda sí hace falta: no hay puerto, las peticiones llegan como eventos.
+  autoconfigure:
+    exclude: []
+  main:
+    banner-mode: "off"
+  jackson:
+    # Afterburner llega con el adaptador y no puede leer nuestras clases: solo llena el log.
+    find-and-add-modules: false
+  flyway:
+    # Las tablas las cambia la publicación, con otro permiso.
+    enabled: false
+  datasource:
+    # El conector pide a IAM un permiso temporal en cada conexión: no hay contraseña.
+    driver-class-name: software.amazon.dsql.jdbc.DSQLConnector
+    password: ""
+    hikari:
+      # Nada se conecta al arrancar: una conexión guardada en la foto de SnapStart despertaría muerta.
+      minimum-idle: 0
+      initialization-fail-timeout: -1
+      # DSQL corta a los 60 minutos.
+      max-lifetime: 3300000
+logging:
+  level:
+    # Su línea por petición repite la nuestra y trae la IP a la vista.
+    "[com.amazonaws.serverless]": warn
+  structured:
+    format:
+      console: ecs

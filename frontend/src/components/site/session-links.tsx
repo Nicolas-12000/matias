@@ -37,12 +37,12 @@ export function SignInLink({ className }: { className: string }) {
   return (
     <>
       {/* Sigue siendo un enlace: abrirlo en otra pestaña o sin JavaScript va directo a la pantalla. */}
-      <Link href="/app/sign-in" className={`${className} ${signedIn === undefined ? "invisible" : ""}`} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); setAsking(true); }}>{es.account.signIn}</Link>
+      <Link href="/app/sign-in" className={`${className} ${signedIn === undefined ? "invisible" : ""}`} onClick={(e) => { if (RESERVED || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); setAsking(true); }}>{es.account.signIn}</Link>
       {asking && (
         <Sheet title={t.gate.title} onClose={() => setAsking(false)}>
           <p className="text-body text-text-muted">{t.gate.body}</p>
-          <Link href="/app/sign-in" className={primary}>{es.account.signIn}</Link>
-          {!RESERVED && <Link href="/app" className="inline-flex min-h-touch items-center justify-center text-label text-accent">{t.start}</Link>}
+          <Link href="/app" className={primary}>{t.start}</Link>
+          <Link href="/app/sign-in" className="inline-flex min-h-touch items-center justify-center text-label text-accent">{es.account.signIn}</Link>
         </Sheet>
       )}
     </>

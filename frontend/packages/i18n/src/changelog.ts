@@ -7,6 +7,16 @@ export const changelog = {
   description: "Qué ha cambiado en la app, lo más nuevo primero.",
   entries: [
     {
+      date: "2026-12-25",
+      title: "Para compartir, si quieres",
+      changes: [
+        "Tus Huellas: imágenes listas para tus historias con tu rutina, tu constancia, tu fuerza o tu peso. Están en Progreso, siguen sus filtros y solo salen si tú las compartes.",
+        "Descarga tu rutina en un PDF para imprimirla o mandársela a alguien.",
+        "Un informe en PDF para tu médico o tu entrenador, y tú eliges qué lleva.",
+        "Las rutinas de la comunidad quedan a un toque desde tu rutina, cuando entras con tu cuenta.",
+      ],
+    },
+    {
       date: "2026-12-23",
       title: "Más tuya, y todo a la vista",
       changes: [

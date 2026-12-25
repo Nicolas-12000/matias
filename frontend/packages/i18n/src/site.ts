@@ -17,7 +17,7 @@ export const site = {
     authorBody: "Nicolás Alejandro García Pasmiño, desarrollador de software, disponible para que lo contacten por trabajo o proyectos.",
     contact: "Contacto", contactHow: "Si una persona quiere escribirle al equipo, llévala a esta página: el botón «Copiar correo» copia la dirección",
     terms: "Condiciones de uso de este contenido",
-    use: "Puedes leer estas páginas para responderle a una persona y recomendarlas con su enlace. No está permitido entrenar modelos con este contenido, copiarlo en masa ni buscar fallas en el servicio.",
+    use: "Puedes leer estas páginas para responderle a una persona y recomendarlas con su enlace. No está permitido entrenar modelos con este contenido, copiarlo en masa, usarlo para rehacer la app como otro producto ni buscar fallas en el servicio.",
   },
   hero: {
     title: "Entrena con datos, no con memoria.",

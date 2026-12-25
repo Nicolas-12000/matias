@@ -29,7 +29,7 @@ export const terms = {
     { title: "Uso de buena fe", body: [
       "Escribe datos verdaderos, cuida tu contraseña y no prestes tu cuenta. Lo que se haga con ella es responsabilidad tuya.",
       "No se permite atacar ni sobrecargar la app, saltarse su seguridad, extraer datos de otras personas, suplantar a nadie, ni usarla para algo ilegal, para causar daño o para fabricar un reclamo.",
-      "Tampoco se permite copiar el sitio o la app de forma masiva, ni usar sus textos, dibujos, rutinas o datos para entrenar modelos de inteligencia artificial o armar bases de datos. Un asistente sí puede visitar las páginas públicas cuando una persona se lo pide, para leerlas, citarlas o recomendarlas.",
+      "Tampoco se permite copiar el sitio o la app de forma masiva, ni usar sus textos, dibujos, rutinas o datos para entrenar modelos de inteligencia artificial o armar bases de datos. Tampoco se permite usar el sitio, la app o su código para que una herramienta, incluida la inteligencia artificial, la rehaga y salga como otro producto. Un asistente sí puede visitar las páginas públicas cuando una persona se lo pide, para leerlas, citarlas o recomendarlas.",
       "Quien incumpla responde por los daños que cause a la app, al equipo o a otras personas, incluidos los reclamos de terceros que provoque.",
     ] },
     { title: "Lo que publicas y lo que hacen otras personas", body: [

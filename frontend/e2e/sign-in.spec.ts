@@ -397,7 +397,10 @@ test("several routines: one in use, publish, a new one, and copy from the commun
   const server = await fakeServers(page);
   await signIn(page);
   await expect(page).toHaveURL(/\/app$/);
+  await page.goto("/app/routines");
+  await expect(page.getByRole("link", { name: es.routines.setup.community })).toBeVisible();
   await createRoutineWithBench(page);
+  await expect(page.getByRole("link", { name: es.routines.mine.community })).toBeVisible();
   const mine = page.getByRole("dialog", { name: "Mis rutinas" });
   await page.getByRole("button", { name: "Mis rutinas", exact: true }).click();
   await expect(mine.getByText("Privada: solo la ves tú")).toBeVisible();
@@ -504,6 +507,8 @@ test("when syncing fails it says so, and one tap sends everything (REQ-SIGNIN-13
   const button = page.getByRole("button", { name: /9 cambios sin sincronizar/ });
   await expect(button).toHaveCount(1);
   await expect(button).toContainText("reintentar", { timeout: 15_000 });
+  // Al cambiar de pantalla el título tarda un instante en llegar.
+  await expect(page).toHaveTitle(/./);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(server.operations.size).toBe(0);
   // En tablet va en la barra de arriba y cabe entero, aun con el texto más largo.

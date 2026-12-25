@@ -3,10 +3,13 @@
 
 "use client";
 
+import { FilePdf } from "@phosphor-icons/react/dist/ssr/FilePdf";
+import { PawPrint } from "@phosphor-icons/react/dist/ssr/PawPrint";
 import { Plus } from "@phosphor-icons/react/dist/ssr/Plus";
 import { es, formatNumber, interpolate } from "@matias/i18n";
 import { Link } from "@/components/ui/link";
 import { useContext, useState } from "react";
+import { HuellasSheet, ReportSheet } from "@/components/share-sheets";
 import { Button } from "@/components/ui/button";
 import { RestingMatias } from "@/components/ui/matias";
 import { Segmented } from "@/components/ui/choice";
@@ -40,6 +43,7 @@ export function ProgressScreen() {
   }, [today, range]);
 
   const athlete = useContext(AthleteDb) !== null;
+  const [sharing, setSharing] = useState<"huellas" | "report" | null>(null);
   const heading = !athlete && <h1 className="text-title-1">{t.title}</h1>;
   if (!data) return heading;
   const { consistency, rows, body, muscles, totals } = data;
@@ -50,17 +54,28 @@ export function ProgressScreen() {
         {heading}
         <EmptyState title={t.empty.title} body={t.empty.body}>
           <Link href="/app" className="braided inline-flex min-h-touch items-center rounded-card bg-accent px-24 text-label text-accent-contrast">{t.empty.action}</Link>
+          {/* La de la rutina no necesita ningún entreno: se puede presumir desde el primer día. */}
+          <Button variant="secondary" aria-haspopup="dialog" onClick={() => setSharing("huellas")}><PawPrint size={16} aria-hidden />{es.share.huellas.action}</Button>
         </EmptyState>
         <BodyPanel body={body} today={today} />
+        {sharing === "huellas" && <HuellasSheet range={range} onClose={() => setSharing(null)} />}
       </div>
     );
   }
   return (
     <div className="flex flex-col gap-24">
-      <header className="flex flex-col gap-16 medium:flex-row medium:items-center medium:justify-between">
+      <header className="flex flex-col gap-16 expanded:flex-row expanded:items-center expanded:justify-between">
         {heading}
-        <div className="medium:ml-auto medium:w-[360px]"><Segmented label={t.range} options={RANGE_OPTIONS} value={range} onChange={setRange} /></div>
+        {!athlete && (
+          <div className="flex gap-8 expanded:order-last">
+            <Button variant="secondary" className="flex-1" aria-haspopup="dialog" onClick={() => setSharing("huellas")}><PawPrint size={16} aria-hidden />{es.share.huellas.action}</Button>
+            <Button variant="secondary" className="flex-1 whitespace-nowrap" aria-haspopup="dialog" onClick={() => setSharing("report")}><FilePdf size={16} aria-hidden />{es.share.report.action}</Button>
+          </div>
+        )}
+        <div className="expanded:ml-auto expanded:w-[360px]"><Segmented label={t.range} options={RANGE_OPTIONS} value={range} onChange={setRange} /></div>
       </header>
+      {sharing === "huellas" && <HuellasSheet range={range} onClose={() => setSharing(null)} />}
+      {sharing === "report" && <ReportSheet range={range} onClose={() => setSharing(null)} />}
       <Tiles consistency={consistency} totals={totals} range={range} today={today} />
       <div className="grid gap-12 medium:gap-24 expanded:grid-cols-12">
         <StrengthPanel key={`strength-${range}`} rows={rows} range={range} today={today} />

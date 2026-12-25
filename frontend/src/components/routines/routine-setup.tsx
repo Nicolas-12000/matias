@@ -5,6 +5,7 @@
 
 import { Check } from "@phosphor-icons/react/dist/ssr/Check";
 import { es, interpolate, parseNumber } from "@matias/i18n";
+import Link from "next/link";
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/choice";
@@ -13,6 +14,7 @@ import { panelClass } from "@/components/ui/panel";
 import { MAX_KG, MIN_KG } from "@/components/progress/weight-sheet";
 import { getDb, write } from "@/lib/db";
 import { createRoutine } from "@/lib/routine-data";
+import { useSyncState } from "@/lib/sync-state";
 import { useBusy } from "@/lib/use-busy";
 import { localDate } from "@/lib/workout-text";
 import { newId } from "@matias/local-db";
@@ -34,6 +36,7 @@ export function RoutineSetup({ onDone }: { onDone?: () => void } = {}) {
   const [missing, setMissing] = useState(false);
   const [openWorkout, setOpenWorkout] = useState(false);
   const [busy, run] = useBusy();
+  const { account } = useSyncState();
   const id = useId();
   const choose = (next: ReadonlySet<number>) => { setDays(next); setMissing(false); };
   const toggle = (day: number) => {
@@ -61,6 +64,7 @@ export function RoutineSetup({ onDone }: { onDone?: () => void } = {}) {
         {another ? <Button variant="ghost" className="-ml-16 self-start" onClick={onDone}>{t.mine.cancel}</Button> : <Matias size={96} className="mb-12 hidden expanded:block" />}
         <h1 className="text-title-1 expanded:text-display">{t.setup.title}</h1>
         {!another && <p className="max-w-[48ch] text-text-muted">{es.today.noRoutine.body}</p>}
+        {!another && account && <Link href="/app/routines/community" className="inline-flex min-h-touch items-center self-start text-label text-accent underline underline-offset-4">{t.setup.community}</Link>}
       </header>
 
       <fieldset className={`${panelClass} flex min-w-0 flex-col gap-16 expanded:row-span-2`} aria-describedby={missing ? `${id}-error` : undefined}>

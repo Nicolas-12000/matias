@@ -80,6 +80,10 @@ Format: *As a (who), I want (what), so that (why).* Each story lists acceptance 
 
 ## Owner / operator
 
+**US-18 Show my progress.** As a lifter, I want an image of what I achieved that is ready for a story, so that I can share it without explaining it.
+
+**US-19 Hand over a report.** As a lifter, I want a clear PDF of my training, my body weight or my routine, so that my doctor or my coach can read it without the app.
+
 **US-42 Find who built it.** As someone who may want to hire the author, I want to reach a page with their work and a way to write to them when I search their name, so that I can contact them.
 
 **US-40 Never pay.** As the owner, I want the bill to be USD 0.00, so that the project costs nothing to keep alive.

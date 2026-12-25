@@ -159,7 +159,7 @@ export const routines = {
     copy: "Copiar a mis rutinas", copied: "Listo, ya está en tus rutinas.", goMine: "Ir a mis rutinas",
     failed: "No se pudo cargar. Revisa tu conexión e inténtalo otra vez.", retry: "Reintentar",
   },
-  setup: { title: "Arma tu semana", name: "Nombre de la rutina", defaultName: "Mi rutina", days: "¿Qué días entrenas?", create: "Crear rutina", needDay: "Elige al menos un día.", weight: "Tu peso corporal hoy, en kg (opcional)", weightHelp: "Es el punto de partida para ver tu progreso. Lo cambias cuando quieras.", presets: "Repartos comunes", preset: "{n} días", split: "{days} de entreno, {rest} de descanso" },
+  setup: { title: "Arma tu semana", community: "O copia una de la comunidad", name: "Nombre de la rutina", defaultName: "Mi rutina", days: "¿Qué días entrenas?", create: "Crear rutina", needDay: "Elige al menos un día.", weight: "Tu peso corporal hoy, en kg (opcional)", weightHelp: "Es el punto de partida para ver tu progreso. Lo cambias cuando quieras.", presets: "Repartos comunes", preset: "{n} días", split: "{days} de entreno, {rest} de descanso" },
   volume: { title: "Lo que suma tu semana", days: "Entrenos", exercises: "Ejercicios", sets: "Series", empty: "Agrega ejercicios y aquí verás cuánto trabaja cada músculo." },
   dayTitle: "Nombre del día",
   dayTitleHint: "Ej.: Tren superior",

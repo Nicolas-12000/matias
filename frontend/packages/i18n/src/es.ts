@@ -7,6 +7,7 @@ import { crash, notFound, profile, ownAccount, progress, push } from "./insights
 import { guides } from "./guides";
 import { privacy, terms } from "./legal";
 import { app, coaching, exercises, gym, admin, people, routines, today } from "./screens";
+import { share } from "./share";
 import { site } from "./site";
 
 // Textos visibles para el usuario (español). Nunca se escriben dentro de los componentes.
@@ -16,6 +17,7 @@ export const es = {
   dataCheck,
   privacy,
   terms,
+  share,
   site,
   guides,
   changelog,

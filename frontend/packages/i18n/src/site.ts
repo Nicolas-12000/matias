@@ -7,6 +7,7 @@ export const site = {
   nav: { label: "Sitio", how: "Cómo funciona", questions: "Preguntas", guides: "Guías", about: "Matías", open: "Abrir la app", home: "Inicio" },
   start: "Probar sin cuenta",
   invite: "Por ahora las cuentas son por invitación. Para probarla no hace falta ninguna.",
+  gate: { title: "Solo con invitación", body: "Las cuentas las crea el administrador. Si ya te invitaron, inicia sesión; si no, puedes usar la app sin cuenta: todo se guarda en este dispositivo." },
   share: { title: "Llega al gym sabiendo qué peso toca.", note: "Gratis y funciona sin señal.", alt: "Emblema de Matías, un caniche con collar trenzado, junto a la frase «Llega al gym sabiendo qué peso toca.»" },
   reserved: { title: "Por ahora, solo con cuenta", body: "M.A.T.I.A.S. está en modo reservado. Si ya tienes una cuenta, entra y sigue como siempre." },
   llms: {

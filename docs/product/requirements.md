@@ -114,6 +114,7 @@ Stories: US-12, US-13, US-16, US-22. Architecture decision: [ADR-006](../adr/ADR
 - REQ-ACCOUNT-12: date of birth is optional, set and removed by the person in Perfil, which shows the age worked out from it, from 1900 to today. The full date is kept (owner decision, 2026-12-23) so the age changes on the birthday. It is in the export and is erased with the account; neither admins nor coaches see it. It only feeds the parameters by age (REQ-AGE).
 - REQ-ACCOUNT-13: "Administración" groups three admin screens: accounts, global catalog (create, edit, archive) and public routines (REQ-ROUTINE-9). Archiving asks twice: the exercise leaves the list for new routines and stays where it is already used. Anyone else sees "not found".
 - REQ-ACCOUNT-14: the public site offers "Iniciar sesión" only to someone without an open session on that device. With one, only "Abrir la app" stays, also in place of "Probar sin cuenta", and the note about invitations goes away. An expired session brings them back.
+- REQ-ACCOUNT-15: on the public site, "Iniciar sesión" in the header first opens a notice: only invited accounts can enter. It offers "Iniciar sesión" and, unless the site is reserved, "Probar sin cuenta".
 - REQ-ACCOUNT-9: the web screen for accounts is `/app/admin/users`. Anyone who is not an admin (signed out included) sees the same not-found page as for an address that does not exist, and there is no sign-up address. The server, not the screen, enforces the role on every `/v1/admin/**` call.
 
 ## Sign-in on the web (REQ-SIGNIN)

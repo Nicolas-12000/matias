@@ -6,10 +6,12 @@
 import { es } from "@matias/i18n";
 import { useEffect, useState } from "react";
 import { Link } from "@/components/ui/link";
+import { Sheet } from "@/components/ui/sheet";
 import { ACCOUNTS_ENABLED } from "@/lib/auth/provider";
 import { RESERVED } from "@/lib/site";
 
 const t = es.site;
+const primary = "braided inline-flex min-h-[56px] items-center justify-center rounded-card bg-accent px-32 text-body text-accent-contrast active:opacity-80";
 
 /** Quien nunca entró no descarga el código de la base local: el sitio público no trae la app (REQ-SIGNIN-4). */
 async function hasSession() {
@@ -30,14 +32,27 @@ function useSignedIn() {
 /** Con la sesión abierta sobra: queda solo el botón de la app. Mientras no se sabe, ocupa su lugar sin verse para que no parpadee. */
 export function SignInLink({ className }: { className: string }) {
   const signedIn = useSignedIn();
+  const [asking, setAsking] = useState(false);
   if (!ACCOUNTS_ENABLED || signedIn) return null;
-  return <Link href="/app/sign-in" className={`${className} ${signedIn === undefined ? "invisible" : ""}`}>{es.account.signIn}</Link>;
+  return (
+    <>
+      {/* Sigue siendo un enlace: abrirlo en otra pestaña o sin JavaScript va directo a la pantalla. */}
+      <Link href="/app/sign-in" className={`${className} ${signedIn === undefined ? "invisible" : ""}`} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); setAsking(true); }}>{es.account.signIn}</Link>
+      {asking && (
+        <Sheet title={t.gate.title} onClose={() => setAsking(false)}>
+          <p className="text-body text-text-muted">{t.gate.body}</p>
+          <Link href="/app/sign-in" className={primary}>{es.account.signIn}</Link>
+          {!RESERVED && <Link href="/app" className="inline-flex min-h-touch items-center justify-center text-label text-accent">{t.start}</Link>}
+        </Sheet>
+      )}
+    </>
+  );
 }
 
 export function StartLink({ className = "" }: { className?: string }) {
   const signedIn = useSignedIn();
   const [href, text] = signedIn ? ["/app", t.nav.open] as const : RESERVED ? ["/app/sign-in", es.account.signIn] as const : ["/app", t.start] as const;
-  return <Link href={href} className={`braided inline-flex min-h-[56px] items-center justify-center rounded-card bg-accent px-32 text-body text-accent-contrast active:opacity-80 ${className}`}>{text}</Link>;
+  return <Link href={href} className={`${primary} ${className}`}>{text}</Link>;
 }
 
 export function InviteNote({ className }: { className: string }) {

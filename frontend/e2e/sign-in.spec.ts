@@ -172,6 +172,18 @@ test("the landing offers to sign in only without an open session (REQ-ACCOUNT-14
   await expect(link).toHaveCount(0);
 });
 
+test("the header warns that accounts are by invitation before the sign-in screen (REQ-ACCOUNT-15)", async ({ page }, { project }) => {
+  // En el celular el encabezado no tiene este enlace.
+  test.skip(project.name === "phone");
+  await page.goto("/");
+  await page.getByRole("banner").getByRole("link", { name: es.account.signIn }).click();
+  const notice = page.getByRole("dialog", { name: es.site.gate.title });
+  await expect(notice.getByRole("link", { name: es.site.start })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  await notice.getByRole("link", { name: es.account.signIn }).click();
+  await expect(page).toHaveURL(/\/app\/sign-in$/);
+});
+
 test("an ended session keeps the data, stops asking the server and offers to sign in", async ({ page }) => {
   const server = await fakeServers(page);
   await signIn(page);

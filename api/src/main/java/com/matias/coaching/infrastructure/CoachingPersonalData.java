@@ -3,6 +3,7 @@
 
 package com.matias.coaching.infrastructure;
 
+import com.matias.shared.account.Batches;
 import com.matias.shared.account.PersonalDataPort;
 import com.matias.shared.account.PersonalRow;
 import com.matias.sync.api.SyncChangeRows;
@@ -36,7 +37,8 @@ class CoachingPersonalData implements PersonalDataPort {
       ORDER BY changed_at, id
       """;
   private static final String DELETE_CHANGES =
-      "DELETE FROM coaching_routine_changes WHERE athlete_id = :user";
+      "DELETE FROM coaching_routine_changes WHERE id IN"
+          + " (SELECT id FROM coaching_routine_changes WHERE athlete_id = :user LIMIT :batch)";
   private static final String DELETE_LINKS =
       "DELETE FROM coaching_links WHERE athlete_id = :user OR coach_id = :user";
   private static final String DELETE_CODE =
@@ -61,7 +63,7 @@ class CoachingPersonalData implements PersonalDataPort {
 
   @Override
   public void deleteFor(UUID ownerId) {
-    jdbc.sql(DELETE_CHANGES).param("user", ownerId).update();
+    Batches.delete(jdbc.sql(DELETE_CHANGES).param("user", ownerId));
     jdbc.sql(DELETE_LINKS).param("user", ownerId).update();
     jdbc.sql(DELETE_CODE).param("user", ownerId).update();
     jdbc.sql(DELETE_FAILURES).param("user", ownerId).update();

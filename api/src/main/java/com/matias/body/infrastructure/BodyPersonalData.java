@@ -12,7 +12,9 @@ import org.springframework.stereotype.Component;
 @Component
 class BodyPersonalData extends SyncBackedPersonalData {
 
-  private static final String DELETE_1 = "DELETE FROM body_entries WHERE owner_id = :owner";
+  private static final String DELETE_1 =
+      "DELETE FROM body_entries WHERE id IN"
+          + " (SELECT id FROM body_entries WHERE owner_id = :owner LIMIT :batch)";
 
   private static final String DELETE_2 = "DELETE FROM body_goals WHERE owner_id = :owner";
 

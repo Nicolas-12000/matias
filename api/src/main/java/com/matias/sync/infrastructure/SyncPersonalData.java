@@ -3,6 +3,7 @@
 
 package com.matias.sync.infrastructure;
 
+import com.matias.shared.account.Batches;
 import com.matias.shared.account.PersonalDataPort;
 import com.matias.shared.account.PersonalRow;
 import java.util.List;
@@ -17,7 +18,8 @@ import org.springframework.stereotype.Component;
 class SyncPersonalData implements PersonalDataPort {
 
   private static final String DELETE_OPERATIONS =
-      "DELETE FROM sync_applied_operations WHERE owner_id = :owner";
+      "DELETE FROM sync_applied_operations WHERE (owner_id, op_id) IN"
+          + " (SELECT owner_id, op_id FROM sync_applied_operations WHERE owner_id = :owner LIMIT :batch)";
 
   private static final String DELETE_KEYS =
       "DELETE FROM sync_idempotency_keys WHERE owner_id = :owner";
@@ -35,7 +37,7 @@ class SyncPersonalData implements PersonalDataPort {
 
   @Override
   public void deleteFor(UUID ownerId) {
-    jdbc.sql(DELETE_OPERATIONS).param("owner", ownerId).update();
+    Batches.delete(jdbc.sql(DELETE_OPERATIONS).param("owner", ownerId));
     jdbc.sql(DELETE_KEYS).param("owner", ownerId).update();
   }
 }

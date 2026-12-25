@@ -6,12 +6,12 @@ package com.matias.identity.application;
 import com.matias.shared.account.PersonalDataPort;
 import java.util.List;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Borra la cuenta (DELETE /v1/me): los datos de cada módulo, la huella de la identidad y el usuario
- * del proveedor. Todo en una transacción: si el proveedor falla, no se pierde nada y la persona
- * puede reintentar. Escribe en serie, sin paralelismo (AGENTS.md §4).
+ * Borra la cuenta (DELETE /v1/me): los datos de cada módulo, el usuario del proveedor y la huella
+ * de la identidad. Sin una transacción que lo junte todo, porque DSQL no admite tantas filas en una
+ * (ver {@code Batches}): si algo falla a mitad, la cuenta sigue viva y reintentar termina el
+ * borrado. Escribe en serie, sin paralelismo (AGENTS.md §4).
  */
 @Service
 public class AccountDeletionOrchestrator {
@@ -29,12 +29,10 @@ public class AccountDeletionOrchestrator {
     this.provider = provider;
   }
 
-  // Más que los 5 s de siempre: también llama a Cognito.
-  @Transactional(timeout = 9)
   public void execute(String authSubject) {
     var user = users.findOrCreate(authSubject);
     ports.forEach(p -> p.deleteFor(user.id()));
-    users.markDeleted(authSubject);
     provider.deleteUser(authSubject);
+    users.markDeleted(authSubject);
   }
 }

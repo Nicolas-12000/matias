@@ -12,9 +12,13 @@ import org.springframework.stereotype.Component;
 @Component
 class TrainingPersonalData extends SyncBackedPersonalData {
 
-  private static final String DELETE_1 = "DELETE FROM training_set_entries WHERE owner_id = :owner";
+  private static final String DELETE_1 =
+      "DELETE FROM training_set_entries WHERE id IN"
+          + " (SELECT id FROM training_set_entries WHERE owner_id = :owner LIMIT :batch)";
 
-  private static final String DELETE_2 = "DELETE FROM training_sessions WHERE owner_id = :owner";
+  private static final String DELETE_2 =
+      "DELETE FROM training_sessions WHERE id IN"
+          + " (SELECT id FROM training_sessions WHERE owner_id = :owner LIMIT :batch)";
 
   private static final String DELETE_3 =
       "DELETE FROM training_deload_periods WHERE owner_id = :owner";

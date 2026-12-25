@@ -6,7 +6,7 @@ import type { Metadata } from "next";
 import { SiteFooter, SiteHeader } from "@/components/site/site-chrome";
 
 // Relativa a cada página: `./` es la propia ruta.
-export const metadata: Metadata = { alternates: { canonical: "./" } };
+export const metadata: Metadata = { alternates: { canonical: "./" }, authors: { name: es.about.author, url: "/about" }, creator: es.about.author };
 
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
   return (

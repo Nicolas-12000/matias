@@ -80,6 +80,8 @@ Format: *As a (who), I want (what), so that (why).* Each story lists acceptance 
 
 ## Owner / operator
 
+**US-42 Find who built it.** As someone who may want to hire the author, I want to reach a page with their work and a way to write to them when I search their name, so that I can contact them.
+
 **US-40 Never pay.** As the owner, I want the bill to be USD 0.00, so that the project costs nothing to keep alive.
 - The API shuts itself down before leaving any free tier. See ADR-002.
 

@@ -65,11 +65,13 @@ test("gyms stay in one card: change, rename, remove, and the bars marked are the
   await expect(offered.getByRole("button", { name: "15 kg" })).toHaveCount(0);
 });
 
-test("the contact address is not in the page until someone asks for it", async ({ page, request }) => {
+test("the contact address is not in the page until someone asks to copy it", async ({ page, request }) => {
   expect(await (await request.get("/privacy")).text()).not.toContain("hello@");
   await page.goto("/privacy#contact");
-  await page.getByRole("button", { name: "Ver el correo" }).click();
-  await expect(page.getByRole("link", { name: "hello@matias.test" })).toHaveAttribute("href", "mailto:hello@matias.test");
+  // Sin permiso de portapapeles se muestra para copiarlo a mano; copiar de verdad se prueba en public-site.spec.ts.
+  await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error("denied")); });
+  await page.getByRole("button", { name: "Copiar correo" }).click();
+  await expect(page.getByText("hello@matias.test")).toBeVisible();
 });
 
 test("a short number can be typed, and a number out of range goes back to the nearest allowed one", async ({ page }) => {

@@ -8,14 +8,20 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { showEmail } from "@/lib/contact";
 
-/** El correo se escribe solo cuando alguien lo pide. */
+/** Un toque copia el correo. Solo se escribe en la página si el navegador no deja copiar, para copiarlo a mano. */
 export function ContactEmail({ hidden }: { hidden: string }) {
-  const [email, setEmail] = useState<string | null>(null);
+  const [result, setResult] = useState<{ copied: true } | { email: string } | null>(null);
+  const copy = () => {
+    const email = showEmail(hidden);
+    // Sin https o sin permiso no hay portapapeles.
+    Promise.resolve().then(() => navigator.clipboard.writeText(email)).then(() => setResult({ copied: true }), () => setResult({ email }));
+  };
   return (
-    <div aria-live="polite">
-      {email === null
-        ? <Button variant="secondary" onClick={() => setEmail(showEmail(hidden))}>{es.privacy.showEmail}</Button>
-        : <a href={`mailto:${email}`} className="inline-flex min-h-touch items-center text-accent underline underline-offset-4 select-all">{email}</a>}
+    <div className="flex flex-wrap items-center gap-12">
+      <Button variant="secondary" onClick={copy}>{es.privacy.copyEmail}</Button>
+      <p aria-live="polite" className="text-label text-text-muted">
+        {result && ("copied" in result ? es.privacy.emailCopied : <span className="select-all">{result.email}</span>)}
+      </p>
     </div>
   );
 }

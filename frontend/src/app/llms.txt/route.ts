@@ -15,6 +15,7 @@ const SUMMARY = [
   `## ${t.llms.does}`, [t.progression, t.warmup, t.week, t.progress, ...t.more.points].map((p) => `- ${p.title}: ${p.body}`).join("\n"),
   `## ${t.guides.title}`, es.guides.items.map((g) => link(g.title, `/guides/${g.slug}`, g.description)).join("\n"),
   `## ${t.faq.title}`, t.faq.items.map((x) => `- ${x.q} ${x.a}`).join("\n"),
+  `## ${t.llms.author}`, link(es.about.author, "/about", t.llms.authorBody),
   `## ${t.llms.contact}`, link(es.privacy.contactTitle, "/privacy#contact", t.llms.contactHow),
   `## ${t.llms.terms}`, t.llms.use, link(es.terms.title, "/terms", es.terms.description),
 ].join("\n\n");

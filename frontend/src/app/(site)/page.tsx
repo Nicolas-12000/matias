@@ -18,10 +18,11 @@ import { BraidRule, siteWidth } from "@/components/site/site-chrome";
 import { InviteNote, StartLink } from "@/components/site/session-links";
 import { WarmupDemo } from "@/components/site/warmup-demo";
 import { WeekGrid } from "@/components/site/week-grid";
+import { AUTHOR } from "@/lib/author";
 import { SITE_URL } from "@/lib/site";
 
 const t = es.site;
-export const metadata: Metadata = { title: { absolute: `${es.app.name} · ${t.hero.title}` }, description: es.app.description };
+export const metadata: Metadata = { title: { absolute: t.title }, description: es.app.description };
 
 export default reservable(Home);
 
@@ -29,7 +30,8 @@ function Home() {
   return (
     <>
       <JsonLd data={[
-        { "@type": "WebApplication", name: es.app.name, url: SITE_URL, description: es.app.description, applicationCategory: "HealthApplication", operatingSystem: "Web", inLanguage: "es", offers: { "@type": "Offer", price: "0", priceCurrency: "COP" } },
+        { "@type": "WebApplication", name: es.app.name, url: SITE_URL, description: es.app.description, applicationCategory: "HealthApplication", operatingSystem: "Web", inLanguage: "es", offers: { "@type": "Offer", price: "0", priceCurrency: "COP" }, author: { "@id": AUTHOR["@id"] } },
+        AUTHOR,
         { "@type": "Organization", name: es.app.name, url: SITE_URL, logo: `${SITE_URL}/brand/icon-512.png` },
       ]} />
       <section className={`${siteWidth} grid items-center gap-48 py-48 expanded:min-h-[calc(100dvh-64px)] expanded:grid-cols-2 expanded:gap-64`}>

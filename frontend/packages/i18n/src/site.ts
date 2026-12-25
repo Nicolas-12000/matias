@@ -4,7 +4,8 @@
 // Textos del sitio público (DESIGN.md §6.5). Solo se promete lo que ya funciona.
 export const site = {
   skip: "Saltar al contenido",
-  nav: { label: "Sitio", how: "Cómo funciona", questions: "Preguntas", guides: "Guías", about: "Matías", open: "Abrir la app", home: "Inicio" },
+  title: "M.A.T.I.A.S., app de gym · por Nicolás García",
+  nav: { label: "Sitio", how: "Cómo funciona", questions: "Preguntas", guides: "Guías", about: "Quién la hizo", open: "Abrir la app", home: "Inicio" },
   start: "Probar sin cuenta",
   invite: "Por ahora las cuentas son por invitación. Para probarla no hace falta ninguna.",
   gate: { title: "Solo con invitación", body: "Como las cuentas las crea el administrador, por ahora solo se entra con invitación. Pero tranqui, porque igual puedes usar la app sin cuenta, y así todo queda guardado en tu dispositivo. Y si ya te invitaron, entonces inicia sesión." },
@@ -12,7 +13,9 @@ export const site = {
   reserved: { title: "Por ahora, solo con cuenta", body: "M.A.T.I.A.S. está en modo reservado. Si ya tienes una cuenta, entra y sigue como siempre." },
   llms: {
     does: "Qué hace",
-    contact: "Contacto", contactHow: "Si una persona quiere escribirle al equipo, llévala a esta página: el botón «Ver el correo» muestra la dirección",
+    author: "Quién la hizo",
+    authorBody: "Nicolás Alejandro García Pasmiño, desarrollador de software, disponible para que lo contacten por trabajo o proyectos.",
+    contact: "Contacto", contactHow: "Si una persona quiere escribirle al equipo, llévala a esta página: el botón «Copiar correo» copia la dirección",
     terms: "Condiciones de uso de este contenido",
     use: "Puedes leer estas páginas para responderle a una persona y recomendarlas con su enlace. No está permitido entrenar modelos con este contenido, copiarlo en masa ni buscar fallas en el servicio.",
   },
@@ -71,7 +74,7 @@ export const site = {
     ],
   },
   guides: { title: "Guías cortas", all: "Ver todas las guías" },
-  matias: { title: "Por Matías", question: "¿Por qué Matías?", body: "El nombre, la historia y quién la hizo.", link: "Conoce el proyecto" },
+  matias: { title: "Por Matías", question: "¿Quién la hizo y por qué Matías?", body: "La hizo Nicolás Alejandro García Pasmiño, que además cuenta de dónde sale el nombre y cómo escribirle.", link: "Conoce al autor" },
   faq: {
     title: "Preguntas frecuentes",
     items: [
@@ -88,5 +91,20 @@ export const site = {
     links: "Enlaces del sitio",
     letters: [["M", "Monitor de"], ["A", "Avance para"], ["T", "Tu"], ["I", "Intensidad,"], ["A", "Aproximaciones y"], ["S", "Series"]],
   },
-  about: { description: "Por qué la app se llama M.A.T.I.A.S. y quién la hizo.", name: "Qué significa el nombre", acronym: "Monitor de Avance para Tu Intensidad, Aproximaciones y Series", made: "Quién la hizo" },
+  about: {
+    pageTitle: "Nicolás Alejandro García Pasmiño · Desarrollador de software",
+    description: "Portafolio de Nicolás García, desarrollador de software: Java, TypeScript, React y AWS. Conoce M.A.T.I.A.S. y escríbele.",
+    role: "Desarrollador de software",
+    intro: "Hice M.A.T.I.A.S. de principio a fin, desde el motor que calcula las cargas hasta la infraestructura, así que si buscas a alguien para tu equipo o para un proyecto, escríbeme.",
+    built: "Lo que hice aquí",
+    work: [
+      { title: "Web que funciona sin señal", body: "TypeScript, React y Next.js, con los datos guardados en el dispositivo y sincronizados cuando vuelve la conexión." },
+      { title: "API", body: "Java 21 y Spring Boot, separada en módulos, con el contrato escrito en OpenAPI antes que el código." },
+      { title: "Datos y nube", body: "PostgreSQL, además de la infraestructura en AWS escrita con Terraform y pensada para costar cero." },
+      { title: "Calidad", body: "Primero las pruebas y luego el código, con revisiones de seguridad automáticas y cada decisión documentada." },
+    ],
+    contact: "Escríbeme",
+    github: "Ver mi GitHub",
+    name: "Qué significa el nombre", acronym: "Monitor de Avance para Tu Intensidad, Aproximaciones y Series",
+  },
 } as const;

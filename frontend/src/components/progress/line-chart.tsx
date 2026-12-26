@@ -12,6 +12,8 @@ const t = es.progress;
 const TOP = 20;
 const BOTTOM = 24;
 const RIGHT = 12;
+/** Dos fechas del eje, una junto a la otra, sin tocarse. */
+const TWO_DATES_PX = 136;
 const DAY_MS = 86_400_000;
 const MIN_SPAN_DAYS = 7;
 /** Un cambio de medio punto se ve pequeño: la escala de % nunca muestra menos de esto. */
@@ -149,7 +151,7 @@ export function LineChart({ points, dots = [], goal = null, projection = null, e
             {points.length > 1 && dots.length === 0 && [points[0]!, points.at(-1)!].map((p, i) => (!i && (percent || fromZero) ? null : <text key={i} x={x(p.date)} y={y(p.value) - 12} textAnchor={i ? "end" : "start"} className="chart-value">{label(p.value)}</text>))}
             {active !== null && <line x1={x(date)} x2={x(date)} y1={TOP} y2={height - BOTTOM} className="chart-guide" />}
             <text x={left} y={height - 4}>{formatDate(points[0]!.date)}</text>
-            {end.date !== points[0]!.date && x(end.date) > left + 96 && <text x={x(end.date)} y={height - 4} textAnchor="end">{formatDate(end.date)}</text>}
+            {end.date !== points[0]!.date && x(end.date) > left + TWO_DATES_PX && <text x={x(end.date)} y={height - 4} textAnchor="end">{formatDate(end.date)}</text>}
           </svg>
         )}
       </div>}

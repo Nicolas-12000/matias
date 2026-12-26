@@ -22,10 +22,18 @@ variable "vapid_subject" {
   description = "mailto: address for the push services."
 }
 
+variable "api_concurrency" {
+  type        = number
+  default     = null
+  description = "Executions reserved for the API. Null: no reservation. AWS needs an account limit of this plus 100."
+  validation {
+    condition     = var.api_concurrency == null || try(var.api_concurrency >= 1, false)
+    error_message = "Use null for no reservation: 0 would turn the API off."
+  }
+}
+
 locals {
-  # Un usuario en vuelo por instancia: 5 a la vez y ni una más (AGENTS.md §10.1).
-  api_concurrency = 5
-  memory_mb       = 1024
+  memory_mb = 1024
   # Los secretos no van aquí: la llave de avisos se lee de SSM al arrancar.
   app_environment = {
     MATIAS_DB_URL               = "jdbc:aws-dsql:postgresql://${local.db_host}/postgres"
@@ -87,16 +95,15 @@ resource "aws_iam_role_policy_attachment" "api_accounts" {
 }
 
 resource "aws_lambda_function" "api" {
-  function_name                  = "matias-api"
-  role                           = aws_iam_role.api.arn
-  runtime                        = "java21"
-  architectures                  = ["arm64"]
-  handler                        = "com.matias.shared.aws.ApiLambda"
-  filename                       = var.api_package
-  source_code_hash               = filebase64sha256(var.api_package)
-  memory_size                    = local.memory_mb
-  timeout                        = 10
-  reserved_concurrent_executions = local.api_concurrency
+  function_name    = "matias-api"
+  role             = aws_iam_role.api.arn
+  runtime          = "java21"
+  architectures    = ["arm64"]
+  handler          = "com.matias.shared.aws.ApiLambda"
+  filename         = var.api_package
+  source_code_hash = filebase64sha256(var.api_package)
+  memory_size      = local.memory_mb
+  timeout          = 10
   # La Function URL apunta a la versión publicada: SnapStart solo existe ahí.
   publish = true
   snap_start { apply_on = "PublishedVersions" }
@@ -106,6 +113,29 @@ resource "aws_lambda_function" "api" {
   lifecycle {
     # Las cambia el apagado de emergencia: publicar una versión no debe prender la API.
     ignore_changes = [reserved_concurrent_executions, tags, tags_all]
+  }
+}
+
+# Aparte de la función, que ignora este valor: así cambiar la variable sí llega, y nunca prende una API apagada.
+resource "terraform_data" "api_concurrency" {
+  triggers_replace = [var.api_concurrency, aws_lambda_function.api.arn]
+  provisioner "local-exec" {
+    interpreter = ["bash", "-euc"]
+    environment = {
+      AWS_REGION = var.region
+      FUNCTION   = aws_lambda_function.api.function_name
+      WANTED     = var.api_concurrency == null ? "" : tostring(var.api_concurrency)
+    }
+    command = <<-EOT
+      now="$(aws lambda get-function-concurrency --function-name "$FUNCTION" --query ReservedConcurrentExecutions --output text)"
+      if [ "$now" = 0 ]; then
+        echo "The API is off: it gets this value when it is turned on."
+      elif [ -n "$WANTED" ]; then
+        aws lambda put-function-concurrency --function-name "$FUNCTION" --reserved-concurrent-executions "$WANTED"
+      else
+        aws lambda delete-function-concurrency --function-name "$FUNCTION"
+      fi
+    EOT
   }
 }
 

@@ -59,7 +59,7 @@ flowchart LR
   scheduler --> jobs
   alarm -->|turn the API off| jobs
   jobs --> dsql
-  jobs -->|reserved concurrency 0 or 5| api
+  jobs -->|reserved concurrency 0 = off| api
 ```
 
 | Decision | Why |

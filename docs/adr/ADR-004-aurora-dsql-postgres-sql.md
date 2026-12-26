@@ -16,7 +16,7 @@ DSQL has an always-free tier (100,000 DPU and 1 GiB per month), IAM token authen
 - Lists that belong to a row (plates, dumbbell rack, added loads of an equipment profile) are child rows, not array columns: arrays are not guaranteed to be portable to DSQL.
 - Writes retry on serialization failure (`40001`) 3 times with 50, 100 and 200 ms, then answer `503 SYNC_RETRY_LATER`.
 - Connection through the `DatabaseCredentialsProvider` port: IAM token on AWS, user and password elsewhere. The app role (`matias_app`) has only DML; migrations run with another role from CI.
-- Pool of at most 3 to 4 connections per Lambda instance (reserved concurrency 5 caps the database at 15).
+- Pool of at most 4 connections per Lambda instance: 40 with the account limit of 10 executions, 20 with 5 reserved. DSQL allows 10,000 per cluster and 100 new ones per second.
 - Migrations: one folder per module and dialect, never destructive in shared environments without approval. Flyway runs the `postgres` ones; `infra/scripts/migrate-dsql.sh` runs the `dsql` ones (ADR-015).
 - A DSQL transaction changes at most 3,000 rows: deletes that can be larger run in batches of 1,000.
 - Local and CI use PostgreSQL through Testcontainers.

@@ -35,6 +35,7 @@ public class JobsLambda implements RequestHandler<Map<String, Object>, Void> {
   private final Supplier<List<ScheduledJob>> jobs;
 
   public JobsLambda() {
+    String concurrency = env("MATIAS_API_CONCURRENCY");
     LambdaClient lambda =
         LambdaClient.builder().httpClientBuilder(UrlConnectionHttpClient.builder()).build();
     CloudWatchClient cloudWatch =
@@ -45,7 +46,7 @@ public class JobsLambda implements RequestHandler<Map<String, Object>, Void> {
         new LambdaApiSwitch(
             lambda,
             env("MATIAS_API_FUNCTION_ARN"),
-            Integer.parseInt(env("MATIAS_API_CONCURRENCY")));
+            concurrency.isEmpty() ? null : Integer.valueOf(concurrency));
     this.checkFreeTier =
         () -> {
           Instant now = Instant.now();

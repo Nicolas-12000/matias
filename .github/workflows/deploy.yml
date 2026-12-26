@@ -37,6 +37,8 @@ jobs:
       TF_VAR_site_url: ${{ vars.NEXT_PUBLIC_SITE_URL }}
       TF_VAR_vapid_public_key: ${{ vars.NEXT_PUBLIC_VAPID_PUBLIC_KEY }}
       TF_VAR_vapid_subject: ${{ secrets.VAPID_SUBJECT }}
+      # Sin la variable, la API no reserva concurrencia.
+      TF_VAR_api_concurrency: ${{ vars.API_CONCURRENCY || 'null' }}
       TF_VAR_amplify_app: ${{ vars.AMPLIFY_APP }}
       TF_VAR_api_package: ${{ github.workspace }}/api/target/api-lambda.zip
     steps:

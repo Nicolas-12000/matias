@@ -43,7 +43,7 @@ data "aws_iam_policy_document" "jobs" {
   }
   statement {
     actions = [
-      "lambda:GetFunctionConcurrency", "lambda:PutFunctionConcurrency",
+      "lambda:GetFunctionConcurrency", "lambda:PutFunctionConcurrency", "lambda:DeleteFunctionConcurrency",
       "lambda:ListTags", "lambda:TagResource", "lambda:UntagResource",
     ]
     resources = [aws_lambda_function.api.arn]
@@ -77,7 +77,7 @@ resource "aws_lambda_function" "jobs" {
   environment {
     variables = merge(local.app_environment, {
       MATIAS_API_FUNCTION_ARN            = aws_lambda_function.api.arn
-      MATIAS_API_CONCURRENCY             = local.api_concurrency
+      MATIAS_API_CONCURRENCY             = var.api_concurrency == null ? "" : tostring(var.api_concurrency)
       MATIAS_LAMBDA_GB                   = local.memory_mb / 1024
       MATIAS_DSQL_CLUSTER_ID             = aws_dsql_cluster.main.identifier
       MATIAS_OWNER_TOPIC_ARN             = aws_sns_topic.owner.arn

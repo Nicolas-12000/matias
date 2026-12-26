@@ -1,6 +1,6 @@
 # ADR-011: Native UI primitives before libraries
 
-- **Status:** proposed (waiting for the owner)
+- **Status:** accepted (approved by the owner on 2026-12-25)
 - **Date:** 2026-12-21
 - **Author:** Nicolás Alejandro García Pasmiño
 

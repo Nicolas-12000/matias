@@ -11,7 +11,7 @@ A coach must see one athlete's data and edit their routine, while `ADMIN` must k
 ## Decision
 
 - Authorization comes from a **link between two accounts** (`coaching_links` in a new module `coaching`: `PENDING`, `ACTIVE`, `REVOKED`), not from an identity provider group or a token claim. Any user can coach another.
-- **Linking:** the athlete generates a code (8 Crockford base32 characters, 24 hours, single use). The coach redeems it, which creates a `PENDING` request. The link becomes `ACTIVE` only when the athlete accepts; the date and the version of the text accepted are stored. Either side can end it at any time.
+- **Linking:** the athlete generates a short single-use code (its format and limits are REQ-COACH-1 and REQ-COACH-4). The coach redeems it, which creates a `PENDING` request. The link becomes `ACTIVE` only when the athlete accepts; the date and the version of the text accepted are stored. Either side can end it at any time.
 - **Many to many, without a cap:** an athlete can have several coaches and a coach several athletes. Each link is accepted and ended on its own. Coaches do not see each other.
 - **Permissions:** with an `ACTIVE` link the coach reads the athlete's routine, sessions, sets, body weight and progress, and edits `routine`, `routineDay` and `routineExercise`. The coach never logs sets, sessions or body weight, never sees other athletes, and never exports or deletes the account. Two limits follow from least privilege: pause periods stay hidden, because their reason can be an illness, and a coach cannot change who can see a routine.
 - **`owner_id` never changes.** One policy (`CoachAccess`) decides whether the caller is an active coach of that athlete. It runs inside the same transaction as the write.

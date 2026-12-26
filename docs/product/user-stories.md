@@ -31,6 +31,8 @@ Format: *As a (who), I want (what), so that (why).* Each story lists acceptance 
 - Suggestions recalculate after every change.
 
 **US-08 Take a break or a deload week.** As a lifter, I want to declare a deload week or a pause, so that the app adapts and my streak is not punished.
+- The deload week shows its sets, reps and weights before I accept it, and my routine comes back untouched when it ends.
+- A declared pause freezes the streak instead of breaking it.
 
 **US-09 Try without an account.** As a visitor, I want to use the app without signing up, so that I can judge it first.
 - Everything stays in the browser, with a visible notice, and nothing reaches the API.
@@ -60,8 +62,26 @@ Format: *As a (who), I want (what), so that (why).* Each story lists acceptance 
 - One tap to log it or to skip this week; I can turn the reminder off.
 
 **US-18 Show my progress.** As a lifter, I want an image of what I achieved that is ready for a story, so that I can share it without explaining it.
+- It is made on my phone, says one thing with my own data, and never shows my body weight, only its change.
 
 **US-19 Hand over a report.** As a lifter, I want a clear PDF of my training, my body weight or my routine, so that my doctor or my coach can read it without the app.
+- I choose the period and what goes in, and it says that the data was recorded by me.
+
+**US-23 See if I am progressing.** As a lifter, I want to see my strength, body weight and sets over time, so that I know whether the plan works.
+- I can go from the whole body to one exercise, and one period filter governs everything on the screen.
+- Records are announced when I beat them, and a corrected set corrects its record.
+
+**US-24 Train with my own exercises.** As a lifter, I want to create exercises and adapt those of the catalog, so that my routine matches my gym.
+- My version of a catalog exercise keeps the sets I already logged, and nobody else sees it.
+
+**US-25 Keep several routines and share them.** As a lifter, I want to have more than one routine and publish the ones I choose, so that I can switch plans and help others.
+- Exactly one is in use. Publishing shows my name and my plan, never my weights or my history.
+
+**US-26 Have everything on every device.** As a lifter with an account, I want my data on all my devices and to know what is still waiting to be sent, so that I never wonder if something was lost.
+- I can compare what the device and the server have, and bring everything again without losing what is pending.
+
+**US-27 Find what needs my attention.** As a lifter, I want one place with what is waiting for me, so that I do not have to look for it.
+- What I read or deleted does not come back on that device.
 
 ## Admin
 
@@ -82,11 +102,13 @@ Format: *As a (who), I want (what), so that (why).* Each story lists acceptance 
 **US-31 Know who changed what.** As an athlete, I want to see every change each of my coaches made to my routine, so that nothing changes behind my back.
 - I can have several coaches and end each link on its own. No coach sees the others or logs anything for me.
 
-## Owner / operator
+## Visitor, owner and developer
 
 **US-42 Find who built it.** As someone who may want to hire the author, I want to reach a page with their work and a way to write to them when I search their name, so that I can contact them.
+- The author's page answers that search, and one tap copies the contact address.
 
 **US-40 Never pay.** As the owner, I want the bill to be USD 0.00, so that the project costs nothing to keep alive.
 - The API shuts itself down before leaving any free tier. See ADR-002.
 
 **US-41 Run it locally.** As a developer, I want to run the API and the web without an AWS account, so that I can work and test anywhere.
+- Two commands start it, and test accounts are included.

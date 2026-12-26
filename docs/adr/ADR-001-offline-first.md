@@ -37,7 +37,7 @@ Offline-first needs a protocol that never loses or duplicates a set, survives re
 
 ### Decision
 
-**Push** (`POST /v1/sync/push`): up to 100 operations, each with `opId`, `entity`, `action` (`UPSERT` or `DELETE`), `entityId`, `clientUpdatedAt`, `payload`. Twelve entities: `routine`, `routineDay`, `routineExercise`, `personalExercise`, `workoutSession`, `setEntry`, `deloadPeriod`, `pausePeriod`, `bodyWeightEntry`, `weightGoal`, `bodyPhase`, `exerciseSettings`.
+**Push** (`POST /v1/sync/push`): up to 100 operations, each with `opId`, `entity`, `action` (`UPSERT` or `DELETE`), `entityId`, `clientUpdatedAt`, `payload`. The entities that can be synced are the `SyncOperation` list of `contracts/openapi.yaml`.
 - A known `opId` returns its stored result without re-applying (`sync_applied_operations`, key `(owner_id, op_id)`).
 - One rejected operation does not stop the others.
 - The whole batch is one transaction; if a database error aborts it, operations are applied one by one so a single bad row cannot sink the rest.

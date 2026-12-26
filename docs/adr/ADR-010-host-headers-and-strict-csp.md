@@ -11,7 +11,7 @@ A static export cannot use the Next.js `headers()` option, and it cannot use per
 ## Decision
 
 - After the build, `frontend/scripts/security-headers.mjs` hashes every inline script in the exported HTML (sha-256) and writes the headers for the host: `customHttp.yml` for Amplify Hosting and `_headers` for Cloudflare Pages and Netlify. The policy is the same in both.
-- Policy: `default-src 'self'`, `script-src 'self'` plus the hashes (no `unsafe-inline`, no `unsafe-eval`), `style-src 'self'` with `unsafe-inline` only for style attributes, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'`, and `connect-src` limited to the site, the API origin and the identity provider issuer (`NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_OIDC_ISSUER`).
+- Policy: `default-src 'self'`, `script-src 'self'` plus the hashes (no `unsafe-inline`, no `unsafe-eval`), `style-src 'self'` with `unsafe-inline` only for style attributes, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'`, and `connect-src` limited to the site, the API origin and the identity provider issuer (`NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_AUTH_URL`).
 - Other headers: `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy` and `Cross-Origin-Opener-Policy: same-origin`.
 - Caching: `/_next/static/*` is immutable for one year; `sw.js` is `no-cache` (ADR-009).
 - Next.js `experimental.sri` adds an integrity hash to every external script.

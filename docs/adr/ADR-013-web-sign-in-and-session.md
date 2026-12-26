@@ -1,6 +1,6 @@
 # ADR-013: Web sign-in and session storage
 
-- **Status:** accepted in direction (long session, sign-in inside the app); the one-year value is a proposal
+- **Status:** accepted (the one-year session was approved by the owner on 2026-12-25)
 - **Date:** 2026-12-21
 - **Author:** Nicolás Alejandro García Pasmiño
 
@@ -19,7 +19,7 @@ The idea so far was to keep tokens in memory and sign in silently when online. W
 - **Sign-in happens inside the app**, behind an `AuthProvider` port: sign in, set the first password, recover the password, refresh, sign out. The Cognito adapter uses plain HTTPS calls, like the operations in ADR-006. Another provider gets its own adapter.
 - **Access and ID tokens stay in memory.** Only the refresh token is stored on the device, in IndexedDB. This is the one exception to the ADR-007 rule.
 - **[Refresh token rotation](https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-the-refresh-token.html) is enabled**, so each refresh invalidates the previous token. Rotation does not extend the window, so its length decides how often the password is typed.
-- **The session is long, not endless.** The owner wants people to stay signed in while they use the app. Cognito has no sliding session; a refresh token lasts between 60 minutes and 10 years. Proposed value: **one year**, one Terraform variable. A lost phone is handled by revoking, not by a short expiry: disabling an account signs it out everywhere (ADR-006).
+- **The session is long, not endless.** The owner wants people to stay signed in while they use the app. Cognito has no sliding session; a refresh token lasts between 60 minutes and 10 years. The value is **one year**, one Terraform variable. A lost phone is handled by revoking, not by a short expiry: disabling an account signs it out everywhere (ADR-006).
 - Refreshing runs under its own Web Lock and reads the stored token again once it holds it, so two tabs never spend the same token. It is not the sync lock: a sync asks for a token while it holds that one. With rotation, Cognito only refreshes through [`GetTokensFromRefreshToken`](https://docs.aws.amazon.com/cognito-user-identity-pools/latest/APIReference/API_GetTokensFromRefreshToken.html); a grace period of up to 60 seconds covers an answer lost on the way.
 - Signing out revokes the token and deletes the local database, after the existing warning about pending changes.
 - An expired session never blocks training: the app keeps logging locally and asks to sign in only to sync.

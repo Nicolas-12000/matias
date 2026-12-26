@@ -6,6 +6,7 @@ package com.matias.training.application;
 import com.matias.catalog.api.ExerciseLookup;
 import com.matias.shared.error.ErrorCode;
 import com.matias.shared.error.NotFoundException;
+import com.matias.shared.persistence.CheckedOnce;
 import com.matias.sync.api.SyncAction;
 import com.matias.sync.api.SyncOperation;
 import com.matias.sync.api.SyncOperationHandler;
@@ -137,7 +138,7 @@ class TrainingSync implements SyncOperationHandler {
   }
 
   private void requireOwnSession(UUID owner, UUID sessionId) {
-    if (!store.ownsSession(owner, sessionId)) {
+    if (!CheckedOnce.check(sessionId, () -> store.ownsSession(owner, sessionId))) {
       throw new NotFoundException(
           ErrorCode.RESOURCE_NOT_FOUND, "Session " + sessionId + " is not yours");
     }
@@ -145,7 +146,9 @@ class TrainingSync implements SyncOperationHandler {
 
   // El historial puede usar un ejercicio global archivado; lo que no existe o es ajeno se rechaza.
   private void requireExercise(UUID owner, UUID exerciseId) {
-    if (exercises.usageFor(owner, exerciseId) == ExerciseLookup.Usage.UNAVAILABLE) {
+    if (!CheckedOnce.check(
+        exerciseId,
+        () -> exercises.usageFor(owner, exerciseId) != ExerciseLookup.Usage.UNAVAILABLE)) {
       throw new NotFoundException(
           ErrorCode.RESOURCE_NOT_FOUND, "Exercise " + exerciseId + " is unavailable");
     }

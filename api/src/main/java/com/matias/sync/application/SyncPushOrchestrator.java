@@ -7,6 +7,8 @@ import com.matias.shared.error.ErrorCode;
 import com.matias.shared.error.ErrorId;
 import com.matias.shared.error.MatiasException;
 import com.matias.shared.error.RuleViolationException;
+import com.matias.shared.persistence.CheckedOnce;
+import com.matias.sync.api.SyncAction;
 import com.matias.sync.api.SyncBatchHook;
 import com.matias.sync.api.SyncOperation;
 import com.matias.sync.api.SyncOperationHandler;
@@ -132,6 +134,9 @@ public class SyncPushOrchestrator {
     try {
       validate(op);
       handlers.get(op.entity()).apply(ownerId, op);
+      if (op.action() == SyncAction.DELETE) {
+        CheckedOnce.forget();
+      }
       return OperationResult.applied(op.opId());
     } catch (MatiasException ex) {
       String errorId = ErrorId.next();

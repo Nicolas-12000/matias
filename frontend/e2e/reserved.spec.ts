@@ -12,6 +12,7 @@ test("every public page only says how to get in and asks not to be indexed (REQ-
   for (const path of PUBLIC_PAGES) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(es.site.reserved.title);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute("content", /noindex/);
   }
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -37,7 +38,7 @@ test("crawlers find nothing, and the policy and the terms stay", async ({ page, 
   }
 });
 
-test("with an open session the page welcomes back instead of asking for an account (REQ-SITE-5)", async ({ page }) => {
+test("with an open session the whole site shows (REQ-SITE-5)", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(() => new Promise<void>((done, fail) => {
     // Dexie guarda su versión 1 como 10.
@@ -50,7 +51,15 @@ test("with an open session the page welcomes back instead of asking for an accou
       write.oncomplete = () => { request.result.close(); done(); };
     };
   }));
-  await page.reload();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(es.site.reserved.backTitle);
-  await expect(page.getByRole("main").getByRole("link", { name: es.site.nav.open })).toHaveAttribute("href", "/app");
+  for (const path of PUBLIC_PAGES) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: es.site.reserved.title })).toHaveCount(0);
+  }
+  await page.goto("/#how");
+  await expect(page.getByRole("main").getByRole("link", { name: es.site.nav.open }).first()).toHaveAttribute("href", "/app");
+  await expect(page.getByRole("banner").getByRole("link", { name: es.site.nav.open })).toBeVisible();
+  await expect(page.getByRole("contentinfo").getByRole("link", { name: es.site.nav.about })).toBeVisible();
+  await expect(page.locator("#how")).toBeInViewport();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

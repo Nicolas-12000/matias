@@ -25,7 +25,15 @@ it("says what is planned today, or a generic text without data", async () => {
   await plan("WORKOUT", null);
   expect((await reminderText(db, WEDNESDAY)).title).toBe("Hoy toca entrenar");
   await plan("REST", null);
-  expect((await reminderText(db, WEDNESDAY)).title).toBe("Hoy descansas");
+  expect(await reminderText(db, WEDNESDAY)).toMatchObject({ title: "Hoy descansas", icon: "/brand/notice-rest.png" });
+});
+
+it("says the same all day and something else the next one", async () => {
+  await plan("WORKOUT", "Lower B");
+  await db.table("routineDay").put({ id: "d2", routineId: "r", dayOfWeek: 4, kind: "WORKOUT", title: "Upper B" });
+  const { body } = await reminderText(db, WEDNESDAY);
+  expect((await reminderText(db, new Date("2026-12-23T22:00:00"))).body).toBe(body);
+  expect((await reminderText(db, new Date("2026-12-24T06:00:00"))).body).not.toBe(body);
 });
 
 it("adds the weigh-in when it is due, also opened without the schema like the service worker does", async () => {
@@ -33,6 +41,6 @@ it("adds the weigh-in when it is due, also opened without the schema like the se
   await setWeighInReminder(db, true);
   db.close();
   const bare = await new Dexie(db.name).open();
-  expect((await reminderText(bare, WEDNESDAY)).body).toContain("pesarte");
+  expect(await reminderText(bare, WEDNESDAY)).toMatchObject({ title: "Matías te trajo la báscula", body: expect.stringMatching(/^Hoy descansas\..*pesarte/), icon: "/brand/notice-weigh-in.png" });
   bare.close();
 });

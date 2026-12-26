@@ -20,10 +20,10 @@ import { InviteNote, StartLink } from "@/components/site/session-links";
 import { WarmupDemo } from "@/components/site/warmup-demo";
 import { WeekGrid } from "@/components/site/week-grid";
 import { AUTHOR } from "@/lib/author";
-import { SITE_URL } from "@/lib/site";
+import { SHARE, SITE_URL } from "@/lib/site";
 
 const t = es.site;
-export const metadata: Metadata = { title: { absolute: t.title }, description: es.app.description };
+export const metadata: Metadata = { title: { absolute: t.title }, description: es.app.description, openGraph: { ...SHARE, ...t.card } };
 
 export default reservable(Home);
 

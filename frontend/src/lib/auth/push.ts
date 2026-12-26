@@ -3,7 +3,8 @@
 
 import type { Schemas } from "@matias/api-client";
 import type { MatiasDatabase } from "@matias/local-db";
-import { saveReminder, type DailyReminder } from "@/lib/daily-reminder";
+import { es } from "@matias/i18n";
+import { PushServiceError, saveReminder, type DailyReminder } from "@/lib/daily-reminder";
 import { call, session } from "./client";
 import { AuthError, PUSH_KEY } from "./provider";
 
@@ -20,16 +21,18 @@ const savePreferences = (localTime: string) => {
 
 /** Con el permiso ya dado. La suscripción se guarda al final: si algo falla, el aviso sigue apagado. */
 export async function turnOn(db: MatiasDatabase, localTime: string, key: string): Promise<void> {
-  const registration = await navigator.serviceWorker.getRegistration();
-  if (!registration) throw new AuthError("UNKNOWN");
+  // Recién abierta, la app puede estar todavía activando su service worker.
+  const registration = await Promise.race([navigator.serviceWorker.ready, new Promise<never>((_, fail) => setTimeout(() => fail(new PushServiceError()), 10_000))]);
   // Una suscripción vieja pudo hacerse con otra llave, y el navegador no deja mezclarlas.
   await (await registration.pushManager.getSubscription())?.unsubscribe();
-  const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: PUSH_KEY });
+  const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: PUSH_KEY }).catch(() => { throw new PushServiceError(); });
   const { endpoint, keys } = subscription.toJSON();
   const body: Schemas["PushSubscriptionRequest"] = { endpoint: endpoint!, p256dh: keys!.p256dh!, auth: keys!.auth! };
   await savePreferences(localTime);
   const { id } = (await (await notifications("/subscriptions", { method: "POST", headers: { "Idempotency-Key": key }, body: JSON.stringify(body) })).json()) as { id: string };
   await saveReminder(db, { id, localTime });
+  // Muestra cómo se ven. Si el teléfono las tiene calladas, se nota ahora y no mañana.
+  await registration.showNotification(es.push.on, { body: es.push.onBody, tag: "daily", icon: "/brand/notice-workout.png", badge: "/brand/notice-badge.png", lang: "es" }).catch(() => undefined);
 }
 
 export async function changeTime(db: MatiasDatabase, reminder: DailyReminder, localTime: string): Promise<void> {

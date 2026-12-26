@@ -5,7 +5,7 @@
 export const app = {
   name: "M.A.T.I.A.S.",
   shortName: "Matías",
-  description: "Registra tu entreno, aunque no haya señal, y sabe cuánto peso toca la próxima vez.",
+  description: "Anota cada serie con un toque, incluso sin señal, y Matías te dice cuánto peso poner en la próxima.",
   nav: { label: "Principal", today: "Hoy", routines: "Rutinas", progress: "Progreso", profile: "Perfil", data: "Tus datos", dataWhere: "En este navegador", back: "Volver a {name}" },
   notices: {
     title: "Avisos", none: "Nada pendiente. Aquí verás lo que esté esperando por ti.", count: "{n} sin leer",
@@ -71,7 +71,7 @@ export const today = {
     chosen: "Vas a trabajar con {weight} {unit}.", change: "Cambiar",
   },
   rest: {
-    title: "Descanso", plan: "Descansa {time}", over: "Descanso cumplido", next: "Cuando quieras, sigue.", skip: "Saltar", label: "Saltar el descanso",
+    title: "Descanso", plan: "Descansa {time}", over: "Descanso cumplido", next: "Cuando quieras, sigue.", skip: "Saltar", label: "Saltar el descanso", notify: "Avísame si estoy en otra app",
     seconds: "{s} s", minutes: "{m} min", both: "{m}:{s} min", clock: "{m}:{s}",
   },
   editPlan: { preview: "Te salen: {steps}", none: "Así no lleva aproximaciones.", needsWeight: "Cuando elijas tu peso de trabajo, las calculamos.", deload: "Estás en semana de descarga: estos son tus valores de siempre y vuelven al terminar." },

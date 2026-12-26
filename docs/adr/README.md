@@ -24,3 +24,4 @@ An ADR records a decision that shapes how the system is built, has real alternat
 | [013](ADR-013-web-sign-in-and-session.md) | In-app sign-in, tokens in memory and a rotating refresh token on the device |
 | [014](ADR-014-aws-sdk-for-cognito-accounts.md) | AWS SDK for Java, only to manage accounts in Cognito |
 | [015](ADR-015-aws-runtime.md) | How the API runs on AWS: Lambda adapter, DSQL connector, guardian and shutdown |
+| [016](ADR-016-rest-over-notification.md) | Proposed: a quiet notification when the rest ends, also with the app in the background |

@@ -7,7 +7,7 @@ import { es } from "@matias/i18n";
 import { newId } from "@matias/local-db";
 import { useState } from "react";
 import { AuthError } from "@/lib/auth/provider";
-import { DEFAULT_TIME, type DailyReminder } from "@/lib/daily-reminder";
+import { DEFAULT_TIME, PushServiceError, type DailyReminder } from "@/lib/daily-reminder";
 import { getDb } from "@/lib/db";
 import { useBusy } from "@/lib/use-busy";
 
@@ -24,14 +24,15 @@ export function DailyReminderSetting({ reminder }: { reminder: DailyReminder | n
   const supported = "PushManager" in window && "Notification" in window && "serviceWorker" in navigator;
   const act = (action: () => Promise<void>) => void run(async () => {
     setProblem(null);
-    try { await action(); } catch (cause) { setProblem(es.account.errors[cause instanceof AuthError ? cause.code : "UNKNOWN"]); }
+    try { await action(); } catch (cause) { setProblem(cause instanceof PushServiceError ? ("brave" in navigator ? t.brave : t.noService) : es.account.errors[cause instanceof AuthError ? cause.code : "UNKNOWN"]); }
   });
   const toggle = () => {
     const key = newId();
     act(async () => {
       if (reminder) return (await push()).turnOff(await getDb(), reminder);
       // El permiso va primero: Safari solo lo muestra pegado al toque.
-      if ((await Notification.requestPermission()) !== "granted") return setProblem(t.denied);
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") return setProblem(permission === "denied" ? t.denied : t.dismissed);
       await (await push()).turnOn(await getDb(), DEFAULT_TIME, key);
     });
   };

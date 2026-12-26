@@ -139,7 +139,7 @@ test("search engines get the guides, the structured data and nothing from the ap
   for (const path of ["/", "/about", "/changelog", "/guides", "/guides/double-progression"]) {
     await page.goto(path);
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", "https://matias.test/brand/share.png");
-    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", await page.title());
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", path === "/" ? es.site.card.title : await page.title());
     await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
   }
   await page.goto("/guides");

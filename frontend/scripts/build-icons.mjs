@@ -58,6 +58,20 @@ for (const size of [192, 512]) writeFileSync(`public/brand/icon-${size}.png`, aw
 writeFileSync("src/app/apple-icon.png", await png(tile({ scale: 0.8, radius: 0 }), 180));
 writeFileSync("public/brand/icon-maskable-512.png", await png(tile({ scale: 0.64, radius: 0 }), 512));
 
+// Los dibujos de los avisos (REQ-PUSH-8). Android pinta la insignia de un solo color y solo mira su transparencia.
+const symbol = (id) => art.match(new RegExp(`<symbol id="${id}"[\\s\\S]*?</symbol>`))[0].replace(/<\/?symbol[^>]*>/g, "");
+const notice = (body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" style="${vars}"><clipPath id="t"><rect width="200" height="200" rx="44"/></clipPath><g clip-path="url(#t)"><rect width="200" height="200" fill="${BLUE}"/>${body}</g></svg>`;
+const head = (x, y, size) => `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="17 32 166 168">${bold}</svg>`;
+const line = `stroke="#1C1B19" stroke-width="5" stroke-linejoin="round"`;
+const plates = [[22, 116, 14, 56], [38, 104, 18, 80], [144, 104, 18, 80], [164, 116, 14, 56]].map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="#F7F4EF" ${line}/>`).join("");
+const notices = {
+  workout: `${head(38, 14, 124)}<rect x="8" y="138" width="184" height="12" rx="6" fill="#F7F4EF" ${line}/>${plates}`,
+  rest: `<svg x="10" y="48" width="180" height="104" viewBox="20 60 276 134">${symbol("lying-body")}${symbol("lying-paws")}<g transform="translate(0 26)">${["head", "eyes-closed", "ear-left", "ear-right"].map(symbol).join("")}</g></svg>`,
+  "weigh-in": `${head(40, 10, 120)}<rect x="30" y="126" width="140" height="56" rx="14" fill="#F7F4EF" ${line}/><path d="M72 160a28 28 0 0 1 56 0Z" fill="${BLUE}" ${line}/><path d="M100 158L112 142" stroke="#F7F4EF" stroke-width="5" stroke-linecap="round"/>`,
+};
+for (const [name, body] of Object.entries(notices)) writeFileSync(`public/brand/notice-${name}.png`, await png(notice(body), 192));
+writeFileSync("public/brand/notice-badge.png", await png(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="17 32 166 168" style="--fur:#fff;--ink:#000"><mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="220">${bold}</mask><rect width="200" height="220" fill="#fff" mask="url(#m)"/></svg>`, 96));
+
 // La imagen para compartir se ve casi siempre a 300 px de ancho en un chat: emblema grande y una sola frase.
 const [, title, note] = readFileSync("packages/i18n/src/site.ts", "utf8").match(/share: \{ title: "([^"]+)", note: "([^"]+)"/);
 const share = await browser.newPage({ viewport: { width: 1200, height: 630 }, colorScheme: "light" });

@@ -231,6 +231,7 @@ Owner decision, 2026-12-25: the app says how long to rest. It replaces the earli
 - REQ-REST-2: automatic rest: 3 minutes when the range tops at 5 reps or fewer, 2 minutes in a compound (the exercise has helper muscles) and 1:30 in isolation and timed exercises. Between warm-ups there is no countdown: changing the plates is enough. After the last one, 1 minute, or less if the person chose less. The plan shows the time that applies and lets it be changed there.
 - REQ-REST-3: saving a set starts the countdown on its own, above the big button. It counts from the time the set was saved, so it survives closing the app. It says when it is over, with a vibration where the device has one.
 - REQ-REST-4: it never blocks: the next set can be saved at any time and the countdown can be skipped. There is none between the two sides of the same set, nor after the last set of the workout. Resting more or less than suggested changes no suggestion.
+- REQ-REST-5: when the rest ends and the person is in another app or tab, the device shows one quiet notification: it never repeats or insists. It is made by the page itself, without the server or signal, so it needs no account. The timer offers it once ("Avísame si estoy en otra app"), and coming back removes it. It is best effort: it works on a computer, Android can pause the app before the time is up, and an iPhone always does, so it is not offered there. Making it reliable needs a push at the exact second ([ADR-016](../adr/ADR-016-rest-over-notification.md), proposed).
 
 Evidence, found through PubMed:
 
@@ -277,6 +278,8 @@ Story: US-11. Architecture decision: [ADR-008](../adr/ADR-008-web-push-without-l
 - REQ-PUSH-5: the profile, with an account, has "Aviso diario" with its hour (06:00 by default). The browser permission is asked only when turning it on. Turning it off removes this device only; the hour is one per person. It needs a connection and is never queued; an error is said and the switch stays as it was.
 - REQ-PUSH-6: signing out removes the subscription of the device, so nobody else using it gets the notices. Touching a notice opens "Hoy".
 - REQ-PUSH-7: the public VAPID key reaches the web at build time (`NEXT_PUBLIC_VAPID_PUBLIC_KEY`). Without it the setting is not shown. A browser that cannot receive notices (an iPhone without the app installed) says how to get them.
+- REQ-PUSH-8: notices have a drawing of Matías (with a bar on training days, asleep on rest days, with a scale when the weigh-in is due) and a one-colour badge for the Android status bar. The title says what is planned; the phrase below changes every day. iPhone always shows the app icon instead.
+- REQ-PUSH-9: turning the notice on shows one right away, so a silenced phone is noticed at once. If it cannot be turned on, the person is told which case it is: permission not given yet, notifications blocked, or a browser that cannot reach its push service (Brave has it off by default).
 
 ## Data policy consent (REQ-CONSENT)
 
@@ -322,7 +325,7 @@ Stories: US-30, US-31. Architecture decision: [ADR-012](../adr/ADR-012-coach-rel
 ## Public site: search, assistants and reserved mode (REQ-SITE)
 
 - REQ-SITE-1: a production build needs its public address (`NEXT_PUBLIC_SITE_URL`); without it the build stops, so a local address can never be published in the canonical links, the sitemap or the share image. An address without https is built but asks not to be indexed.
-- REQ-SITE-2: every public page has its own title, description, canonical address, Open Graph data and a share image of 1200×630.
+- REQ-SITE-2: every public page has its own title, description, canonical address, Open Graph data and a share image of 1200×630. The card of the home page presents the app in its own words, signed by the author at the end; the page title keeps the name for search engines.
 - REQ-SITE-3: `robots.txt` lets search engines and the assistants that visit for a person read the public pages, and asks the crawlers that collect text to train models to stay out. It also states it as `Content-Signal: search=yes, ai-input=yes, ai-train=no`. The terms forbid training, bulk copying, probing the service, and using the site, the app or its code to have a tool, artificial intelligence included, remake it as another product. `/llms.txt` sums up the app for assistants, with the same conditions. These are requests that serious companies honour, not a lock: what protects the data is that nothing personal is on the public site and the API asks for a session ([ADR-006](../adr/ADR-006-security-model.md)).
 - REQ-SITE-4: `/changelog` tells in plain words what changed, newest first.
 - REQ-SITE-5: reserved mode (`SITE_MODE=reserved` at build time) replaces the public pages by a short one with "Iniciar sesión" (a device with an open session sees the whole site), keeps the terms and the policy, asks not to be indexed, empties the sitemap and asks for a session before opening the app on a device that has never had one. A device that already had an account keeps training offline. It is chosen by hand in the `site-mode` workflow.

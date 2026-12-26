@@ -4,7 +4,11 @@
 # GitHub Actions entra sin llaves guardadas, y solo desde el ambiente "production" de este repositorio.
 variable "github_repository" {
   type        = string
-  description = "owner/name"
+  description = "owner@owner-id/name@repository-id: repositories created after 2026-07-15 sign in with the ids."
+  validation {
+    condition     = can(regex("^[^/@]+@[0-9]+/[^/@]+@[0-9]+$", var.github_repository))
+    error_message = "Use owner@owner-id/name@repository-id."
+  }
 }
 
 resource "aws_iam_openid_connect_provider" "github" {
@@ -49,6 +53,30 @@ data "aws_iam_policy_document" "deploy" {
       test     = "StringEquals"
       variable = "aws:RequestedRegion"
       values   = [var.region]
+    }
+  }
+  # Publica versiones del sitio; crear o borrar la app queda para el dueño.
+  statement {
+    actions   = ["amplifygen3:CreateDeployment"]
+    resources = ["arn:aws:amplifygen3:${var.region}:${var.account_id}:app/matias*"]
+  }
+  statement {
+    actions   = ["amplifygen3:CreateSourceUpload", "amplifygen3:Get*", "amplifygen3:List*"]
+    resources = ["*"]
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestedRegion"
+      values   = [var.region]
+    }
+  }
+  # DSQL crea su propio rol con el primer clúster de la cuenta.
+  statement {
+    actions   = ["iam:CreateServiceLinkedRole"]
+    resources = ["*"]
+    condition {
+      test     = "StringEquals"
+      variable = "iam:AWSServiceName"
+      values   = ["dsql.amazonaws.com"]
     }
   }
   statement {

@@ -14,7 +14,7 @@ export const changelog = {
         "Si cambias de app mientras descansas, un aviso discreto te dice cuando termina. Funciona mejor en el computador: algunos Android lo cortan al salir de la app y en iPhone todavía no se puede.",
         "Cuando un aviso no se puede activar, la app te dice por qué y qué hacer.",
         "Algunos navegadores de Android, como Brave, no podían activar el aviso diario. Ya pueden.",
-        "La app instalada abre con el ícono de Matías sobre un fondo oscuro, y las barras del teléfono ya no desentonan.",
+        "La app instalada abre con el ícono de Matías, y las barras del teléfono van con el tema que elijas. En Android, la de abajo puede tardar un día o más en cambiar.",
       ],
     },
     {

@@ -261,33 +261,34 @@ test("the install button opens the browser dialog and goes away once installed (
   }
 });
 
-test("Samsung Internet gets a manifest without maskable icons, and the others keep theirs (REQ-SITE-8)", async ({ page, browser }) => {
-  await page.goto("/app");
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", "/manifest.webmanifest");
-  const context = await browser.newContext({ userAgent: "Mozilla/5.0 (Linux; Android 15; SAMSUNG SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/29.0 Chrome/136.0.0.0 Mobile Safari/537.36" });
-  const samsung = await context.newPage();
-  for (const path of ["/", "/app"]) {
-    await samsung.goto(path);
-    await expect(samsung.locator('link[rel="manifest"]').first()).toHaveAttribute("href", "/samsung.webmanifest");
+test("the bars of the phone follow the theme seen in the app, also on Samsung Internet (REQ-SITE-8)", async ({ page, browser }) => {
+  const samsung = await (await browser.newContext({ userAgent: "Mozilla/5.0 (Linux; Android 15; SAMSUNG SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/29.0 Chrome/136.0.0.0 Mobile Safari/537.36" })).newPage();
+  for (const [tab, prefix] of [[page, ""], [samsung, "samsung-"]] as const) {
+    await tab.emulateMedia({ colorScheme: "light" });
+    // El navegador usa el primero que encuentra.
+    const manifest = tab.locator('link[rel="manifest"]').first();
+    const topBar = tab.locator('meta[name="theme-color"]').first();
+    for (const path of ["/", "/app/profile"]) {
+      await tab.goto(path);
+      await expect(manifest).toHaveAttribute("href", `/manifests/${prefix}light.webmanifest`);
+      await expect(topBar).toHaveAttribute("content", colors.light.bg);
+    }
+    // El teléfono sigue en claro: manda lo que se eligió en la app.
+    await tab.getByText("Oscuro").click();
+    await expect(manifest).toHaveAttribute("href", `/manifests/${prefix}dark.webmanifest`);
+    await expect(topBar).toHaveAttribute("content", colors.dark.bg);
   }
-  const [usual, own] = await Promise.all(["/manifest.webmanifest", "/samsung.webmanifest"].map(async (path) => (await page.request.get(path)).json()));
-  expect(own).toEqual({ ...usual, icons: usual.icons.filter((icon: { purpose?: string }) => icon.purpose !== "maskable") });
-  expect(own.icons).toHaveLength(2);
-  // Chrome pintaría con él la barra de abajo, igual en claro y en oscuro.
-  expect(usual).not.toHaveProperty("theme_color");
-  await context.close();
-});
-
-test("the top bar of the phone follows the theme chosen in the app (REQ-SITE-8)", async ({ page }) => {
-  await page.emulateMedia({ colorScheme: "light" });
-  const used = page.locator('meta[name="theme-color"]').first();
-  await page.goto("/app");
-  await expect(used).toHaveAttribute("content", colors.light.bg);
-  await page.evaluate(() => localStorage.setItem("theme", "dark"));
-  await page.reload();
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(used).toHaveAttribute("content", colors.dark.bg);
+  await samsung.context().close();
+  for (const theme of ["light", "dark"] as const) {
+    const [usual, own] = await Promise.all(["", "samsung-"].map(async (prefix) => (await page.request.get(`/manifests/${prefix}${theme}.webmanifest`)).json()));
+    const color = colors[theme].surface;
+    expect(usual).toMatchObject({ id: "/app", start_url: "/app", scope: "/", theme_color: color, background_color: color });
+    // El dibujo sin cuadro es el más grande, y solo le sirve a la pantalla de inicio.
+    const splash = { src: `/brand/splash-${theme}.png`, sizes: "1024x1024", type: "image/png" };
+    expect(usual.icons.at(-1)).toEqual({ ...splash, purpose: "maskable" });
+    expect(own).toEqual({ ...usual, icons: [usual.icons[0], splash] });
+    for (const { src } of usual.icons) expect((await page.request.get(src)).status()).toBe(200);
+  }
 });
 
 test("iPhone gets an opening image of the exact size of its screen (REQ-SITE-8)", async ({ page }) => {

@@ -50,6 +50,15 @@ flowchart LR
   web -->|sign-in| cognito
 ```
 
+Measured with 214,000 sets (five people, five years each) and 200 public routines, on a laptop with Docker and PostgreSQL. Production numbers will replace these after the first deployment.
+
+| Request | p95 |
+| --- | --- |
+| Ask for changes when up to date | 8 ms |
+| Send 100 changes | 66 ms |
+| List the community routines | 15 ms |
+| Copy a routine | 18 ms |
+
 | Decision | Why it matters |
 | --- | --- |
 | The engine runs on the phone | A suggestion never waits for the network ([ADR-001](docs/adr/ADR-001-offline-first.md)) |

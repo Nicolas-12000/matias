@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
 import { expect, test, type Page } from "@playwright/test";
+import { colors } from "@matias/design-tokens";
 import { es } from "@matias/i18n";
 import AxeBuilder from "@axe-core/playwright";
 import { chooseWork, count, createRoutineWithBench, seedLastWeek } from "./helpers";
@@ -271,8 +272,36 @@ test("Samsung Internet gets a manifest without maskable icons, and the others ke
     await expect(samsung.locator('link[rel="manifest"]').first()).toHaveAttribute("href", "/samsung.webmanifest");
   }
   const [usual, own] = await Promise.all(["/manifest.webmanifest", "/samsung.webmanifest"].map(async (path) => (await page.request.get(path)).json()));
-  expect(own).toEqual({ ...usual, icons: [{ src: "/brand/icon-maskable-512.png", sizes: "512x512", type: "image/png" }] });
+  expect(own).toEqual({ ...usual, icons: usual.icons.filter((icon: { purpose?: string }) => icon.purpose !== "maskable") });
+  expect(own.icons).toHaveLength(2);
+  // Chrome pintaría con él la barra de abajo, igual en claro y en oscuro.
+  expect(usual).not.toHaveProperty("theme_color");
   await context.close();
+});
+
+test("the top bar of the phone follows the theme chosen in the app (REQ-SITE-8)", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  const used = page.locator('meta[name="theme-color"]').first();
+  await page.goto("/app");
+  await expect(used).toHaveAttribute("content", colors.light.bg);
+  await page.evaluate(() => localStorage.setItem("theme", "dark"));
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(used).toHaveAttribute("content", colors.dark.bg);
+});
+
+test("iPhone gets an opening image of the exact size of its screen (REQ-SITE-8)", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: false }));
+  await page.goto("/app");
+  const link = page.locator('link[rel="apple-touch-startup-image"]');
+  await expect(link).toHaveCount(1);
+  const [size, screenSize] = await link.evaluate(async (element: HTMLLinkElement) => {
+    const image = new Image();
+    image.src = element.href;
+    await image.decode();
+    return [[image.width, image.height], [screen.width * devicePixelRatio, screen.height * devicePixelRatio].map(Math.floor)];
+  });
+  expect(size).toEqual(screenSize);
 });
 
 test("on iPhone the install button shows the steps, and not inside the installed app (REQ-SITE-6)", async ({ page }) => {

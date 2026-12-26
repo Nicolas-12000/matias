@@ -5,6 +5,7 @@ import { es } from "@matias/i18n";
 import { colors } from "@matias/design-tokens";
 import type { Metadata, Viewport } from "next";
 import { Inter, Newsreader } from "next/font/google";
+import { SystemFrame } from "@/components/system-frame";
 import { INDEXABLE, SHARE, SITE_URL } from "@/lib/site";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
@@ -26,7 +27,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="es" suppressHydrationWarning className={`${inter.variable} ${newsreader.variable} antialiased`}>
       <head><script>{THEME_SCRIPT}</script></head>
-      <body>{children}</body>
+      <body><SystemFrame />{children}</body>
     </html>
   );
 }

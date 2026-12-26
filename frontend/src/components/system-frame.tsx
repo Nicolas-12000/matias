@@ -5,44 +5,41 @@
 
 import { colors } from "@matias/design-tokens";
 import { useEffect, useSyncExternalStore } from "react";
-import { readTheme, subscribeTheme } from "@/lib/theme";
+import { readTheme, subscribeTheme, type Theme } from "@/lib/theme";
 
 /** Va de primero en el <head>, porque el navegador usa el primero; cambiar lo que pone Next no sirve, React lo repone. */
-function prepend<K extends "meta" | "link">(tag: K, attributes: Partial<HTMLElementTagNameMap[K]>) {
-  const element = Object.assign(document.createElement(tag), attributes);
-  document.head.prepend(element);
-  return element;
+function put<K extends "meta" | "link">(id: string, tag: K, attributes: Partial<HTMLElementTagNameMap[K]>) {
+  const found = document.getElementById(id);
+  const element = Object.assign(found ?? document.createElement(tag), { id, ...attributes });
+  if (!found) document.head.prepend(element);
 }
 
 /** iPhone no arma la pantalla de inicio con el manifest: hay que darle una imagen del tamaño exacto de su pantalla. */
-async function addStartupImage() {
+async function putStartupImage(theme: Theme) {
   const icon = new Image();
-  icon.src = "/brand/icon-512.png";
+  icon.src = `/brand/splash-${theme}.png`;
   await icon.decode();
   const canvas = document.createElement("canvas");
   canvas.width = screen.width * devicePixelRatio;
   canvas.height = screen.height * devicePixelRatio;
   const context = canvas.getContext("2d")!;
-  context.fillStyle = colors.dark.surface;
+  context.fillStyle = colors[theme].surface;
   context.fillRect(0, 0, canvas.width, canvas.height);
-  const size = 128 * devicePixelRatio;
+  const size = 192 * devicePixelRatio;
   context.drawImage(icon, (canvas.width - size) / 2, (canvas.height - size) / 2, size, size);
-  prepend("link", { rel: "apple-touch-startup-image", media: "(orientation: portrait)", href: canvas.toDataURL() });
+  put("startup-image", "link", { rel: "apple-touch-startup-image", media: "(orientation: portrait)", href: canvas.toDataURL() });
 }
 
-/** Lo que el teléfono pinta alrededor de la app: la barra de arriba y la pantalla de inicio (REQ-SITE-8). */
+/** Lo que el teléfono pinta alrededor de la app sigue el tema que se ve en ella: las dos barras y la pantalla de inicio (REQ-SITE-8). */
 export function SystemFrame() {
   const theme = useSyncExternalStore(subscribeTheme, readTheme, () => null);
   useEffect(() => {
     if (!theme) return;
-    // Next declara un color por tema del sistema; este sigue al que la persona eligió en la app.
-    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]:not([media])') ?? prepend("meta", { name: "theme-color" });
-    meta.content = colors[theme].bg;
-  }, [theme]);
-  useEffect(() => {
-    if (/SamsungBrowser/.test(navigator.userAgent)) prepend("link", { rel: "manifest", href: "/samsung.webmanifest" });
+    put("top-bar", "meta", { name: "theme-color", content: colors[theme].bg });
+    // Chrome lo revisa cada tanto y actualiza los colores de la app ya instalada.
+    put("theme-manifest", "link", { rel: "manifest", href: `/manifests/${/SamsungBrowser/.test(navigator.userAgent) ? "samsung-" : ""}${theme}.webmanifest` });
     // Solo Safari de iPhone y iPad tiene `standalone`, y lee la imagen al agregar la app a la pantalla de inicio.
-    if ((navigator as { standalone?: boolean }).standalone === false) void addStartupImage().catch(() => undefined);
-  }, []);
+    if ((navigator as { standalone?: boolean }).standalone === false) void putStartupImage(theme).catch(() => undefined);
+  }, [theme]);
   return null;
 }

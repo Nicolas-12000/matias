@@ -13,10 +13,10 @@ const bold = art.match(/<symbol id="bold"[\s\S]*?<\/symbol>/)[0].replace(/<\/?sy
 const vars = "--fur:#F7F4EF;--ink:#1C1B19";
 
 /** `scale` es cuánto del lienzo ocupa la cabeza; `radius`, la esquina (0 cuando la recorta el sistema). */
-const tile = ({ scale, radius }) => {
+const tile = ({ scale, radius, color = BLUE }) => {
   const size = 200 * scale;
   const at = (200 - size) / 2;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" style="${vars}"><rect width="200" height="200" rx="${radius}" fill="${BLUE}"/><svg x="${at}" y="${at}" width="${size}" height="${size}" viewBox="17 32 166 168">${bold}</svg></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" style="${vars}"><rect width="200" height="200" rx="${radius}" fill="${color}"/><svg x="${at}" y="${at}" width="${size}" height="${size}" viewBox="17 32 166 168">${bold}</svg></svg>`;
 };
 
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH });
@@ -56,7 +56,7 @@ writeFileSync("src/app/favicon.ico", ico(favicons));
 for (const size of [192, 512]) writeFileSync(`public/brand/icon-${size}.png`, await png(rounded, size));
 // iOS y Android recortan la esquina; en Android el dibujo cabe en el círculo central del 80 %.
 writeFileSync("src/app/apple-icon.png", await png(tile({ scale: 0.8, radius: 0 }), 180));
-writeFileSync("public/brand/icon-maskable-512.png", await png(tile({ scale: 0.64, radius: 0 }), 512));
+writeFileSync("public/brand/icon-maskable-384.png", await png(tile({ scale: 0.64, radius: 0 }), 384));
 
 // Los dibujos de los avisos (REQ-PUSH-8). Android pinta la insignia de un solo color y solo mira su transparencia.
 const symbol = (id) => art.match(new RegExp(`<symbol id="${id}"[\\s\\S]*?</symbol>`))[0].replace(/<\/?symbol[^>]*>/g, "");
@@ -89,6 +89,8 @@ const sharp = createRequire(createRequire(import.meta.url).resolve("next/package
 const save = async (path, shot) => writeFileSync(path, await sharp(shot).png({ palette: true, colours: 32, effort: 10 }).toBuffer());
 // Con paleta pesa una fracción: es arte plano de pocos tonos, y en un chat aparece al instante.
 await save("public/brand/share.png", await share.screenshot());
+// La pantalla de inicio: solo Matías, sobre el color del menú de cada tema (tokens: `surface`), para que no se note dónde acaba la imagen (REQ-SITE-8).
+for (const [theme, color] of [["light", "#FFFDFA"], ["dark", "#1B1A18"]]) await save(`public/brand/splash-${theme}.png`, await png(tile({ scale: 0.64, radius: 0, color }), 1024));
 
 // La cabecera del correo de invitación (infra/terraform/aws/emails), al doble de su ancho de 560.
 const invitation = await browser.newPage({ viewport: { width: 1120, height: 640 }, colorScheme: "dark" });

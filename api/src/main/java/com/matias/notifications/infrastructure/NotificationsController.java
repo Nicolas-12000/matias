@@ -35,7 +35,9 @@ class NotificationsController {
       @NotNull Boolean enabled) {}
 
   record SubscriptionRequest(
-      @NotBlank @Size(max = 2048) String endpoint,
+      @NotBlank /* La llave de un índice en DSQL llega a 1 KiB, junto con el dueño. */
+          @Size(max = 1000)
+          String endpoint,
       @NotBlank @Size(max = 256) String p256dh,
       @NotBlank @Size(max = 256) String auth) {}
 

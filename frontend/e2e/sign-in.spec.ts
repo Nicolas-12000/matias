@@ -109,6 +109,9 @@ test("a deleted notice stays deleted after signing out and back in (REQ-NOTICE-3
   await fakeServers(page);
   await signIn(page);
   await expect(page).toHaveURL(/\/app$/);
+  // Entrar recarga la página: un toque antes de que React tome el HTML estático se pierde. Este título sale de la base.
+  const ready = page.getByRole("heading", { name: es.today.noRoutine.title });
+  await expect(ready).toBeVisible();
   const bell = page.getByRole("navigation").getByRole("button", { name: /^Avisos/ });
   await bell.click();
   await page.getByRole("dialog").getByRole("button", { name: /^Eliminar aviso/ }).click();
@@ -119,6 +122,7 @@ test("a deleted notice stays deleted after signing out and back in (REQ-NOTICE-3
   await expect(page).toHaveURL(/\/app$/);
   await signIn(page);
   await expect(page).toHaveURL(/\/app$/);
+  await expect(ready).toBeVisible();
   await bell.click();
   await expect(page.getByRole("dialog").getByText(es.app.notices.none)).toBeVisible();
 });

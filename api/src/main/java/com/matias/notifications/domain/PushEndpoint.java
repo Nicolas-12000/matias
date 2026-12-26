@@ -19,6 +19,8 @@ public final class PushEndpoint {
   private static final List<String> ALLOWED_SUFFIXES =
       List.of(
           "fcm.googleapis.com",
+          // Chromium fuera del canal estable, como Brave en algunos Android.
+          "jmt17.google.com",
           "android.googleapis.com",
           "updates.push.services.mozilla.com",
           "push.apple.com",

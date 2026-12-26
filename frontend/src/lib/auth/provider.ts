@@ -19,8 +19,8 @@ export type AuthProvider = {
 
 export type AuthErrorCode = "WRONG_CREDENTIALS" | "DISABLED" | "INVITATION_EXPIRED" | "EMAIL_TAKEN" | "WEAK_PASSWORD" | "WRONG_CODE" | "SESSION_EXPIRED" | "TOO_MANY" | "OFFLINE" | "UNKNOWN";
 export class AuthError extends Error {
-  /** `api` es el código de error del servidor, cuando lo hubo: sirve para decir qué pasó (AGENTS.md §8). */
-  constructor(readonly code: AuthErrorCode, readonly api?: string) { super(code); }
+  /** `api` es el código de error del servidor, cuando lo hubo: sirve para decir qué pasó (AGENTS.md §8). `errorId` es el de soporte. */
+  constructor(readonly code: AuthErrorCode, readonly api?: string, readonly errorId?: string) { super(code); }
 }
 
 // Next reemplaza estas variables en el build: hay que nombrarlas enteras.

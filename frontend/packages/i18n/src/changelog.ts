@@ -13,6 +13,7 @@ export const changelog = {
         "Los avisos ahora traen a Matías: con la barra si toca entrenar, dormido si descansas y con la báscula cuando toca pesarte.",
         "Si cambias de app mientras descansas, un aviso discreto te dice cuando termina. Funciona mejor en el computador: algunos Android lo cortan al salir de la app y en iPhone todavía no se puede.",
         "Cuando un aviso no se puede activar, la app te dice por qué y qué hacer.",
+        "Algunos navegadores de Android, como Brave, no podían activar el aviso diario. Ya pueden.",
         "La pantalla de inicio de la app instalada ahora tiene el azul de Matías.",
       ],
     },

@@ -361,6 +361,19 @@ test("a dismissed permission and a browser without its push service are told apa
   expect(server.calls.some((c) => c.includes("notifications"))).toBe(false);
 });
 
+test("a notice the server refuses says so with its support code (REQ-PUSH-9)", async ({ page }) => {
+  await fakeServers(page);
+  await fakePush(page, "granted");
+  await page.route("**/v1/notifications/subscriptions", (route) => route.request().method() === "POST" ? route.fulfill({ status: 422, headers: { "Access-Control-Allow-Origin": "*" }, json: { code: "VALIDATION_FAILED", errorId: "MAT-7F3K2Q" } }) : route.fallback());
+  await signIn(page);
+  await expect(page).toHaveURL(/\/app$/);
+  await page.goto("/app/profile");
+  const notice = page.getByRole("checkbox", { name: /^Aviso diario/ });
+  await notice.click();
+  await expect(page.getByRole("alert").filter({ hasText: "MAT-7F3K2Q" })).toBeVisible();
+  await expect(notice).not.toBeChecked();
+});
+
 test("a coach opens the routine of an athlete, edits it there and never mixes it with their own", async ({ page }) => {
   const server = await fakeServers(page);
   await signIn(page);

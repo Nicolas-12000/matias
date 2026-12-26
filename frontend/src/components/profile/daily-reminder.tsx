@@ -3,7 +3,7 @@
 
 "use client";
 
-import { es } from "@matias/i18n";
+import { es, interpolate } from "@matias/i18n";
 import { newId } from "@matias/local-db";
 import { useState } from "react";
 import { AuthError } from "@/lib/auth/provider";
@@ -15,6 +15,12 @@ const t = es.push;
 const clock = new Intl.DateTimeFormat("es-CO", { hour: "numeric", minute: "2-digit" });
 // El servidor revisa cada hora: no se ofrecen minutos que no cumpliría.
 const HOURS = Array.from({ length: 24 }, (_, h) => ({ value: `${String(h).padStart(2, "0")}:00`, label: clock.format(new Date(2026, 0, 1, h)) }));
+const explain = (cause: unknown): string => {
+  if (cause instanceof PushServiceError) return "brave" in navigator ? t.brave : t.noService;
+  if (!(cause instanceof AuthError)) return es.account.errors.UNKNOWN;
+  const text = es.account.errors[cause.code];
+  return cause.errorId ? `${text} ${interpolate(es.app.notices.rejected.code, { id: cause.errorId })}` : text;
+};
 const push = () => import("@/lib/auth/push");
 
 /** El aviso de cada mañana en este dispositivo (REQ-PUSH-5). Necesita conexión: nunca queda a medias en una cola. */
@@ -24,7 +30,7 @@ export function DailyReminderSetting({ reminder }: { reminder: DailyReminder | n
   const supported = "PushManager" in window && "Notification" in window && "serviceWorker" in navigator;
   const act = (action: () => Promise<void>) => void run(async () => {
     setProblem(null);
-    try { await action(); } catch (cause) { setProblem(cause instanceof PushServiceError ? ("brave" in navigator ? t.brave : t.noService) : es.account.errors[cause instanceof AuthError ? cause.code : "UNKNOWN"]); }
+    try { await action(); } catch (cause) { setProblem(explain(cause)); }
   });
   const toggle = () => {
     const key = newId();

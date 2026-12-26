@@ -24,7 +24,8 @@ export class AuthError extends Error {
 }
 
 // Next reemplaza estas variables en el build: hay que nombrarlas enteras.
-const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "";
+// Terraform la entrega con `/` al final, y así las rutas quedarían con dos.
+const apiUrl = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/$/, "");
 const url = process.env.NEXT_PUBLIC_AUTH_URL ?? "";
 const clientId = process.env.NEXT_PUBLIC_AUTH_CLIENT_ID ?? "";
 export const AUTH_CONFIG = { apiUrl, url, clientId };

@@ -46,6 +46,11 @@ jobs:
         if: ${{ env.SONAR_TOKEN != '' }}
         working-directory: frontend
         run: pnpm install --frozen-lockfile && pnpm coverage
+      - name: Java libraries for Sonar
+        if: ${{ env.SONAR_TOKEN != '' }}
+        run: |
+          ./mvnw -q dependency:copy-dependencies -DincludeScope=compile -DoutputDirectory=target/sonar/main
+          ./mvnw -q dependency:copy-dependencies -DoutputDirectory=target/sonar/test
       - name: SonarQube Cloud
         if: ${{ env.SONAR_TOKEN != '' }}
         uses: SonarSource/sonarqube-scan-action@fd88b7d7ccbaefd23d8f36f73b59db7a3d246602 # v6.0.0

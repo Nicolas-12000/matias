@@ -64,8 +64,8 @@ jobs:
           } >> "$GITHUB_ENV"
       - name: Install Terraform
         run: |
-          curl -sSfLO https://releases.hashicorp.com/terraform/1.17.3/terraform_1.17.3_linux_amd64.zip
-          curl -sSfL https://releases.hashicorp.com/terraform/1.17.3/terraform_1.17.3_SHA256SUMS | grep linux_amd64 | sha256sum -c -
+          curl -sSfLO --proto '=https' https://releases.hashicorp.com/terraform/1.17.3/terraform_1.17.3_linux_amd64.zip
+          curl -sSfL --proto '=https' https://releases.hashicorp.com/terraform/1.17.3/terraform_1.17.3_SHA256SUMS | grep linux_amd64 | sha256sum -c -
           sudo unzip -oq terraform_1.17.3_linux_amd64.zip terraform -d /usr/local/bin
           rm terraform_1.17.3_linux_amd64.zip
       # La base va antes que el código que la usa.

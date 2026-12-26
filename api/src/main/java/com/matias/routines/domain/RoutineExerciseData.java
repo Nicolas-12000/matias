@@ -18,9 +18,13 @@ public record RoutineExerciseData(
     int repMax,
     SetScheme setScheme,
     Integer backoffPercent,
-    boolean warmupEnabled) {
+    boolean warmupEnabled,
+    Integer warmupSets,
+    String note,
+    Integer restSeconds) {
 
   public static final int DEFAULT_BACKOFF_PERCENT = 10;
+  private static final int MAX_REST_SECONDS = 600;
 
   public RoutineExercisePlan plan() {
     return new RoutineExercisePlan(
@@ -38,6 +42,15 @@ public record RoutineExerciseData(
     }
     if (position < 0 || position > 200) {
       throw new RuleViolationException(ErrorCode.VALIDATION_FAILED, "position is out of range");
+    }
+    if (warmupSets != null && (warmupSets < 0 || warmupSets > 4)) {
+      throw new RuleViolationException(ErrorCode.VALIDATION_FAILED, "warmupSets is out of range");
+    }
+    if (note != null && note.length() > 200) {
+      throw new RuleViolationException(ErrorCode.VALIDATION_FAILED, "note is too long");
+    }
+    if (restSeconds != null && (restSeconds < 0 || restSeconds > MAX_REST_SECONDS)) {
+      throw new RuleViolationException(ErrorCode.VALIDATION_FAILED, "restSeconds is out of range");
     }
     plan().validate();
   }

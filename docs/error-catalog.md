@@ -14,6 +14,14 @@
 | `SYNC_RETRY_LATER` | 503 | yes | Sync conflict, retry later |
 | `CLIENT_UPDATE_REQUIRED` | 426 | yes | Client update required |
 | `CONSENT_REQUIRED` | 403 | no | Data policy consent required |
+| `COACH_CODE_INVALID` | 404 | no | Coach code is not valid |
+| `COACH_LINK_NOT_ACTIVE` | 404 | no | No active link with this person |
+| `USER_ALREADY_EXISTS` | 409 | no | An account with this email already exists |
+| `USER_NOT_FOUND` | 404 | no | Account not found |
+| `USER_DISABLED` | 403 | no | Account is disabled |
+| `ADMIN_SELF_ACTION_FORBIDDEN` | 409 | no | An admin cannot do this to their own account or the last admin |
+| `INVITATION_NOT_RESENDABLE` | 409 | no | Invitation cannot be resent |
+| `INVITATION_DELIVERY_FAILED` | 503 | yes | Invitation email not sent |
 | `IDEMPOTENCY_KEY_REUSED` | 422 | yes | Idempotency key reused with a different body |
 | `TEMPORARILY_BLOCKED` | 429 | yes | Temporarily blocked |
 | `SERVICE_BUSY` | 503 | yes | Service busy |

@@ -11,7 +11,7 @@ The project is also a senior-engineering portfolio piece. The API must run on La
 ## Decision
 
 - Java 21 (LTS, Lambda `java21` runtime with SnapStart), Spring Boot 4, Spring Security as OAuth2 resource server, Spring Modulith for module boundaries.
-- Modules: `identity`, `catalog`, `routines`, `training`, `body`, `sync`, `notifications`, plus an open `shared`. Each has `api/`, `domain/`, `application/`, `infrastructure/`. Other modules may only use the `api` package. No foreign keys across modules.
+- Modules: `identity`, `catalog`, `routines`, `training`, `body`, `sync`, `notifications`, `coaching`, plus an open `shared`. Each has `api/`, `domain/`, `application/`, `infrastructure/`. Other modules may only use the `api` package. No foreign keys across modules.
 - `JdbcClient` with explicit SQL, no ORM: faster cold start, DSQL has no sequences and uses optimistic concurrency, and explicit SQL is easy to audit (ADR-006).
 - One JAR, two functions: `matias-api` (Function URL) and `matias-jobs` (Scheduler and SNS). Outside Lambda the same JAR is a plain HTTP server.
 - Thin controllers, one use case per action, orchestrators only for flows that cross modules (`SyncPushOrchestrator`, `SyncReadOrchestrator`). Rules are enforced by ArchUnit and `ApplicationModules.verify()`.
@@ -26,5 +26,5 @@ The project is also a senior-engineering portfolio piece. The API must run on La
 ## Consequences
 
 - Cold start must be measured with and without SnapStart and published in the README.
-- Java cannot run natively on Vercel; moving the web to Vercel means the API runs elsewhere as a container (ADR-008).
+- Java cannot run natively on Vercel; moving the web to Vercel means the API runs elsewhere as a container (ADR-004).
 - Changing the persistence approach requires a new ADR.

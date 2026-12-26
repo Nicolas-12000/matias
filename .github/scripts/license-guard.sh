@@ -19,7 +19,7 @@ while IFS= read -r f; do
   head -5 "$f" | grep -qF "$SPDX_ID" || err "Missing SPDX header: $f"
 done < <(git ls-files --cached --others --exclude-standard -- '*.java' '*.ts' '*.tsx' '*.sql' '*.tf' '*.sh' | grep -v '\.d\.ts$')
 
-about=frontend/src/components/about-credits.tsx
+about=frontend/src/components/site/site-chrome.tsx
 messages=frontend/packages/i18n/src/es.ts
 [ -f "$about" ] || err "Missing About component: $about"
 grep -q 'es\.about' "$about" 2>/dev/null || err "$about must render the credit from es.about"

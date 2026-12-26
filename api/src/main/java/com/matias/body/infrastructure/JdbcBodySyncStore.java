@@ -5,6 +5,7 @@ package com.matias.body.infrastructure;
 
 import com.matias.body.application.BodySyncStore;
 import com.matias.body.domain.BodyPhaseData;
+import com.matias.body.domain.ProfileSettingsData;
 import com.matias.body.domain.WeightGoalData;
 import com.matias.shared.persistence.OwnedRows;
 import java.time.Instant;
@@ -51,6 +52,29 @@ class JdbcBodySyncStore implements BodySyncStore {
       WHERE id = :id AND owner_id = :owner AND client_updated_at <= :clientAt AND deleted_at IS NULL
       """;
 
+  // Una fila por persona: la llave es el dueño, como la meta.
+  static final String SETTINGS_UPDATE =
+      """
+      UPDATE body_profile_settings
+      SET sex = :sex, level = :level, training_since = :trainingSince, cut_kg = :cutKg,
+          maintain_kg = :maintainKg, bulk_from_kg = :bulkFromKg, bulk_to_kg = :bulkToKg, deleted_at = NULL,
+          client_updated_at = :clientAt, updated_at = now()
+      WHERE owner_id = :owner AND client_updated_at <= :clientAt
+      """;
+  static final String SETTINGS_OWNER =
+      "SELECT owner_id FROM body_profile_settings WHERE owner_id = :id";
+  static final String SETTINGS_INSERT =
+      """
+      INSERT INTO body_profile_settings (owner_id, sex, level, training_since, cut_kg, maintain_kg,
+          bulk_from_kg, bulk_to_kg, client_updated_at)
+      VALUES (:owner, :sex, :level, :trainingSince, :cutKg, :maintainKg, :bulkFromKg, :bulkToKg, :clientAt)
+      """;
+  static final String SETTINGS_DELETE =
+      """
+      UPDATE body_profile_settings SET deleted_at = now(), updated_at = now(), client_updated_at = :clientAt
+      WHERE owner_id = :owner AND client_updated_at <= :clientAt AND deleted_at IS NULL
+      """;
+
   private final OwnedRows rows;
 
   JdbcBodySyncStore(OwnedRows rows) {
@@ -86,5 +110,23 @@ class JdbcBodySyncStore implements BodySyncStore {
   @Override
   public void deletePhase(UUID owner, UUID id, Instant clientAt) {
     rows.tombstone(PHASE_DELETE, owner, id, clientAt);
+  }
+
+  @Override
+  public void upsertSettings(UUID owner, Instant clientAt, ProfileSettingsData d) {
+    Map<String, Object> f = new HashMap<>();
+    f.put("sex", d.sex());
+    f.put("level", d.level());
+    f.put("trainingSince", d.trainingSince());
+    f.put("cutKg", d.cutKg());
+    f.put("maintainKg", d.maintainKg());
+    f.put("bulkFromKg", d.bulkFromKg());
+    f.put("bulkToKg", d.bulkToKg());
+    rows.upsert(SETTINGS_UPDATE, SETTINGS_OWNER, SETTINGS_INSERT, owner, owner, clientAt, f);
+  }
+
+  @Override
+  public void deleteSettings(UUID owner, Instant clientAt) {
+    rows.tombstone(SETTINGS_DELETE, owner, owner, clientAt);
   }
 }

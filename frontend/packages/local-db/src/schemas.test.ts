@@ -13,8 +13,8 @@ describe("sync change schemas", () => {
       ...base,
       entity: "setEntry",
       data: {
-        sessionId: id, exerciseId: id, setNumber: 1, side: null, weight: 80, reps: 10,
-        durationSeconds: null, performedAt: "2026-12-15T11:42:10Z", extra: "x",
+        sessionId: id, exerciseId: id, setNumber: 1, side: null, weight: 80, unit: "KG", reps: 10,
+        durationSeconds: null, performedAt: "2026-12-15T11:42:10Z", isWarmup: false, extra: "x",
       },
     });
     expect(parsed.data).not.toHaveProperty("extra");

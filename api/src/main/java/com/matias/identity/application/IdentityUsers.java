@@ -6,6 +6,7 @@ package com.matias.identity.application;
 import com.matias.identity.domain.IdentityUser;
 import com.matias.shared.error.ErrorCode;
 import com.matias.shared.error.RuleViolationException;
+import java.time.LocalDate;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -16,9 +17,9 @@ import org.springframework.stereotype.Service;
 @Service
 public class IdentityUsers {
 
-  private final IdentityUserRepository repository;
+  private static final LocalDate OLDEST_BIRTH_DATE = LocalDate.of(1900, 1, 1);
 
-  private final int maxUsers;
+  private final IdentityUserRepository repository;
 
   // El sub de un usuario nunca cambia de id: se evita una consulta a la base por petición.
   // shortcut: la caché no se invalida; borrar cuenta (DELETE /v1/me) debe llamar a forget().
@@ -33,15 +34,13 @@ public class IdentityUsers {
   @Autowired
   IdentityUsers(
       IdentityUserRepository repository,
-      @Value("${matias.limits.max-users}") int maxUsers,
       @Value("${matias.consent.current-version:}") String requiredVersion) {
     this.repository = repository;
-    this.maxUsers = maxUsers;
     this.requiredVersion = requiredVersion;
   }
 
-  IdentityUsers(IdentityUserRepository repository, int maxUsers) {
-    this(repository, maxUsers, "");
+  IdentityUsers(IdentityUserRepository repository) {
+    this(repository, "");
   }
 
   /** Versión que la persona debe aceptar, o null si no se exige. */
@@ -81,7 +80,54 @@ public class IdentityUsers {
     return ids.computeIfAbsent(authSubject, sub -> findOrCreate(sub).id());
   }
 
+  /** Cada cuánto se vuelve a consultar si una cuenta sigue activa (filtro 2, §10.3). */
+  private static final long DISABLED_CHECK_MILLIS = 30_000;
+
+  private record DisabledCheck(boolean disabled, long checkedAtMillis) {}
+
+  private final ConcurrentHashMap<String, DisabledCheck> disabledChecks = new ConcurrentHashMap<>();
+
+  /** Una cuenta desactivada por el admin no usa ni un token vigente (USER_DISABLED). */
+  public void requireActive(String authSubject) {
+    long now = System.currentTimeMillis();
+    DisabledCheck check = disabledChecks.get(authSubject);
+    if (check == null || now - check.checkedAtMillis() > DISABLED_CHECK_MILLIS) {
+      check = new DisabledCheck(repository.isDisabled(authSubject), now);
+      disabledChecks.put(authSubject, check);
+    }
+    if (check.disabled()) {
+      throw new RuleViolationException(ErrorCode.USER_DISABLED, "Account is disabled");
+    }
+  }
+
+  /** Marca o desmarca la cuenta como desactivada; surte efecto aquí al instante. */
+  public void setDisabled(String authSubject, boolean disabled) {
+    findOrCreate(authSubject);
+    repository.setDisabled(authSubject, disabled);
+    disabledChecks.put(authSubject, new DisabledCheck(disabled, System.currentTimeMillis()));
+  }
+
+  /** Nombre visible y zona horaria propios; los campos nulos no se tocan. */
+  public IdentityUser updateProfile(String authSubject, String displayName, String timeZone) {
+    findOrCreate(authSubject);
+    if (timeZone != null && !java.time.ZoneId.getAvailableZoneIds().contains(timeZone)) {
+      throw new RuleViolationException(ErrorCode.VALIDATION_FAILED, "Unknown time zone");
+    }
+    repository.updateProfile(authSubject, displayName, timeZone);
+    return findOrCreate(authSubject);
+  }
+
+  /** Opcional: null la quita (REQ-ACCOUNT-12). */
+  public void setBirthDate(String authSubject, LocalDate date) {
+    if (date != null && (date.isBefore(OLDEST_BIRTH_DATE) || date.isAfter(LocalDate.now()))) {
+      throw new RuleViolationException(ErrorCode.VALIDATION_FAILED, "Birth date out of range");
+    }
+    findOrCreate(authSubject);
+    repository.setBirthDate(authSubject, date);
+  }
+
   public void forget(String authSubject) {
+    disabledChecks.remove(authSubject);
     ids.remove(authSubject);
     consented.remove(authSubject);
   }
@@ -91,11 +137,6 @@ public class IdentityUsers {
     return repository
         .findByAuthSubject(authSubject)
         .orElseGet(() -> {
-          // Tope de cuentas (AGENTS.md §10.4): el registro lo cierra Cognito; esto es la segunda
-          // llave.
-          if (repository.countActive() >= maxUsers) {
-            throw new RuleViolationException(ErrorCode.AUTH_FORBIDDEN, "User limit reached");
-          }
           repository.insertIfAbsent(UUID.randomUUID(), authSubject);
           return repository
               .findByAuthSubject(authSubject)

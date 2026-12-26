@@ -26,6 +26,38 @@ class ArchitectureTest {
           .resideInAnyPackage("software.amazon..")
           .allowEmptyShould(true);
 
+  // Solo identity.infrastructure llama a las APIs de administración de Cognito (ADR-006).
+  @ArchTest
+  static final ArchRule onlyIdentityInfrastructureUsesCognitoAdmin =
+      noClasses()
+          .that()
+          .resideOutsideOfPackage("com.matias.identity.infrastructure..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAnyPackage("software.amazon.awssdk.services.cognitoidentityprovider..")
+          .allowEmptyShould(true);
+
+  // Los controladores no tocan repositorios ni JdbcClient: hablan con un caso de uso.
+  @ArchTest
+  static final ArchRule controllersDoNotTouchTheDatabase =
+      noClasses()
+          .that()
+          .areAnnotatedWith(org.springframework.web.bind.annotation.RestController.class)
+          .should()
+          .dependOnClassesThat()
+          .haveFullyQualifiedName("org.springframework.jdbc.core.simple.JdbcClient")
+          .allowEmptyShould(true);
+
+  // Las transacciones las abren los casos de uso, no los controladores ni el dominio.
+  @ArchTest
+  static final ArchRule transactionsOnlyInApplication =
+      noClasses()
+          .that()
+          .resideOutsideOfPackages("..application..", "..infrastructure..")
+          .should()
+          .beAnnotatedWith(org.springframework.transaction.annotation.Transactional.class)
+          .allowEmptyShould(true);
+
   // Fronteras de módulo: un módulo solo usa el paquete api de otro.
   @Test
   void moduleBoundariesHold() {

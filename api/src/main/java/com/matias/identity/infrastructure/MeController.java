@@ -11,12 +11,14 @@ import com.matias.identity.domain.IdentityUser;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import java.time.LocalDate;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -30,7 +32,18 @@ class MeController {
 
   record AcceptConsent(@NotBlank @Size(max = 40) String version) {}
 
-  record Me(UUID id, String displayName, String timeZone, Role role, Consent consent) {}
+  record BirthDate(LocalDate birthDate) {}
+
+  record Me(
+      UUID id,
+      String displayName,
+      LocalDate birthDate,
+      String timeZone,
+      Role role,
+      Consent consent) {}
+
+  /** Solo el nombre visible y la zona horaria; nunca el rol ni el correo. */
+  record UpdateMe(@Size(min = 1, max = 60) String displayName, @Size(max = 60) String timeZone) {}
 
   private final IdentityUsers users;
 
@@ -57,10 +70,22 @@ class MeController {
     return ResponseEntity.noContent().build();
   }
 
+  @PutMapping("/birth-date")
+  ResponseEntity<Void> setBirthDate(Authentication authentication, @RequestBody BirthDate body) {
+    users.setBirthDate(authentication.getName(), body.birthDate());
+    return ResponseEntity.noContent().build();
+  }
+
   @DeleteMapping
   ResponseEntity<Void> deleteAccount(Authentication authentication) {
     deletion.execute(authentication.getName());
     return ResponseEntity.noContent().build();
+  }
+
+  @PatchMapping
+  Me updateMe(Authentication authentication, @Valid @RequestBody UpdateMe body) {
+    users.updateProfile(authentication.getName(), body.displayName(), body.timeZone());
+    return me(authentication);
   }
 
   @GetMapping
@@ -73,6 +98,7 @@ class MeController {
     return new Me(
         user.id(),
         user.displayName(),
+        user.birthDate(),
         user.timeZone(),
         role,
         new Consent(users.hasAccepted(user), user.consentVersion(), users.requiredVersion()));

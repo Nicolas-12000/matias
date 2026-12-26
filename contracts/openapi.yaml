@@ -44,6 +44,32 @@ paths:
           $ref: "#/components/responses/Problem"
         "503":
           $ref: "#/components/responses/Problem"
+    patch:
+      operationId: updateMe
+      summary: Change your display name or time zone. Never the role or the email.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMe"
+      responses:
+        "200":
+          description: The updated profile.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
     delete:
       operationId: deleteMe
       summary: Delete the account, all its data and the user at the identity provider (Law 1581). Irreversible; export first. Data is erased, not tombstoned.
@@ -87,6 +113,38 @@ paths:
           $ref: "#/components/responses/Problem"
         "422":
           $ref: "#/components/responses/Problem"
+  /v1/me/birth-date:
+    put:
+      operationId: setBirthDate
+      summary: Set or remove (null) your date of birth. Optional. Idempotent.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [birthDate]
+              additionalProperties: false
+              properties:
+                birthDate:
+                  type: [string, "null"]
+                  format: date
+                  description: From 1900-01-01 to today.
+      responses:
+        "204":
+          description: Saved.
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
   /v1/me/export:
     get:
       operationId: exportMe
@@ -129,10 +187,223 @@ paths:
           $ref: "#/components/responses/Problem"
         "422":
           $ref: "#/components/responses/Problem"
+  /v1/admin/users:
+    get:
+      operationId: listAccounts
+      summary: "List the accounts (ADMIN only): name, email, role, status. Never training data."
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountPage"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: inviteAccount
+      summary: "Invite an account (ADMIN only); sign-up is closed. Idempotent by `Idempotency-Key`."
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InviteAccount"
+      responses:
+        "201":
+          description: Invited. Repeating the same key and body returns the same response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+  /v1/admin/users/{id}/resend-invitation:
+    post:
+      operationId: resendInvitation
+      summary: "Resend the invitation; only while the account is INVITED. Idempotent by `Idempotency-Key`."
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - name: id
+          in: path
+          required: true
+          description: "The account `sub`."
+          schema: { type: string }
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+  /v1/admin/users/{id}/disable:
+    post:
+      operationId: disableAccount
+      summary: Disable the account and close its sessions (ADMIN only).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: "The account `sub`."
+          schema: { type: string }
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+  /v1/admin/users/{id}/enable:
+    post:
+      operationId: enableAccount
+      summary: Enable the account again (ADMIN only).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: "The account `sub`."
+          schema: { type: string }
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+  /v1/admin/users/{id}/role:
+    put:
+      operationId: changeAccountRole
+      summary: Change the role (ADMIN only). Never your own.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: "The account `sub`."
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangeRole"
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+  /v1/admin/users/{id}:
+    delete:
+      operationId: deleteAccount
+      summary: Delete the account and its data, as DELETE /v1/me does (ADMIN only). Irreversible.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: "The account `sub`."
+          schema: { type: string }
+      responses:
+        "204":
+          description: Deleted.
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
   /v1/admin/catalog/exercises:
     post:
       operationId: createGlobalExercise
-      summary: Create a GLOBAL exercise (ADMIN only). Idempotent by `Idempotency-Key`.
+      summary: "Create a GLOBAL exercise (ADMIN only). Idempotent by `Idempotency-Key`."
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
@@ -226,7 +497,13 @@ paths:
           schema:
             type: string
             minLength: 1
-          description: Opaque cursor from `nextCursor`.
+          description: "Opaque cursor from `nextCursor`."
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+          description: Text the routine name must contain, ignoring case.
         - name: limit
           in: query
           schema:
@@ -283,7 +560,7 @@ paths:
   /v1/routines/{id}/copy:
     post:
       operationId: copyPublicRoutine
-      summary: Copy a public routine into the caller's account as an independent private routine. Idempotent by `Idempotency-Key`.
+      summary: "Copy a public routine into the caller's account as an independent private routine. Idempotent by `Idempotency-Key`."
       parameters:
         - $ref: "#/components/parameters/ResourceId"
         - $ref: "#/components/parameters/IdempotencyKey"
@@ -311,7 +588,7 @@ paths:
   /v1/sync/push:
     post:
       operationId: pushSync
-      summary: Apply operations from the client outbox. Idempotent by `opId`. One rejected operation does not stop the others.
+      summary: "Apply operations from the client outbox. Idempotent by `opId`. One rejected operation does not stop the others."
       requestBody:
         required: true
         content:
@@ -345,13 +622,13 @@ paths:
         - name: cursor
           in: query
           required: false
-          description: Opaque cursor from `nextCursor`. Omit it on the first pull.
+          description: "Opaque cursor from `nextCursor`. Omit it on the first pull."
           schema:
             type: string
             minLength: 1
       responses:
         "200":
-          description: A page of changes. Keep pulling while `hasMore` is true.
+          description: "A page of changes. Keep pulling while `hasMore` is true."
           content:
             application/json:
               schema:
@@ -471,8 +748,245 @@ paths:
           $ref: "#/components/responses/Problem"
         "422":
           $ref: "#/components/responses/Problem"
+  /v1/coaching/invite-code:
+    post:
+      operationId: createInviteCode
+      summary: Create the caller's code for a coach. Valid 24 hours, single use; it replaces the previous one.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "201":
+          description: The new code.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InviteCode"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+  /v1/coaching/links:
+    get:
+      operationId: listCoachingLinks
+      summary: Pending and active links of the caller, as athlete and as coach.
+      responses:
+        "200":
+          description: The links.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoachingLinks"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: redeemInviteCode
+      summary: Redeem an athlete's code. Creates a pending request that the athlete must accept.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RedeemInviteCode"
+      responses:
+        "201":
+          description: The link, seen as the coach.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoachingLink"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+  /v1/coaching/links/{id}/accept:
+    post:
+      operationId: acceptCoachingLink
+      summary: The athlete authorizes the coach. Repeating it returns the same result.
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AcceptCoachingLink"
+      responses:
+        "204":
+          description: The link is active.
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+  /v1/coaching/links/{id}:
+    delete:
+      operationId: endCoachingLink
+      summary: Reject a request or end a link, from either side. Repeating it returns the same result.
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+      responses:
+        "204":
+          description: The link is over.
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+  /v1/coaching/changes:
+    get:
+      operationId: listCoachChanges
+      summary: What the caller's coaches changed in the routine, newest first, 50 per page. Only the athlete sees it.
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          description: "Opaque cursor from `nextCursor`."
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        "200":
+          description: A page of changes.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoachChangePage"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+  /v1/coaching/athletes/{athleteId}/sync/pull:
+    get:
+      operationId: pullAthlete
+      summary: Same as `pullSync` for an athlete with an active link. Pause periods are never included.
+      parameters:
+        - $ref: "#/components/parameters/AthleteId"
+        - name: cursor
+          in: query
+          required: false
+          description: "Opaque cursor from `nextCursor`."
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        "200":
+          description: A page of changes. It can be empty while `hasMore` is true.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncPullResponse"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+  /v1/coaching/athletes/{athleteId}/sync/push:
+    post:
+      operationId: pushAthlete
+      summary: Edit the routine of an athlete with an active link. Every change is audited; the visibility of a routine is kept.
+      parameters:
+        - $ref: "#/components/parameters/AthleteId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CoachPushRequest"
+      responses:
+        "200":
+          description: One result per operation, in the same order.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncPushResponse"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
 components:
   parameters:
+    AthleteId:
+      name: athleteId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     IdempotencyKey:
       name: Idempotency-Key
       in: header
@@ -501,6 +1015,162 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    InviteCode:
+      type: object
+      required: [code, expiresAt]
+      properties:
+        code: { type: string, pattern: "^[0-9A-HJKMNP-TV-Z]{8}$" }
+        expiresAt: { type: string, format: date-time }
+    RedeemInviteCode:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code: { type: string, minLength: 1, maxLength: 20, description: "Case, spaces and hyphens do not matter; O reads as 0, I and L as 1." }
+    AcceptCoachingLink:
+      type: object
+      additionalProperties: false
+      required: [authorizationVersion]
+      properties:
+        authorizationVersion: { type: string, minLength: 1, maxLength: 40, description: Version of the authorization text the athlete read. }
+    CoachingLink:
+      type: object
+      required: [id, role, personId, personName, status, createdAt, acceptedAt]
+      properties:
+        id: { type: string, format: uuid }
+        role: { type: string, enum: [ATHLETE, COACH], description: What the caller is in this link. }
+        personId: { type: string, format: uuid, description: The other person. }
+        personName: { type: [string, "null"] }
+        status: { type: string, enum: [PENDING, ACTIVE] }
+        createdAt: { type: string, format: date-time }
+        acceptedAt: { type: [string, "null"], format: date-time }
+    CoachingLinks:
+      type: object
+      required: [links]
+      properties:
+        links:
+          type: array
+          items: { $ref: "#/components/schemas/CoachingLink" }
+    CoachChange:
+      type: object
+      required: [id, coachId, coachName, entity, entityId, before, after, changedAt]
+      properties:
+        id: { type: string, format: uuid }
+        coachId: { type: string, format: uuid }
+        coachName: { type: [string, "null"], description: Null when the coach's account no longer exists. }
+        entity: { type: string, enum: [routine, routineDay, routineExercise] }
+        entityId: { type: string, format: uuid }
+        before: { type: [object, "null"], description: Fields as in the pull. Null when the coach created it. }
+        after: { type: [object, "null"], description: Fields as in the pull. Null when the coach deleted it. }
+        changedAt: { type: string, format: date-time }
+    CoachChangePage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/CoachChange" }
+        nextCursor: { type: [string, "null"] }
+    CoachOperation:
+      type: object
+      additionalProperties: false
+      required: [opId, entity, action, entityId, clientUpdatedAt]
+      properties:
+        opId: { type: string, format: uuid }
+        entity: { type: string, enum: [routine, routineDay, routineExercise] }
+        action: { type: string, enum: [UPSERT, DELETE] }
+        entityId: { type: string, format: uuid }
+        clientUpdatedAt: { type: string, format: date-time }
+        payload: { type: [object, "null"], description: Fields of the entity. Not needed for DELETE. }
+    CoachPushRequest:
+      type: object
+      additionalProperties: false
+      required: [operations]
+      properties:
+        operations:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: { $ref: "#/components/schemas/CoachOperation" }
+    ExportedCoachingLink:
+      type: object
+      required: [entity, id, updatedAt, deleted, data]
+      properties:
+        entity: { type: string, enum: [coachingLink] }
+        id: { type: string, format: uuid }
+        updatedAt: { type: string, format: date-time }
+        deleted: { type: boolean }
+        data: { type: object, additionalProperties: true }
+    ExportedCoachChange:
+      type: object
+      required: [entity, id, updatedAt, deleted, data]
+      properties:
+        entity: { type: string, enum: [coachChange] }
+        id: { type: string, format: uuid }
+        updatedAt: { type: string, format: date-time }
+        deleted: { type: boolean }
+        data: { type: object, additionalProperties: true }
+    ExportedNotificationPreferences:
+      type: object
+      required: [entity, id, updatedAt, deleted, data]
+      properties:
+        entity: { type: string, enum: [notificationPreferences] }
+        id: { type: string, format: uuid }
+        updatedAt: { type: string, format: date-time }
+        deleted: { type: boolean }
+        data: { $ref: "#/components/schemas/NotificationPreferences" }
+    ExportedNotificationSubscription:
+      type: object
+      required: [entity, id, updatedAt, deleted, data]
+      properties:
+        entity: { type: string, enum: [notificationSubscription] }
+        id: { type: string, format: uuid }
+        updatedAt: { type: string, format: date-time }
+        deleted: { type: boolean }
+        data: { type: object, additionalProperties: true }
+    UpdateMe:
+      type: object
+      additionalProperties: false
+      properties:
+        displayName: { type: string, minLength: 1, maxLength: 60 }
+        timeZone: { type: string, description: IANA zone, for example America/Bogota. }
+    AccountStatus:
+      type: string
+      enum: [INVITED, ACTIVE, DISABLED]
+    InviteAccount:
+      type: object
+      additionalProperties: false
+      required: [email, displayName, role]
+      properties:
+        email: { type: string, format: email, maxLength: 200 }
+        displayName: { type: string, minLength: 1, maxLength: 60 }
+        role: { type: string, enum: [USER, ADMIN] }
+    ChangeRole:
+      type: object
+      additionalProperties: false
+      required: [role]
+      properties:
+        role: { type: string, enum: [USER, ADMIN] }
+    Account:
+      type: object
+      additionalProperties: false
+      required: [id, email, displayName, role, status, createdAt]
+      properties:
+        id: { type: string, description: The identity provider `sub`. }
+        email: { type: string }
+        displayName: { type: string }
+        role: { type: string, enum: [USER, ADMIN] }
+        status: { $ref: "#/components/schemas/AccountStatus" }
+        createdAt: { type: string, format: date-time }
+    AccountPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Account" }
+        nextCursor: { type: [string, "null"] }
     MuscleEntry:
       type: object
       additionalProperties: false
@@ -612,11 +1282,30 @@ components:
             $ref: "#/components/schemas/MuscleEntry"
     PublicRoutineSummary:
       type: object
-      required: [id, name, workoutDays]
+      required: [id, name, mine, workoutDays, days, exercises, sets, muscles]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
+        author: { type: [string, "null"], description: Display name of who shared it. Null when they have none. }
+        mine: { type: boolean, description: The caller shared it. }
         workoutDays: { type: integer, description: Days of kind WORKOUT. }
+        days:
+          type: array
+          description: Only the days of kind WORKOUT, in week order.
+          items:
+            type: object
+            required: [dayOfWeek]
+            properties:
+              dayOfWeek: { type: integer, minimum: 1, maximum: 7, description: Monday is 1. }
+              title: { type: [string, "null"] }
+        exercises: { type: integer, description: Exercises planned in the week. }
+        sets: { type: integer, description: Sets planned in the week. }
+        muscles:
+          type: array
+          description: Primary muscles, the one with the most sets first.
+          items:
+            type: string
+            enum: [CHEST, BACK, SHOULDERS, BICEPS, TRICEPS, FOREARMS, QUADS, HAMSTRINGS, GLUTES, CALVES, ABS]
     PublicRoutinePage:
       type: object
       required: [items]
@@ -630,6 +1319,8 @@ components:
       required: [exerciseId, position, sets, repMin, repMax, setScheme, backoffPercent, warmupEnabled]
       properties:
         exerciseId: { type: string, format: uuid }
+        name: { type: string, description: "Exercise name, only in the detail of a public routine." }
+        measure: { type: string, enum: [REPS, SECONDS], description: "What repMin and repMax count; only in the detail of a public routine." }
         position: { type: integer }
         sets: { type: integer, minimum: 1, maximum: 10 }
         repMin: { type: integer, minimum: 1 }
@@ -637,6 +1328,9 @@ components:
         setScheme: { type: string, enum: [STRAIGHT, TOP_SET_BACKOFF] }
         backoffPercent: { type: integer, minimum: 5, maximum: 30 }
         warmupEnabled: { type: boolean }
+        warmupSets: { type: [integer, "null"] }
+        restSeconds: { type: [integer, "null"] }
+        note: { type: [string, "null"] }
     RoutineDay:
       type: object
       required: [dayOfWeek, kind, exercises]
@@ -665,7 +1359,7 @@ components:
         opId: { type: string, format: uuid }
         entity:
           type: string
-          enum: [routine, routineDay, routineExercise, personalExercise, workoutSession, setEntry, deloadPeriod, pausePeriod, bodyWeightEntry, weightGoal, bodyPhase, exerciseSettings]
+          enum: [routine, routineDay, routineExercise, personalExercise, workoutSession, setEntry, deloadPeriod, pausePeriod, bodyWeightEntry, weightGoal, bodyPhase, profileSettings, exerciseSettings, gym, equipmentProfile]
         action: { type: string, enum: [UPSERT, DELETE] }
         entityId: { type: string, format: uuid }
         clientUpdatedAt: { type: string, format: date-time }
@@ -698,12 +1392,16 @@ components:
     SyncDataRoutine:
       type: object
       additionalProperties: false
-      required: [name, visibility, copiedFromId, isActive]
+      required: [name, visibility, copiedFromId, isActive, startedOn]
       properties:
         name: { type: string }
         visibility: { type: string, enum: [PRIVATE, PUBLIC] }
         copiedFromId: { type: [string, "null"], format: uuid }
         isActive: { type: boolean }
+        startedOn:
+          description: Month the person started following it. Optional when pushing.
+          type: [string, "null"]
+          pattern: "^[0-9]{4}-[0-9]{2}$"
     SyncDataRoutineDay:
       type: object
       additionalProperties: false
@@ -727,6 +1425,9 @@ components:
         setScheme: { type: string, enum: [STRAIGHT, TOP_SET_BACKOFF] }
         backoffPercent: { type: integer }
         warmupEnabled: { type: boolean }
+        note: { type: [string, "null"], maxLength: 200, description: "Short cue for doing the exercise, shown while training" }
+        warmupSets: { type: [integer, "null"], minimum: 0, maximum: 4, description: "Warm-up sets chosen by the person; null lets the app decide" }
+        restSeconds: { type: [integer, "null"], minimum: 0, maximum: 600, description: "Rest between sets chosen by the person; null lets the app decide, 0 is no rest" }
     SyncDataExercise:
       type: object
       additionalProperties: false
@@ -745,25 +1446,51 @@ components:
     SyncDataWorkoutSession:
       type: object
       additionalProperties: false
-      required: [routineDayId, localDate, startedAt, finishedAt]
+      required: [routineDayId, localDate, startedAt, finishedAt, gymId, status, incompleteReason]
       properties:
         routineDayId: { type: [string, "null"], format: uuid }
         localDate: { type: string, format: date }
         startedAt: { type: string, format: date-time }
         finishedAt: { type: [string, "null"], format: date-time }
+        gymId: { type: [string, "null"], format: uuid, description: Null means the default gym ("Mi gimnasio"). }
+        status: { type: string, enum: [IN_PROGRESS, COMPLETED, INCOMPLETE, AUTO_CLOSED, DISCARDED] }
+        incompleteReason: { type: [string, "null"], enum: [NO_TIME, FATIGUE, OTHER, null], description: Only for INCOMPLETE sessions. }
     SyncDataSetEntry:
       type: object
       additionalProperties: false
-      required: [sessionId, exerciseId, setNumber, side, weight, reps, durationSeconds, performedAt]
+      required: [sessionId, exerciseId, setNumber, side, weight, unit, reps, durationSeconds, performedAt, isWarmup]
       properties:
         sessionId: { type: string, format: uuid }
         exerciseId: { type: string, format: uuid }
         setNumber: { type: integer }
         side: { type: [string, "null"], enum: [LEFT, RIGHT, null] }
-        weight: { type: number }
+        weight: { type: number, description: As logged, in `unit`; never rewritten. }
+        unit: { type: string, enum: [KG, LB], description: Unit the weight was logged in. }
         reps: { type: [integer, "null"] }
         durationSeconds: { type: [integer, "null"] }
         performedAt: { type: string, format: date-time }
+        isWarmup: { type: boolean, description: A ticked warm-up set; kept apart from working sets. }
+    SyncDataGym:
+      type: object
+      additionalProperties: false
+      required: [name, unit, isDefault]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+        unit: { type: string, enum: [KG, LB] }
+        isDefault: { type: boolean }
+    SyncDataEquipmentProfile:
+      type: object
+      additionalProperties: false
+      required: [gymId, equipmentType, unit, barWeight, plates, rack, addedLoads]
+      properties:
+        gymId: { type: string, format: uuid }
+        equipmentType: { type: string, enum: [BARBELL, DUMBBELL, MACHINE, CABLE, BODYWEIGHT] }
+        unit: { type: string, enum: [KG, LB, MACHINE_UNITS] }
+        barWeight: { type: [number, "null"], minimum: 0, maximum: 50, description: Only for BARBELL. }
+        bars: { type: array, maxItems: 40, items: { type: number, minimum: 0, maximum: 50 }, description: "Only for BARBELL: the bars of the gym; `barWeight` is the usual one. Empty means nobody chose them yet; when it is missing, the server keeps the ones it has." }
+        plates: { type: array, maxItems: 40, items: { type: number, minimum: 0.25, maximum: 100 }, description: Only for BARBELL; at most two decimals, no duplicates. }
+        rack: { type: array, maxItems: 40, items: { type: number, exclusiveMinimum: 0, maximum: 1000 }, description: Only for DUMBBELL; weight per dumbbell. }
+        addedLoads: { type: array, maxItems: 40, items: { type: number, exclusiveMinimum: 0, maximum: 1000 }, description: Only for BODYWEIGHT. }
     SyncDataDeloadPeriod:
       type: object
       additionalProperties: false
@@ -782,10 +1509,13 @@ components:
     SyncDataExerciseSettings:
       type: object
       additionalProperties: false
-      required: [exerciseId, increment]
+      required: [exerciseId, gymId, unit, increment, barWeight]
       properties:
         exerciseId: { type: string, format: uuid }
-        increment: { type: number }
+        gymId: { type: [string, "null"], format: uuid, description: Null means the default gym. }
+        unit: { type: string, enum: [KG, LB] }
+        increment: { type: [number, "null"] }
+        barWeight: { type: [number, "null"], minimum: 0, maximum: 50, description: "Bar used in this exercise, in `unit`. Null means the usual bar of the gym." }
     SyncDataBodyWeightEntry:
       type: object
       additionalProperties: false
@@ -807,6 +1537,19 @@ components:
         phase: { type: string, enum: [CUT, MAINTAIN, BULK] }
         startedOn: { type: string, format: date }
         endedOn: { type: [string, "null"], format: date }
+    SyncDataProfileSettings:
+      type: object
+      additionalProperties: false
+      description: What the person tells about themselves. One row per person, with their own id. Weekly paces in kg.
+      required: [sex, level, trainingSince, cutKg, maintainKg, bulkFromKg, bulkToKg]
+      properties:
+        sex: { type: [string, "null"], enum: [MALE, FEMALE, null] }
+        level: { type: [string, "null"], enum: [BEGINNER, INTERMEDIATE, ADVANCED, null] }
+        trainingSince: { type: [string, "null"], pattern: "^[0-9]{4}-[0-9]{2}$" }
+        cutKg: { type: [number, "null"] }
+        maintainKg: { type: [number, "null"] }
+        bulkFromKg: { type: [number, "null"] }
+        bulkToKg: { type: [number, "null"] }
     SyncChange:
       description: One changed row. `entity` says which data schema applies. `globalExercise` is pull-only and read-only.
       oneOf:
@@ -823,6 +1566,9 @@ components:
         - $ref: "#/components/schemas/SyncChangeBodyWeightEntry"
         - $ref: "#/components/schemas/SyncChangeWeightGoal"
         - $ref: "#/components/schemas/SyncChangeBodyPhase"
+        - $ref: "#/components/schemas/SyncChangeProfileSettings"
+        - $ref: "#/components/schemas/SyncChangeGym"
+        - $ref: "#/components/schemas/SyncChangeEquipmentProfile"
       discriminator:
         propertyName: entity
         mapping:
@@ -839,6 +1585,9 @@ components:
           bodyWeightEntry: "#/components/schemas/SyncChangeBodyWeightEntry"
           weightGoal: "#/components/schemas/SyncChangeWeightGoal"
           bodyPhase: "#/components/schemas/SyncChangeBodyPhase"
+          profileSettings: "#/components/schemas/SyncChangeProfileSettings"
+          gym: "#/components/schemas/SyncChangeGym"
+          equipmentProfile: "#/components/schemas/SyncChangeEquipmentProfile"
     SyncChangeRoutine:
       type: object
       required: [entity, id, updatedAt, deleted, data]
@@ -929,6 +1678,24 @@ components:
         updatedAt: { type: string, format: date-time }
         deleted: { type: boolean }
         data: { $ref: "#/components/schemas/SyncDataExerciseSettings" }
+    SyncChangeGym:
+      type: object
+      required: [entity, id, updatedAt, deleted, data]
+      properties:
+        entity: { type: string, enum: [gym] }
+        id: { type: string, format: uuid }
+        updatedAt: { type: string, format: date-time }
+        deleted: { type: boolean }
+        data: { $ref: "#/components/schemas/SyncDataGym" }
+    SyncChangeEquipmentProfile:
+      type: object
+      required: [entity, id, updatedAt, deleted, data]
+      properties:
+        entity: { type: string, enum: [equipmentProfile] }
+        id: { type: string, format: uuid }
+        updatedAt: { type: string, format: date-time }
+        deleted: { type: boolean }
+        data: { $ref: "#/components/schemas/SyncDataEquipmentProfile" }
     SyncChangeBodyWeightEntry:
       type: object
       required: [entity, id, updatedAt, deleted, data]
@@ -956,6 +1723,15 @@ components:
         updatedAt: { type: string, format: date-time }
         deleted: { type: boolean }
         data: { $ref: "#/components/schemas/SyncDataBodyPhase" }
+    SyncChangeProfileSettings:
+      type: object
+      required: [entity, id, updatedAt, deleted, data]
+      properties:
+        entity: { type: string, enum: [profileSettings] }
+        id: { type: string, format: uuid }
+        updatedAt: { type: string, format: date-time }
+        deleted: { type: boolean }
+        data: { $ref: "#/components/schemas/SyncDataProfileSettings" }
     NotificationPreferences:
       type: object
       additionalProperties: false
@@ -983,7 +1759,13 @@ components:
           additionalProperties: true
         entities:
           type: array
-          items: { $ref: "#/components/schemas/SyncChange" }
+          items:
+            anyOf:
+              - $ref: "#/components/schemas/SyncChange"
+              - $ref: "#/components/schemas/ExportedCoachingLink"
+              - $ref: "#/components/schemas/ExportedCoachChange"
+              - $ref: "#/components/schemas/ExportedNotificationPreferences"
+              - $ref: "#/components/schemas/ExportedNotificationSubscription"
     SyncPullResponse:
       type: object
       required: [changes, nextCursor, hasMore]
@@ -1010,6 +1792,9 @@ components:
           format: uuid
         displayName:
           type: [string, "null"]
+        birthDate:
+          type: [string, "null"]
+          format: date
         timeZone:
           type: string
         role:
@@ -1039,6 +1824,14 @@ components:
         - SYNC_RETRY_LATER
         - CLIENT_UPDATE_REQUIRED
         - CONSENT_REQUIRED
+        - COACH_CODE_INVALID
+        - COACH_LINK_NOT_ACTIVE
+        - USER_ALREADY_EXISTS
+        - USER_NOT_FOUND
+        - USER_DISABLED
+        - ADMIN_SELF_ACTION_FORBIDDEN
+        - INVITATION_NOT_RESENDABLE
+        - INVITATION_DELIVERY_FAILED
         - IDEMPOTENCY_KEY_REUSED
         - TEMPORARILY_BLOCKED
         - SERVICE_BUSY

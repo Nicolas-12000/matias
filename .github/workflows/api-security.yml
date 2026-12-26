@@ -37,6 +37,7 @@ jobs:
           target: contracts/openapi.yaml
           format: openapi
           fail_action: true
+          allow_issue_writing: false # el reporte queda como artefacto; sin permiso issues: write
           cmd_options: >-
             -O http://localhost:8080
             -z "-config replacer.full_list(0).description=auth

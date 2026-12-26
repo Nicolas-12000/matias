@@ -34,7 +34,10 @@ public record RoutineDetail(UUID id, String name, Visibility visibility, List<Ro
                                 mapping.getOrDefault(e.exerciseId(), e.exerciseId()),
                                 e.position(),
                                 e.plan(),
-                                e.warmupEnabled()))
+                                e.warmupEnabled(),
+                                e.warmupSets(),
+                                e.note(),
+                                e.restSeconds()))
                         .toList()))
             .toList();
     return new RoutineDetail(id, name, visibility, remapped);

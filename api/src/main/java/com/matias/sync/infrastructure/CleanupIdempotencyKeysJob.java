@@ -3,6 +3,7 @@
 
 package com.matias.sync.infrastructure;
 
+import com.matias.shared.account.Batches;
 import com.matias.shared.jobs.ScheduledJob;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -20,7 +21,9 @@ class CleanupIdempotencyKeysJob implements ScheduledJob {
       "DELETE FROM sync_idempotency_keys WHERE expires_at < now()";
 
   private static final String DELETE_OLD_OPERATIONS =
-      "DELETE FROM sync_applied_operations WHERE applied_at < now() - (:days * interval '1 day')";
+      "DELETE FROM sync_applied_operations WHERE (owner_id, op_id) IN"
+          + " (SELECT owner_id, op_id FROM sync_applied_operations"
+          + " WHERE applied_at < now() - (:days * interval '1 day') LIMIT :batch)";
 
   // shortcut: plazo fijo, se vuelve configurable si los datos de uso muestran que hace falta.
   static final int OPERATIONS_RETENTION_DAYS = 90;
@@ -39,6 +42,6 @@ class CleanupIdempotencyKeysJob implements ScheduledJob {
   @Override
   public void run() {
     jdbc.sql(DELETE_EXPIRED).update();
-    jdbc.sql(DELETE_OLD_OPERATIONS).param("days", OPERATIONS_RETENTION_DAYS).update();
+    Batches.delete(jdbc.sql(DELETE_OLD_OPERATIONS).param("days", OPERATIONS_RETENTION_DAYS));
   }
 }

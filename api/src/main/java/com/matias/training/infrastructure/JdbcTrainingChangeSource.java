@@ -23,12 +23,12 @@ public class JdbcTrainingChangeSource implements SyncChangeSource {
   public static final String CHANGES =
       """
       SELECT * FROM (
-          (SELECT 'workoutSession' AS entity, id AS id, updated_at, deleted_at IS NOT NULL AS deleted, jsonb_build_object('routineDayId', t.routine_day_id, 'localDate', t.local_date, 'startedAt', t.started_at, 'finishedAt', t.finished_at) AS data
+          (SELECT 'workoutSession' AS entity, id AS id, updated_at, deleted_at IS NOT NULL AS deleted, jsonb_build_object('routineDayId', t.routine_day_id, 'localDate', t.local_date, 'startedAt', t.started_at, 'finishedAt', t.finished_at, 'gymId', t.gym_id, 'status', t.status, 'incompleteReason', t.incomplete_reason) AS data
            FROM training_sessions t
            WHERE owner_id = :owner AND (updated_at, id) > (:ts, :id)
            ORDER BY updated_at, id LIMIT :limit)
           UNION ALL
-          (SELECT 'setEntry' AS entity, id AS id, updated_at, deleted_at IS NOT NULL AS deleted, jsonb_build_object('sessionId', t.session_id, 'exerciseId', t.exercise_id, 'setNumber', t.set_number, 'side', t.side, 'weight', t.weight, 'reps', t.reps, 'durationSeconds', t.duration_seconds, 'performedAt', t.performed_at) AS data
+          (SELECT 'setEntry' AS entity, id AS id, updated_at, deleted_at IS NOT NULL AS deleted, jsonb_build_object('sessionId', t.session_id, 'exerciseId', t.exercise_id, 'setNumber', t.set_number, 'side', t.side, 'weight', t.weight, 'unit', t.unit, 'reps', t.reps, 'durationSeconds', t.duration_seconds, 'performedAt', t.performed_at, 'isWarmup', t.is_warmup) AS data
            FROM training_set_entries t
            WHERE owner_id = :owner AND (updated_at, id) > (:ts, :id)
            ORDER BY updated_at, id LIMIT :limit)
@@ -43,8 +43,18 @@ public class JdbcTrainingChangeSource implements SyncChangeSource {
            WHERE owner_id = :owner AND (updated_at, id) > (:ts, :id)
            ORDER BY updated_at, id LIMIT :limit)
           UNION ALL
-          (SELECT 'exerciseSettings' AS entity, id AS id, updated_at, deleted_at IS NOT NULL AS deleted, jsonb_build_object('exerciseId', t.exercise_id, 'increment', t.increment) AS data
+          (SELECT 'exerciseSettings' AS entity, id AS id, updated_at, deleted_at IS NOT NULL AS deleted, jsonb_build_object('exerciseId', t.exercise_id, 'gymId', t.gym_id, 'unit', t.unit, 'increment', t.increment, 'barWeight', t.bar_weight) AS data
            FROM training_exercise_settings t
+           WHERE owner_id = :owner AND (updated_at, id) > (:ts, :id)
+           ORDER BY updated_at, id LIMIT :limit)
+          UNION ALL
+          (SELECT 'gym' AS entity, id AS id, updated_at, deleted_at IS NOT NULL AS deleted, jsonb_build_object('name', t.name, 'unit', t.unit, 'isDefault', t.is_default) AS data
+           FROM training_gyms t
+           WHERE owner_id = :owner AND (updated_at, id) > (:ts, :id)
+           ORDER BY updated_at, id LIMIT :limit)
+          UNION ALL
+          (SELECT 'equipmentProfile' AS entity, id AS id, updated_at, deleted_at IS NOT NULL AS deleted, jsonb_build_object('gymId', t.gym_id, 'equipmentType', t.equipment_type, 'unit', t.unit, 'barWeight', t.bar_weight, 'bars', COALESCE((SELECT jsonb_agg(v.value ORDER BY v.value) FROM training_equipment_profile_values v WHERE v.profile_id = t.id AND v.kind = 'BAR'), '[]'::jsonb), 'plates', COALESCE((SELECT jsonb_agg(v.value ORDER BY v.value) FROM training_equipment_profile_values v WHERE v.profile_id = t.id AND v.kind = 'PLATE'), '[]'::jsonb), 'rack', COALESCE((SELECT jsonb_agg(v.value ORDER BY v.value) FROM training_equipment_profile_values v WHERE v.profile_id = t.id AND v.kind = 'RACK'), '[]'::jsonb), 'addedLoads', COALESCE((SELECT jsonb_agg(v.value ORDER BY v.value) FROM training_equipment_profile_values v WHERE v.profile_id = t.id AND v.kind = 'ADDED_LOAD'), '[]'::jsonb)) AS data
+           FROM training_equipment_profiles t
            WHERE owner_id = :owner AND (updated_at, id) > (:ts, :id)
            ORDER BY updated_at, id LIMIT :limit)
       ) u ORDER BY updated_at, id LIMIT :limit
@@ -61,6 +71,10 @@ public class JdbcTrainingChangeSource implements SyncChangeSource {
           SELECT 'pausePeriod' AS entity, count(*) AS total FROM training_pause_periods WHERE owner_id = :owner AND deleted_at IS NULL
           UNION ALL
           SELECT 'exerciseSettings' AS entity, count(*) AS total FROM training_exercise_settings WHERE owner_id = :owner AND deleted_at IS NULL
+          UNION ALL
+          SELECT 'gym' AS entity, count(*) AS total FROM training_gyms WHERE owner_id = :owner AND deleted_at IS NULL
+          UNION ALL
+          SELECT 'equipmentProfile' AS entity, count(*) AS total FROM training_equipment_profiles WHERE owner_id = :owner AND deleted_at IS NULL
       """;
 
   private final JdbcClient jdbc;

@@ -8,6 +8,15 @@ updates:
     directory: /frontend
     schedule: { interval: weekly }
     groups: { npm: { patterns: ["*"] } }
+    # TS 7.0 no trae la API en JavaScript que usan typescript-eslint y Stryker; quitar cuando la soporten.
+    ignore:
+      - { dependency-name: typescript, versions: [">=7"] }
+      # Los tipos siguen a la versión de Node que usa CI (22); subir ambos juntos.
+      - { dependency-name: "@types/node", versions: [">=23"] }
+  - package-ecosystem: terraform
+    directories: [/infra/terraform/bootstrap, /infra/terraform/aws]
+    schedule: { interval: weekly }
+    groups: { terraform: { patterns: ["*"] } }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }

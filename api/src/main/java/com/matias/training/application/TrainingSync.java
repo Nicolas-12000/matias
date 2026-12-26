@@ -10,7 +10,9 @@ import com.matias.sync.api.SyncAction;
 import com.matias.sync.api.SyncOperation;
 import com.matias.sync.api.SyncOperationHandler;
 import com.matias.sync.api.SyncPayloads;
+import com.matias.training.domain.EquipmentProfileData;
 import com.matias.training.domain.ExerciseSettingsData;
+import com.matias.training.domain.GymData;
 import com.matias.training.domain.PeriodData;
 import com.matias.training.domain.SessionData;
 import com.matias.training.domain.SetEntryData;
@@ -36,7 +38,14 @@ class TrainingSync implements SyncOperationHandler {
 
   @Override
   public Set<String> entities() {
-    return Set.of("workoutSession", "setEntry", "deloadPeriod", "pausePeriod", "exerciseSettings");
+    return Set.of(
+        "workoutSession",
+        "setEntry",
+        "deloadPeriod",
+        "pausePeriod",
+        "exerciseSettings",
+        "gym",
+        "equipmentProfile");
   }
 
   @Override
@@ -50,6 +59,9 @@ class TrainingSync implements SyncOperationHandler {
         } else {
           SessionData data = payloads.read(op, SessionData.class);
           data.validate();
+          if (data.gymId() != null) {
+            requireOwnGym(owner, data.gymId());
+          }
           store.upsertSession(owner, id, op.clientUpdatedAt(), data);
         }
       }
@@ -62,6 +74,25 @@ class TrainingSync implements SyncOperationHandler {
           requireOwnSession(owner, data.sessionId());
           requireExercise(owner, data.exerciseId());
           store.upsertSetEntry(owner, id, op.clientUpdatedAt(), data);
+        }
+      }
+      case "gym" -> {
+        if (delete) {
+          store.deleteGym(owner, id, op.clientUpdatedAt());
+        } else {
+          GymData data = payloads.read(op, GymData.class);
+          data.validate();
+          store.upsertGym(owner, id, op.clientUpdatedAt(), data);
+        }
+      }
+      case "equipmentProfile" -> {
+        if (delete) {
+          store.deleteProfile(owner, id, op.clientUpdatedAt());
+        } else {
+          EquipmentProfileData data = payloads.read(op, EquipmentProfileData.class);
+          data.validate();
+          requireOwnGym(owner, data.gymId());
+          store.upsertProfile(owner, id, op.clientUpdatedAt(), data);
         }
       }
       case "deloadPeriod" -> {
@@ -89,10 +120,19 @@ class TrainingSync implements SyncOperationHandler {
           ExerciseSettingsData data = payloads.read(op, ExerciseSettingsData.class);
           data.validate();
           requireExercise(owner, data.exerciseId());
+          if (data.gymId() != null) {
+            requireOwnGym(owner, data.gymId());
+          }
           store.upsertSettings(owner, id, op.clientUpdatedAt(), data);
         }
       }
       default -> throw new IllegalStateException("Unhandled entity " + op.entity());
+    }
+  }
+
+  private void requireOwnGym(UUID owner, UUID gymId) {
+    if (!store.ownsGym(owner, gymId)) {
+      throw new NotFoundException(ErrorCode.RESOURCE_NOT_FOUND, "Gym " + gymId + " is not yours");
     }
   }
 

@@ -1,0 +1,85 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
+# Copyright (c) 2026 Nicolás Alejandro García Pasmiño
+
+# Publica la API y su infraestructura (ADR-015). Solo a mano y con la aprobación del ambiente "production".
+# El sitio se publica con site-mode.yml.
+name: deploy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  api:
+    # El rol de AWS y los datos de producción solo salen desde main.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TF_IN_AUTOMATION: "true"
+      TF_INPUT: "false"
+      TF_CLOUD_ORGANIZATION: ${{ vars.TF_CLOUD_ORGANIZATION }}
+      TF_WORKSPACE: matias-production
+      TF_TOKEN_app_terraform_io: ${{ secrets.TF_API_TOKEN }}
+      TF_VAR_account_id: ${{ vars.AWS_ACCOUNT_ID }}
+      TF_VAR_owner_email: ${{ secrets.OWNER_EMAIL }}
+      TF_VAR_owner_name: ${{ vars.OWNER_NAME }}
+      TF_VAR_site_url: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+      TF_VAR_vapid_public_key: ${{ vars.NEXT_PUBLIC_VAPID_PUBLIC_KEY }}
+      TF_VAR_vapid_subject: ${{ secrets.VAPID_SUBJECT }}
+      TF_VAR_amplify_app: ${{ vars.AMPLIFY_APP }}
+      TF_VAR_api_package: ${{ github.workspace }}/api/target/api-lambda.zip
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - name: Java 21
+        run: echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+      - name: Test and package
+        working-directory: api
+        run: |
+          ./mvnw -B -Plambda verify
+          mv target/api-*-lambda.zip target/api-lambda.zip
+          # Más grande no se puede subir directo, y pasar por S3 cobra (ADR-002).
+          test "$(stat -c %s target/api-lambda.zip)" -lt 52000000
+      - name: Sign in to AWS without stored keys
+        env:
+          ROLE: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+        run: |
+          curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | jq -r .value > "$RUNNER_TEMP/aws-token"
+          {
+            echo "AWS_WEB_IDENTITY_TOKEN_FILE=$RUNNER_TEMP/aws-token"
+            echo "AWS_ROLE_ARN=$ROLE"
+            echo "AWS_ROLE_SESSION_NAME=deploy-${{ github.run_id }}"
+            echo "AWS_REGION=us-east-1"
+          } >> "$GITHUB_ENV"
+      - name: Install Terraform
+        run: |
+          curl -sSfLO https://releases.hashicorp.com/terraform/1.17.3/terraform_1.17.3_linux_amd64.zip
+          curl -sSfL https://releases.hashicorp.com/terraform/1.17.3/terraform_1.17.3_SHA256SUMS | grep linux_amd64 | sha256sum -c -
+          sudo unzip -oq terraform_1.17.3_linux_amd64.zip terraform -d /usr/local/bin
+          rm terraform_1.17.3_linux_amd64.zip
+      # La base va antes que el código que la usa.
+      - name: Database
+        working-directory: infra/terraform/aws
+        run: |
+          terraform init
+          terraform apply -auto-approve -target=aws_dsql_cluster.main -target=aws_iam_role.api -target=aws_iam_role.jobs
+          host="$(terraform output -raw database_host)"
+          mapfile -t roles < <(terraform output -json app_role_arn | jq -r '.[]')
+          ../../scripts/migrate-dsql.sh "$host" "${roles[@]}"
+      - name: Shutdowns, API and jobs
+        working-directory: infra/terraform/aws
+        run: terraform apply -auto-approve
+      - name: Check that it answers
+        working-directory: infra/terraform/aws
+        run: curl -sSf --retry 5 --retry-all-errors "$(terraform output -raw api_url)v1/health"

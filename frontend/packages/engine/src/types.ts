@@ -13,6 +13,8 @@ export type RoutineExerciseConfig = {
   /** Solo TOP_SET_BACKOFF; por defecto 10. */
   backoffPercent: number;
   warmupEnabled: boolean;
+  /** Aproximaciones elegidas por la persona (0 a 4); sin valor, las decide la app. */
+  warmupSets?: number | null;
   equipmentType: EquipmentType;
   /** Con SECONDS, repRange y reps se leen como segundos. */
   measure: "REPS" | "SECONDS";
@@ -26,21 +28,34 @@ export type SetEntry = { setNumber: number; weight: number; reps: number; side?:
 
 /** Sesiones previas, la más reciente primero. */
 /** `excluded`: sesión de descarga o de vuelta de pausa, no cuenta para subidas ni estancamientos. */
-export type SessionResult = { localDate: string; sets: SetEntry[]; excluded?: boolean };
+export type SessionResult = {
+  localDate: string;
+  sets: SetEntry[];
+  excluded?: boolean;
+  /** La sesión se cerró incompleta por cansancio. */
+  declaredFatigue?: boolean;
+  /** Se entrenó con el chequeo "Cansado": cuenta como evidencia a favor, no en contra (REQ-ENG-9). */
+  tired?: boolean;
+  /** De antes de acostumbrarse a la rutina: no cuenta para un estancamiento (REQ-ROUTINE-12). */
+  adapting?: boolean;
+};
 
 /** `steps` ordenados de menor a mayor y sin duplicados. */
 export type WeightLadder = { steps: number[]; increment: number | null };
 
-export type WarmupScheme = "FULL" | "SHORT" | "NONE";
+export type WarmupScheme = ReadonlyArray<{ readonly percent: number; readonly reps: number }>;
 export type WarmupSet = { weight: number; reps: number };
 
 export type BodyPhase = "CUT" | "MAINTAIN" | "BULK";
 
-/** Banda de edad (REQ-AGE): hoy todos los parámetros valen lo mismo que el valor base. */
-export type AgeBand = "UNDER_40" | "FROM_40" | "FROM_60";
+/** Banda de edad (REQ-AGE): los parámetros de cada una están en `PARAMS_BY_AGE_BAND`. */
+export type AgeBand = "UNDER_18" | "UNDER_40" | "FROM_40" | "FROM_60" | "FROM_70";
 
 /** Chequeo opcional de un toque antes de entrenar (REQ-ENG-9). */
 export type Fatigue = "GOOD" | "NORMAL" | "TIRED";
+
+/** Último peso de trabajo de una máquina en otro gimnasio (solo MACHINE y CABLE). */
+export type GymReference = { lastWorkWeight: number; unit: WeightUnit | "MACHINE_UNITS"; gymName: string };
 
 export type TargetContext = {
   /** LocalDate del usuario. */
@@ -48,38 +63,46 @@ export type TargetContext = {
   phase: BodyPhase | null;
   isDeload: boolean;
   ageBand?: AgeBand;
+  /** La rutina ya lleva tiempo: un estancamiento pide variar antes que reiniciar (REQ-ROUTINE-13). */
+  longRoutine?: boolean;
   /** Con TIRED no se sugiere subir ese día. */
   fatigue?: Fatigue;
   /** Se está cerrando el ejercicio: solo entonces se avisa de series que faltaron. */
   closing?: boolean;
+  /** Historial del ejercicio en otros contextos: la primera sugerencia del contexto nuevo sale de aquí. */
+  fallbackHistory?: SessionResult[];
+  gymReference?: GymReference | null;
 };
 
 export type SetTarget = { weight: number | null; repGoal: number };
 
 export type TargetReason =
   | "FIRST_TIME"
+  | "CALIBRATING"
+  | "NEW_CONTEXT"
+  | "NEW_GYM_REFERENCE"
   | "RETURN_AFTER_BREAK"
   | "DELOAD"
   | "HOLD"
   | "INCREASE"
+  | "STAGED_INCREASE"
+  | "FAILED_JUMP"
   | "STALL"
-  | "ADD_LOAD"
-  | "ROLLBACK"
-  | "EXTEND_RANGE"
-  | "WORSENING"
-  | "STALL_RESET_SUGGESTED";
+  | "RESET"
+  | "ADD_LOAD";
 
 /** `sets.length` es `config.sets`, salvo en DELOAD (la mitad, hacia arriba). */
 export type Target = { sets: SetTarget[]; reason: TargetReason; offer?: TargetOffer };
 
 /**
- * Propuesta que la persona acepta con un toque. El motor nunca baja un peso por su cuenta: un
- * reinicio va aquí y no en `sets`.
+ * Propuesta que la persona acepta con un toque. Fuera de la vuelta de pausa, la calibración y la
+ * descarga que la persona activó, el motor nunca baja un peso por su cuenta: la bajada va aquí y
+ * no en `sets`, que conserva el peso.
  */
 export type TargetOffer =
-  | { kind: "RESET"; sets: SetTarget[] }
-  | { kind: "CHANGE_STIMULUS" }
-  | { kind: "RAISE_TOP_SET_ONLY"; sets: SetTarget[] };
+  | { kind: "RESET"; sets: SetTarget[]; because: "STALL" | "WORSENING" }
+  | { kind: "FAILED_JUMP"; sets: SetTarget[] }
+  | { kind: "CHANGE_STIMULUS" };
 
 export type AlertCode =
   | "BELOW_RANGE"
@@ -90,10 +113,12 @@ export type AlertCode =
   | "STRENGTH_HELD"
   | "FAST_LOSS_WITH_STRENGTH_DROP"
   | "RETURNING_AFTER_BREAK"
-  | "ROLLBACK"
-  | "EXTEND_RANGE"
+  | "FAILED_JUMP"
   | "WORSENING"
-  | "STALL_RESET_SUGGESTED";
+  | "RESET_SUGGESTED"
+  | "CHANGE_RANGE_OR_VARIANT"
+  | "HOLD_TODAY"
+  | "DELOAD_SUGGESTED";
 
 export type Alert = { code: AlertCode; exerciseId: string; params: Record<string, number | string> };
 
@@ -125,3 +150,12 @@ export type BodyWeightTrend = {
 };
 
 export type WeekAdherence = { done: number; planned: number; met: boolean };
+
+export type WeightUnit = "KG" | "LB";
+
+/** Equipo de un gimnasio (AGENTS §6, «Perfil de equipo»); los pesos viven en la unidad del perfil. */
+export type EquipmentProfile =
+  | { equipment: "BARBELL"; unit: WeightUnit; barWeight: number; plates: number[] }
+  | { equipment: "DUMBBELL"; unit: WeightUnit; rack: number[] }
+  | { equipment: "MACHINE" | "CABLE"; unit: WeightUnit | "MACHINE_UNITS" }
+  | { equipment: "BODYWEIGHT"; unit: WeightUnit; addedLoads: number[] };

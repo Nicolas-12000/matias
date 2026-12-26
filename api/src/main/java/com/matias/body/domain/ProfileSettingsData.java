@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
+// Copyright (c) 2026 Nicolás Alejandro García Pasmiño
+
+package com.matias.body.domain;
+
+import com.matias.shared.error.ErrorCode;
+import com.matias.shared.error.RuleViolationException;
+import com.matias.shared.validation.PastMonth;
+import java.math.BigDecimal;
+import java.util.Set;
+import java.util.stream.Stream;
+
+/**
+ * Lo que la persona cuenta de sí (REQ-SETTINGS). Todo es opcional; los ritmos van en kg por semana.
+ */
+public record ProfileSettingsData(
+    String sex,
+    String level,
+    String trainingSince,
+    BigDecimal cutKg,
+    BigDecimal maintainKg,
+    BigDecimal bulkFromKg,
+    BigDecimal bulkToKg) {
+
+  private static final Set<String> SEXES = Set.of("MALE", "FEMALE");
+  private static final Set<String> LEVELS = Set.of("BEGINNER", "INTERMEDIATE", "ADVANCED");
+  private static final BigDecimal MAX_WEEKLY_KG = new BigDecimal("5");
+
+  public void validate() {
+    require(sex == null || SEXES.contains(sex), "sex must be MALE, FEMALE or null");
+    require(level == null || LEVELS.contains(level), "level is not valid");
+    require(
+        trainingSince == null || PastMonth.isValid(trainingSince), "trainingSince must be YYYY-MM");
+    require(
+        Stream.of(cutKg, maintainKg, bulkFromKg, bulkToKg)
+            .allMatch(kg -> kg == null || kg.signum() > 0 && kg.compareTo(MAX_WEEKLY_KG) <= 0),
+        "weekly kg must be greater than 0 and at most 5");
+    require((bulkFromKg == null) == (bulkToKg == null), "bulk needs both ends");
+    require(bulkFromKg == null || bulkFromKg.compareTo(bulkToKg) <= 0, "bulk range is reversed");
+  }
+
+  private static void require(boolean valid, String message) {
+    if (!valid) {
+      throw new RuleViolationException(ErrorCode.VALIDATION_FAILED, message);
+    }
+  }
+}

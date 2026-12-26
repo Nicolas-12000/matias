@@ -6,6 +6,7 @@ import { adoptDemoData } from "./adopt";
 import { openDatabase, type MatiasDatabase } from "./db";
 import { newId } from "./ids";
 import { applyPullPage } from "./pull";
+import { readSettings, saveSettings } from "./settings";
 import { takeBatch, writeEntity } from "./store";
 
 const T1 = "2026-12-01T10:00:00.000Z";
@@ -27,7 +28,7 @@ describe("adoptDemoData", () => {
     const r = newId();
     const d = newId();
     await writeEntity(demo, { opId: newId(), entity: "workoutSession", entityId: newId(), now: T1,
-      data: { routineDayId: d, localDate: "2026-12-01", startedAt: T1, finishedAt: null } });
+      data: { routineDayId: d, localDate: "2026-12-01", startedAt: T1, finishedAt: null, gymId: null, status: "IN_PROGRESS", incompleteReason: null } });
     await writeEntity(demo, { opId: newId(), entity: "routineDay", entityId: d, data: day(r), now: T1 });
     await writeEntity(demo, { opId: newId(), entity: "routine", entityId: r, data: routine("Mi rutina"), now: T1 });
 
@@ -120,5 +121,35 @@ describe("push payloads", () => {
     expect(exerciseOp?.payload).not.toHaveProperty("scope");
     expect(exerciseOp?.payload).not.toHaveProperty("archivedAt");
     expect(exerciseOp?.payload).toHaveProperty("name", "Mi ejercicio");
+  });
+});
+
+describe("weight goal", () => {
+  it("always travels with the owner's id: the server rejects any other", async () => {
+    const owner = newId();
+    const mine = openDatabase(`user-${newId()}`, { ownerId: owner });
+    await writeEntity(demo, { opId: newId(), entity: "weightGoal", entityId: newId(), data: { targetKg: 70 }, now: T1 });
+    await adoptDemoData(demo, mine, newId);
+    await writeEntity(mine, { opId: newId(), entity: "weightGoal", entityId: newId(), data: { targetKg: 72 }, now: T2 });
+    // Repetirla no pisa la meta más reciente de la cuenta.
+    expect(await adoptDemoData(demo, mine, newId)).toBe(0);
+    expect((await takeBatch(mine, 100)).map((op) => op.entityId)).toEqual([owner, owner]);
+    expect(await mine.table("weightGoal").toArray()).toMatchObject([{ id: owner, targetKg: 72 }]);
+  });
+
+  it("the settings of the account are never replaced by those of a browser just opened", async () => {
+    user = openDatabase(`user-${newId()}`, { ownerId: newId() });
+    await saveSettings(user, { sex: "FEMALE", trainingSince: "2020-01" });
+    await saveSettings(demo, { level: "ADVANCED" });
+    await adoptDemoData(demo, user, newId);
+    expect(await readSettings(user)).toMatchObject({ sex: "FEMALE", trainingSince: "2020-01", level: null });
+  });
+
+  it("keeps the choices of this device unless the account already has its own", async () => {
+    await demo.meta.bulkPut([{ key: "weighIn", value: "ADVANCED" }, { key: "asksCheckIn", value: true }]);
+    await user.meta.put({ key: "weighIn", value: "BEGINNER" });
+    await adoptDemoData(demo, user, newId);
+    expect((await user.meta.get("weighIn"))?.value).toBe("BEGINNER");
+    expect((await user.meta.get("asksCheckIn"))?.value).toBe(true);
   });
 });

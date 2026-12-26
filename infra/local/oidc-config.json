@@ -66,9 +66,61 @@
         },
         {
           "requestParam": "client_id",
+          "match": "load-warmup-1",
+          "claims": {
+            "sub": "load-warmup-1"
+          }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "load-warmup-2",
+          "claims": {
+            "sub": "load-warmup-2"
+          }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "load-warmup-3",
+          "claims": {
+            "sub": "load-warmup-3"
+          }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "load-warmup-4",
+          "claims": {
+            "sub": "load-warmup-4"
+          }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "load-warmup-5",
+          "claims": {
+            "sub": "load-warmup-5"
+          }
+        },
+        {
+          "requestParam": "client_id",
           "match": "load-abuser",
           "claims": {
             "sub": "load-abuser"
+          }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "invited",
+          "claims": {
+            "sub": "${subject}"
+          }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "invited-admin",
+          "claims": {
+            "sub": "${subject}",
+            "cognito:groups": [
+              "admin"
+            ]
           }
         }
       ]

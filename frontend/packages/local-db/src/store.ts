@@ -3,6 +3,7 @@
 
 import type { EntityRow, MatiasDatabase, OutboxOperation } from "./db";
 import { tableName } from "./db";
+import { naturalKeyOf } from "./natural-key";
 import { dataSchemas, type WritableEntity } from "./schemas";
 
 export type WriteInput = {
@@ -24,13 +25,19 @@ export function toPushPayload(entity: WritableEntity, data: Record<string, unkno
   return Object.fromEntries(Object.entries(data).filter(([key]) => !omit.has(key)));
 }
 
-export function naturalKeyOf(entity: WritableEntity, data: Record<string, unknown>): string | undefined {
-  if (entity === "setEntry") {
-    return [data.sessionId, data.exerciseId, data.setNumber, data.side ?? "-"].join("|");
-  }
-  if (entity === "bodyWeightEntry") return String(data.localDate);
-  return undefined;
+// Armar una rutina son muchos toques sobre lo mismo: sin enviar aún, solo viaja el último estado. Conserva su turno,
+// así una rutina sigue saliendo antes que sus días, y lleva otra llave, así lo que ya va en camino no borra lo nuevo.
+// Solo las rutinas: en una sesión el orden entre sus series y su cierre sí importa.
+const MERGED: ReadonlySet<WritableEntity> = new Set(["routine", "routineDay", "routineExercise"]);
+async function pendingEdit(db: MatiasDatabase, entity: WritableEntity, entityId: string): Promise<{ seq?: number }> {
+  if (!MERGED.has(entity)) return {};
+  const last = (await db.outbox.where("entityId").equals(entityId).sortBy("seq")).at(-1);
+  return last?.action === "UPSERT" ? { seq: last.seq } : {};
 }
+
+// Una por persona: el servidor las guarda con el id del dueño y otro id lo rechaza.
+const SINGLE: ReadonlySet<WritableEntity> = new Set(["weightGoal", "profileSettings"]);
+export const rowIdFor = (db: MatiasDatabase, entity: WritableEntity, id: string): string => (SINGLE.has(entity) && db.ownerId) || id;
 
 // Escribe la fila y encola la operación en UNA transacción: nunca queda una sin la otra.
 export async function writeEntity(db: MatiasDatabase, input: WriteInput): Promise<void> {
@@ -40,10 +47,12 @@ export async function writeEntity(db: MatiasDatabase, input: WriteInput): Promis
 
   await db.transaction("rw", table, db.outbox, async () => {
     const existing = naturalKey ? await table.where("naturalKey").equals(naturalKey).first() : undefined;
-    const entityId = existing?.id ?? input.entityId;
+    const entityId = existing?.id ?? rowIdFor(db, input.entity, input.entityId);
+    if (SINGLE.has(input.entity)) await table.clear();
     await table.put({ ...data, id: entityId, clientUpdatedAt: input.now, ...(naturalKey && { naturalKey }) });
     if (db.queueOperations) {
-      await db.outbox.add({
+      await db.outbox.put({
+        ...(await pendingEdit(db, input.entity, entityId)),
         opId: input.opId, entity: input.entity, action: "UPSERT", entityId, clientUpdatedAt: input.now, payload: toPushPayload(input.entity, data),
       });
     }
@@ -57,9 +66,10 @@ export async function deleteEntity(
   const table = db.table<EntityRow, string>(tableName(input.entity));
   await db.transaction("rw", table, db.outbox, async () => {
     await table.delete(input.entityId);
+    const entityId = rowIdFor(db, input.entity, input.entityId);
     if (db.queueOperations) {
       await db.outbox.add({
-        opId: input.opId, entity: input.entity, action: "DELETE", entityId: input.entityId,
+        opId: input.opId, entity: input.entity, action: "DELETE", entityId,
         clientUpdatedAt: input.now, payload: null,
       });
     }

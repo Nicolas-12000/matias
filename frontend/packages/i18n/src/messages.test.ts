@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { es } from "./es";
+import { progress } from "./insights";
 import { alertMessage, interpolate, motivationMessage } from "./messages";
 
 describe("alert messages", () => {
@@ -26,5 +27,14 @@ describe("alert messages", () => {
 
   it("keeps an unknown placeholder visible instead of printing undefined", () => {
     expect(interpolate("Hola {name}", {})).toBe("Hola {name}");
+  });
+});
+
+describe("body weight pace messages (REQ-WEIGH-8)", () => {
+  it("none has a colon, speaks of failure or prescribes food amounts", () => {
+    const { BULK, CUT, MAINTAIN, insufficient, projection, rate } = progress.body.phasePace;
+    const all = [insufficient, projection, rate, ...[BULK, CUT, MAINTAIN].flatMap((phase) => Object.values(phase)), ...es.alerts.FAST_LOSS_WITH_STRENGTH_DROP.slice(0, 1)];
+    expect(all.length).toBeGreaterThan(12);
+    for (const text of all) expect(text).not.toMatch(/:|\bmal\b|fallaste|calor|macro|gramos|dieta/i);
   });
 });

@@ -93,7 +93,17 @@ class RoutinesSyncApiTest {
                 "{\"name\":\"Upper Lower\",\"visibility\":\"PUBLIC\",\"isActive\":true}"),
             op("routineDay", workoutDay, t0, day(routine, 1, "WORKOUT")),
             op("routineDay", UUID.randomUUID(), t0, day(routine, 2, "REST")),
-            op("routineExercise", UUID.randomUUID(), t0, routineExercise(workoutDay, exercise, "")))
+            op(
+                "routineExercise",
+                UUID.randomUUID(),
+                t0,
+                routineExercise(workoutDay, exercise, ",\"restSeconds\":150")),
+            op(
+                "routineExercise",
+                UUID.randomUUID(),
+                t0,
+                routineExercise(workoutDay, exercise, ",\"restSeconds\":601")))
+        .andExpect(jsonPath("$.results[4].code").value("VALIDATION_FAILED"))
         .andExpect(jsonPath("$.results[0].status").value("APPLIED"))
         .andExpect(jsonPath("$.results[1].status").value("APPLIED"))
         .andExpect(jsonPath("$.results[2].status").value("APPLIED"))
@@ -102,6 +112,7 @@ class RoutinesSyncApiTest {
     mvc.perform(get("/v1/routines/public/" + routine).with(user("reader-" + UUID.randomUUID())))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.days.length()").value(2))
+        .andExpect(jsonPath("$.days[0].exercises[0].restSeconds").value(150))
         .andExpect(jsonPath("$.days[0].exercises[0].backoffPercent").value(10));
     mvc.perform(
             post("/v1/routines/" + routine + "/copy")
@@ -176,6 +187,12 @@ class RoutinesSyncApiTest {
     jdbc.sql(
             "INSERT INTO catalog_exercises (id, scope, name, equipment_type, measure, load_direction, laterality, archived_at)"
                 + " VALUES (:id, 'GLOBAL', 'Old lift', 'BARBELL', 'REPS', 'ADDED', 'BILATERAL', now())")
+        .param("id", archived)
+        .update();
+    // La base es compartida: el ejercicio queda completo, como los del catálogo.
+    jdbc.sql(
+            "INSERT INTO catalog_exercise_muscles (exercise_id, muscle, role)"
+                + " VALUES (:id, 'CHEST', 'PRIMARY')")
         .param("id", archived)
         .update();
     String sub = "builder-" + UUID.randomUUID();
@@ -266,6 +283,37 @@ class RoutinesSyncApiTest {
   }
 
   @Test
+  void profileSettingsAreOnePerPersonAndValidated() throws Exception {
+    String sub = "settings-" + UUID.randomUUID();
+    UUID me = owner(sub);
+    Instant t0 = Instant.now().minusSeconds(60);
+    String good =
+        "{\"sex\":\"FEMALE\",\"level\":null,\"trainingSince\":\"2024-03\",\"cutKg\":0.3,\"maintainKg\":null,\"bulkFromKg\":0.1,\"bulkToKg\":0.2}";
+    push(
+            sub,
+            op("profileSettings", me, t0, good),
+            op("profileSettings", UUID.randomUUID(), t0, good),
+            op("profileSettings", me, t0, good.replace("FEMALE", "OTHER")),
+            op("profileSettings", me, t0, good.replace("2024-03", "2999-01")),
+            op("profileSettings", me, t0, good.replace("0.2}", "null}")),
+            op("profileSettings", me, t0, good.replace("0.3", "50")))
+        .andExpect(jsonPath("$.results[0].status").value("APPLIED"))
+        .andExpect(jsonPath("$.results[1].code").value("VALIDATION_FAILED"))
+        .andExpect(jsonPath("$.results[2].code").value("VALIDATION_FAILED"))
+        .andExpect(jsonPath("$.results[3].code").value("VALIDATION_FAILED"))
+        .andExpect(jsonPath("$.results[4].code").value("VALIDATION_FAILED"))
+        .andExpect(jsonPath("$.results[5].code").value("VALIDATION_FAILED"));
+    push(sub, op("profileSettings", me, t0.plusSeconds(5), good.replace("FEMALE", "MALE")))
+        .andExpect(jsonPath("$.results[0].status").value("APPLIED"));
+    assertThat(
+            jdbc.sql("SELECT sex || training_since FROM body_profile_settings WHERE owner_id = :o")
+                .param("o", me)
+                .query(String.class)
+                .single())
+        .isEqualTo("MALE2024-03");
+  }
+
+  @Test
   void personalExerciseIsPrivateToItsOwner() throws Exception {
     String sub = "owner-" + UUID.randomUUID();
     UUID id = UUID.randomUUID();
@@ -297,5 +345,31 @@ class RoutinesSyncApiTest {
             thief,
             op("personalExercise", UUID.fromString(globalExercise()), t0.plusSeconds(20), payload))
         .andExpect(jsonPath("$.results[0].code").value("RESOURCE_NOT_FOUND"));
+  }
+
+  @Test
+  void onlyTheMostRecentlyActivatedRoutineStaysActive() throws Exception {
+    String sub = "several-" + UUID.randomUUID();
+    UUID owner = owner(sub);
+    UUID first = UUID.randomUUID();
+    UUID second = UUID.randomUUID();
+    Instant t0 = Instant.now().minusSeconds(60);
+    String active = "{\"name\":\"R\",\"visibility\":\"PRIVATE\",\"isActive\":true}";
+
+    push(sub, op("routine", first, t0, active)).andExpect(status().isOk());
+    push(sub, op("routine", second, t0.plusSeconds(10), active)).andExpect(status().isOk());
+    assertThat(activeRoutines(owner)).containsExactly(second.toString());
+
+    // Un dispositivo que estuvo sin conexión activó la primera antes: llega tarde y no gana.
+    push(sub, op("routine", first, t0.plusSeconds(5), active)).andExpect(status().isOk());
+    assertThat(activeRoutines(owner)).containsExactly(second.toString());
+  }
+
+  private java.util.List<String> activeRoutines(UUID owner) {
+    return jdbc.sql(
+            "SELECT CAST(id AS text) FROM routines WHERE owner_id = :o AND is_active AND deleted_at IS NULL")
+        .param("o", owner)
+        .query(String.class)
+        .list();
   }
 }

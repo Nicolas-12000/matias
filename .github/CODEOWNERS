@@ -5,5 +5,5 @@
 /CLA.md                                        @Nicolas-12000
 /NOTICE                                        @Nicolas-12000
 /.github/                                      @Nicolas-12000
-/frontend/src/components/about-credits.tsx     @Nicolas-12000
+/frontend/src/components/site/site-chrome.tsx   @Nicolas-12000
 /frontend/src/app/app/about/                  @Nicolas-12000

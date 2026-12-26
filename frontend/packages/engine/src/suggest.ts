@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
 import { computeBackoffWeight, nextLadderStep, previousLadderStep, roundDownToLadder } from "./ladder";
+import { estimateRepsAtWeight, possibleWeights } from "./profile";
 import {
   allAtCeiling,
   daysBetween,
@@ -13,15 +14,19 @@ import {
   workWeight,
 } from "./session";
 import {
-  EXTEND_MAX_OVERSHOOT,
+  CALIBRATION_SESSIONS,
+  FAILED_JUMP_SESSIONS,
+  LONG_BREAK_DAYS,
+  NEW_GYM_MACHINE_FACTOR,
   paramsFor,
   RETURN_BREAK_DAYS,
-  ROLLBACK_SESSIONS,
   SECONDS_STEP,
+  STALL_RESETS_BEFORE_CHANGE,
 } from "./thresholds";
 import { estimateOneRepMax } from "./warmup";
 import type {
   AgeBand,
+  EquipmentProfile,
   RoutineExerciseConfig,
   SessionResult,
   SetTarget,
@@ -51,46 +56,77 @@ function strengthScore(config: RoutineExerciseConfig, session: SessionResult): n
   return Math.max(0, ...results.map((r) => (r.weight === 0 ? r.reps : estimateOneRepMax(r.weight, r.reps))));
 }
 
-/** Sesiones que cuentan (sin descargas ni vueltas de pausa) dentro de la ventana, desde `start` y antes de `end`. */
-function stallWindow(history: SessionResult[], start: number, end: number, windowDays: number): SessionResult[] {
+/**
+ * Una sesión con el chequeo "Cansado" que no superó a la anterior que cuenta no es evidencia de
+ * estancamiento ni de empeoramiento: el cansancio la explica. Una que sí mejoró se conserva entera,
+ * y en estadísticas y récords nunca se descarta nada. Así declarar cansancio no puede inflar ni
+ * frenar la progresión.
+ * @complexity O(n) en las sesiones recibidas
+ */
+export function withoutTiredSetbacks(config: RoutineExerciseConfig, history: SessionResult[]): SessionResult[] {
+  return history.filter((session, i) => {
+    if (!session.tired || session.excluded) return true;
+    const previous = history.slice(i + 1).find((s) => !s.excluded);
+    return previous === undefined || strengthScore(config, session) > strengthScore(config, previous);
+  });
+}
+
+/** ¿Hubo una pausa entre dos sesiones seguidas? Lo de antes de una pausa no dice cómo va lo de después. */
+const isBreak = (older: SessionResult, newer: SessionResult): boolean =>
+  daysBetween(older.localDate, newer.localDate) >= RETURN_BREAK_DAYS;
+
+/**
+ * Sesiones que cuentan (sin descargas ni vueltas de pausa) dentro de la ventana, desde `start`. Se corta
+ * en una pausa y donde el peso bajó: tras un paso atrás se compara contra el nuevo punto de partida.
+ */
+function stallWindow(config: RoutineExerciseConfig, history: SessionResult[], start: number, windowDays: number): SessionResult[] {
   const window: SessionResult[] = [];
-  for (let i = start; i < Math.min(end, history.length); i += 1) {
+  for (let i = start; i < history.length; i += 1) {
     const session = history[i]!;
+    if (i > start && isBreak(session, history[i - 1]!)) break;
     if (session.excluded) continue;
-    if (window.length > 0 && daysBetween(session.localDate, window[0]!.localDate) > windowDays) break;
+    const newer = window[window.length - 1];
+    if (newer !== undefined && isHarder(config, workWeight(session), workWeight(newer))) break;
+    if (newer !== undefined && daysBetween(session.localDate, window[0]!.localDate) > windowDays) break;
     window.push(session);
   }
   return window;
 }
 
-/** Estancamiento mirando solo `history[start..end)`; recorre la ventana y no el historial completo. */
-function stalledFrom(
-  config: RoutineExerciseConfig,
-  history: SessionResult[],
-  start: number,
-  end: number,
-  band: AgeBand | undefined,
-): boolean {
+const weightsOf = (session: SessionResult): number[] => orderedResults(session).map((r) => r.weight);
+const sameWeights = (a: SessionResult, b: SessionResult): boolean => {
+  const other = weightsOf(b);
+  return weightsOf(a).length === other.length && weightsOf(a).every((w, i) => w === other[i]);
+};
+
+/** Mejora: más peso, más series en el peso nuevo, mejor marca o, con los mismos pesos, más repeticiones en total. */
+function improvedOver(config: RoutineExerciseConfig, session: SessionResult, base: SessionResult): boolean {
+  if (workWeight(session) !== workWeight(base)) return isHarder(config, workWeight(session), workWeight(base));
+  if (strengthScore(config, session) > strengthScore(config, base)) return true;
+  if (config.setScheme !== "STRAIGHT") return false;
+  if (sameWeights(session, base)) return performance(config, session) > performance(config, base);
+  const [now, before] = [weightsOf(session), weightsOf(base)];
+  return now.length === before.length && isHarder(config, now.reduce((a, b) => a + b, 0), before.reduce((a, b) => a + b, 0));
+}
+
+/** Estancamiento mirando desde `history[start]`; recorre la ventana y no el historial completo. */
+function stalledFrom(config: RoutineExerciseConfig, history: SessionResult[], start: number, band: AgeBand | undefined): boolean {
   const params = paramsFor(band);
-  const window = stallWindow(history, start, end, params.stallWindowDays);
+  const window = stallWindow(config, history.filter((s) => !s.adapting), start, params.stallWindowDays);
   if (window.length < params.stallMinSessions) return false;
   const first = window[window.length - 1]!;
-  const baseline = strengthScore(config, first);
-  // Subir de escalón cuenta como mejora aunque el 1RM estimado baje un poco por las reps.
-  const improved = (s: SessionResult): boolean =>
-    isHarder(config, workWeight(s), workWeight(first)) ||
-    (workWeight(s) === workWeight(first) && strengthScore(config, s) > baseline);
-  return !window.slice(0, -1).some(improved);
+  return !window.slice(0, -1).some((session) => improvedOver(config, session, first));
 }
 
 /**
  * Estancamiento por tiempo (REQ-ENG-8): al menos `stallMinSessions` sesiones en los últimos
- * `stallWindowDays` días contados desde la última y ninguna pesa más ni supera el puntaje de la
- * primera de la ventana. Las sesiones de descarga y de vuelta de pausa no cuentan.
+ * `stallWindowDays` días contados desde la última y ninguna mejora a la primera de la ventana. Las
+ * sesiones de descarga y de vuelta de pausa no cuentan, ni lo anterior a una pausa o a una bajada de peso.
  * @complexity O(w) en las sesiones de la ventana, no en todo el historial
  */
 export function detectStall(config: RoutineExerciseConfig, history: SessionResult[], band?: AgeBand): boolean {
-  return stalledFrom(config, history, 0, history.length, band);
+  const evidence = withoutTiredSetbacks(config, history);
+  return stalledFrom(config, evidence, 0, band);
 }
 
 /** Peso de cada serie: lo que se hizo la última vez; lo que faltó sale del peso de trabajo. */
@@ -156,40 +192,48 @@ function recentCounted(history: SessionResult[]): SessionResult[] {
   return recent;
 }
 
-/** Sesiones con la mitad o más de las series registradas bajo el mínimo del rango. */
-function mostlyUnderMinimum(config: RoutineExerciseConfig, session: SessionResult): boolean {
-  const under = orderedResults(session).filter((r) => r.reps < config.repRange.min).length;
-  return under * 2 >= config.sets;
+/** Peso más exigente de una sesión: el más alto, o el más bajo en asistidos. */
+function hardestWeight(config: RoutineExerciseConfig, session: SessionResult): number {
+  const weights = orderedResults(session).map((r) => r.weight);
+  return config.loadDirection === "ASSISTED" ? Math.min(...weights) : Math.max(...weights);
 }
 
-/** Un salto fallido: dos sesiones seguidas al mismo peso con la mayoría de series bajo el mínimo, tras una subida. */
-function failedJump(config: RoutineExerciseConfig, counted: SessionResult[]): boolean {
-  const recent = counted.slice(0, ROLLBACK_SESSIONS);
-  const before = counted[ROLLBACK_SESSIONS];
-  if (recent.length < ROLLBACK_SESSIONS || before === undefined) return false;
-  const weight = workWeight(recent[0]!);
-  return (
-    recent.every((s) => workWeight(s) === weight && mostlyUnderMinimum(config, s)) &&
-    isHarder(config, weight, workWeight(before))
-  );
+/** Todas las series a ese peso quedaron bajo el mínimo del rango. */
+function underMinimumAt(config: RoutineExerciseConfig, session: SessionResult, weight: number): boolean {
+  const atWeight = orderedResults(session).filter((r) => r.weight === weight);
+  return atWeight.length > 0 && atWeight.every((r) => r.reps < config.repRange.min);
+}
+
+/**
+ * Salto fallido: las series que subieron de peso quedaron bajo el mínimo `FAILED_JUMP_SESSIONS` sesiones
+ * seguidas. Devuelve el peso anterior más cercano (el escalón al que se volvería), o null si no hay.
+ */
+function failedJumpBack(config: RoutineExerciseConfig, counted: SessionResult[]): number | null {
+  const recent = counted.slice(0, FAILED_JUMP_SESSIONS);
+  if (recent.length < FAILED_JUMP_SESSIONS) return null;
+  const raised = hardestWeight(config, recent[0]!);
+  if (!recent.every((s) => underMinimumAt(config, s, raised))) return null;
+  const lighter = counted
+    .slice(1, FAILED_JUMP_SESSIONS + 2)
+    .flatMap((s) => orderedResults(s).map((r) => r.weight))
+    .filter((w) => isHarder(config, raised, w));
+  if (lighter.length === 0) return null;
+  return config.loadDirection === "ASSISTED" ? Math.min(...lighter) : Math.max(...lighter);
 }
 
 /** Peor rendimiento dos sesiones seguidas al mismo peso. */
-function worsening(config: RoutineExerciseConfig, counted: SessionResult[]): boolean {
+export function worsening(config: RoutineExerciseConfig, counted: SessionResult[]): boolean {
   const [a, b, c] = counted;
   if (a === undefined || b === undefined || c === undefined) return false;
-  const weight = workWeight(a);
+  // En una subida escalonada las reps totales bajan porque hay más series en el peso nuevo: no es empeorar.
   return (
-    workWeight(b) === weight &&
-    workWeight(c) === weight &&
+    sameWeights(a, b) &&
+    sameWeights(b, c) &&
+    !isBreak(b, a) &&
+    !isBreak(c, b) &&
     performance(config, a) < performance(config, b) &&
     performance(config, b) < performance(config, c)
   );
-}
-
-/** Un escalón más fácil: más ayuda en asistidos, menos peso en los demás. */
-function easierStep(config: RoutineExerciseConfig, ladder: WeightLadder, weight: number): number | null {
-  return config.loadDirection === "ASSISTED" ? nextLadderStep(ladder, weight) : previousLadderStep(ladder, weight);
 }
 
 /** Reinicio de un escalón: el porcentaje redondeado a la escalera; si no cambia, el escalón anterior. */
@@ -204,12 +248,17 @@ function resetOffer(
   ladder: WeightLadder,
   last: SessionResult,
   percent: number,
+  because: "STALL" | "WORSENING",
 ): TargetOffer | undefined {
   const lastWork = workWeight(last);
   const top = resetWeight(config, ladder, lastWork, percent);
   if (top === null) return undefined;
   const min = config.repRange.min;
-  return { kind: "RESET", sets: build(setWeights(config, ladder, last, config.sets, top), Array(config.sets).fill(min)) };
+  return {
+    kind: "RESET",
+    because,
+    sets: build(setWeights(config, ladder, last, config.sets, top), Array(config.sets).fill(min)),
+  };
 }
 
 /** Etapas del estancamiento que importan: ninguno, el primero, o dos o más seguidos. */
@@ -218,37 +267,158 @@ const MAX_STALL_RUN = 2;
 /** Estancamientos seguidos hasta hoy, hasta `MAX_STALL_RUN`. */
 function stallRun(config: RoutineExerciseConfig, history: SessionResult[], band: AgeBand | undefined): number {
   let run = 0;
-  while (run < MAX_STALL_RUN && stalledFrom(config, history, run, history.length, band)) run += 1;
+  while (run < MAX_STALL_RUN && stalledFrom(config, history, run, band)) run += 1;
   return run;
 }
 
-/** Posición (0 = la más reciente) de la primera sesión tras un reinicio: el peso bajó respecto de la anterior. */
-function lastResetIndex(config: RoutineExerciseConfig, counted: SessionResult[]): number | undefined {
-  for (let i = 0; i + 1 < counted.length; i += 1) {
-    if (isHarder(config, workWeight(counted[i + 1]!), workWeight(counted[i]!))) return i;
-  }
-  return undefined;
+/** Veces que ya se bajó desde el peso de hoy o uno más difícil: volver a bajar no lo destrabó. */
+function resetsAt(config: RoutineExerciseConfig, counted: SessionResult[]): number {
+  const today = workWeight(counted[0]!);
+  return counted.filter((session, i) => {
+    const newer = counted[i - 1];
+    return newer !== undefined && isHarder(config, workWeight(session), workWeight(newer)) && !isHarder(config, today, workWeight(session));
+  }).length;
 }
 
-/** Estancamientos seguidos (hasta `MAX_STALL_RUN`) que ocurrieron solo con sesiones posteriores al reinicio. */
-function stallsPastReset(
+/** Siguiente peso disponible: el del perfil de equipo si lo da; si no, la escalera aprendida. */
+function nextAvailable(ladder: WeightLadder, profile: EquipmentProfile | null, weight: number): number | null {
+  if (profile !== null) {
+    const reach = profile.equipment === "BARBELL" ? weight + 4 * Math.max(0, ...profile.plates) : Infinity;
+    const above = possibleWeights(profile, reach).find((w) => w > weight);
+    if (above !== undefined) return above;
+  }
+  return nextLadderStep(ladder, weight);
+}
+
+/** Mejor 1RM estimado de la sesión. */
+function bestOneRepMax(session: SessionResult): number {
+  return Math.max(...orderedResults(session).map((r) => estimateOneRepMax(r.weight, r.reps)));
+}
+
+/** Subida escalonada en curso: las primeras series ya están en el peso nuevo y el resto en el anterior. */
+type StagedState = { raised: number; base: number; raisedCount: number };
+
+function stagedState(
   config: RoutineExerciseConfig,
-  counted: SessionResult[],
-  resetIndex: number,
-  band: AgeBand | undefined,
-): number {
-  const minSessions = paramsFor(band).stallMinSessions;
-  let run = 0;
-  while (run < MAX_STALL_RUN && run + minSessions - 1 <= resetIndex && stalledFrom(config, counted, run, resetIndex + 1, band)) {
-    run += 1;
-  }
-  return run;
+  last: SessionResult,
+  ladder: WeightLadder,
+  profile: EquipmentProfile | null,
+): StagedState | null {
+  if (config.setScheme !== "STRAIGHT" || config.measure !== "REPS" || config.loadDirection !== "ADDED") return null;
+  const results = resultsBySet(last);
+  const weights = Array.from({ length: config.sets }, (_, i) => results.get(i + 1)?.weight);
+  const present = weights.filter((w): w is number => w !== undefined);
+  if (present.length === 0) return null;
+  const raised = Math.max(...present);
+  const base = Math.min(...present);
+  if (raised === base) return null;
+  const raisedCount = weights.filter((w) => w === raised).length;
+  const isPrefix = weights.every((w, i) => (i < raisedCount ? w === raised : w !== raised));
+  // El peso nuevo tiene que ser justo el siguiente disponible; si no, no es un salto escalonado.
+  return isPrefix && nextAvailable(ladder, profile, base) === raised ? { raised, base, raisedCount } : null;
 }
 
-/** Repeticiones que se harían con `weight` según el 1RM estimado de la mejor serie (Epley al revés). */
-function estimatedReps(last: SessionResult, weight: number): number {
-  const best = Math.max(...orderedResults(last).map((r) => estimateOneRepMax(r.weight, r.reps)));
-  return Math.floor(30 * (best / weight - 1));
+/** Siguiente sesión de una subida escalonada: sube una serie más solo si todas las ya subidas llegaron al mínimo. */
+function continueStaged(
+  config: RoutineExerciseConfig,
+  last: SessionResult,
+  staged: StagedState,
+  tired: boolean,
+): Target {
+  const { min, max } = config.repRange;
+  const results = resultsBySet(last);
+  const raisedReached = Array.from({ length: staged.raisedCount }, (_, i) => results.get(i + 1)?.reps ?? 0).every(
+    (reps) => reps >= min,
+  );
+  const goesUp = raisedReached && !tired && staged.raisedCount < config.sets;
+  const target = staged.raisedCount + (goesUp ? 1 : 0);
+  const sets = Array.from({ length: config.sets }, (_, i): SetTarget => {
+    const previous = results.get(i + 1)?.reps;
+    const newlyRaised = goesUp && i === staged.raisedCount;
+    return {
+      weight: i < target ? staged.raised : staged.base,
+      repGoal: newlyRaised || previous === undefined ? min : clamp(previous + 1, min, max),
+    };
+  });
+  return { reason: "STAGED_INCREASE", sets };
+}
+
+/**
+ * Cómo se sube cuando toca: todo de una vez (`INCREASE`) o una serie por sesión (`STAGED_INCREASE`) si,
+ * con el siguiente peso, el 1RM estimado ya no alcanza el mínimo del rango o la edad pide subir de a poco (`gradual`). La serie tope de
+ * `TOP_SET_BACKOFF` nunca se escalona, y tampoco los asistidos ni los ejercicios por tiempo.
+ */
+function planIncrease(
+  config: RoutineExerciseConfig,
+  last: SessionResult,
+  next: number,
+  gradual: boolean,
+): "INCREASE" | "STAGED_INCREASE" {
+  const comparable = config.setScheme === "STRAIGHT" && config.measure === "REPS" && config.loadDirection === "ADDED";
+  return comparable && config.sets > 1 && (gradual || estimateRepsAtWeight(bestOneRepMax(last), next) < config.repRange.min)
+    ? "STAGED_INCREASE"
+    : "INCREASE";
+}
+
+const FIRST_TIME_STEP = 5;
+
+/** Pesos entre los que se elige en un contexto nuevo: los del perfil o, sin perfil, la escalera aprendida. */
+function candidateWeights(ladder: WeightLadder, profile: EquipmentProfile | null, upTo: number): number[] {
+  const fromProfile = profile === null ? [] : possibleWeights(profile, upTo);
+  return fromProfile.length > 0 ? fromProfile : ladder.steps.filter((w) => w <= upTo);
+}
+
+/** Contexto sin historial propio: contexto nuevo, referencia de otro gimnasio, o primera vez. */
+function firstInContext(
+  config: RoutineExerciseConfig,
+  ladder: WeightLadder,
+  profile: EquipmentProfile | null,
+  context: TargetContext,
+): Target {
+  const { min } = config.repRange;
+  const sameGoals = Array(config.sets).fill(min);
+  const previous = context.fallbackHistory?.find((s) => s.sets.length > 0);
+  if (previous !== undefined) {
+    // Asistidos y por tiempo no tienen un 1RM comparable: se parte de lo último que se usó.
+    if (config.loadDirection === "ASSISTED" || config.measure === "SECONDS") {
+      return { reason: "NEW_CONTEXT", sets: build(Array(config.sets).fill(workWeight(previous)), sameGoals) };
+    }
+    const oneRepMax = bestOneRepMax(previous);
+    const weights = candidateWeights(ladder, profile, oneRepMax);
+    const fitting = weights.filter((w) => estimateRepsAtWeight(oneRepMax, w) >= min);
+    const weight = fitting.at(-1) ?? weights[0] ?? workWeight(previous);
+    return { reason: "NEW_CONTEXT", sets: build(Array(config.sets).fill(weight), sameGoals) };
+  }
+  const ref = context.gymReference;
+  const machine = config.equipmentType === "MACHINE" || config.equipmentType === "CABLE";
+  if (machine && ref != null && ref.unit !== "MACHINE_UNITS" && (profile === null || profile.unit === ref.unit)) {
+    const raw = ref.lastWorkWeight * NEW_GYM_MACHINE_FACTOR;
+    const weight =
+      ladder.steps.length > 0 ? roundDownToLadder(ladder, raw) : Math.floor(raw / FIRST_TIME_STEP) * FIRST_TIME_STEP;
+    return { reason: "NEW_GYM_REFERENCE", sets: build(Array(config.sets).fill(weight), sameGoals) };
+  }
+  return { reason: "FIRST_TIME", sets: build(Array(config.sets).fill(null), sameGoals) };
+}
+
+/**
+ * En las sesiones 2 y 3 del ejercicio, si se superó el máximo, se sube al mayor peso disponible con el
+ * que el 1RM estimado aún da el mínimo del rango (puede ser más de un escalón). Devuelve null si no aplica.
+ */
+function calibrationJump(
+  config: RoutineExerciseConfig,
+  history: SessionResult[],
+  last: SessionResult,
+  profile: EquipmentProfile | null,
+  next: number,
+): number | null {
+  const comparable = config.setScheme === "STRAIGHT" && config.measure === "REPS" && config.loadDirection === "ADDED";
+  const overshoot = orderedResults(last).some((r) => r.reps > config.repRange.max);
+  if (!comparable || !overshoot || profile === null || history.length >= CALIBRATION_SESSIONS) return null;
+  const oneRepMax = bestOneRepMax(last);
+  const fitting = possibleWeights(profile, workWeight(last) * 2).filter(
+    (w) => w >= next && estimateRepsAtWeight(oneRepMax, w) >= config.repRange.min,
+  );
+  return fitting.at(-1) ?? null;
 }
 
 /**
@@ -261,17 +431,20 @@ export function suggestNextTarget(
   config: RoutineExerciseConfig,
   history: SessionResult[],
   ladder: WeightLadder,
+  profile: EquipmentProfile | null,
   context: TargetContext,
 ): Target {
   const { min, max } = config.repRange;
   const params = paramsFor(context.ageBand);
   const latest = history[0];
   if (latest === undefined || latest.sets.length === 0) {
-    return { reason: "FIRST_TIME", sets: build(Array(config.sets).fill(null), Array(config.sets).fill(min)) };
+    return firstInContext(config, ladder, profile, context);
   }
 
-  const counted = recentCounted(history);
-  const last = counted[0] ?? latest;
+  // El objetivo parte de lo que de verdad pasó; el cansancio solo se quita de la evidencia negativa.
+  const last = recentCounted(history)[0] ?? latest;
+  const evidence = withoutTiredSetbacks(config, history);
+  const counted = recentCounted(evidence);
   const lastWork = workWeight(last);
   const atMin = (count: number): number[] => Array(count).fill(min);
 
@@ -292,20 +465,34 @@ export function suggestNextTarget(
     return { reason: "DELOAD", sets: build(setWeights(config, ladder, last, count), atMin(count)) };
   }
 
-  if (failedJump(config, counted)) {
-    const easier = easierStep(config, ladder, lastWork);
-    if (easier !== null) {
-      return {
-        reason: "ROLLBACK",
-        sets: build(setWeights(config, ladder, last, config.sets, easier), atMin(config.sets)),
-      };
-    }
-  }
-
   const weightList = setWeights(config, ladder, last, config.sets);
 
+  // Después de volver de una pausa manda lo que se logró ese día: se retoma el peso de antes si todo quedó en el
+  // rango y, tras una pausa larga, si además esa marca alcanza para él.
+  const beforeReturn = history[1];
+  if (latest.excluded && beforeReturn !== undefined && isBreak(beforeReturn, latest)) {
+    const recovered = orderedResults(latest).every((r) => r.reps >= min)
+      && (daysBetween(beforeReturn.localDate, latest.localDate) < LONG_BREAK_DAYS || estimateRepsAtWeight(bestOneRepMax(latest), lastWork) >= min);
+    return recovered
+      ? { reason: "HOLD", sets: build(weightList, atMin(config.sets)) }
+      : { reason: "HOLD", sets: build(setWeights(config, ladder, latest, config.sets), stepGoals(config, latest)) };
+  }
+
+  const back = failedJumpBack(config, counted);
+  if (back !== null) {
+    return {
+      reason: "FAILED_JUMP",
+      sets: build(weightList, stepGoals(config, last)),
+      offer: { kind: "FAILED_JUMP", sets: build(Array(config.sets).fill(back), Array(config.sets).fill(max)) },
+    };
+  }
+
   if (worsening(config, counted)) {
-    return { reason: "WORSENING", sets: build(weightList, sameGoals(config, last)), offer: resetOffer(config, ladder, last, params.stallResetPercent) };
+    return {
+      reason: "RESET",
+      sets: build(weightList, sameGoals(config, last)),
+      offer: resetOffer(config, ladder, last, params.stallResetPercent, "WORSENING"),
+    };
   }
 
   const bodyweightOrTimed = (config.equipmentType === "BODYWEIGHT" && lastWork === 0) || config.measure === "SECONDS";
@@ -316,50 +503,40 @@ export function suggestNextTarget(
     return { reason: "HOLD", sets: build(weightList, stepGoals(config, last)) };
   }
 
+  const staged = stagedState(config, last, ladder, profile);
+  if (staged !== null) return continueStaged(config, last, staged, context.fatigue === "TIRED");
+
   if (context.fatigue !== "TIRED" && readyToIncrease(config, last)) {
     const next =
-      config.loadDirection === "ASSISTED" ? previousLadderStep(ladder, lastWork) : nextLadderStep(ladder, lastWork);
+      config.loadDirection === "ASSISTED" ? previousLadderStep(ladder, lastWork) : nextAvailable(ladder, profile, lastWork);
     if (next !== null) {
-      const reps = config.loadDirection === "ASSISTED" ? max : estimatedReps(last, next);
-      if (reps < min) return extendRange(config, next, reps, weightList);
-      return { reason: "INCREASE", sets: build(setWeights(config, ladder, last, config.sets, next), atMin(config.sets)) };
+      if (planIncrease(config, last, next, params.gradualIncrease) === "STAGED_INCREASE") {
+        const sets = build(
+          weightList.map((w, i) => (i === 0 ? next : w)),
+          weightList.map((_, i) => (i === 0 ? min : clamp((resultsBySet(last).get(i + 1)?.reps ?? max) + 1, min, max))),
+        );
+        return { reason: "STAGED_INCREASE", sets };
+      }
+      const jump = calibrationJump(config, history, last, profile, next) ?? next;
+      return { reason: "INCREASE", sets: build(setWeights(config, ladder, last, config.sets, jump), atMin(config.sets)) };
     }
+    // Toca subir y no se conoce el siguiente peso: la pantalla pide el salto. No es un estancamiento.
+    return { reason: "HOLD", sets: build(weightList, stepGoals(config, last)) };
   }
 
-  const run = stallRun(config, history, context.ageBand);
+  const run = stallRun(config, evidence, context.ageBand);
   if (run === 0) return { reason: "HOLD", sets: build(weightList, stepGoals(config, last)) };
 
   const goalsNow = sameGoals(config, last);
-  const resetIndex = lastResetIndex(config, counted);
-  if (resetIndex !== undefined && stallsPastReset(config, counted, resetIndex, context.ageBand) >= 2) {
-    return { reason: "STALL_RESET_SUGGESTED", sets: build(weightList, goalsNow), offer: { kind: "CHANGE_STIMULUS" } };
+  if (resetsAt(config, counted) >= STALL_RESETS_BEFORE_CHANGE || (run >= 2 && context.longRoutine)) {
+    return { reason: "STALL", sets: build(weightList, goalsNow), offer: { kind: "CHANGE_STIMULUS" } };
   }
   if (run >= 2) {
     return {
-      reason: "STALL_RESET_SUGGESTED",
+      reason: "RESET",
       sets: build(weightList, goalsNow),
-      offer: resetOffer(config, ladder, last, params.stallResetPercent),
+      offer: resetOffer(config, ladder, last, params.stallResetPercent, "STALL"),
     };
   }
   return { reason: "STALL", sets: build(weightList, goalsNow) };
-}
-
-/** El siguiente escalón no alcanzaría el mínimo: pedir 1 o 2 repeticiones sobre el techo, o subir solo la serie tope. */
-function extendRange(
-  config: RoutineExerciseConfig,
-  next: number,
-  reps: number,
-  weightList: number[],
-): Target {
-  const { min, max } = config.repRange;
-  const overshoot = clamp(min - reps, 1, EXTEND_MAX_OVERSHOOT);
-  const target: Target = {
-    reason: "EXTEND_RANGE",
-    sets: build(weightList, Array(config.sets).fill(max + overshoot)),
-  };
-  if (config.setScheme === "TOP_SET_BACKOFF") {
-    const topOnly = weightList.map((weight, i) => (i === 0 ? next : weight));
-    target.offer = { kind: "RAISE_TOP_SET_ONLY", sets: build(topOnly, Array(config.sets).fill(min)) };
-  }
-  return target;
 }

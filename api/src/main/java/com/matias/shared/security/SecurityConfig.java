@@ -12,6 +12,13 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2ErrorCodes;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtClaimNames;
+import org.springframework.security.oauth2.jwt.JwtClaimValidator;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
@@ -44,6 +51,40 @@ class SecurityConfig {
     JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
     converter.setJwtGrantedAuthoritiesConverter(new JwtRolesConverter(rolesClaim));
     return converter;
+  }
+
+  /** Boot la suma a las validaciones de firma, emisor y vencimiento. */
+  @Bean
+  OAuth2TokenValidator<Jwt> subjectRequired() {
+    return new JwtClaimValidator<String>(JwtClaimNames.SUB, sub -> sub != null && !sub.isBlank());
+  }
+
+  /**
+   * Solo entran tokens de acceso pedidos por la web (ADR-006). Cognito pone el cliente en {@code
+   * client_id}; otros emisores, en {@code aud}. Con un emisor real, olvidar el cliente no abre la
+   * puerta: la API no arranca.
+   */
+  @Bean
+  OAuth2TokenValidator<Jwt> clientRequired(
+      @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri:}") String issuer,
+      @Value("${MATIAS_CLIENT_ID:}") String clientId) {
+    if (clientId.isBlank()) {
+      if (issuer.startsWith("https://")) {
+        throw new IllegalStateException("MATIAS_CLIENT_ID is required with a real issuer");
+      }
+      return token -> OAuth2TokenValidatorResult.success();
+    }
+    return token -> {
+      List<String> audience = token.getAudience();
+      boolean ours =
+          clientId.equals(token.getClaimAsString("client_id"))
+              || (audience != null && audience.contains(clientId));
+      String use = token.getClaimAsString("token_use");
+      return ours && (use == null || use.equals("access"))
+          ? OAuth2TokenValidatorResult.success()
+          : OAuth2TokenValidatorResult.failure(
+              new OAuth2Error(OAuth2ErrorCodes.INVALID_TOKEN, "Token of another client", null));
+    };
   }
 
   @Bean

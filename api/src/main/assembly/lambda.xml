@@ -1,0 +1,23 @@
+<!-- SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution -->
+<!-- Copyright (c) 2026 Nicolás Alejandro García Pasmiño -->
+<!-- El ZIP de Lambda: nuestras clases en la raíz y cada librería entera en lib/, sin fundir jars. -->
+<assembly xmlns="http://maven.apache.org/ASSEMBLY/2.2.0">
+	<id>lambda</id>
+	<formats>
+		<format>zip</format>
+	</formats>
+	<includeBaseDirectory>false</includeBaseDirectory>
+	<fileSets>
+		<fileSet>
+			<directory>${project.build.outputDirectory}</directory>
+			<outputDirectory>/</outputDirectory>
+		</fileSet>
+	</fileSets>
+	<dependencySets>
+		<dependencySet>
+			<outputDirectory>/lib</outputDirectory>
+			<useProjectArtifact>false</useProjectArtifact>
+			<scope>runtime</scope>
+		</dependencySet>
+	</dependencySets>
+</assembly>

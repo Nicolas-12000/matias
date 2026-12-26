@@ -3,6 +3,7 @@
 
 package com.matias.sync.api;
 
+import com.matias.shared.account.Batches;
 import com.matias.shared.account.PersonalDataPort;
 import com.matias.shared.account.PersonalRow;
 import java.util.ArrayList;
@@ -56,7 +57,7 @@ public abstract class SyncBackedPersonalData implements PersonalDataPort {
   @Override
   public void deleteFor(UUID ownerId) {
     for (String sql : deletes) {
-      jdbc.sql(sql).param("owner", ownerId).update();
+      Batches.delete(jdbc.sql(sql).param("owner", ownerId));
     }
   }
 }

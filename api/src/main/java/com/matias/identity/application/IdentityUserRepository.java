@@ -18,7 +18,16 @@ public interface IdentityUserRepository {
   /** Guarda la versión de la política aceptada y la hora. Repetirlo deja el mismo resultado. */
   void acceptConsent(String authSubject, String version);
 
-  long countActive();
+  /** True solo si la cuenta existe y el admin la desactivó. */
+  boolean isDisabled(String authSubject);
+
+  void setDisabled(String authSubject, boolean disabled);
+
+  /** Cambia solo los campos que no son nulos. */
+  void updateProfile(String authSubject, String displayName, String timeZone);
+
+  /** Guarda la fecha de nacimiento, o la quita si es null. */
+  void setBirthDate(String authSubject, java.time.LocalDate date);
 
   /** Marca la cuenta como borrada y limpia sus datos personales. */
   void markDeleted(String authSubject);

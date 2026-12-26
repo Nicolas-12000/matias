@@ -106,6 +106,12 @@ class JdbcExerciseRepository implements ExerciseRepository {
       WHERE id = :id AND deleted_at IS NULL AND (scope = 'GLOBAL' OR owner_id = :owner)
       """;
 
+  static final String LABELS = "SELECT id, name, measure FROM catalog_exercises WHERE id IN (:ids)";
+
+  static final String PRIMARY_MUSCLES =
+      "SELECT exercise_id, muscle FROM catalog_exercise_muscles"
+          + " WHERE exercise_id IN (:ids) AND role = 'PRIMARY'";
+
   static final String PERSONAL_UPDATE =
       """
       UPDATE catalog_exercises
@@ -278,6 +284,35 @@ class JdbcExerciseRepository implements ExerciseRepository {
         .optional()
         .map(archived -> archived ? ExerciseLookup.Usage.ARCHIVED : ExerciseLookup.Usage.USABLE)
         .orElse(ExerciseLookup.Usage.UNAVAILABLE);
+  }
+
+  @Override
+  public Map<UUID, ExerciseLookup.Label> labelsOf(Collection<UUID> exerciseIds) {
+    Map<UUID, ExerciseLookup.Label> labels = new HashMap<>();
+    jdbc.sql(LABELS)
+        .param("ids", exerciseIds)
+        .query((rs, row) ->
+            labels.put(
+                rs.getObject("id", UUID.class),
+                new ExerciseLookup.Label(
+                    rs.getString("name"), Measure.valueOf(rs.getString("measure")))))
+        .list();
+    return labels;
+  }
+
+  @Override
+  public Map<UUID, java.util.Set<Muscle>> primaryMusclesOf(Collection<UUID> exerciseIds) {
+    Map<UUID, java.util.Set<Muscle>> muscles = new HashMap<>();
+    jdbc.sql(PRIMARY_MUSCLES)
+        .param("ids", exerciseIds)
+        .query((rs, row) ->
+            muscles
+                .computeIfAbsent(
+                    rs.getObject("exercise_id", UUID.class),
+                    id -> java.util.EnumSet.noneOf(Muscle.class))
+                .add(Muscle.valueOf(rs.getString("muscle"))))
+        .list();
+    return muscles;
   }
 
   @Override

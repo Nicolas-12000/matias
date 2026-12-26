@@ -3,8 +3,9 @@
 
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { chooseWarmupScheme, computeWarmupSets, estimateOneRepMax } from "./warmup";
-import type { RoutineExerciseConfig, WeightLadder } from "./types";
+import { WARMUP_BY_COUNT } from "./thresholds";
+import { chooseWarmupScheme, computeWarmupSets, estimateOneRepMax, type WarmupContext } from "./warmup";
+import type { EquipmentProfile, RoutineExerciseConfig, WeightLadder } from "./types";
 
 const ladder = (steps: number[], increment: number | null = null): WeightLadder => ({ steps, increment });
 
@@ -34,51 +35,77 @@ describe("estimateOneRepMax (Epley)", () => {
   });
 });
 
-describe("chooseWarmupScheme", () => {
-  it("is FULL for the first barbell exercise of a primary muscle", () => {
-    expect(chooseWarmupScheme(config(), true)).toBe("FULL");
+describe("chooseWarmupScheme (REQ-WARM)", () => {
+  const bar: EquipmentProfile = { equipment: "BARBELL", unit: "KG", barWeight: 20, plates: [2.5, 5, 10, 15, 20] };
+  const pick = (over: Partial<RoutineExerciseConfig>, context: Partial<WarmupContext> = {}) =>
+    chooseWarmupScheme(config(over), { compound: true, isFirstForPrimaryMuscleToday: true, workWeight: 100, profile: bar, ...context })
+      .map((s) => `${s.percent}x${s.reps}`);
+
+  it("ramps a heavy compound that opens its muscle, with one more step when heavy", () => {
+    expect(pick({})).toEqual(["40x8", "60x5", "80x3"]);
+    expect(pick({ repRange: { min: 3, max: 5 } })).toEqual(["40x8", "60x5", "80x3", "90x1"]);
   });
 
-  it("is SHORT otherwise", () => {
-    expect(chooseWarmupScheme(config(), false)).toBe("SHORT");
-    expect(chooseWarmupScheme(config({ equipmentType: "MACHINE" }), true)).toBe("SHORT");
+  it("asks less of a light bar, a second compound and isolations", () => {
+    expect(pick({}, { workWeight: 40 })).toEqual(["50x8", "75x3"]);
+    expect(pick({}, { isFirstForPrimaryMuscleToday: false })).toEqual(["70x4"]);
+    expect(pick({}, { compound: false })).toEqual(["60x8"]);
+    expect(pick({}, { compound: false, isFirstForPrimaryMuscleToday: false })).toEqual([]);
   });
 
-  it("is NONE when disabled, assisted or timed", () => {
-    expect(chooseWarmupScheme(config({ warmupEnabled: false }), true)).toBe("NONE");
-    expect(chooseWarmupScheme(config({ loadDirection: "ASSISTED" }), true)).toBe("NONE");
-    expect(chooseWarmupScheme(config({ measure: "SECONDS" }), true)).toBe("NONE");
+  it("follows the number the person chose", () => {
+    expect(pick({ warmupSets: 0 })).toEqual([]);
+    expect(pick({ warmupSets: 2 }, { compound: false, isFirstForPrimaryMuscleToday: false })).toEqual(["50x8", "75x3"]);
+    expect(pick({ warmupSets: 1 })).toEqual(["70x4"]);
+  });
+
+  it("a deload keeps half, rounded up, and never adds any (REQ-WARM-8)", () => {
+    const deload = { isDeload: true };
+    expect(pick({}, deload)).toEqual(["50x8", "75x3"]);
+    expect(pick({ warmupSets: 4 }, deload)).toEqual(["50x8", "75x3"]);
+    expect(pick({}, { ...deload, workWeight: 40 })).toEqual(["70x4"]);
+    expect(pick({ warmupSets: 2 }, { ...deload, compound: false })).toEqual(["60x8"]);
+    expect(pick({ warmupSets: 1 }, deload)).toEqual(["70x4"]);
+    expect(pick({ warmupSets: 0 }, deload)).toEqual([]);
+    expect(pick({ warmupEnabled: false }, deload)).toEqual([]);
+  });
+
+  it("is empty when disabled, assisted or timed", () => {
+    expect(pick({ warmupEnabled: false, warmupSets: 3 })).toEqual([]);
+    expect(pick({ loadDirection: "ASSISTED" })).toEqual([]);
+    expect(pick({ measure: "SECONDS" })).toEqual([]);
   });
 });
 
 describe("computeWarmupSets", () => {
-  it("case 13: FULL on 100", () => {
-    expect(computeWarmupSets(100, "FULL", ladder([100]))).toEqual([
+  it("case 13: three steps on 100", () => {
+    expect(computeWarmupSets(100, WARMUP_BY_COUNT[3], ladder([100]))).toEqual([
       { weight: 40, reps: 8 },
-      { weight: 55, reps: 5 },
-      { weight: 70, reps: 3 },
-      { weight: 85, reps: 1 },
+      { weight: 60, reps: 5 },
+      { weight: 80, reps: 3 },
     ]);
   });
 
-  it("case 14: SHORT on a 25 machine", () => {
-    expect(computeWarmupSets(25, "SHORT", ladder([10, 15, 20, 25]))).toEqual([
+  it("case 14: two steps on a 25 machine", () => {
+    expect(computeWarmupSets(25, WARMUP_BY_COUNT[2], ladder([10, 15, 20, 25]))).toEqual([
       { weight: 10, reps: 8 },
       { weight: 15, reps: 3 },
     ]);
   });
 
   it("drops duplicates and anything not below the working weight", () => {
-    expect(computeWarmupSets(20, "SHORT", ladder([10, 20]))).toEqual([{ weight: 10, reps: 8 }]);
-    expect(computeWarmupSets(0, "SHORT", ladder([]))).toEqual([]);
-    expect(computeWarmupSets(100, "NONE", ladder([100]))).toEqual([]);
+    expect(computeWarmupSets(20, WARMUP_BY_COUNT[2], ladder([10, 20]))).toEqual([{ weight: 10, reps: 8 }]);
+    // 2,5 kg en una máquina: la mitad redondea a 0, y eso no es una aproximación.
+    expect(computeWarmupSets(2.5, WARMUP_BY_COUNT[2], ladder([2.5]))).toEqual([]);
+    expect(computeWarmupSets(0, WARMUP_BY_COUNT[2], ladder([]))).toEqual([]);
+    expect(computeWarmupSets(100, [], ladder([100]))).toEqual([]);
   });
 
   it("property: strictly increasing and all below the working weight", () => {
     fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 400 }),
-        fc.constantFrom("FULL" as const, "SHORT" as const),
+        fc.constantFrom(...WARMUP_BY_COUNT),
         fc.array(fc.integer({ min: 1, max: 400 }), { maxLength: 8 }),
         (work, scheme, raw) => {
           const steps = [...new Set(raw)].sort((a, b) => a - b);

@@ -19,9 +19,30 @@ public record SetEntryData(
     int setNumber,
     String side,
     BigDecimal weight,
+    String unit,
     Integer reps,
     Integer durationSeconds,
-    Instant performedAt) {
+    Instant performedAt,
+    Boolean isWarmup) {
+
+  /**
+   * Aproximación marcada ✓: se guarda aparte de las series de trabajo. Ausente = serie de trabajo.
+   */
+  public boolean warmup() {
+    return Boolean.TRUE.equals(isWarmup);
+  }
+
+  private static final BigDecimal KG_PER_LB = new BigDecimal("0.45359237");
+
+  /** Unidad en que se registró; sin dato se asume kg, la estándar de la app. */
+  public String effectiveUnit() {
+    return unit == null ? "KG" : unit;
+  }
+
+  /** Peso derivado en kg, solo para estadísticas; el original nunca se reescribe. */
+  public BigDecimal weightKg() {
+    return "LB".equals(effectiveUnit()) ? weight.multiply(KG_PER_LB) : weight;
+  }
 
   private static final BigDecimal MAX_WEIGHT = new BigDecimal("1000");
   private static final int MAX_SECONDS = 36_000;
@@ -35,6 +56,9 @@ public record SetEntryData(
     }
     if (side != null && !side.equals("LEFT") && !side.equals("RIGHT")) {
       throw reject("side must be LEFT or RIGHT");
+    }
+    if (!"KG".equals(effectiveUnit()) && !"LB".equals(effectiveUnit())) {
+      throw reject("unit must be KG or LB");
     }
     if (weight == null || weight.signum() < 0 || weight.compareTo(MAX_WEIGHT) > 0) {
       throw reject("weight must be between 0 and 1000");

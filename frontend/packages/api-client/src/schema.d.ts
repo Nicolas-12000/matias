@@ -36,7 +36,8 @@ export interface paths {
         delete: operations["deleteMe"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Change your display name or time zone. Never the role or the email. */
+        patch: operations["updateMe"];
         trace?: never;
     };
     "/v1/me/consent": {
@@ -49,6 +50,23 @@ export interface paths {
         get?: never;
         /** Accept the current data policy (Law 1581). Idempotent. Until accepted, every other route except health and /v1/me answers CONSENT_REQUIRED. */
         put: operations["acceptConsent"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/birth-date": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set or remove (null) your date of birth. Optional. Idempotent. */
+        put: operations["setBirthDate"];
         post?: never;
         delete?: never;
         options?: never;
@@ -85,6 +103,109 @@ export interface paths {
         /** Make a public routine private (ADMIN only). Repeating it returns the same result. */
         post: operations["unpublishRoutine"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the accounts (ADMIN only): name, email, role, status. Never training data. */
+        get: operations["listAccounts"];
+        put?: never;
+        /** Invite an account (ADMIN only); sign-up is closed. Idempotent by `Idempotency-Key`. */
+        post: operations["inviteAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{id}/resend-invitation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resend the invitation; only while the account is INVITED. Idempotent by `Idempotency-Key`. */
+        post: operations["resendInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{id}/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Disable the account and close its sessions (ADMIN only). */
+        post: operations["disableAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{id}/enable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enable the account again (ADMIN only). */
+        post: operations["enableAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{id}/role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change the role (ADMIN only). Never your own. */
+        put: operations["changeAccountRole"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete the account and its data, as DELETE /v1/me does (ADMIN only). Irreversible. */
+        delete: operations["deleteAccount"];
         options?: never;
         head?: never;
         patch?: never;
@@ -294,10 +415,285 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/coaching/invite-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create the caller's code for a coach. Valid 24 hours, single use; it replaces the previous one. */
+        post: operations["createInviteCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/coaching/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pending and active links of the caller, as athlete and as coach. */
+        get: operations["listCoachingLinks"];
+        put?: never;
+        /** Redeem an athlete's code. Creates a pending request that the athlete must accept. */
+        post: operations["redeemInviteCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/coaching/links/{id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The athlete authorizes the coach. Repeating it returns the same result. */
+        post: operations["acceptCoachingLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/coaching/links/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Reject a request or end a link, from either side. Repeating it returns the same result. */
+        delete: operations["endCoachingLink"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/coaching/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the caller's coaches changed in the routine, newest first, 50 per page. Only the athlete sees it. */
+        get: operations["listCoachChanges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/coaching/athletes/{athleteId}/sync/pull": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Same as `pullSync` for an athlete with an active link. Pause periods are never included. */
+        get: operations["pullAthlete"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/coaching/athletes/{athleteId}/sync/push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Edit the routine of an athlete with an active link. Every change is audited; the visibility of a routine is kept. */
+        post: operations["pushAthlete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        InviteCode: {
+            code: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        RedeemInviteCode: {
+            /** @description Case, spaces and hyphens do not matter; O reads as 0, I and L as 1. */
+            code: string;
+        };
+        AcceptCoachingLink: {
+            /** @description Version of the authorization text the athlete read. */
+            authorizationVersion: string;
+        };
+        CoachingLink: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description What the caller is in this link.
+             * @enum {string}
+             */
+            role: "ATHLETE" | "COACH";
+            /**
+             * Format: uuid
+             * @description The other person.
+             */
+            personId: string;
+            personName: string | null;
+            /** @enum {string} */
+            status: "PENDING" | "ACTIVE";
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            acceptedAt: string | null;
+        };
+        CoachingLinks: {
+            links: components["schemas"]["CoachingLink"][];
+        };
+        CoachChange: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            coachId: string;
+            /** @description Null when the coach's account no longer exists. */
+            coachName: string | null;
+            /** @enum {string} */
+            entity: "routine" | "routineDay" | "routineExercise";
+            /** Format: uuid */
+            entityId: string;
+            /** @description Fields as in the pull. Null when the coach created it. */
+            before: Record<string, never> | null;
+            /** @description Fields as in the pull. Null when the coach deleted it. */
+            after: Record<string, never> | null;
+            /** Format: date-time */
+            changedAt: string;
+        };
+        CoachChangePage: {
+            items: components["schemas"]["CoachChange"][];
+            nextCursor: string | null;
+        };
+        CoachOperation: {
+            /** Format: uuid */
+            opId: string;
+            /** @enum {string} */
+            entity: "routine" | "routineDay" | "routineExercise";
+            /** @enum {string} */
+            action: "UPSERT" | "DELETE";
+            /** Format: uuid */
+            entityId: string;
+            /** Format: date-time */
+            clientUpdatedAt: string;
+            /** @description Fields of the entity. Not needed for DELETE. */
+            payload?: Record<string, never> | null;
+        };
+        CoachPushRequest: {
+            operations: components["schemas"]["CoachOperation"][];
+        };
+        ExportedCoachingLink: {
+            /** @enum {string} */
+            entity: "coachingLink";
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            updatedAt: string;
+            deleted: boolean;
+            data: {
+                [key: string]: unknown;
+            };
+        };
+        ExportedCoachChange: {
+            /** @enum {string} */
+            entity: "coachChange";
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            updatedAt: string;
+            deleted: boolean;
+            data: {
+                [key: string]: unknown;
+            };
+        };
+        ExportedNotificationPreferences: {
+            /** @enum {string} */
+            entity: "notificationPreferences";
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            updatedAt: string;
+            deleted: boolean;
+            data: components["schemas"]["NotificationPreferences"];
+        };
+        ExportedNotificationSubscription: {
+            /** @enum {string} */
+            entity: "notificationSubscription";
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            updatedAt: string;
+            deleted: boolean;
+            data: {
+                [key: string]: unknown;
+            };
+        };
+        UpdateMe: {
+            displayName?: string;
+            /** @description IANA zone */
+            timeZone?: string;
+        };
+        /** @enum {string} */
+        AccountStatus: "INVITED" | "ACTIVE" | "DISABLED";
+        InviteAccount: {
+            /** Format: email */
+            email: string;
+            displayName: string;
+            /** @enum {string} */
+            role: "USER" | "ADMIN";
+        };
+        ChangeRole: {
+            /** @enum {string} */
+            role: "USER" | "ADMIN";
+        };
+        Account: {
+            /** @description The identity provider `sub`. */
+            id: string;
+            email: string;
+            displayName: string;
+            /** @enum {string} */
+            role: "USER" | "ADMIN";
+            status: components["schemas"]["AccountStatus"];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AccountPage: {
+            items: components["schemas"]["Account"][];
+            nextCursor: string | null;
+        };
         MuscleEntry: {
             /** @enum {string} */
             muscle: "CHEST" | "BACK" | "SHOULDERS" | "BICEPS" | "TRICEPS" | "FOREARMS" | "QUADS" | "HAMSTRINGS" | "GLUTES" | "CALVES" | "ABS";
@@ -353,8 +749,24 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+            /** @description Display name of who shared it. Null when they have none. */
+            author?: string | null;
+            /** @description The caller shared it. */
+            mine: boolean;
             /** @description Days of kind WORKOUT. */
             workoutDays: number;
+            /** @description Only the days of kind WORKOUT, in week order. */
+            days: {
+                /** @description Monday is 1. */
+                dayOfWeek: number;
+                title?: string | null;
+            }[];
+            /** @description Exercises planned in the week. */
+            exercises: number;
+            /** @description Sets planned in the week. */
+            sets: number;
+            /** @description Primary muscles, the one with the most sets first. */
+            muscles: ("CHEST" | "BACK" | "SHOULDERS" | "BICEPS" | "TRICEPS" | "FOREARMS" | "QUADS" | "HAMSTRINGS" | "GLUTES" | "CALVES" | "ABS")[];
         };
         PublicRoutinePage: {
             items: components["schemas"]["PublicRoutineSummary"][];
@@ -363,6 +775,13 @@ export interface components {
         RoutineExercise: {
             /** Format: uuid */
             exerciseId: string;
+            /** @description Exercise name, only in the detail of a public routine. */
+            name?: string;
+            /**
+             * @description What repMin and repMax count; only in the detail of a public routine.
+             * @enum {string}
+             */
+            measure?: "REPS" | "SECONDS";
             position: number;
             sets: number;
             repMin: number;
@@ -371,6 +790,9 @@ export interface components {
             setScheme: "STRAIGHT" | "TOP_SET_BACKOFF";
             backoffPercent: number;
             warmupEnabled: boolean;
+            warmupSets?: number | null;
+            restSeconds?: number | null;
+            note?: string | null;
         };
         RoutineDay: {
             /** @description Monday is 1. */
@@ -392,7 +814,7 @@ export interface components {
             /** Format: uuid */
             opId: string;
             /** @enum {string} */
-            entity: "routine" | "routineDay" | "routineExercise" | "personalExercise" | "workoutSession" | "setEntry" | "deloadPeriod" | "pausePeriod" | "bodyWeightEntry" | "weightGoal" | "bodyPhase" | "exerciseSettings";
+            entity: "routine" | "routineDay" | "routineExercise" | "personalExercise" | "workoutSession" | "setEntry" | "deloadPeriod" | "pausePeriod" | "bodyWeightEntry" | "weightGoal" | "bodyPhase" | "profileSettings" | "exerciseSettings" | "gym" | "equipmentProfile";
             /** @enum {string} */
             action: "UPSERT" | "DELETE";
             /** Format: uuid */
@@ -424,6 +846,8 @@ export interface components {
             /** Format: uuid */
             copiedFromId: string | null;
             isActive: boolean;
+            /** @description Month the person started following it. Optional when pushing. */
+            startedOn: string | null;
         };
         SyncDataRoutineDay: {
             /** Format: uuid */
@@ -446,6 +870,12 @@ export interface components {
             setScheme: "STRAIGHT" | "TOP_SET_BACKOFF";
             backoffPercent: number;
             warmupEnabled: boolean;
+            /** @description Short cue for doing the exercise, shown while training */
+            note?: string | null;
+            /** @description Warm-up sets chosen by the person; null lets the app decide */
+            warmupSets?: number | null;
+            /** @description Rest between sets chosen by the person; null lets the app decide, 0 is no rest */
+            restSeconds?: number | null;
         };
         SyncDataExercise: {
             /** @enum {string} */
@@ -474,6 +904,18 @@ export interface components {
             startedAt: string;
             /** Format: date-time */
             finishedAt: string | null;
+            /**
+             * Format: uuid
+             * @description Null means the default gym ("Mi gimnasio").
+             */
+            gymId: string | null;
+            /** @enum {string} */
+            status: "IN_PROGRESS" | "COMPLETED" | "INCOMPLETE" | "AUTO_CLOSED" | "DISCARDED";
+            /**
+             * @description Only for INCOMPLETE sessions.
+             * @enum {string|null}
+             */
+            incompleteReason: "NO_TIME" | "FATIGUE" | "OTHER" | null;
         };
         SyncDataSetEntry: {
             /** Format: uuid */
@@ -483,11 +925,43 @@ export interface components {
             setNumber: number;
             /** @enum {string|null} */
             side: "LEFT" | "RIGHT" | null;
+            /** @description As logged */
             weight: number;
+            /**
+             * @description Unit the weight was logged in.
+             * @enum {string}
+             */
+            unit: "KG" | "LB";
             reps: number | null;
             durationSeconds: number | null;
             /** Format: date-time */
             performedAt: string;
+            /** @description A ticked warm-up set; kept apart from working sets. */
+            isWarmup: boolean;
+        };
+        SyncDataGym: {
+            name: string;
+            /** @enum {string} */
+            unit: "KG" | "LB";
+            isDefault: boolean;
+        };
+        SyncDataEquipmentProfile: {
+            /** Format: uuid */
+            gymId: string;
+            /** @enum {string} */
+            equipmentType: "BARBELL" | "DUMBBELL" | "MACHINE" | "CABLE" | "BODYWEIGHT";
+            /** @enum {string} */
+            unit: "KG" | "LB" | "MACHINE_UNITS";
+            /** @description Only for BARBELL. */
+            barWeight: number | null;
+            /** @description Only for BARBELL: the bars of the gym; `barWeight` is the usual one. Empty means nobody chose them yet; when it is missing, the server keeps the ones it has. */
+            bars?: number[];
+            /** @description Only for BARBELL; at most two decimals */
+            plates: number[];
+            /** @description Only for DUMBBELL; weight per dumbbell. */
+            rack: number[];
+            /** @description Only for BODYWEIGHT. */
+            addedLoads: number[];
         };
         SyncDataDeloadPeriod: {
             /** Format: date */
@@ -506,7 +980,16 @@ export interface components {
         SyncDataExerciseSettings: {
             /** Format: uuid */
             exerciseId: string;
-            increment: number;
+            /**
+             * Format: uuid
+             * @description Null means the default gym.
+             */
+            gymId: string | null;
+            /** @enum {string} */
+            unit: "KG" | "LB";
+            increment: number | null;
+            /** @description Bar used in this exercise, in `unit`. Null means the usual bar of the gym. */
+            barWeight: number | null;
         };
         SyncDataBodyWeightEntry: {
             /** Format: date */
@@ -524,8 +1007,20 @@ export interface components {
             /** Format: date */
             endedOn: string | null;
         };
+        /** @description What the person tells about themselves. One row per person, with their own id. Weekly paces in kg. */
+        SyncDataProfileSettings: {
+            /** @enum {string|null} */
+            sex: "MALE" | "FEMALE" | null;
+            /** @enum {string|null} */
+            level: "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | null;
+            trainingSince: string | null;
+            cutKg: number | null;
+            maintainKg: number | null;
+            bulkFromKg: number | null;
+            bulkToKg: number | null;
+        };
         /** @description One changed row. `entity` says which data schema applies. `globalExercise` is pull-only and read-only. */
-        SyncChange: components["schemas"]["SyncChangeRoutine"] | components["schemas"]["SyncChangeRoutineDay"] | components["schemas"]["SyncChangeRoutineExercise"] | components["schemas"]["SyncChangePersonalExercise"] | components["schemas"]["SyncChangeGlobalExercise"] | components["schemas"]["SyncChangeWorkoutSession"] | components["schemas"]["SyncChangeSetEntry"] | components["schemas"]["SyncChangeDeloadPeriod"] | components["schemas"]["SyncChangePausePeriod"] | components["schemas"]["SyncChangeExerciseSettings"] | components["schemas"]["SyncChangeBodyWeightEntry"] | components["schemas"]["SyncChangeWeightGoal"] | components["schemas"]["SyncChangeBodyPhase"];
+        SyncChange: components["schemas"]["SyncChangeRoutine"] | components["schemas"]["SyncChangeRoutineDay"] | components["schemas"]["SyncChangeRoutineExercise"] | components["schemas"]["SyncChangePersonalExercise"] | components["schemas"]["SyncChangeGlobalExercise"] | components["schemas"]["SyncChangeWorkoutSession"] | components["schemas"]["SyncChangeSetEntry"] | components["schemas"]["SyncChangeDeloadPeriod"] | components["schemas"]["SyncChangePausePeriod"] | components["schemas"]["SyncChangeExerciseSettings"] | components["schemas"]["SyncChangeBodyWeightEntry"] | components["schemas"]["SyncChangeWeightGoal"] | components["schemas"]["SyncChangeBodyPhase"] | components["schemas"]["SyncChangeProfileSettings"] | components["schemas"]["SyncChangeGym"] | components["schemas"]["SyncChangeEquipmentProfile"];
         SyncChangeRoutine: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -656,6 +1151,32 @@ export interface components {
             deleted: boolean;
             data: components["schemas"]["SyncDataExerciseSettings"];
         };
+        SyncChangeGym: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            entity: "gym";
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            updatedAt: string;
+            deleted: boolean;
+            data: components["schemas"]["SyncDataGym"];
+        };
+        SyncChangeEquipmentProfile: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            entity: "equipmentProfile";
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            updatedAt: string;
+            deleted: boolean;
+            data: components["schemas"]["SyncDataEquipmentProfile"];
+        };
         SyncChangeBodyWeightEntry: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -695,6 +1216,19 @@ export interface components {
             deleted: boolean;
             data: components["schemas"]["SyncDataBodyPhase"];
         };
+        SyncChangeProfileSettings: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            entity: "profileSettings";
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            updatedAt: string;
+            deleted: boolean;
+            data: components["schemas"]["SyncDataProfileSettings"];
+        };
         NotificationPreferences: {
             /** @description HH:mm in the person's time zone; only the hour is used. */
             localTime: string;
@@ -714,7 +1248,7 @@ export interface components {
             profile: {
                 [key: string]: unknown;
             };
-            entities: components["schemas"]["SyncChange"][];
+            entities: (components["schemas"]["SyncChange"] | components["schemas"]["ExportedCoachingLink"] | components["schemas"]["ExportedCoachChange"] | components["schemas"]["ExportedNotificationPreferences"] | components["schemas"]["ExportedNotificationSubscription"])[];
         };
         SyncPullResponse: {
             changes: components["schemas"]["SyncChange"][];
@@ -730,6 +1264,8 @@ export interface components {
             /** Format: uuid */
             id: string;
             displayName?: string | null;
+            /** Format: date */
+            birthDate?: string | null;
             timeZone: string;
             /** @enum {string} */
             role: "USER" | "ADMIN";
@@ -741,7 +1277,7 @@ export interface components {
             };
         };
         /** @enum {string} */
-        ErrorCode: "AUTH_TOKEN_EXPIRED" | "AUTH_FORBIDDEN" | "RESOURCE_NOT_FOUND" | "ROUTINE_NOT_FOUND" | "CATALOG_EXERCISE_ARCHIVED" | "VALIDATION_FAILED" | "SYNC_OPERATION_REJECTED" | "SYNC_RETRY_LATER" | "CLIENT_UPDATE_REQUIRED" | "CONSENT_REQUIRED" | "IDEMPOTENCY_KEY_REUSED" | "TEMPORARILY_BLOCKED" | "SERVICE_BUSY" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+        ErrorCode: "AUTH_TOKEN_EXPIRED" | "AUTH_FORBIDDEN" | "RESOURCE_NOT_FOUND" | "ROUTINE_NOT_FOUND" | "CATALOG_EXERCISE_ARCHIVED" | "VALIDATION_FAILED" | "SYNC_OPERATION_REJECTED" | "SYNC_RETRY_LATER" | "CLIENT_UPDATE_REQUIRED" | "CONSENT_REQUIRED" | "COACH_CODE_INVALID" | "COACH_LINK_NOT_ACTIVE" | "USER_ALREADY_EXISTS" | "USER_NOT_FOUND" | "USER_DISABLED" | "ADMIN_SELF_ACTION_FORBIDDEN" | "INVITATION_NOT_RESENDABLE" | "INVITATION_DELIVERY_FAILED" | "IDEMPOTENCY_KEY_REUSED" | "TEMPORARILY_BLOCKED" | "SERVICE_BUSY" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
         FieldError: {
             field: string;
             code: string;
@@ -769,6 +1305,7 @@ export interface components {
         };
     };
     parameters: {
+        AthleteId: string;
         /** @description UUID created when the user taps the button. A retry reuses the same key. */
         IdempotencyKey: string;
         ResourceId: string;
@@ -849,6 +1386,35 @@ export interface operations {
             503: components["responses"]["Problem"];
         };
     };
+    updateMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMe"];
+            };
+        };
+        responses: {
+            /** @description The updated profile. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            426: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
     acceptConsent: {
         parameters: {
             query?: never;
@@ -872,6 +1438,40 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            426: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    setBirthDate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: date
+                     * @description From 1900-01-01 to today.
+                     */
+                    birthDate: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
             426: components["responses"]["Problem"];
             429: components["responses"]["Problem"];
@@ -924,6 +1524,221 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
+            426: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    listAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountPage"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            426: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    inviteAccount: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID created when the user taps the button. A retry reuses the same key. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteAccount"];
+            };
+        };
+        responses: {
+            /** @description Invited. Repeating the same key and body returns the same response. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            426: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    resendInvitation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID created when the user taps the button. A retry reuses the same key. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description The account `sub`. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            426: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    disableAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account `sub`. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            426: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    enableAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account `sub`. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            426: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    changeAccountRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account `sub`. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeRole"];
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            426: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    deleteAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The account `sub`. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
             426: components["responses"]["Problem"];
             429: components["responses"]["Problem"];
             503: components["responses"]["Problem"];
@@ -1027,6 +1842,8 @@ export interface operations {
             query?: {
                 /** @description Opaque cursor from `nextCursor`. */
                 cursor?: string;
+                /** @description Text the routine name must contain, ignoring case. */
+                q?: string;
                 limit?: number;
             };
             header?: never;
@@ -1278,6 +2095,247 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            426: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    createInviteCode: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID created when the user taps the button. A retry reuses the same key. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The new code. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteCode"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            426: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    listCoachingLinks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The links. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachingLinks"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            426: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    redeemInviteCode: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID created when the user taps the button. A retry reuses the same key. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RedeemInviteCode"];
+            };
+        };
+        responses: {
+            /** @description The link, seen as the coach. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachingLink"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            426: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    acceptCoachingLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptCoachingLink"];
+            };
+        };
+        responses: {
+            /** @description The link is active. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            426: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    endCoachingLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The link is over. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            426: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    listCoachChanges: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `nextCursor`. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of changes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachChangePage"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            426: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    pullAthlete: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `nextCursor`. */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                athleteId: components["parameters"]["AthleteId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of changes. It can be empty while `hasMore` is true. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncPullResponse"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            426: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    pushAthlete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                athleteId: components["parameters"]["AthleteId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoachPushRequest"];
+            };
+        };
+        responses: {
+            /** @description One result per operation, in the same order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncPushResponse"];
+                };
             };
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];

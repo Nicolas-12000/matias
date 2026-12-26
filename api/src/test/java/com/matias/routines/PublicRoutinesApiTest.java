@@ -6,6 +6,7 @@ package com.matias.routines;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -118,11 +119,54 @@ class PublicRoutinesApiTest {
     assertThat(JsonPath.<java.util.List<String>>read(all, "$.items[*].id"))
         .contains(pub.toString())
         .doesNotContain(priv.toString());
+    String mine = "$.items[?(@.id == '" + pub + "')]";
+    assertThat(JsonPath.<java.util.List<Integer>>read(all, mine + ".workoutDays"))
+        .containsExactly(1);
+    assertThat(JsonPath.<java.util.List<String>>read(all, mine + ".days[*].title"))
+        .containsExactly("Upper");
+    assertThat(JsonPath.<java.util.List<Integer>>read(all, mine + ".exercises")).containsExactly(2);
+    assertThat(JsonPath.<java.util.List<Integer>>read(all, mine + ".sets")).containsExactly(6);
+    assertThat(JsonPath.<java.util.List<String>>read(all, mine + ".muscles[*]")).contains("BICEPS");
 
     mvc.perform(get("/v1/routines/public").param("limit", "1").with(user("reader")))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.items.length()").value(1))
         .andExpect(jsonPath("$.nextCursor").isNotEmpty());
+  }
+
+  @Test
+  void showsTheAuthorAndSearchesByNameTakingWildcardsAsText() throws Exception {
+    String sub = "author-" + UUID.randomUUID();
+    mvc.perform(
+            patch("/v1/me")
+                .with(user(sub))
+                .contentType("application/json")
+                .content("{\"displayName\":\"Beto\"}"))
+        .andExpect(status().isOk());
+    UUID owner =
+        jdbc.sql("SELECT id FROM identity_users WHERE auth_subject = :s")
+            .param("s", sub)
+            .query(UUID.class)
+            .single();
+    UUID pub = insertRoutine(owner, "PUBLIC", insertPersonalExercise(owner));
+    String name = "100%_Fuerza " + pub;
+    jdbc.sql("UPDATE routines SET name = :n WHERE id = :id")
+        .param("n", name)
+        .param("id", pub)
+        .update();
+
+    mvc.perform(get("/v1/routines/public").param("q", "100%_fuerza " + pub).with(user("reader")))
+        .andExpect(jsonPath("$.items.length()").value(1))
+        .andExpect(jsonPath("$.items[0].author").value("Beto"))
+        .andExpect(jsonPath("$.items[0].mine").value(false));
+    mvc.perform(get("/v1/routines/public").param("q", pub.toString()).with(user(sub)))
+        .andExpect(jsonPath("$.items[0].mine").value(true));
+    mvc.perform(get("/v1/routines/public").param("q", "1_0%" + pub).with(user("reader")))
+        .andExpect(jsonPath("$.items.length()").value(0));
+    mvc.perform(get("/v1/routines/public").param("q", "' OR 1=1 --" + pub).with(user("reader")))
+        .andExpect(jsonPath("$.items.length()").value(0));
+    mvc.perform(get("/v1/routines/public").param("q", "x".repeat(101)).with(user("reader")))
+        .andExpect(status().isUnprocessableContent());
   }
 
   @Test
@@ -156,6 +200,10 @@ class PublicRoutinesApiTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.days.length()").value(2))
         .andExpect(jsonPath("$.days[0].exercises.length()").value(2))
+        // El ejercicio propio del autor no está en el catálogo de quien mira: viaja con su nombre.
+        .andExpect(jsonPath("$.days[0].exercises[0].name").isNotEmpty())
+        .andExpect(jsonPath("$.days[0].exercises[0].measure").value("REPS"))
+        .andExpect(jsonPath("$.days[0].exercises[1].name").value("My curl"))
         .andExpect(jsonPath("$.days[1].kind").value("REST"));
   }
 

@@ -39,6 +39,12 @@ export function setup() {
   const tokens = {};
   for (let i = 1; i <= 5; i++) tokens[`load-${i}`] = token(`load-${i}`);
   tokens["load-abuser"] = token("load-abuser");
+  // El umbral de p95 es con la instancia caliente (AGENTS.md §10.1). Lo de setup() no entra en él.
+  // Cinco cuentas aparte, 10 peticiones cada una: bajo el límite de ráfaga de 20 en 10 s.
+  for (let i = 1; i <= 5; i++) {
+    const headers = openApp(token(`load-warmup-${i}`));
+    for (let day = 1; day <= 8; day++) pushWeight(headers, `2026-11-0${day}`);
+  }
   return tokens;
 }
 
@@ -52,9 +58,8 @@ function pushWeight(headers, day) {
   return http.post(`${API}/v1/sync/push`, body, { headers });
 }
 
-// Una sesión de gym: abrir la app y registrar varias veces con unos segundos entre cada una.
-export function session(tokens) {
-  const headers = { "Content-Type": "application/json", Authorization: `Bearer ${tokens[`load-${exec.scenario.iterationInTest + 1}`]}` };
+function openApp(accessToken) {
+  const headers = { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` };
   const me = http.get(`${API}/v1/me`, { headers });
   check(me, { "me 200": (r) => r.status === 200 });
   // Primera vez: la persona acepta la política vigente (REQ-CONSENT).
@@ -62,6 +67,12 @@ export function session(tokens) {
   if (consent && !consent.accepted) {
     http.put(`${API}/v1/me/consent`, JSON.stringify({ version: consent.requiredVersion }), { headers });
   }
+  return headers;
+}
+
+// Una sesión de gym: abrir la app y registrar varias veces con unos segundos entre cada una.
+export function session(tokens) {
+  const headers = openApp(tokens[`load-${exec.scenario.iterationInTest + 1}`]);
   for (let i = 0; i < 10; i++) {
     const day = `2026-11-${String(i + 1).padStart(2, "0")}`;
     check(pushWeight(headers, day), { "push 200": (r) => r.status === 200 });

@@ -1,26 +1,272 @@
 @import "tailwindcss";
-
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@import "./tokens.css";
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-*: initial;
+  --font-sans: var(--font-inter);
+  --font-serif: var(--font-newsreader);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    color-scheme: light dark;
+    -webkit-tap-highlight-color: transparent;
+    /* La barra se queda, porque dice cuánto falta, pero fina y con los colores de la app. */
+    scrollbar-width: thin;
+    scrollbar-color: var(--text-muted) transparent;
+  }
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    accent-color: var(--accent);
+    font-family: var(--font-inter), system-ui, sans-serif;
+    font-size: 1rem;
+    line-height: 1.5rem;
+    font-variant-numeric: tabular-nums;
+  }
+  p, dd, figcaption { text-wrap: pretty; }
+  h1, h2 {
+    font-family: var(--font-newsreader), Georgia, serif;
+    text-wrap: balance;
+  }
+  ::selection { background: var(--accent); color: var(--accent-contrast); }
+  input { caret-color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+  button { touch-action: manipulation; }
+}
+
+/* Hoja inferior (panel centrado desde 600 px). `<dialog>` trae foco, Escape y capa superior. */
+.sheet {
+  width: 100%;
+  max-width: 480px;
+  max-height: 88dvh;
+  margin: auto auto 0;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  overscroll-behavior: contain;
+  transition: translate var(--motion-exit), opacity var(--motion-exit), display var(--motion-exit) allow-discrete, overlay var(--motion-exit) allow-discrete;
+  translate: 0 32px;
+  opacity: 0;
+}
+.sheet[open] {
+  translate: 0 0;
+  opacity: 1;
+  transition: translate var(--motion-slow), opacity var(--motion-slow), display var(--motion-slow) allow-discrete, overlay var(--motion-slow) allow-discrete;
+}
+@starting-style {
+  .sheet[open] { translate: 0 64px; opacity: 0; }
+}
+.sheet::backdrop { background: color-mix(in srgb, var(--scrim) 45%, transparent); }
+@media (min-width: 600px) {
+  .sheet { margin: auto; }
+}
+
+/* Correa trenzada: cada serie guardada trenza un cruce (DESIGN.md §6.1.1). */
+.braid path {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.braid .rest { stroke: var(--border); }
+/* Se descubre con un recorte: el guion de SVG se deforma cuando el dibujo se estira. */
+.braid .done {
+  stroke: var(--text);
+  clip-path: inset(-50% 100% -50% -10%);
+  transition: clip-path var(--motion-slow);
+}
+.braid [data-done="true"] .done { clip-path: inset(-50% -10% -50% -10%); }
+
+/* Separador del sitio: la correa se trenza a medida que se baja. Sin soporte, ya está trenzada. */
+@supports (animation-timeline: view()) {
+  .braid-scroll .done {
+    animation: braid-in linear both;
+    animation-timeline: --braid;
+    /* Cada cruce empieza cuando termina el anterior: se ve una sola correa avanzando. */
+    animation-range: cover calc(12% + var(--i) * 1.6%) cover calc(13.6% + var(--i) * 1.6%);
+  }
+  .braid-scroll { view-timeline: --braid; }
+}
+@keyframes braid-in { from { clip-path: inset(-50% 100% -50% 0); } to { clip-path: inset(-50% 0 -50% 0); } }
+
+/* El nombre del pie se arma letra por letra al llegar. */
+@supports (animation-timeline: view()) {
+  .acrostic { animation: rise linear both; animation-timeline: view(); animation-range: entry 10% entry 90%; }
+}
+/* Sin opacidad: en una página corta el recorrido no termina y las letras quedarían a medio aparecer. */
+@keyframes rise { from { translate: 0 24px; } }
+
+.set-saved { animation: settle var(--motion-slow); }
+@keyframes settle { from { background: var(--surface-2); } }
+.check-draw path, .fresh .day-filled .check-mark path { stroke-dasharray: 1; animation: draw var(--motion-base) both; }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.value-roll { display: inline-block; animation: roll var(--motion-base); }
+@keyframes roll { from { translate: 0 0.4em; opacity: 0; } }
+
+/* Récord personal: el número crece, la línea se traza y Matías levanta la oreja (DESIGN.md §5.4). Menos de 1 s. */
+.record-mark { position: relative; display: inline-block; transform-origin: 0 100%; }
+.record-mark::after { content: ""; position: absolute; inset: auto 0 -2px; height: 2px; background: var(--accent); transform-origin: 0 50%; }
+.ear-raised { rotate: 20deg; }
+.fresh .record-mark { animation: grow var(--motion-slow); }
+.fresh .record-mark::after, .set-saved .record-mark::after { animation: trace var(--motion-celebrate) both; }
+.fresh .ear-raised { animation: perk var(--motion-slow) 200ms backwards; }
+@keyframes grow { from { scale: 0.7; opacity: 0; } }
+@keyframes trace { from { scale: 0 1; } }
+@keyframes perk { from { rotate: 0deg; } }
+
+/* Cierre del entreno: el día de hoy se llena y cada peso rueda del viejo al nuevo. */
+.fresh .day-filled .fill { animation: fill var(--motion-slow) 200ms backwards; }
+.fresh .day-filled .check-mark path { animation-delay: 440ms; }
+@keyframes fill { from { scale: 0; } }
+.rolling { display: inline-grid; overflow: clip; vertical-align: bottom; justify-items: end; }
+.rolling > * { grid-area: 1 / 1; }
+.rolling-from { animation: roll-out var(--motion-slow) calc(300ms + var(--i) * 60ms) both; }
+.rolling-to { animation: roll-in var(--motion-slow) calc(300ms + var(--i) * 60ms) both; }
+@keyframes roll-out { to { translate: 0 -100%; visibility: hidden; } }
+@keyframes roll-in { from { translate: 0 100%; } }
+
+/* Matías echado: un solo gesto al llegar y se queda quieto. */
+.wonder, .doze { transform-box: fill-box; transform-origin: 50% 90%; }
+.wonder { animation: wonder var(--motion-celebrate) 320ms; }
+.doze { animation: doze var(--motion-celebrate) 320ms backwards; }
+.eyes-open { opacity: 0; animation: eyes var(--motion-celebrate) 320ms backwards step-end; }
+.eyes-closed { animation: eyelids var(--motion-celebrate) 320ms backwards step-end; }
+.tail-wag { animation: wag var(--motion-celebrate) 400ms; }
+.door { fill: none; stroke: var(--text-muted); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.doorway { fill: var(--surface-2); }
+.door-leaf { fill: var(--bg); transform: skewY(-8deg) scaleX(0.8); animation: ajar var(--motion-celebrate) 160ms backwards; }
+@keyframes ajar { from { transform: none; } }
+@keyframes wag { 30%, 80% { rotate: 14deg; } 55% { rotate: -4deg; } }
+@keyframes wonder { 40%, 60% { rotate: -5deg; } }
+@keyframes doze { from { translate: 0 -5px; } }
+@keyframes eyes { from { opacity: 1; } 70% { opacity: 0; } }
+@keyframes eyelids { from { opacity: 0; } 70% { opacity: 1; } }
+
+.fade-note { animation: note 2s linear forwards; }
+@keyframes note { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Cambio de ejercicio: el panel se desliza hacia donde va la persona. */
+.exercise-panel { view-transition-name: exercise; }
+::view-transition-group(root) { animation: none; }
+::view-transition-old(root) { display: none; }
+::view-transition-new(root) { animation: none; }
+::view-transition-old(exercise) { animation: var(--motion-exit) both leave; }
+::view-transition-new(exercise) { animation: var(--motion-slow) both enter; }
+@keyframes leave { to { translate: calc(var(--direction, 1) * -24px) 0; opacity: 0; } }
+@keyframes enter { from { translate: calc(var(--direction, 1) * 32px) 0; opacity: 0; } }
+
+/* Día de descanso: rayado diagonal fino (DESIGN.md §6.2). Es textura de datos, no un degradado de color. */
+.rest-hatch { background-image: repeating-linear-gradient(135deg, var(--border) 0 1px, transparent 1px 8px); }
+
+@keyframes fade { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .braid .done { transition: none; animation: none; }
+  .set-saved, .value-roll { animation: none; }
+  .check-draw path, .fresh .day-filled .check-mark path { stroke-dasharray: none; animation: none; }
+  .fresh :is(.record-mark, .ear-raised, .fill), .fresh .record-mark::after, .set-saved .record-mark::after, .wonder, .tail-wag, .door-leaf, .doze, .eyes-open, .eyes-closed, .rolling > * { animation: none; }
+  .rolling-from { display: none; }
+  .fresh { animation: fade var(--motion-base); }
+  .sheet, .sheet[open] { translate: 0 0; }
+  @starting-style { .sheet[open] { translate: 0 0; } }
+  ::view-transition-old(exercise), ::view-transition-new(exercise) { animation-name: fade; }
+}
+
+.skeleton { animation: fade var(--motion-base) 150ms backwards; }
+.no-scrollbar { scrollbar-width: none; }
+.plate { transition: height var(--motion-slow), y var(--motion-slow), x var(--motion-slow), width var(--motion-slow); }
+
+html { scroll-behavior: smooth; }
+.faq::details-content { block-size: 0; overflow: clip; transition: block-size var(--motion-base), content-visibility var(--motion-base) allow-discrete; }
+.faq[open]::details-content { block-size: auto; }
+.faq { interpolate-size: allow-keywords; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .faq::details-content { transition: none; }
+  .acrostic { animation: none; }
+}
+
+/* Newsreader deja más aire abajo que arriba: sus mayúsculas quedan 0,09 em altas en la línea. */
+.wordmark { position: relative; top: 0.09em; }
+
+/* Emblema (DESIGN.md §1.2 y §1.3). Lo claro sobre oscuro se ve más grueso: en oscuro bajan el anillo y el peso. */
+.emblem { --leash: 8; --name-weight: 500; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .emblem { --leash: 7; --name-weight: 400; } }
+:root[data-theme="dark"] .emblem { --leash: 7; --name-weight: 400; }
+/* Sobre el panel de tinta el sello toma el color de su texto; Matías no cambia (DESIGN.md §1.3). */
+.on-ink { --seal: var(--accent-contrast); }
+.emblem-line { fill: none; stroke: var(--seal); }
+.emblem-leash { stroke-width: var(--leash); }
+.emblem-dot, .emblem text { fill: var(--seal); }
+.emblem-name { font-family: var(--font-newsreader), Georgia, serif; font-size: 34px; letter-spacing: 6px; font-weight: var(--name-weight); }
+.emblem-motto { font-family: var(--font-inter), system-ui, sans-serif; font-size: 9.5px; letter-spacing: 1.3px; font-weight: 500; }
+
+/* Botón principal: al apuntarlo o presionarlo, la trenza de Matías lo recorre de lado a lado. */
+.braided { position: relative; transition: background-color var(--motion-base), opacity var(--motion-fast); }
+.braided::after {
+  content: ""; position: absolute; inset: auto 16px 6px; height: 6px; background: currentColor; pointer-events: none;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='6' fill='none' stroke='%23000' stroke-width='1.5'%3E%3Cpath d='M0 3C4 .2 8 .2 12 3S20 5.8 24 3M0 3C4 5.8 8 5.8 12 3S20 .2 24 3'/%3E%3C/svg%3E") left center / 24px 6px repeat-x;
+  clip-path: inset(0 100% 0 0); transition: clip-path var(--motion-slow);
+}
+.braided:is(:active, :focus-visible):not([aria-disabled="true"], :disabled)::after { clip-path: inset(0); }
+/* Todo lo que se toca responde al cursor: mano, un velo del color del texto y, si estaba apagado, el texto se enciende. */
+button, summary, label:has(> input) { cursor: pointer; }
+:is(button, a, summary, label, input):disabled, [aria-disabled="true"] { cursor: default; }
+:is(button, .tap) { transition: box-shadow var(--motion-fast), background-color var(--motion-fast), border-color var(--motion-fast), color var(--motion-fast), opacity var(--motion-fast); }
+@media (hover: hover) {
+  :is(button, .tap):not(.braided, .outlined, .underline, .bare, :disabled, [aria-disabled="true"]):hover {
+    box-shadow: inset 0 0 0 100vmax color-mix(in srgb, currentColor 10%, transparent);
   }
 }
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* La barra de desplazamiento no se pega a los números. */
+.scroll-pane { overflow-y: auto; padding-right: 12px; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+/* Se desliza con el dedo; una barra aquí taparía las opciones. */
+.part-filter { scrollbar-width: none; }
+/* Los enlaces de texto sueltan su línea y los botones se aclaran un poco al apuntarlos. */
+:is(a, button, summary).underline { transition: text-underline-offset var(--motion-base), text-decoration-color var(--motion-base), color var(--motion-base); }
+.outlined { transition: background-color var(--motion-base), color var(--motion-base); }
+@media (hover: hover) {
+  :is(a, button, summary).underline:hover { text-underline-offset: 8px; text-decoration-color: currentColor; }
+  .braided:hover:not([aria-disabled="true"], :disabled) { background-color: color-mix(in oklab, var(--accent) 88%, var(--surface)); }
+  .outlined:hover { background-color: var(--accent); color: var(--accent-contrast); }
 }
+@media (hover: hover) { .braided:hover:not([aria-disabled="true"], :disabled)::after { clip-path: inset(0); } }
+
+/* Matías ladea la cabeza cuando lo miran, y la correa del sello corre mientras la página baja. */
+.matias { transform-box: fill-box; transform-origin: 50% 80%; transition: rotate var(--motion-slow); }
+:is(.matias:hover, a:hover > * > .matias, a:active > * > .matias, .emblem:hover .matias) { rotate: -7deg; }
+@supports (animation-timeline: view()) { .emblem-leash { animation: leash linear both; animation-timeline: view(); } }
+@keyframes leash { to { stroke-dashoffset: -140; } }
+@media (prefers-reduced-motion: reduce) {
+  .matias { rotate: none !important; }
+  .emblem-leash { animation: none; }
+}
+
+/* Gráficos (DESIGN.md §7.3): una sola línea fuerte y el resto en silencio. */
+.chart text { fill: var(--text-muted); font-size: 12px; }
+.chart-grid { stroke: var(--border); }
+.chart-line { fill: none; stroke: var(--data); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; animation: reveal var(--motion-slow); }
+/* Se descubre de izquierda a derecha y al terminar no queda ningún recorte puesto. */
+@keyframes reveal { from { clip-path: inset(-8px 100% -8px -8px); } to { clip-path: inset(-8px); } }
+.spark { fill: none; stroke: var(--data); stroke-width: 1.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.chart-area { fill: var(--data); opacity: 0.1; animation: fade var(--motion-slow); }
+.chart .chart-value { fill: var(--text); font-weight: 600; }
+.chart-point { fill: var(--data); stroke: var(--surface); stroke-width: 2; }
+.chart-dot { fill: var(--text-muted); opacity: 0.35; }
+.chart-guide { stroke: var(--text-muted); }
+.chart-projection { stroke: var(--data); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 2 6; }
+.chart-expected { fill: none; stroke: var(--text-muted); stroke-width: 1.5; stroke-linejoin: round; }
+.chart-goal { stroke: var(--text-muted); stroke-dasharray: 2 4; }
+.chart-band { fill: var(--surface-2); }
+.chart-band-alt { fill: var(--surface); }
+
+/* Constancia: secuencial de un solo tono, del fondo hundido al azul de datos. */
+.heat[data-level="1"] { background: color-mix(in oklab, var(--data) 35%, var(--surface-2)); }
+.heat[data-level="2"] { background: color-mix(in oklab, var(--data) 55%, var(--surface-2)); }
+.heat[data-level="3"] { background: color-mix(in oklab, var(--data) 78%, var(--surface-2)); }
+.heat[data-level="4"] { background: var(--data); }
+.heat-rest { background-image: repeating-linear-gradient(135deg, var(--border) 0 1px, transparent 1px 4px); }
+@media (prefers-reduced-motion: reduce) { :is(.chart-line, .chart-area) { animation: none; } }

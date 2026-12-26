@@ -16,4 +16,6 @@ rules:
     message: GetMetricData is forbidden (cost). Use GetMetricStatistics (AGENTS.md 10.4).
     severity: ERROR
     languages: [java]
-    pattern-regex: GetMetricData
+    pattern-either:
+      - pattern: $C.getMetricData(...)
+      - pattern: $C.getMetricDataPaginator(...)

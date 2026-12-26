@@ -30,7 +30,8 @@ class ConsentInterceptor implements WebMvcConfigurer, HandlerInterceptor {
     registry
         .addInterceptor(this)
         .addPathPatterns("/v1/**")
-        .excludePathPatterns("/v1/health", "/v1/me", "/v1/me/**");
+        .excludePathPatterns("/v1/health", "/v1/me", "/v1/me/**")
+        .order(1);
   }
 
   @Override

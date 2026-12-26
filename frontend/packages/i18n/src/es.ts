@@ -1,12 +1,46 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
+import { account, dataCheck } from "./account";
+import { changelog } from "./changelog";
+import { crash, notFound, profile, ownAccount, progress, push } from "./insights";
+import { guides } from "./guides";
+import { privacy, terms } from "./legal";
+import { app, coaching, exercises, gym, admin, people, routines, today } from "./screens";
+import { share } from "./share";
+import { site } from "./site";
+
 // Textos visibles para el usuario (español). Nunca se escriben dentro de los componentes.
 export const es = {
+  app,
+  account,
+  dataCheck,
+  privacy,
+  terms,
+  share,
+  site,
+  guides,
+  changelog,
+  today,
+  routines,
+  exercises,
+  gym,
+  people,
+  coaching,
+  progress,
+  profile,
+  notFound,
+  push,
+  ownAccount,
+  crash,
+  admin,
   about: {
     title: "Acerca de",
+    story: "Matías me acompañó dieciséis años, y cuando me tocó despedirlo quise que siguiera entrenando conmigo. Así nació esta app, que lleva su nombre y su collar trenzado en el emblema, con un disco de pesas colgando. Esa trenza también te acompaña a ti, y crece un poco con cada serie que registras.",
+    author: "Nicolás Alejandro García Pasmiño",
     credit: "M.A.T.I.A.S. — creado por Nicolás Alejandro García Pasmiño",
     repo: "Ver el repositorio",
+    licenseLabel: "Licencia",
     license: "PolyForm Noncommercial 1.0.0 con términos de atribución",
     commercial: "Uso comercial",
   },
@@ -44,21 +78,29 @@ export const es = {
       "Hace un tiempo no haces este ejercicio. Hoy arranca un poco más liviano.",
       "Volviste después de una pausa. Empieza suave y recupera el ritmo.",
     ],
-    ROLLBACK: [
-      "El último salto de peso se sintió grande. Volver un escalón es una buena jugada.",
-      "Subir costó más de lo esperado. Regresa al peso anterior y vuelve a intentarlo con calma.",
-    ],
-    EXTEND_RANGE: [
-      "El siguiente salto es grande. Prueba sumar una o dos reps más antes de subir.",
-      "Antes de subir de peso, estira un poco el rango de reps y llega más fuerte.",
+    FAILED_JUMP: [
+      "El último salto se sintió grande. Puedes volver al peso anterior; si prefieres, sigue con el actual.",
+      "Subir costó más de lo esperado. Vuelve al peso anterior y, si puedes, busca un salto más chico (un disco fraccionado o una mancuerna intermedia).",
     ],
     WORSENING: [
-      "Tu rendimiento bajó dos sesiones seguidas. Quizá toca descansar más o reiniciar un escalón.",
+      "Tu rendimiento bajó dos sesiones seguidas. Quizá toca descansar más o bajar un escalón.",
       "Vienes bajando un poco. Una pausa o un paso atrás ayuda a retomar con fuerza.",
     ],
-    STALL_RESET_SUGGESTED: [
-      "Llevas varias sesiones sin avanzar. Reiniciar un escalón y volver a subir suele funcionar.",
+    RESET_SUGGESTED: [
+      "Llevas varias sesiones sin avanzar. Bajar un escalón y volver a subir suele funcionar.",
       "Es momento de un reinicio corto: baja un escalón y vuelve a construir.",
+    ],
+    CHANGE_RANGE_OR_VARIANT: [
+      "Ya reiniciaste dos veces y sigues igual. Prueba otro rango de repeticiones o una variante del ejercicio.",
+      "Este estímulo ya no te mueve. Cambiar el rango o la variante suele destrabarlo.",
+    ],
+    HOLD_TODAY: [
+      "Hoy rindes por debajo de tu nivel. Mantén el peso y deja que la próxima sesión suba.",
+      "Hoy el cuerpo pide calma: repite el peso de siempre.",
+    ],
+    DELOAD_SUGGESTED: [
+      "Varios ejercicios llevan días sin avanzar. Una semana de descarga puede ayudarte a recuperar.",
+      "Tu cuerpo manda señales de cansancio general. Considera una semana de descarga.",
     ],
   },
   // Mensajes de ánimo y de logro (se muestran en estadísticas y al terminar la sesión).
@@ -91,6 +133,14 @@ export const es = {
     CLIENT_UPDATE_REQUIRED:
       "Hay una versión nueva de la app. Actualízala para seguir sincronizando; tus registros están a salvo.",
     CONSENT_REQUIRED: "Para seguir, acepta la política de tratamiento de datos.",
+    USER_ALREADY_EXISTS: "Ya existe una cuenta con ese correo.",
+    USER_NOT_FOUND: "No encontramos esa cuenta.",
+    USER_DISABLED: "Tu cuenta está desactivada. Habla con quien administra la app.",
+    COACH_CODE_INVALID: "Ese código no sirve: no existe, venció o ya se usó. Pide uno nuevo.",
+    COACH_LINK_NOT_ACTIVE: "No tienes acceso a los datos de esta persona.",
+    ADMIN_SELF_ACTION_FORBIDDEN: "No puedes hacer esto con tu propia cuenta ni quitar al último administrador.",
+    INVITATION_NOT_RESENDABLE: "Esa persona ya entró; no hace falta reenviar la invitación.",
+    INVITATION_DELIVERY_FAILED: "No pudimos enviar el correo de invitación. Inténtalo más tarde.",
     IDEMPOTENCY_KEY_REUSED: "Algo no cuadró al guardar. Vuelve a intentarlo.",
     TEMPORARILY_BLOCKED:
       "Detectamos demasiadas peticiones desde tu sesión. Tus datos están guardados; inténtalo en unos minutos.",

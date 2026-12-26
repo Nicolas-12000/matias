@@ -1,6 +1,7 @@
 # ADR-008: Web Push with the JDK only and no payload
 
 - **Status:** accepted
+- **Date:** 2026-12-17
 - **Author:** Nicolás Alejandro García Pasmiño
 
 ## Context

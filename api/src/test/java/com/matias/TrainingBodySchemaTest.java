@@ -11,7 +11,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.QueryTimeoutException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** Las reglas de AGENTS.md §5 viven también en la base: aquí se prueba que la base las impone. */
@@ -42,8 +44,8 @@ class TrainingBodySchemaTest {
       Integer seconds) {
     jdbc.sql(
             "INSERT INTO training_set_entries (id, owner_id, session_id, exercise_id, set_number,"
-                + " side, weight, reps, duration_seconds, performed_at)"
-                + " VALUES (:id, :o, :s, :e, :n, :side, 80, :reps, :sec, now())")
+                + " side, weight, weight_kg, reps, duration_seconds, performed_at)"
+                + " VALUES (:id, :o, :s, :e, :n, :side, 80, 80, :reps, :sec, now())")
         .param("id", UUID.randomUUID())
         .param("o", owner)
         .param("s", session)
@@ -99,5 +101,11 @@ class TrainingBodySchemaTest {
     assertThatThrownBy(
             () -> jdbc.sql(phase).param("id", UUID.randomUUID()).param("o", owner).update())
         .isInstanceOf(DataIntegrityViolationException.class);
+  }
+
+  @Test
+  void aSlowQueryIsCutBeforeItPilesUp() {
+    assertThatThrownBy(() -> jdbc.sql("SELECT pg_sleep(20)").query().listOfRows())
+        .isInstanceOfAny(QueryTimeoutException.class, DataAccessResourceFailureException.class);
   }
 }

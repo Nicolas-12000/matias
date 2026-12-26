@@ -4,6 +4,7 @@
 package com.matias.identity.domain;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 
 /** Perfil interno de una cuenta. El rol no se guarda: sale del token. */
@@ -13,7 +14,8 @@ public record IdentityUser(
     String displayName,
     String timeZone,
     String consentVersion,
-    Instant consentAt) {
+    Instant consentAt,
+    LocalDate birthDate) {
 
   public boolean consentAccepted() {
     return consentVersion != null;

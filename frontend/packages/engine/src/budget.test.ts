@@ -6,6 +6,7 @@ import { buildWeightLadder } from "./ladder";
 import { bodyWeightTrend, computeStreak, muscleProgress, strengthChangeSince, weeklyEffectiveSets } from "./strength";
 import { detectStall, suggestNextTarget } from "./suggest";
 import { SYNTHETIC_CONFIG, SYNTHETIC_TODAY, syntheticHistory } from "./synthetic";
+import { WARMUP_BY_COUNT } from "./thresholds";
 import { computeWarmupSets } from "./warmup";
 
 /** Presupuestos de AGENTS.md §10.8. Cada uno admite 20 % de holgura; se mide la mediana de varias corridas. */
@@ -34,7 +35,7 @@ describe.skipIf(Boolean(process.env.STRYKER_MUTATOR_WORKER))("performance budget
   });
 
   it("suggestNextTarget < 2 ms", () => {
-    expect(medianMs(() => suggestNextTarget(SYNTHETIC_CONFIG, history, ladder, context))).toBeLessThan(2 * TOLERANCE);
+    expect(medianMs(() => suggestNextTarget(SYNTHETIC_CONFIG, history, ladder, null, context))).toBeLessThan(2 * TOLERANCE);
   });
 
   it("detectStall < 2 ms", () => {
@@ -42,7 +43,7 @@ describe.skipIf(Boolean(process.env.STRYKER_MUTATOR_WORKER))("performance budget
   });
 
   it("computeWarmupSets < 2 ms", () => {
-    expect(medianMs(() => computeWarmupSets(100, "FULL", ladder))).toBeLessThan(2 * TOLERANCE);
+    expect(medianMs(() => computeWarmupSets(100, WARMUP_BY_COUNT[4], ladder))).toBeLessThan(2 * TOLERANCE);
   });
 
   it("streak < 10 ms", () => {

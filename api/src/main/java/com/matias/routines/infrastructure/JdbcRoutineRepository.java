@@ -8,6 +8,7 @@ import com.matias.routines.api.SetScheme;
 import com.matias.routines.api.TodayPlanLookup;
 import com.matias.routines.api.Visibility;
 import com.matias.routines.application.RoutineRepository;
+import com.matias.routines.domain.PlannedSets;
 import com.matias.routines.domain.RoutineCursor;
 import com.matias.routines.domain.RoutineDay;
 import com.matias.routines.domain.RoutineDetail;
@@ -17,6 +18,7 @@ import com.matias.routines.domain.RoutineSummary;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -33,15 +35,23 @@ class JdbcRoutineRepository implements RoutineRepository {
 
   static final String PUBLIC_PAGE =
       """
-      SELECT r.id, r.name, r.updated_at,
-          (SELECT count(*) FROM routines_days d
-           WHERE d.routine_id = r.id AND d.kind = 'WORKOUT' AND d.deleted_at IS NULL) AS workout_days
+      SELECT r.id, r.owner_id, r.name, r.updated_at
       FROM routines r
       WHERE r.visibility = 'PUBLIC' AND r.deleted_at IS NULL
+        AND r.name ILIKE :pattern ESCAPE '\\'
         AND (CAST(:afterAt AS timestamptz) IS NULL
              OR (r.updated_at, r.id) < (CAST(:afterAt AS timestamptz), CAST(:afterId AS uuid)))
       ORDER BY r.updated_at DESC, r.id DESC
       LIMIT :limit
+      """;
+
+  static final String PLANNED =
+      """
+      SELECT d.routine_id, d.day_of_week, d.title, e.exercise_id, e.sets
+      FROM routines_days d
+      LEFT JOIN routines_exercises e ON e.routine_day_id = d.id AND e.deleted_at IS NULL
+      WHERE d.routine_id IN (:ids) AND d.kind = 'WORKOUT' AND d.deleted_at IS NULL
+      ORDER BY d.day_of_week, e.position
       """;
 
   static final String FIND_PUBLIC =
@@ -58,7 +68,7 @@ class JdbcRoutineRepository implements RoutineRepository {
   static final String EXERCISES =
       """
       SELECT e.routine_day_id, e.exercise_id, e.position, e.sets, e.rep_min, e.rep_max,
-             e.set_scheme, e.backoff_percent, e.warmup_enabled
+             e.set_scheme, e.backoff_percent, e.warmup_enabled, e.warmup_sets, e.note, e.rest_seconds
       FROM routines_exercises e
       JOIN routines_days d ON d.id = e.routine_day_id
       WHERE d.routine_id = :routineId AND d.deleted_at IS NULL AND e.deleted_at IS NULL
@@ -80,9 +90,9 @@ class JdbcRoutineRepository implements RoutineRepository {
   private static final String INSERT_EXERCISE =
       """
       INSERT INTO routines_exercises (id, owner_id, routine_day_id, exercise_id, position, sets,
-          rep_min, rep_max, set_scheme, backoff_percent, warmup_enabled)
+          rep_min, rep_max, set_scheme, backoff_percent, warmup_enabled, warmup_sets, note, rest_seconds)
       VALUES (:id, :owner, :dayId, :exerciseId, :position, :sets, :repMin, :repMax, :scheme,
-          :backoff, :warmup)
+          :backoff, :warmup, :warmupSets, :note, :restSeconds)
       """;
 
   static final String UNPUBLISH =
@@ -114,8 +124,11 @@ class JdbcRoutineRepository implements RoutineRepository {
   }
 
   @Override
-  public List<RoutineSummary> findPublicPage(RoutineCursor after, int limit) {
+  public List<RoutineSummary> findPublicPage(String search, RoutineCursor after, int limit) {
+    // Los comodines de la persona son texto, no comodines.
+    String literal = search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     return jdbc.sql(PUBLIC_PAGE)
+        .param("pattern", "%" + literal + "%")
         .param(
             "afterAt",
             after == null
@@ -126,9 +139,23 @@ class JdbcRoutineRepository implements RoutineRepository {
         .query((rs, row) ->
             new RoutineSummary(
                 rs.getObject("id", UUID.class),
+                rs.getObject("owner_id", UUID.class),
                 rs.getString("name"),
-                rs.getInt("workout_days"),
                 rs.getObject("updated_at", OffsetDateTime.class).toInstant()))
+        .list();
+  }
+
+  @Override
+  public List<PlannedSets> plannedSetsOf(Collection<UUID> routineIds) {
+    return jdbc.sql(PLANNED)
+        .param("ids", routineIds)
+        .query((rs, row) ->
+            new PlannedSets(
+                rs.getObject("routine_id", UUID.class),
+                rs.getInt("day_of_week"),
+                rs.getString("title"),
+                rs.getObject("exercise_id", UUID.class),
+                rs.getInt("sets")))
         .list();
   }
 
@@ -166,7 +193,10 @@ class JdbcRoutineRepository implements RoutineRepository {
                       rs.getObject("exercise_id", UUID.class),
                       rs.getInt("position"),
                       plan,
-                      rs.getBoolean("warmup_enabled")));
+                      rs.getBoolean("warmup_enabled"),
+                      rs.getObject("warmup_sets", Integer.class),
+                      rs.getString("note"),
+                      rs.getObject("rest_seconds", Integer.class)));
           return null;
         })
         .list();
@@ -215,7 +245,10 @@ class JdbcRoutineRepository implements RoutineRepository {
                 .addValue("repMax", e.plan().repMax())
                 .addValue("scheme", e.plan().setScheme().name())
                 .addValue("backoff", e.plan().backoffPercent())
-                .addValue("warmup", e.warmupEnabled()));
+                .addValue("warmup", e.warmupEnabled())
+                .addValue("warmupSets", e.warmupSets())
+                .addValue("note", e.note())
+                .addValue("restSeconds", e.restSeconds()));
       }
     }
     batch.batchUpdate(INSERT_DAY, days.toArray(SqlParameterSource[]::new));

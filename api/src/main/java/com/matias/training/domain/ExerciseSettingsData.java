@@ -8,17 +8,31 @@ import com.matias.shared.error.RuleViolationException;
 import java.math.BigDecimal;
 import java.util.UUID;
 
-/** Salto de carga que define el usuario para un ejercicio. */
-public record ExerciseSettingsData(UUID exerciseId, BigDecimal increment) {
+/**
+ * Ajustes de un ejercicio por gimnasio ({@code gymId} null = "Mi gimnasio"): unidad (KG por
+ * defecto) y salto de carga opcional definido por el usuario. {@code barWeight} null = la barra del
+ * gimnasio.
+ */
+public record ExerciseSettingsData(
+    UUID exerciseId, UUID gymId, String unit, BigDecimal increment, BigDecimal barWeight) {
+
+  private static final BigDecimal MAX_BAR = new BigDecimal("50");
+
+  public String effectiveUnit() {
+    return unit == null ? "KG" : unit;
+  }
 
   public void validate() {
-    if (exerciseId == null
-        || increment == null
-        || increment.signum() <= 0
-        || increment.compareTo(new BigDecimal("1000")) > 0) {
+    boolean unitOk = "KG".equals(effectiveUnit()) || "LB".equals(effectiveUnit());
+    boolean incrementOk =
+        increment == null
+            || (increment.signum() > 0 && increment.compareTo(new BigDecimal("1000")) <= 0);
+    boolean barOk =
+        barWeight == null || (barWeight.signum() >= 0 && barWeight.compareTo(MAX_BAR) <= 0);
+    if (exerciseId == null || !unitOk || !incrementOk || !barOk) {
       throw new RuleViolationException(
           ErrorCode.VALIDATION_FAILED,
-          "exerciseId and an increment between 0 and 1000 are required");
+          "exerciseId, a KG or LB unit, an optional increment between 0 and 1000 and an optional bar between 0 and 50 are required");
     }
   }
 }

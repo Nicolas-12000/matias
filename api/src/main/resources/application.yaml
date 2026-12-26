@@ -4,6 +4,9 @@ spring:
     import: optional:file:../.env[.properties]
   application:
     name: api
+  autoconfigure:
+    # Llega con el adaptador de Lambda (ADR-015) y cambia Tomcat por un servidor que no abre ningún puerto.
+    exclude: org.springframework.cloud.function.serverless.web.ServerlessAutoConfiguration
   datasource:
     url: ${MATIAS_DB_URL:jdbc:postgresql://localhost:5432/matias}
     username: ${MATIAS_DB_USER:matias}
@@ -11,6 +14,13 @@ spring:
     hikari:
       # AGENTS.md §10.8: pool pequeño; en DSQL más conexiones solo aumentan los conflictos.
       maximum-pool-size: 4
+      connection-timeout: 3000
+  # AGENTS.md §10.3: nada lento se acumula. Al pasarse, 503 y la app reintenta.
+  jdbc:
+    template:
+      query-timeout: 3s
+  transaction:
+    default-timeout: 5s
   servlet:
     multipart:
       # La API solo recibe JSON: sin esto, un Content-Type multipart mal formado daba 500.
@@ -36,6 +46,9 @@ spring:
       - classpath:db/migration/body/postgres
       - classpath:db/migration/sync/postgres
       - classpath:db/migration/notifications/postgres
+      - classpath:db/migration/coaching/postgres
+      # Tablas del módulo compartido (shared): hoy security_blocks (V101, movida desde identity sin cambios).
+      - classpath:db/migration/shared/postgres
   security:
     oauth2:
       resourceserver:
@@ -56,6 +69,9 @@ matias:
     burst-per-ten-seconds: 20
     burst-per-five-minutes: 300
     failures-per-minute: 30
+  cognito:
+    # Grupo de usuarios donde se crean las cuentas (ADR-014). Vacío: cuentas de prueba en memoria, sin correos.
+    user-pool-id: ${MATIAS_COGNITO_USER_POOL_ID:}
   push:
     vapid:
       # Sin llave privada el aviso solo se escribe en el log (ADR-008). Genera el par con
@@ -66,9 +82,9 @@ matias:
   consent:
     # Versión vigente de la política de datos (REQ-CONSENT). Cambiarla vuelve a pedir aceptación.
     current-version: ${MATIAS_CONSENT_VERSION:2026-12}
-  limits:
-    # Tope de cuentas de v1.0 (AGENTS.md §10.4). Los tests lo suben.
-    max-users: ${MATIAS_MAX_USERS:5}
+  coaching:
+    # Versión del texto con que alguien autoriza a su entrenador (REQ-COACH-3).
+    authorization-version: ${MATIAS_COACHING_AUTHORIZATION_VERSION:2026-12}
   security:
     roles-claim: "${MATIAS_ROLES_CLAIM:cognito:groups}"
 

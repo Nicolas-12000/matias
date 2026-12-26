@@ -47,7 +47,11 @@ class JdbcIdempotencyGate implements IdempotencyGate {
 
   JdbcIdempotencyGate(JdbcClient jdbc, TransactionTemplate tx) {
     this.jdbc = jdbc;
-    this.tx = tx;
+    // La acción puede llamar a Cognito: con los 5 s de siempre, una respuesta lenta desharía la
+    // llave
+    // después de crear la cuenta.
+    this.tx = new TransactionTemplate(tx.getTransactionManager());
+    this.tx.setTimeout(9);
   }
 
   @Override

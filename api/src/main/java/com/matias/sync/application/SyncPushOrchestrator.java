@@ -7,6 +7,7 @@ import com.matias.shared.error.ErrorCode;
 import com.matias.shared.error.ErrorId;
 import com.matias.shared.error.MatiasException;
 import com.matias.shared.error.RuleViolationException;
+import com.matias.sync.api.SyncBatchHook;
 import com.matias.sync.api.SyncOperation;
 import com.matias.sync.api.SyncOperationHandler;
 import com.matias.sync.domain.OperationResult;
@@ -54,11 +55,16 @@ public class SyncPushOrchestrator {
   }
 
   public List<OperationResult> execute(UUID ownerId, List<SyncOperation> operations) {
+    return execute(ownerId, operations, SyncBatchHook.NONE);
+  }
+
+  public List<OperationResult> execute(
+      UUID ownerId, List<SyncOperation> operations, SyncBatchHook hook) {
     if (operations == null || operations.isEmpty() || operations.size() > MAX_OPERATIONS) {
       throw new RuleViolationException(
           ErrorCode.VALIDATION_FAILED, "A batch needs 1 to " + MAX_OPERATIONS + " operations");
     }
-    if (operations.stream().anyMatch(op -> op.opId() == null)) {
+    if (operations.stream().anyMatch(op -> op == null || op.opId() == null)) {
       throw new RuleViolationException(
           ErrorCode.VALIDATION_FAILED, "Every operation needs an opId");
     }
@@ -69,26 +75,27 @@ public class SyncPushOrchestrator {
             op -> op.payload() != null && !op.payload().isNull() && !op.payload().isObject())) {
       throw new RuleViolationException(ErrorCode.VALIDATION_FAILED, "payload must be an object");
     }
-    return withRetry(() -> applyBatch(ownerId, operations));
+    return withRetry(() -> applyBatch(ownerId, operations, hook));
   }
 
-  private List<OperationResult> applyBatch(UUID ownerId, List<SyncOperation> batch) {
+  private List<OperationResult> applyBatch(
+      UUID ownerId, List<SyncOperation> batch, SyncBatchHook hook) {
     try {
-      return transaction.execute(status -> applyAll(ownerId, batch));
+      return transaction.execute(status -> applyAll(ownerId, batch, hook));
     } catch (DataIntegrityViolationException ex) {
       // Una operación rompió una restricción y tumbó el lote. Se aplican una a una para aislarla.
       log.warn("Batch rolled back by a constraint, applying one by one: {}", ex.getMessage());
       List<OperationResult> results = new ArrayList<>();
       for (SyncOperation op : batch) {
-        results.addAll(applySingle(ownerId, op));
+        results.addAll(applySingle(ownerId, op, hook));
       }
       return results;
     }
   }
 
-  private List<OperationResult> applySingle(UUID ownerId, SyncOperation op) {
+  private List<OperationResult> applySingle(UUID ownerId, SyncOperation op, SyncBatchHook hook) {
     try {
-      return transaction.execute(status -> applyAll(ownerId, List.of(op)));
+      return transaction.execute(status -> applyAll(ownerId, List.of(op), hook));
     } catch (DataIntegrityViolationException ex) {
       String errorId = ErrorId.next();
       log.warn(
@@ -100,7 +107,9 @@ public class SyncPushOrchestrator {
     }
   }
 
-  private List<OperationResult> applyAll(UUID ownerId, List<SyncOperation> batch) {
+  private List<OperationResult> applyAll(
+      UUID ownerId, List<SyncOperation> incoming, SyncBatchHook hook) {
+    List<SyncOperation> batch = hook.before(incoming);
     Map<UUID, OperationResult> known =
         new HashMap<>(store.find(ownerId, batch.stream().map(SyncOperation::opId).toList()));
     List<OperationResult> results = new ArrayList<>();
@@ -115,6 +124,7 @@ public class SyncPushOrchestrator {
       results.add(result);
     }
     store.saveAll(ownerId, fresh);
+    hook.after();
     return results;
   }
 

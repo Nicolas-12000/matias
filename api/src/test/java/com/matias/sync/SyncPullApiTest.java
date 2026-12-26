@@ -110,6 +110,28 @@ class SyncPullApiTest {
   }
 
   @Test
+  void aRoutineKeepsTheMonthItWasStartedAndRejectsOneThatIsNotAPastMonth() throws Exception {
+    String sub = "since-" + UUID.randomUUID();
+    Instant t = Instant.now().minusSeconds(60);
+    String data = "{\"name\":\"R\",\"visibility\":\"PRIVATE\",\"isActive\":false,\"startedOn\":%s}";
+    UUID routine = UUID.randomUUID();
+    push(sub, op("routine", "UPSERT", routine, t, data.formatted("\"2026-03\"")));
+    assertThat(startedOn(sub).asString()).isEqualTo("2026-03");
+
+    push(sub, op("routine", "UPSERT", routine, t.plusSeconds(1), data.formatted("null")));
+    assertThat(startedOn(sub).isNull()).isTrue();
+
+    for (String wrong : List.of("\"2999-01\"", "\"2026-13\"", "\"2026-03-04\"", "\"\"")) {
+      push(sub, op("routine", "UPSERT", UUID.randomUUID(), t, data.formatted(wrong)));
+    }
+    assertThat(of(pull(sub, null), "routine")).hasSize(1);
+  }
+
+  private JsonNode startedOn(String sub) throws Exception {
+    return of(pull(sub, null), "routine").getFirst().get("data").get("startedOn");
+  }
+
+  @Test
   void cursorSkipsWhatWasDeliveredAndTombstonesArrive() throws Exception {
     String sub = "tomb-" + UUID.randomUUID();
     UUID routine = UUID.randomUUID();

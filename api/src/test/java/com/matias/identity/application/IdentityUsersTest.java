@@ -21,12 +21,36 @@ class IdentityUsersTest {
     final Map<String, UUID> rows = new HashMap<>();
     int finds;
     final Map<String, String> consents = new HashMap<>();
+    final java.util.Set<String> disabled = new java.util.HashSet<>();
+    int disabledReads;
+
+    @Override
+    public boolean isDisabled(String sub) {
+      disabledReads++;
+      return disabled.contains(sub);
+    }
+
+    @Override
+    public void setDisabled(String sub, boolean value) {
+      if (value) {
+        disabled.add(sub);
+      } else {
+        disabled.remove(sub);
+      }
+    }
+
+    @Override
+    public void setBirthDate(String sub, java.time.LocalDate date) {}
+
+    @Override
+    public void updateProfile(String sub, String displayName, String timeZone) {}
 
     @Override
     public Optional<IdentityUser> findByAuthSubject(String sub) {
       finds++;
       return Optional.ofNullable(rows.get(sub))
-          .map(id -> new IdentityUser(id, sub, null, "America/Bogota", consents.get(sub), null));
+          .map(id ->
+              new IdentityUser(id, sub, null, "America/Bogota", consents.get(sub), null, null));
     }
 
     @Override
@@ -43,29 +67,12 @@ class IdentityUsersTest {
     public void acceptConsent(String sub, String version) {
       consents.put(sub, version);
     }
-
-    @Override
-    public long countActive() {
-      return rows.size();
-    }
-  }
-
-  @Test
-  void refusesTheSixthAccountButKeepsServingTheFirstFive() {
-    var repo = new Fake();
-    var users = new IdentityUsers(repo, 5);
-    for (int i = 0; i < 5; i++) {
-      users.idFor("u" + i);
-    }
-
-    assertThatThrownBy(() -> users.idFor("u5")).isInstanceOf(RuleViolationException.class);
-    assertThat(users.idFor("u0")).isNotNull();
   }
 
   @Test
   void knownUserIsServedFromMemoryAfterTheFirstRequest() {
     var repo = new Fake();
-    var users = new IdentityUsers(repo, 5);
+    var users = new IdentityUsers(repo);
     UUID first = users.idFor("u");
     int readsAfterFirst = repo.finds;
 
@@ -76,7 +83,7 @@ class IdentityUsersTest {
   @Test
   void consentIsCheckedOnceAndThenServedFromMemory() {
     var repo = new Fake();
-    var users = new IdentityUsers(repo, 5, "v2");
+    var users = new IdentityUsers(repo, "v2");
     users.idFor("a");
     users.acceptConsent("a", "v2");
     int before = repo.finds;
@@ -90,7 +97,7 @@ class IdentityUsersTest {
   @Test
   void withoutTheRequiredVersionTheRequestIsRefused() {
     var repo = new Fake();
-    var users = new IdentityUsers(repo, 5, "v2");
+    var users = new IdentityUsers(repo, "v2");
     repo.consents.put("old", "v1");
     repo.rows.put("old", UUID.randomUUID());
 
@@ -102,8 +109,23 @@ class IdentityUsersTest {
 
   @Test
   void anEmptyRequiredVersionTurnsTheCheckOff() {
-    var users = new IdentityUsers(new Fake(), 5);
+    var users = new IdentityUsers(new Fake());
 
     users.requireConsent("anyone");
+  }
+
+  @Test
+  void aDisabledAccountIsRefusedAndTheAnswerIsCachedBetweenChecks() {
+    var repo = new Fake();
+    var users = new IdentityUsers(repo);
+    users.requireActive("u");
+    users.requireActive("u");
+    assertThat(repo.disabledReads).isEqualTo(1);
+
+    users.setDisabled("u", true);
+    org.assertj.core.api.Assertions.assertThatThrownBy(() -> users.requireActive("u"))
+        .hasMessageContaining("disabled");
+    users.setDisabled("u", false);
+    users.requireActive("u");
   }
 }

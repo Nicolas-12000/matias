@@ -6,4 +6,4 @@ package com.matias.routines.domain;
 import java.time.Instant;
 import java.util.UUID;
 
-public record RoutineSummary(UUID id, String name, int workoutDays, Instant updatedAt) {}
+public record RoutineSummary(UUID id, UUID ownerId, String name, Instant updatedAt) {}

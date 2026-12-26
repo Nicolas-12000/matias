@@ -1,0 +1,67 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
+// Copyright (c) 2026 Nicolás Alejandro García Pasmiño
+
+// Novedades para quien usa la app: qué cambió, en palabras, lo más nuevo primero (REQ-SITE-4).
+export const changelog = {
+  title: "Novedades",
+  description: "Qué ha cambiado en la app, lo más nuevo primero.",
+  entries: [
+    {
+      date: "2026-12-25",
+      title: "Descansa lo que toca",
+      changes: [
+        "Al guardar cada serie, la app cuenta tu descanso. Lo decide según el ejercicio o lo eliges tú, y puedes saltarlo cuando quieras.",
+        "Si hoy no quieres aproximar, sáltate las aproximaciones con un toque. Tu rutina sigue igual.",
+        "Al editar un ejercicio encuentras lo mismo que al crearlo: días, aproximaciones, series, descanso y clave.",
+      ],
+    },
+    {
+      date: "2026-12-25",
+      title: "Para compartir, si quieres",
+      changes: [
+        "Tus Huellas: imágenes listas para tus historias con tu último entreno, tu constancia, tu fuerza o un dibujo hecho con tus series que nadie más tiene. Están en Progreso, siguen sus filtros y solo salen si tú las compartes.",
+        "Comparte tu rutina desde Rutinas: como imagen para tus historias o en un PDF para imprimirla.",
+        "Un informe en PDF para tu médico o tu entrenador, y tú eliges qué lleva.",
+        "Las rutinas de la comunidad quedan a un toque desde tu rutina, cuando entras con tu cuenta.",
+      ],
+    },
+    {
+      date: "2026-12-23",
+      title: "Más tuya, y todo a la vista",
+      changes: [
+        "Instala la app con un botón, desde la portada o desde tu perfil.",
+        "Marca las barras que hay en tu gimnasio, igual que los discos, y elígelas en cada ejercicio.",
+        "Cambia de gimnasio desde una lista, ponles nombre o elimina los que ya no uses.",
+        "Cuéntale desde cuándo entrenas, tu fecha de nacimiento y tu género, si quieres: ajustan el ritmo y las sugerencias.",
+        "En una semana de descarga, tu rutina muestra las series de esos días junto a las normales. Al terminar vuelve a como estaba.",
+        "Entrena en línea recta: cada ejercicio pide primero sus aproximaciones y luego las series efectivas.",
+        "Al sincronizar ves si tu cuenta y tu celular tienen lo mismo, y qué hacer si algo no se guardó.",
+        "Di desde cuándo sigues cada rutina. Las primeras tres semanas no cuentan como estancamiento.",
+        "Busca rutinas de la comunidad por nombre y mira qué traen antes de copiarlas.",
+        "Las pantallas aprovechan mejor las tabletas, y un botón para sincronizar cuando quieras.",
+      ],
+    },
+    {
+      date: "2026-12-22",
+      title: "Cuentas, varias rutinas y entrenadores",
+      changes: [
+        "Entra con tu cuenta y sigue en otro dispositivo. Sin cuenta, todo funciona igual en tu navegador.",
+        "Guarda varias rutinas, con una activa, y comparte las que quieras.",
+        "Autoriza a quien te entrena a ver tu avance y ajustar tu rutina. Ves cada cambio y puedes terminar el permiso cuando quieras.",
+        "Crea tus propios ejercicios y anota la clave de técnica de cada uno.",
+        "Tu peso corporal junto a lo esperado para tu fase, con un solo pesaje por semana.",
+        "Récords, resumen al terminar y un aviso diario opcional.",
+      ],
+    },
+    {
+      date: "2026-12-21",
+      title: "Para entrenar de principio a fin",
+      changes: [
+        "Registra cada serie con un toque, también sin señal.",
+        "Sugerencias de peso, aproximaciones y discos por lado, según lo que hay en tu gimnasio.",
+        "Kilos y libras, varios gimnasios y una barra distinta por ejercicio si hace falta.",
+        "Tu progreso y cuatro guías cortas.",
+      ],
+    },
+  ],
+} as const;

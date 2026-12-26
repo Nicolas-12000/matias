@@ -5,7 +5,17 @@
 // después del export: esbuild empaqueta sw/sw.ts y Serwist inyecta la lista de archivos del build.
 import { injectManifest } from "@serwist/build";
 import { build } from "esbuild";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
+
+/** Lo que nadie necesita sin conexión en el gym: sin esto cada instalación baja casi el doble. */
+function onlineOnly(outDir) {
+  const index = readFileSync(join(outDir, "index.html"), "utf8");
+  // Los navegadores con service worker nunca piden los polyfills `noModule`.
+  const polyfills = [...index.matchAll(/<script src="\/([^"]+)"[^>]* noModule/g)].map(([, src]) => src);
+  // De las fuentes, Next marca con `.p.` las latinas; cirílico, griego y vietnamita se piden solo si hacen falta.
+  return [...polyfills, "brand/share.png", "brand/invitation.png", "robots.txt", "llms.txt", "_next/static/media/!(*.p.*).woff2"];
+}
 
 export async function buildServiceWorker(outDir, swSource = "sw/sw.ts") {
   const swDest = join(outDir, "sw.js");
@@ -16,7 +26,7 @@ export async function buildServiceWorker(outDir, swSource = "sw/sw.ts") {
     globDirectory: outDir,
     globPatterns: ["**/*.{html,js,css,woff2,ico,svg,png,webp,avif,json,txt}"],
     // El propio sw.js y los archivos del host no se precargan.
-    globIgnores: ["sw.js", "_headers", "customHttp.yml", "**/__next.*", "404.html"],
+    globIgnores: ["sw.js", "_headers", "customHttp.yml", "**/__next.*", "404.html", ...onlineOnly(outDir)],
   });
   if (result.warnings.length) throw new Error(result.warnings.join("\n"));
   return result;

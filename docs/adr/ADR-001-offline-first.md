@@ -15,6 +15,7 @@ The app is used in a gym, often with poor or no signal. Logging a set must never
 - Offline is not an error: the UI only shows a "pending to sync" counter.
 - The training engine (`packages/engine`) runs on the device. Suggestions, warmups and alerts are computed locally and never wait for the server.
 - Without an account the app runs as a demo, fully local, with sync off.
+- The engine takes everything it needs as input, including the equipment profile of the gym, so a suggestion never needs the network. Session lifecycle that depends on time (auto-close after 2 hours without sets, reopening for 72 hours) is applied by the client when the app opens: no scheduled server job exists for it. If two offline devices each sync an open session, the server closes the older one at its last set; no set is lost.
 
 ## Alternatives considered
 
@@ -25,6 +26,7 @@ The app is used in a gym, often with poor or no signal. Logging a set must never
 
 - The client is the larger part of the work: engine, outbox and sync client.
 - Conflicts are possible and resolved by rule (see Sync protocol below).
+- A device that is never opened again leaves its session open until another device syncs a newer one. Accepted: it costs no scheduled invocation.
 - Local data is sensitive: per-user database, wipe on logout, never cache API responses in the browser (ADR-007).
 
 ## Sync protocol: outbox push, cursor pull, idempotency by category
@@ -35,7 +37,7 @@ Offline-first needs a protocol that never loses or duplicates a set, survives re
 
 ### Decision
 
-**Push** (`POST /v1/sync/push`): up to 100 operations, each with `opId`, `entity`, `action` (`UPSERT` or `DELETE`), `entityId`, `clientUpdatedAt`, `payload`. Twelve entities: `routine`, `routineDay`, `routineExercise`, `personalExercise`, `workoutSession`, `setEntry`, `deloadPeriod`, `pausePeriod`, `bodyWeightEntry`, `weightGoal`, `bodyPhase`, `exerciseSettings`.
+**Push** (`POST /v1/sync/push`): up to 100 operations, each with `opId`, `entity`, `action` (`UPSERT` or `DELETE`), `entityId`, `clientUpdatedAt`, `payload`. The entities that can be synced are the `SyncOperation` list of `contracts/openapi.yaml`.
 - A known `opId` returns its stored result without re-applying (`sync_applied_operations`, key `(owner_id, op_id)`).
 - One rejected operation does not stop the others.
 - The whole batch is one transaction; if a database error aborts it, operations are applied one by one so a single bad row cannot sink the rest.

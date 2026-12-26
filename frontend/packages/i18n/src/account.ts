@@ -1,0 +1,103 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
+// Copyright (c) 2026 Nicolás Alejandro García Pasmiño
+
+/** Comparar el dispositivo con la cuenta y resolver lo que no se guardó (REQ-DATA). */
+export const dataCheck = {
+  title: "Sincronización",
+  compared: "Este dispositivo y tu cuenta",
+  checking: "Comparando con tu cuenta…",
+  same: "Este dispositivo y tu cuenta tienen lo mismo",
+  differs: "Este dispositivo y tu cuenta no tienen lo mismo",
+  unknown: "No pudimos comparar",
+  offline: "Necesitas conexión para esto. Lo que registraste sigue guardado aquí.",
+  pending: "Por enviar: {n}. Se envían solos y pueden explicar una diferencia.",
+  again: "Sincronizar ahora",
+  refetch: "Volver a traer todo",
+  refetchHelp: "Descarga otra vez lo de tu cuenta. No borra nada de este dispositivo.",
+  columns: { kind: "Registro", here: "Aquí", account: "En tu cuenta" },
+  kinds: {
+    workoutSession: "Entrenos", setEntry: "Series", routine: "Rutinas", routineDay: "Días de rutina", routineExercise: "Ejercicios en rutinas",
+    personalExercise: "Ejercicios propios", bodyWeightEntry: "Pesajes", weightGoal: "Peso meta", bodyPhase: "Fases", deloadPeriod: "Semanas de descarga",
+    pausePeriod: "Pausas", gym: "Gimnasios", equipmentProfile: "Equipo", exerciseSettings: "Ajustes de ejercicios", profileSettings: "Ajustes del perfil",
+  },
+  rejected: {
+    title: "No se pudieron guardar",
+    body: "Siguen en este dispositivo, pero no llegaron a tu cuenta.", deleted: "Borrar: {what}", old: "Un registro anterior",
+    reasons: { VALIDATION_FAILED: "Tiene un dato que tu cuenta no acepta.", RESOURCE_NOT_FOUND: "Depende de algo que tu cuenta no tiene.", SYNC_OPERATION_REJECTED: "Choca con otro registro de tu cuenta." },
+    other: "Tu cuenta no lo aceptó.", on: "{date} · Código {id}", retry: "Reintentar", remove: "Quitar de la lista", retryOne: "Reintentar: {what}", removeOne: "Quitar de la lista: {what}",
+  },
+} as const;
+
+/** Iniciar sesión y estado de la sincronización (DESIGN.md §6.4.1). */
+export const account = {
+  title: "Tu cuenta",
+  signIn: "Iniciar sesión",
+  tagline: "Tu progreso va contigo.",
+  benefits: { devices: "Tus entrenos, en el celular y en el computador.", routines: "Una comunidad para ver, copiar y compartir rutinas.", coach: "Tu entrenador ve tu rutina y tu progreso solo si tú lo autorizas." },
+  invite: "Con una cuenta, además:",
+  showPassword: "Mostrar lo escrito", hidePassword: "Ocultar lo escrito",
+  expired: "Tu sesión expiró. Lo que registraste sigue guardado aquí.",
+  forgot: "¿Olvidaste tu contraseña?",
+  byInvitation: "El acceso es por invitación.",
+  backToSignIn: "Volver a iniciar sesión",
+  newCode: "Pedir otro código",
+  recovered: "Listo, tu contraseña cambió. Ya puedes entrar.",
+  keepApart: "Empezar sin ellos",
+  acceptTerms: "Acepto los términos de uso, y soy mayor de edad o tengo permiso de quien me representa",
+  accept: "Autorizo el tratamiento de mis datos, incluidos los sensibles: mi peso y mis entrenos",
+  passwordHint: "Mínimo 8 caracteres, con mayúscula, minúscula, número y símbolo.",
+  dataDetail: "Tus datos están en tu cuenta y en este dispositivo.",
+  fields: { email: "Correo", password: "Contraseña", newPassword: "Contraseña nueva", code: "Código" },
+  steps: {
+    credentials: { title: "Iniciar sesión", body: "Entra con el correo de tu invitación.", submit: "Iniciar sesión" },
+    firstPassword: { title: "Elige tu contraseña", body: "La que te llegó por correo era temporal. Esta solo la sabrás tú.", submit: "Guardar y entrar" },
+    recover: { title: "Recuperar contraseña", body: "Te enviamos un código al correo de tu cuenta.", submit: "Enviar código" },
+    code: { title: "Revisa tu correo", body: "Si {email} tiene cuenta, el código llega en unos minutos.", submit: "Cambiar contraseña" },
+    consent: { title: "Tus datos", body: "Antes de empezar, esto es lo que guardamos.", submit: "Aceptar y entrar" },
+    move: { title: "Ya entrenabas aquí", body: "Este navegador tiene rutinas o entrenos de antes de iniciar sesión.", submit: "Pasarlos a mi cuenta" },
+  },
+  // El resumen; el texto completo está en /privacy (legal.ts).
+  policy: [
+    "Tu correo y tu nombre, para entrar.",
+    "Tus rutinas, series y peso corporal, para calcular tu progreso.",
+    "No es obligatorio: sin cuenta usas la app y todo se queda en tu navegador.",
+    "Puedes descargar o borrar todo cuando quieras.",
+  ],
+  unavailable: { title: "Todavía no hay cuentas", body: "Puedes usar la app completa sin cuenta. Tus datos se quedan en este navegador.", action: "Abrir la app" },
+  sync: {
+    idle: "Todo sincronizado",
+    syncing: "Sincronizando",
+    pendingOne: "1 cambio sin sincronizar",
+    pending: "{n} cambios sin sincronizar",
+    hint: {
+      idle: "Toca para revisar tus datos", pending: "Toca para sincronizar ahora", syncing: "Un momento",
+      waiting: "No se pudo conectar. Toca para reintentar", offline: "Sin conexión. Se envían al volver", error: "Toca para reintentar",
+      auth: "Tu sesión expiró", update: "Toca para actualizar",
+    },
+    action: "Sincronizar datos",
+    brief: { waiting: "Sin conectar. Reintentar", offline: "Sin conexión", error: "Reintentar", auth: "Tu sesión expiró", update: "Actualizar", syncing: "Sincronizando" },
+    auth: "Inicia sesión para sincronizar",
+    update: "Actualiza la app para seguir sincronizando",
+    error: "No pudimos sincronizar. Tus registros siguen guardados aquí.",
+  },
+  signOut: {
+    title: "Cerrar sesión",
+    action: "Cerrar sesión",
+    body: "Tus datos quedan en tu cuenta y se borran de este dispositivo.",
+    pending: "Hay cambios sin sincronizar ({n}). Si cierras sesión ahora, se pierden.",
+    syncFirst: "Sincronizar antes",
+    lose: "Cerrar sesión y perderlos",
+  },
+  errors: {
+    WRONG_CREDENTIALS: "El correo o la contraseña no coinciden.",
+    DISABLED: "Tu cuenta está desactivada. Habla con quien administra la app.",
+    INVITATION_EXPIRED: "Tu contraseña temporal venció. Pide que te reenvíen la invitación.",
+    EMAIL_TAKEN: "Ya existe una cuenta con ese correo.",
+    WEAK_PASSWORD: "Esa contraseña no cumple los requisitos. Prueba con una más larga.",
+    WRONG_CODE: "Ese código no sirve o ya venció. Pide uno nuevo.",
+    SESSION_EXPIRED: "Pasó mucho tiempo. Inicia sesión otra vez.",
+    TOO_MANY: "Demasiados intentos. Espera unos minutos y vuelve a probar.",
+    OFFLINE: "No pudimos conectar. Revisa tu conexión y vuelve a intentarlo.",
+    UNKNOWN: "Algo salió mal de nuestro lado. Vuelve a intentarlo.",
+  },
+} as const;

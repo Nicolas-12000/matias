@@ -16,7 +16,7 @@ export function expectedFrom(entries: Entry[], phase: Phase | undefined, goalKg:
   if (!on(today)) return null;
   // Cuatro semanas hacia adelante: así se ve desde el primer día qué se espera.
   const ahead = [1, 2, 3, 4].map((week) => shiftDate(today, week * 7));
-  const dates = [...new Set([...entries.map((e) => e.localDate), today, ...ahead])].filter((d) => d >= phase.startedOn && d >= from).sort();
+  const dates = [...new Set([...entries.map((e) => e.localDate), today, ...ahead])].filter((d) => d >= phase.startedOn && d >= from).sort((a, b) => a.localeCompare(b));
   return dates.flatMap((date): Point[] => {
     const value = on(date);
     return !value || value.since > date ? [] : [{ date, value: value.kg }];

@@ -59,6 +59,8 @@ class DsqlSchemaTest {
         FROM routines_exercises e
       """;
 
+  private static final Pattern MODULE = Pattern.compile("db/migration/([a-z]+)/postgres/");
+
   private static final List<Pattern> DSQL_REJECTS =
       Stream.of(
               "INDEX .*\\b(ASC|DESC)\\b",
@@ -167,7 +169,7 @@ class DsqlSchemaTest {
                 .getResources("classpath*:db/migration/*/postgres/*.sql"))
         .map(r -> {
           String path = r.toString();
-          String module = path.replaceAll(".*db/migration/([a-z]+)/postgres/.*", "$1");
+          String module = MODULE.matcher(path).results().findFirst().orElseThrow().group(1);
           return "classpath:db/migration/" + module + "/postgres";
         })
         .distinct()

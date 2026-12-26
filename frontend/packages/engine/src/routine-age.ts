@@ -8,7 +8,7 @@ import { ADAPTATION_WEEKS, ROUTINE_REVIEW_WEEKS } from "./thresholds";
 export function routineStart(month: string | null, firstWorkout: string | null, today: string): string {
   // Del mes solo es seguro su último día: contar desde el primero daría semanas que quizá no pasaron.
   const lastDay = month && new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).toISOString().slice(0, 10);
-  return [today, lastDay, firstWorkout].filter((d): d is string => Boolean(d)).sort()[0]!;
+  return [today, lastDay, firstWorkout].filter((d): d is string => Boolean(d)).sort((a, b) => a.localeCompare(b))[0]!;
 }
 
 /** Primer día cuyas sesiones cuentan para un estancamiento (REQ-ROUTINE-12). */

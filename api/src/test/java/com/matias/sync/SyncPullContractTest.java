@@ -25,7 +25,7 @@ import org.yaml.snakeyaml.Yaml;
 class SyncPullContractTest {
 
   private static final Pattern BRANCH =
-      Pattern.compile("'(\\w+)' AS entity.*?jsonb_build_object\\((.*?)\\) AS data", Pattern.DOTALL);
+      Pattern.compile("'(\\w+)' AS entity[^(]*\\((.*?)\\) AS data", Pattern.DOTALL);
 
   private static final Pattern KEY = Pattern.compile("'(\\w+)',");
 

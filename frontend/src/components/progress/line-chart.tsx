@@ -87,7 +87,7 @@ export function LineChart({ points, dots = [], goal = null, projection = null, e
   const y = (value: number) => TOP + (1 - (value - low) / (high - low)) * (height - TOP - BOTTOM);
 
   // Se recorre todo lo dibujado, también lo esperado que aún no ha pasado.
-  const dates = [...new Set([...points, ...expected].map((p) => p.date))].sort();
+  const dates = [...new Set([...points, ...expected].map((p) => p.date))].sort((a, b) => a.localeCompare(b));
   const latest = dates.indexOf(points.at(-1)!.date);
   const at = Math.min(active ?? latest, dates.length - 1);
   const date = dates[at]!;
@@ -170,7 +170,7 @@ export function LineChart({ points, dots = [], goal = null, projection = null, e
 function DataTable({ points, expected, unit, name, height }: { points: Point[]; expected: Point[]; unit: string; name: string; height: number }) {
   const actual = new Map(points.map((p) => [p.date, p.value]));
   const hoped = new Map(expected.map((p) => [p.date, p.value]));
-  const dates = [...new Set([...actual.keys(), ...hoped.keys()])].sort().reverse();
+  const dates = [...new Set([...actual.keys(), ...hoped.keys()])].sort((a, b) => a.localeCompare(b)).reverse();
   const cell = (value: number | undefined) => (value === undefined ? "–" : formatNumber(value));
   return (
     <div tabIndex={0} role="region" aria-label={name} className="scroll-pane" style={{ height }}>

@@ -24,6 +24,18 @@ sql() { psql -X -q -A -t -v ON_ERROR_STOP=1 "$@"; }
 sql -c "CREATE TABLE IF NOT EXISTS schema_migrations (version text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())"
 applied=" $(sql -c "SELECT version FROM schema_migrations" | tr '\n' ' ') "
 
+# Los índices se crean en segundo plano. Se esperan tras cada archivo: el siguiente puede insertar filas,
+# y ON CONFLICT no admite un índice único a medio crear.
+wait_for_indexes() {
+  local pending i
+  for ((i = 0; i < 60; i++)); do
+    pending="$(sql -c "SELECT count(*) FROM sys.jobs WHERE status IN ('submitted', 'processing')")"
+    [ "$pending" = 0 ] && return
+    sleep 5
+  done
+  die "$pending indexes are still being built"
+}
+
 cd "$(dirname "$0")/../../api/src/main/resources/db/migration"
 for file in $(ls */dsql/V*.sql | awk -F/ '{print $3 " " $0}' | sort -V | cut -d' ' -f2); do
   version="$(basename "$file" .sql)"
@@ -35,21 +47,17 @@ for file in $(ls */dsql/V*.sql | awk -F/ '{print $3 " " $0}' | sort -V | cut -d'
     [ "$try" = 3 ] && die "$version failed"
     sleep 10
   done
+  wait_for_indexes
   sql -c "INSERT INTO schema_migrations (version) VALUES ('$version')"
 done
 
-# Los índices se crean en segundo plano: la API no se publica con uno a medias.
-for ((i = 0; i < 60; i++)); do
-  pending="$(sql -c "SELECT count(*) FROM sys.jobs WHERE status IN ('submitted', 'processing')")"
-  [ "$pending" = 0 ] && break
-  sleep 5
-done
-[ "$pending" = 0 ] || die "$pending indexes are still being built"
+# Una corrida anterior pudo dejar alguno en camino; la API no se publica con uno a medias.
+wait_for_indexes
 broken="$(sql -c "SELECT indexrelid::regclass FROM pg_index WHERE NOT indisvalid")"
 [ -z "$broken" ] || die "these indexes failed, drop them and run again: $broken"
 
 [ -n "$(sql -c "SELECT 1 FROM pg_roles WHERE rolname = 'matias_app'")" ] || sql -c "CREATE ROLE matias_app WITH LOGIN"
-sql -c "GRANT USAGE ON SCHEMA public TO matias_app"
+# USAGE sobre public ya la tiene todo rol, y DSQL no deja concederla.
 sql -c "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO matias_app"
 sql -c "REVOKE ALL ON schema_migrations FROM matias_app"
 for arn in "$@"; do sql -c "AWS IAM GRANT matias_app TO '$arn'"; done

@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.jayway.jsonpath.JsonPath;
 import com.matias.TestcontainersConfiguration;
 import com.matias.identity.infrastructure.LocalIdentityProviderAdmin;
 import java.util.UUID;
@@ -65,7 +66,7 @@ class AdminUsersApiTest {
             .andReturn()
             .getResponse()
             .getContentAsString();
-    return body.replaceAll(".*\"id\":\"([^\"]+)\".*", "$1");
+    return JsonPath.read(body, "$.id");
   }
 
   @Test

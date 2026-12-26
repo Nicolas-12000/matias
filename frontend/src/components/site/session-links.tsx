@@ -55,6 +55,17 @@ export function StartLink({ className = "" }: { className?: string }) {
   return <Link href={href} className={`${primary} ${className}`}>{text}</Link>;
 }
 
+/** A quien ya entró no se le dice que hace falta una cuenta. */
+export function ReservedText() {
+  const signedIn = useSignedIn();
+  return (
+    <>
+      <h1 className="text-display">{signedIn ? t.reserved.backTitle : t.reserved.title}</h1>
+      <p className="text-text-muted">{signedIn ? t.reserved.backBody : t.reserved.body}</p>
+    </>
+  );
+}
+
 export function InviteNote({ className }: { className: string }) {
   return useSignedIn() ? null : <p className={className}>{t.invite}</p>;
 }

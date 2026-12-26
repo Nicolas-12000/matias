@@ -81,7 +81,7 @@ export async function loadConsistency(db: MatiasDatabase, today: string): Promis
       return { date, kind, sets: done?.sets ?? 0, title: done?.title ?? null };
     }));
 
-  const dates = sessions.map((s) => s.localDate).sort();
+  const dates = sessions.map((s) => s.localDate).sort((a, b) => a.localeCompare(b));
   const datesByWeek = new Map<string, string[]>();
   for (const date of dates) {
     const week = datesByWeek.get(weekStart(date));
@@ -218,7 +218,7 @@ export function generalTrend(rows: Array<Pick<OverviewRow, "points">>): Point[] 
   const day = (date: string) => date;
   const [slot, step] = repeats(weekStart) ? [weekStart, 7] as const : [day, 1] as const;
   if (!repeats(slot)) return [];
-  const dates = rows.flatMap((r) => r.points.map((p) => p.date)).sort();
+  const dates = rows.flatMap((r) => r.points.map((p) => p.date)).sort((a, b) => a.localeCompare(b));
   const slots: string[] = [];
   for (let at = slot(dates[0]!); at <= dates.at(-1)!; at = shiftDate(at, step)) slots.push(at);
   const index = new Map(slots.map((s, i) => [s, i]));
@@ -235,7 +235,7 @@ export function generalTrend(rows: Array<Pick<OverviewRow, "points">>): Point[] 
 export function setsSoFar(rows: Array<{ days: Point[] }>, today: string): Point[] {
   const byDay = new Map<string, number>();
   for (const { date, value } of rows.flatMap((r) => r.days)) byDay.set(date, (byDay.get(date) ?? 0) + value);
-  const before = shiftDate([...byDay.keys()].sort()[0] ?? today, -1);
+  const before = shiftDate([...byDay.keys()].sort((a, b) => a.localeCompare(b))[0] ?? today, -1);
   const weekAgo = shiftDate(today, -7);
   const points: Point[] = [];
   let value = 0;

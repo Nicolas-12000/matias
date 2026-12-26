@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.charset.StandardCharsets;
 import java.sql.Driver;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 class DsqlConnectorTest {
@@ -18,7 +19,13 @@ class DsqlConnectorTest {
     try (var in = getClass().getResourceAsStream("/application-lambda.yaml")) {
       config = new String(in.readAllBytes(), StandardCharsets.UTF_8);
     }
-    String name = config.replaceAll("(?s).*driver-class-name: (\\S+).*", "$1");
+    String name =
+        Pattern.compile("driver-class-name: (\\S+)")
+            .matcher(config)
+            .results()
+            .findFirst()
+            .orElseThrow()
+            .group(1);
     Driver driver = (Driver) Class.forName(name).getDeclaredConstructor().newInstance();
     assertThat(driver.acceptsURL("jdbc:aws-dsql:postgresql://abc.dsql.us-east-1.on.aws/postgres"))
         .isTrue();

@@ -143,8 +143,8 @@ export function strengthChangeSince(
   if (config.loadDirection === "ASSISTED") return null;
   const inWindow = history.filter((s) => !s.excluded && s.localDate >= since);
   if (inWindow.length < 2) return null;
-  const newest = inWindow.reduce((a, b) => (b.localDate > a.localDate ? b : a));
-  const oldest = inWindow.reduce((a, b) => (b.localDate < a.localDate ? b : a));
+  const newest = inWindow.reduce((a, b) => (b.localDate > a.localDate ? b : a), inWindow[0]!);
+  const oldest = inWindow.reduce((a, b) => (b.localDate < a.localDate ? b : a), inWindow[0]!);
   const base = bestOneRepMax(oldest);
   return base === 0 ? null : round(percentChange(base, bestOneRepMax(newest)), 1);
 }

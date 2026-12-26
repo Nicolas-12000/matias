@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.jayway.jsonpath.JsonPath;
 import com.matias.TestcontainersConfiguration;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -151,7 +152,7 @@ class NotificationsApiTest {
             .andReturn()
             .getResponse()
             .getContentAsString();
-    String id = body.replaceAll(".*\"id\":\"([^\"]+)\".*", "$1");
+    String id = JsonPath.read(body, "$.id");
     mvc.perform(
             delete("/v1/notifications/subscriptions/{id}", id)
                 .with(user("thief-" + UUID.randomUUID())))

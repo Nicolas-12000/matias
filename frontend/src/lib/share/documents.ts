@@ -62,7 +62,7 @@ export async function reportPdf(db: MatiasDatabase, { today, range, parts, autho
   const [consistency, totals, rows, body, routine, sheets] = await Promise.all([
     loadConsistency(db, today), loadTotals(db, input), loadOverview(db, input), loadBody(db, input), parts.has("routine") ? loadRoutine(db) : null, Sheets.open(),
   ]);
-  const dates = [...rows.flatMap((row) => row.days.map((d) => d.date)), ...(parts.has("body") ? body.average.map((p) => p.date) : [])].sort();
+  const dates = [...rows.flatMap((row) => row.days.map((d) => d.date)), ...(parts.has("body") ? body.average.map((p) => p.date) : [])].sort((a, b) => a.localeCompare(b));
   sheets.cover(r.heading, [...(author ? [author] : []), interpolate(r.period, { from: formatDate(dates[0] ?? today, "full"), to: formatDate(today, "full") })]);
   const weeks = consistency && metWeeks(consistency.past, input);
   sheets.tiles([

@@ -7,14 +7,13 @@ import { es } from "@matias/i18n";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 // Se escucha desde cualquier pantalla: el navegador ofrece instalar una sola vez.
-import { useSamsungManifest } from "@/lib/install";
+import "@/lib/install";
 
 const t = es.app.update;
 
 /** Deja la app lista para abrir sin señal. Una versión nueva nunca recarga sola: podría cortar un entreno. */
 export function ServiceWorker() {
   const [waiting, setWaiting] = useState<globalThis.ServiceWorker | null>(null);
-  useSamsungManifest();
   useEffect(() => {
     if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
     navigator.serviceWorker.register("/sw.js").then((registration) => {

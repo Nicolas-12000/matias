@@ -26,12 +26,12 @@ import software.amazon.awssdk.services.sns.SnsClient;
  */
 public class JobsLambda implements RequestHandler<Map<String, Object>, Void> {
 
-  static final String GUARDIAN = "guardian";
+  static final String GUARDIAN_JOB_NAME = "guardian";
 
   private static final Logger log = LoggerFactory.getLogger(JobsLambda.class);
 
   private final FreeTierGuardian.Switch api;
-  private final Runnable guardian;
+  private final Runnable checkFreeTier;
   private final Supplier<List<ScheduledJob>> jobs;
 
   public JobsLambda() {
@@ -46,7 +46,7 @@ public class JobsLambda implements RequestHandler<Map<String, Object>, Void> {
             lambda,
             env("MATIAS_API_FUNCTION_ARN"),
             Integer.parseInt(env("MATIAS_API_CONCURRENCY")));
-    this.guardian =
+    this.checkFreeTier =
         () -> {
           Instant now = Instant.now();
           new FreeTierGuardian(
@@ -67,9 +67,10 @@ public class JobsLambda implements RequestHandler<Map<String, Object>, Void> {
     this.jobs = SpringJobs::all;
   }
 
-  JobsLambda(FreeTierGuardian.Switch api, Runnable guardian, Supplier<List<ScheduledJob>> jobs) {
+  JobsLambda(
+      FreeTierGuardian.Switch api, Runnable checkFreeTier, Supplier<List<ScheduledJob>> jobs) {
     this.api = api;
-    this.guardian = guardian;
+    this.checkFreeTier = checkFreeTier;
     this.jobs = jobs;
   }
 
@@ -91,8 +92,8 @@ public class JobsLambda implements RequestHandler<Map<String, Object>, Void> {
   /** Uno que falla no frena a los demás, y no se reintenta: repetiría los avisos ya enviados. */
   private void run(String name) {
     try {
-      if (GUARDIAN.equals(name)) {
-        guardian.run();
+      if (GUARDIAN_JOB_NAME.equals(name)) {
+        checkFreeTier.run();
         return;
       }
       var matching = jobs.get().stream().filter(job -> job.name().equals(name)).toList();

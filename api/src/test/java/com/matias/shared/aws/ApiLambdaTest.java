@@ -27,6 +27,9 @@ import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import java.util.zip.GZIPInputStream;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -212,6 +215,37 @@ class ApiLambdaTest {
     assertThat(body(push).at("/results/0/status").asString()).isEqualTo("APPLIED");
     JsonNode pull = call("GET", "/v1/sync/pull", "", headers, null);
     assertThat(pull.get("statusCode").asInt()).isEqualTo(200);
+  }
+
+  @Test
+  void bigAnswersTravelCompressedAndSmallOnesDoNot() throws Exception {
+    Map<String, String> headers = new LinkedHashMap<>();
+    headers.put("authorization", token());
+    headers.put("content-type", "application/json");
+    call("PUT", "/v1/me/consent", "", headers, "{\"version\":\"2026-12\"}");
+    String ops =
+        IntStream.rangeClosed(1, 28)
+            .mapToObj(day ->
+                "{\"opId\":\"%s\",\"entity\":\"bodyWeightEntry\",\"action\":\"UPSERT\",\"entityId\":\"%s\",\"clientUpdatedAt\":\"2026-12-01T10:00:00Z\",\"payload\":{\"localDate\":\"2026-11-%02d\",\"weightKg\":80}}"
+                    .formatted(UUID.randomUUID(), UUID.randomUUID(), day))
+            .collect(Collectors.joining(","));
+    call("POST", "/v1/sync/push", "", headers, "{\"operations\":[" + ops + "]}");
+
+    JsonNode plain = call("GET", "/v1/sync/pull", "", headers, null);
+    headers.put("accept-encoding", "gzip, deflate, br");
+    JsonNode packed = call("GET", "/v1/sync/pull", "", headers, null);
+    assertThat(packed.toString()).containsIgnoringCase("\"content-encoding\"");
+    assertThat(packed.get("isBase64Encoded").asBoolean()).isTrue();
+    byte[] bytes = Base64.getDecoder().decode(packed.get("body").asString());
+    String unpacked =
+        new String(
+            new GZIPInputStream(new ByteArrayInputStream(bytes)).readAllBytes(),
+            StandardCharsets.UTF_8);
+    assertThat(unpacked).isEqualTo(plain.get("body").asString());
+    assertThat(bytes.length).isLessThan(unpacked.length() / 3);
+
+    JsonNode health = call("GET", "/v1/health", "", headers, null);
+    assertThat(health.toString()).doesNotContainIgnoringCase("content-encoding");
   }
 
   @Test

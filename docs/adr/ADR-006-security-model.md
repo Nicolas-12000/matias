@@ -39,12 +39,12 @@ Health-related personal data (body weight, history) under Colombian Law 1581 of 
 
 ## Alternatives considered
 
-- Per-user token bucket with route weights: rejected by the owner as hostile to normal use; the burst block plus reserved concurrency already protect the free tier.
+- Per-user token bucket with route weights: rejected by the owner as hostile to normal use; the burst block plus the concurrency limit already protect the free tier.
 - WAF and CloudFront from day one: ADR-002 explains when to add them.
 
 ## Consequences
 
-- A shared exact counter across instances would cost database writes; blocks are shared, counters are per instance. The real ceiling is reserved concurrency.
+- A shared exact counter across instances would cost database writes; blocks are shared, counters are per instance. The real ceiling is the concurrency limit (ADR-015).
 
 ## Password change and recovery are delegated to the identity provider
 

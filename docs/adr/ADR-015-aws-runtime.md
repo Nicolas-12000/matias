@@ -22,7 +22,7 @@ ADR-002, 003 and 004 chose Lambda, Aurora DSQL and the $0 safety nets, but not t
 The ZIP is 47.9 MB and a direct upload allows 50 MB (S3 would cost money). To fit, the Spring Modulith starter and its runtime were removed, leaving `spring-modulith-api`, and the one SSM call is signed by hand (`SsmSecret`) without the SSM client.
 
 **Two functions, one JAR**
-- `matias-api`: Function URL, arm64, SnapStart, 10 s, reserved concurrency 5. It checks the token itself; without a valid one a request never reaches a use case.
+- `matias-api`: Function URL, arm64, SnapStart, 10 s. Its concurrency can be reserved with the Terraform variable `api_concurrency`, off by default. It checks the token itself; without a valid one a request never reaches a use case.
 - `matias-jobs`: no public address. EventBridge Scheduler has two schedules: an hourly one for the guardian and the daily reminder, and a daily one for the cleanup. SNS starts the shutdown.
 
 **Secrets.** The VAPID private key is written by hand once to SSM at `/matias/vapid-private-key`, so Terraform never sees it. Only `matias-jobs` reads it.
@@ -44,6 +44,8 @@ The ZIP is 47.9 MB and a direct upload allows 50 MB (S3 would cost money). To fi
 ## Consequences
 
 - An attack can turn the API off, but not run up a bill: that is the accepted trade.
-- A new AWS account may start with a concurrency quota too low to reserve 5; the increase is requested before the first deploy.
+- A new AWS account may start with a limit of 10 executions, and AWS requires 100 unreserved, so nothing can be reserved until the increase is approved. Until then the ceiling is the account limit, and `matias-api` shares it with `matias-jobs`. If an attack takes all 10, the shutdown is not lost: SNS invokes asynchronously and Lambda retries a throttled event for up to 6 hours, but it can arrive late.
+- `api_concurrency` is applied by its own Terraform step, not by the function resource, because a deploy must never turn on an API that is off. When the guardian turns the API on, it restores that value, or removes the limit if there is none.
+- AWS documents 0 as the way to stop a function, but not what happens in an account limited to 10. It is confirmed with a drill right after the first deploy.
 - The adapter is compiled against Spring Boot 4.0 and the API uses 4.2: the first task is a test that sends a real Function URL event through it.
 - Cold start, partial indexes, `ON CONFLICT` and `statement_timeout` on DSQL are only confirmed on a real cluster.

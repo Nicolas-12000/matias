@@ -14,9 +14,10 @@ final class LambdaApiSwitch implements FreeTierGuardian.Switch {
 
   private final LambdaClient lambda;
   private final String functionArn;
-  private final int concurrency;
+  // Null: sin reserva, la API usa lo que haya libre en la cuenta.
+  private final Integer concurrency;
 
-  LambdaApiSwitch(LambdaClient lambda, String functionArn, int concurrency) {
+  LambdaApiSwitch(LambdaClient lambda, String functionArn, Integer concurrency) {
     this.lambda = lambda;
     this.functionArn = functionArn;
     this.concurrency = concurrency;
@@ -40,7 +41,11 @@ final class LambdaApiSwitch implements FreeTierGuardian.Switch {
 
   @Override
   public void on() {
-    reserve(concurrency);
+    if (concurrency == null) {
+      lambda.deleteFunctionConcurrency(r -> r.functionName(functionArn));
+    } else {
+      reserve(concurrency);
+    }
     lambda.untagResource(r -> r.resource(functionArn).tagKeys(FreeTierGuardian.OFF_BY));
   }
 

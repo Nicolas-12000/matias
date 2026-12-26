@@ -3,7 +3,9 @@
 
 import { newId, openDatabase, writeEntity, type MatiasDatabase } from "@matias/local-db";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { activateRoutine, addExercise, copyDay, createRoutine, duplicateRoutine, listRoutines, loadRoutine, matchesSearch, movePlan, removeRoutine, savePlans, updateDay, updateRoutine } from "./routine-data";
+import { activateRoutine, addExercise, copyDay, createFromStarter, createRoutine, duplicateRoutine, listRoutines, loadRoutine, matchesSearch, movePlan, removeRoutine, savePlans, updateDay, updateRoutine } from "./routine-data";
+import catalog from "@/data/catalog.json";
+import starters from "@/data/starter-routines.json";
 import { deleteExercise, exerciseUse, findExercises, saveExercise, type ExerciseInput } from "./exercise-data";
 
 let db: MatiasDatabase;
@@ -30,6 +32,18 @@ describe("routine", () => {
     const routine = await loadRoutine(db);
     expect(await db.table("routine").count()).toBe(1);
     expect(routine!.days.map((d) => d.kind)).toEqual(["WORKOUT", ...Array(6).fill("REST")]);
+  });
+
+  it("a ready-made routine comes whole and in use, once even with a double tap (REQ-ROUTINE-16)", async () => {
+    await db.table("exercise").bulkPut(catalog);
+    for (const starter of starters) {
+      await db.table("routine").clear();
+      await Promise.all([createFromStarter(db, starter), createFromStarter(db, starter)]);
+      const routine = (await loadRoutine(db))!;
+      expect(await db.table("routine").count()).toBe(1);
+      expect(routine.days.map((d) => [d.title, d.kind, d.items.length])).toEqual(starter.days.map((d) => [d.title, d.title ? "WORKOUT" : "REST", d.exercises.length]));
+      expect(routine.days[0]!.items[0]!.plan).toMatchObject({ warmupEnabled: true, warmupSets: null, setScheme: "STRAIGHT", position: 0 });
+    }
   });
 
   it("adding the same exercise twice keeps one", async () => {

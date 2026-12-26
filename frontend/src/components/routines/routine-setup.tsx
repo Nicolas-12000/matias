@@ -13,7 +13,8 @@ import { Matias } from "@/components/ui/matias";
 import { panelClass } from "@/components/ui/panel";
 import { MAX_KG, MIN_KG } from "@/components/progress/weight-sheet";
 import { getDb, write } from "@/lib/db";
-import { createRoutine } from "@/lib/routine-data";
+import starters from "@/data/starter-routines.json";
+import { createFromStarter, createRoutine, type Starter } from "@/lib/routine-data";
 import { useSyncState } from "@/lib/sync-state";
 import { useBusy } from "@/lib/use-busy";
 import { localDate } from "@/lib/workout-text";
@@ -44,13 +45,14 @@ export function RoutineSetup({ onDone }: { onDone?: () => void } = {}) {
     if (!next.delete(day)) next.add(day);
     choose(next);
   };
-  const create = () => {
-    if (days.size === 0) { setMissing(true); return; }
+  const create = (starter?: Starter) => {
+    if (!starter && days.size === 0) { setMissing(true); return; }
     const kg = parseNumber(weight);
     if (weight.trim() && (kg === null || kg < MIN_KG || kg > MAX_KG)) { setBadWeight(true); return; }
     void run(async () => {
       if (kg !== null) await write("bodyWeightEntry", newId(), { localDate: localDate(), weightKg: Math.round(kg * 10) / 10 });
-      const created = await createRoutine(await getDb(), name.trim() || t.setup.defaultName, days, { another });
+      const db = await getDb();
+      const created = await (starter ? createFromStarter(db, starter, { another }) : createRoutine(db, name.trim() || t.setup.defaultName, days, { another }));
       if (another && !created) setOpenWorkout(true);
       else onDone?.();
     });
@@ -65,6 +67,16 @@ export function RoutineSetup({ onDone }: { onDone?: () => void } = {}) {
         <h1 className="text-title-1 expanded:text-display">{t.setup.title}</h1>
         {!another && <p className="max-w-[48ch] text-text-muted">{es.today.noRoutine.body}</p>}
         {!another && account && <Link href="/app/routines/community" className="inline-flex min-h-touch items-center self-start text-label text-accent underline underline-offset-4">{t.setup.community}</Link>}
+        <div role="group" aria-labelledby={`${id}-starters`} className="mt-12 flex flex-col gap-12">
+          <p id={`${id}-starters`} className="max-w-[48ch] text-text-muted">{t.setup.starters}</p>
+          <div className="flex flex-wrap gap-8">
+            {starters.map((starter) => (
+              <Button key={starter.name} variant="secondary" busy={busy} onClick={() => create(starter)}>
+                {starter.name}<span className="font-normal text-text-muted">{interpolate(t.setup.starterDays, { n: starter.days.filter((d) => d.title).length })}</span>
+              </Button>
+            ))}
+          </div>
+        </div>
       </header>
 
       <fieldset className={`${panelClass} flex min-w-0 flex-col gap-16 expanded:row-span-2`} aria-describedby={missing ? `${id}-error` : undefined}>

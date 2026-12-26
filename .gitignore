@@ -36,6 +36,9 @@ nbproject/private/
 /docs/future-requirements.md
 /docs/frontend-plan.md
 
+# Personal routines and their loader
+/private/
+
 # Salida del IDE (Spring Boot Tools escribe aquí al analizar Modulith); Maven usa api/target
 /build/
 

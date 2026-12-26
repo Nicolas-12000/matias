@@ -34,7 +34,7 @@ export const changelog = {
         "Cambia de gimnasio desde una lista, ponles nombre o elimina los que ya no uses.",
         "Cuéntale desde cuándo entrenas, tu fecha de nacimiento y tu género, si quieres: ajustan el ritmo y las sugerencias.",
         "En una semana de descarga, tu rutina muestra las series de esos días junto a las normales. Al terminar vuelve a como estaba.",
-        "Entrena en línea recta: cada ejercicio pide primero sus aproximaciones y luego las series efectivas. Se editan ahí mismo, sin salir del entreno.",
+        "Entrena en línea recta: cada ejercicio pide primero sus aproximaciones y luego las series efectivas.",
         "Al sincronizar ves si tu cuenta y tu celular tienen lo mismo, y qué hacer si algo no se guardó.",
         "Di desde cuándo sigues cada rutina. Las primeras tres semanas no cuentan como estancamiento.",
         "Busca rutinas de la comunidad por nombre y mira qué traen antes de copiarlas.",

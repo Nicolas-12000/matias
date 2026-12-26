@@ -4,7 +4,6 @@
 "use client";
 
 import { CaretDown } from "@phosphor-icons/react/dist/ssr/CaretDown";
-import { PencilSimple } from "@phosphor-icons/react/dist/ssr/PencilSimple";
 import { Question } from "@phosphor-icons/react/dist/ssr/Question";
 import { plateBreakdown, type WeightUnit } from "@matias/engine";
 import { alertMessage, es, formatNumber, interpolate, parseNumber } from "@matias/i18n";
@@ -27,8 +26,6 @@ export type CardActions = {
   edit: (row: WorkoutRow) => void;
   skipWarmups: (skip: boolean) => void;
   chooseWork: () => void;
-  /** Editar el ejercicio en la rutina. Sin él no hay botón. */
-  editPlan?: () => void;
   acceptOffer: () => void;
   setUnit: (unit: WeightUnit) => void;
   setIncrement: (increment: number) => void;
@@ -59,10 +56,7 @@ export function ExerciseCard({ exercise, busy, actions }: { exercise: WorkoutExe
   return (
     <article className="flex flex-col gap-16" aria-label={exercise.name}>
       <header className="flex flex-col gap-8">
-        <div className="flex items-start justify-between gap-12">
-          <h2 className="text-title-1">{exercise.name}</h2>
-          {actions.editPlan && <Button variant="ghost" className="-mr-12 shrink-0 px-12!" aria-label={interpolate(t.editPlan.label, { name: exercise.name })} onClick={actions.editPlan}><PencilSimple size={16} aria-hidden />{t.editPlan.action}</Button>}
-        </div>
+        <h2 className="text-title-1">{exercise.name}</h2>
         <div className="flex min-h-touch flex-wrap items-center gap-x-12 gap-y-4">
           <span className="text-text-muted">{planText(config)}</span>
           {reason && (

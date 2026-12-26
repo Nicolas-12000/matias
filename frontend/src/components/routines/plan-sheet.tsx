@@ -21,15 +21,15 @@ function warmupsToday({ warmups, asksWorkWeight, unit }: WorkoutExercise): strin
   return interpolate(t.preview, { steps: warmups.map((w) => `${formatNumber(w.weight ?? 0)} ${es.app.units[unit]} × ${w.goal}`).join(", ") });
 }
 
-/** Cada cambio se guarda solo. `removable` es falso en «Hoy»: ahí se ajusta, no se desarma el día. */
-export function PlanSheet({ item: { plan, exercise }, removable = true, onClose }: { item: PlannedExercise; removable?: boolean; onClose: () => void }) {
+/** Cada cambio se guarda solo. */
+export function PlanSheet({ item: { plan, exercise }, onClose }: { item: PlannedExercise; onClose: () => void }) {
   const getDb = useGetDb();
   const preview = useLive((db) => previewExercise(db, localDate(), plan), [plan.id]);
   return (
     <Sheet title={exercise.name} onClose={onClose}>
       {preview?.target.reason === "DELOAD" && <p className="text-label font-normal text-text-muted">{t.deload}</p>}
       <PlanFields plan={plan} measure={exercise.measure} warmupsToday={preview ? warmupsToday(preview) : undefined} onChange={(changes) => void getDb().then((db) => updatePlan(db, plan, changes))} />
-      {removable && <Button variant="danger" className="-mx-16 self-start" onClick={() => { onClose(); void getDb().then((db) => removePlan(db, plan.id)); }}>{es.routines.remove}</Button>}
+      <Button variant="danger" className="-mx-16 self-start" onClick={() => { onClose(); void getDb().then((db) => removePlan(db, plan.id)); }}>{es.routines.remove}</Button>
     </Sheet>
   );
 }

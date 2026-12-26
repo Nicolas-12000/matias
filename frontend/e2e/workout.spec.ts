@@ -156,19 +156,42 @@ test("each exercise asks for its warm-ups first and then for its working sets", 
   expect(await count(page, "setEntry")).toBe(3 + total);
 });
 
-test("the exercise and its warm-ups are edited without leaving the workout", async ({ page }) => {
+test("the warm-ups are edited in the routine, not in the middle of the workout (REQ-WARM-3)", async ({ page }) => {
   await seedLastWeek(page, [[60, 12], [60, 12], [60, 12]]);
   await page.reload();
   const warmups = page.getByRole("button", { name: /^Guardar aproximación \d$/ });
-  await expect(warmups).not.toHaveCount(1);
-  await page.getByRole("button", { name: "Editar Press de banca con barra" }).click();
+  await expect(warmups.nth(1)).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Editar/ })).toHaveCount(0);
+  await page.goto("/app/routines");
+  const today = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"][new Date().getDay()]!;
+  await page.getByRole("navigation").getByRole("button", { name: new RegExp(`^${today}`) }).click();
+  await page.getByRole("button", { name: /Press de banca con barra/ }).first().click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("group", { name: "Series de aproximación" }).getByText("1", { exact: true }).click();
   await expect(dialog.getByText(/^Te salen: [^,]+ kg × 4$/)).toBeVisible();
   await expect(dialog).toHaveCSS("opacity", "1");
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await page.keyboard.press("Escape");
+  await page.goto("/app");
   await expect(warmups).toHaveCount(1);
+});
+
+test("«Hoy» follows the calendar, and a day chosen by hand lasts until the app is opened again (REQ-SESSION-7)", async ({ page }) => {
+  // Domingo descansa; de lunes a martes se entrena.
+  await page.clock.install({ time: new Date("2026-12-21T20:00:00-05:00") });
+  await page.reload();
+  const day = (name: string) => page.getByRole("heading", { level: 1, name: new RegExp(`^${name}`) });
+  await expect(day("Lunes")).toBeVisible();
+  // La app queda abierta toda la noche, sin recargar.
+  await page.clock.fastForward("10:00:00");
+  await expect(day("Martes")).toBeVisible();
+  await page.getByRole("button", { name: /^Jueves, entreno/ }).click();
+  await expect(day("Jueves")).toBeVisible();
+  const nav = page.getByRole("navigation").first();
+  await nav.getByRole("link", { name: "Rutinas" }).click();
+  await nav.getByRole("link", { name: "Hoy" }).click();
+  await expect(day("Jueves")).toBeVisible();
+  await page.reload();
+  await expect(day("Martes")).toBeVisible();
 });
 
 test("saving a set counts the rest, which can be skipped and never blocks (REQ-REST)", async ({ page }) => {

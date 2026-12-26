@@ -74,7 +74,7 @@ export const today = {
     title: "Descanso", plan: "Descansa {time}", over: "Descanso cumplido", next: "Cuando quieras, sigue.", skip: "Saltar", label: "Saltar el descanso",
     seconds: "{s} s", minutes: "{m} min", both: "{m}:{s} min", clock: "{m}:{s}",
   },
-  editPlan: { action: "Editar", label: "Editar {name}", preview: "Te salen: {steps}", none: "Así no lleva aproximaciones.", needsWeight: "Cuando elijas tu peso de trabajo, las calculamos.", deload: "Estás en semana de descarga: estos son tus valores de siempre y vuelven al terminar." },
+  editPlan: { preview: "Te salen: {steps}", none: "Así no lleva aproximaciones.", needsWeight: "Cuando elijas tu peso de trabajo, las calculamos.", deload: "Estás en semana de descarga: estos son tus valores de siempre y vuelven al terminar." },
   elsewhere: "En {gym}: {weight}",
   defaultGym: "Mi gimnasio",
   adjusted: "Ajustado",

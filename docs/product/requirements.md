@@ -105,6 +105,7 @@ Story: US-15. Architecture decision: [ADR-001](../adr/ADR-001-offline-first.md) 
 - REQ-SESSION-4: `AUTO_CLOSED` and `INCOMPLETE` sessions can be reopened for 72 hours from the last set while no other session started; the session keeps its original date.
 - REQ-SESSION-5: if two devices sync an open session each, the server closes the older one at its last set; no set is lost.
 - REQ-SESSION-6: `INCOMPLETE` and `AUTO_CLOSED` count for progression only in exercises with all their sets, for records with the sets logged, and always for weekly consistency. `DISCARDED` counts for nothing.
+- REQ-SESSION-7: "Hoy" opens on the day of the calendar, or on the open workout if there is one, and moves on by itself when the date changes with the app open. Another day can be chosen; the choice holds while moving between screens and is forgotten when the app is opened again.
 
 ## Routines and community (REQ-ROUTINE)
 
@@ -208,7 +209,7 @@ Story: US-17.
 
 - REQ-WARM-1: warm-ups are percentages of the working weight, so they are never as heavy as the work sets (except REQ-WARM-10); REQ-GYM-8 also applies.
 - REQ-WARM-2: automatic ramp. Compound (the exercise has helper muscles) that opens its muscle: 40×8, 60×5, 80×3, plus 90×1 when the range tops at 5 reps or fewer; a light barbell work weight (at most twice the bar): 50×8, 75×3. A later compound of the same muscle: 70×4. Isolation that opens its muscle: 60×8; later isolation: none. Assisted and timed exercises: none.
-- REQ-WARM-3: warm-ups are decided inside each exercise, next to its sets: automatic or 0 to 4. That is the only place; there is no general setting. The plan shows which ones it gives today, with their weights. The exercise can be edited from "Mi rutina", from "Ejercicios" and from the workout itself. Editing an exercise shows the same fields as creating it: days, warm-ups, sets, rest and cue, each day with its own values.
+- REQ-WARM-3: warm-ups are decided inside each exercise, next to its sets: automatic or 0 to 4. That is the only place; there is no general setting. The plan shows which ones it gives today, with their weights. The exercise is edited from "Mi rutina" and from "Ejercicios", never in the middle of the workout: there, the warm-ups can only be skipped (REQ-WARM-9). Editing an exercise shows the same fields as creating it: days, warm-ups, sets, rest and cue, each day with its own values.
 - REQ-WARM-4: a workout is one line of steps: the warm-ups first and then the working sets, in the same table and with the same big button. Each warm-up shows its weight, reps and plates and can be saved with another weight or reps. They never block: saving a working set moves on without the warm-ups left behind.
 - REQ-WARM-5: warm-ups are there to prepare, not to tire. A warm-up heavier than 60 % of the work weight asks at most 5 reps, and above 75 % at most 3 (this only happens when the empty bar is the floor). They never count for progression, records, volume or consistency: a session with only warm-ups is `DISCARDED`.
 - REQ-WARM-6: an exercise with warm-ups and no known weight asks first for the working weight of the day, because the warm-ups come from it. It is kept on the device for that day and is not a logged set.

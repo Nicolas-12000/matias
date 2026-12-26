@@ -8,7 +8,6 @@ import { ArrowRight } from "@phosphor-icons/react/dist/ssr/ArrowRight";
 import { CaretDown } from "@phosphor-icons/react/dist/ssr/CaretDown";
 import { Check } from "@phosphor-icons/react/dist/ssr/Check";
 import type { Fatigue, WeightUnit } from "@matias/engine";
-import { PlanSheet } from "@/components/routines/plan-sheet";
 import { PeriodSheet } from "@/components/profile/profile-sheets";
 import { LogWeightSheet } from "@/components/progress/weight-sheet";
 import { SavedWhere } from "@/components/account/saved-where";
@@ -35,6 +34,7 @@ import { skipWeighIn } from "@/lib/weigh-in";
 import { dayOfWeek, formatDate, localDate } from "@/lib/workout-text";
 import { useBusy } from "@/lib/use-busy";
 import { currentRest } from "@/lib/rest";
+import { useToday } from "@/lib/use-today";
 import { useIdleClose, useWakeLock } from "@/lib/use-idle-close";
 import { RecordNote, withRecord } from "./record";
 import { DayPicker, UnfinishedSheet } from "./day-picker";
@@ -52,17 +52,19 @@ const SWIPE_MIN_PX = 64;
 const linkButton = "braided inline-flex min-h-touch items-center justify-center rounded-card bg-accent px-24 text-label text-accent-contrast";
 
 const isDone = (e: WorkoutExercise) => e.rows.every((r) => r.saved);
-type OpenSheet = { kind: "set"; row: WorkoutRow } | { kind: "work" } | { kind: "plan" } | { kind: "days" } | { kind: "weight" } | { kind: "deload" } | { kind: "incomplete" } | { kind: "unfinished" } | { kind: "pending" } | null;
+type OpenSheet = { kind: "set"; row: WorkoutRow } | { kind: "work" } | { kind: "days" } | { kind: "weight" } | { kind: "deload" } | { kind: "incomplete" } | { kind: "unfinished" } | { kind: "pending" } | null;
+
+/** El día elegido a mano aguanta cambiar de pantalla. Al abrir la app, o al otro día, manda el calendario. */
+let chosenDay: { date: string; id: string } | null = null;
 
 export function TodayScreen() {
   const { account } = useSyncState();
   useIdleClose();
-  // El día elegido vale solo por hoy: mañana vuelve a mandar el calendario.
-  const [stored, setStored] = useViewState("today-day", { inUrl: false });
-  const today = localDate();
-  const selectedDay = stored?.startsWith(`${today}|`) ? stored.slice(today.length + 1) : null;
-  const setSelectedDay = (id: string) => setStored(`${today}|${id}`);
-  const data = useLive((db) => loadToday(db, selectedDay), [selectedDay, account?.birthDate]);
+  const today = useToday();
+  const [stored, setStored] = useState(chosenDay);
+  const selectedDay = stored?.date === today ? stored.id : null;
+  const setSelectedDay = (id: string) => setStored(chosenDay = { date: today, id });
+  const data = useLive((db) => loadToday(db, selectedDay), [today, selectedDay, account?.birthDate]);
   if (data === undefined) return <TodaySkeleton />;
   if (data === null) {
     return <><h1 className="sr-only">{t.title}</h1><EmptyState title={t.noRoutine.title} body={t.noRoutine.body}><Link href="/app/routines" className={linkButton}>{t.noRoutine.action}</Link>{ACCOUNTS_ENABLED && account === null && <Link href="/app/sign-in" className="inline-flex min-h-touch items-center justify-center text-label text-accent underline underline-offset-4">{es.account.signIn}</Link>}</EmptyState></>;
@@ -142,7 +144,6 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
     edit: (row) => setSheet(exercise?.asksWorkWeight ? { kind: "work" } : { kind: "set", row }),
     skipWarmups: (skip) => exercise && void act((db) => skipWarmups(db, data.date, exercise.exerciseId, skip)),
     chooseWork: () => setSheet({ kind: "work" }),
-    editPlan: () => setSheet({ kind: "plan" }),
     acceptOffer: () => exercise && void act((db) => acceptOffer(db, data.date, exercise.exerciseId)),
     setUnit: (unit) => void saveSettings({ unit }),
     setBar: (barWeight) => void saveSettings({ barWeight }),
@@ -165,7 +166,7 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
       <header className="flex flex-col gap-12">
         <div className="flex items-center justify-between gap-12">
           <h1 className="min-w-0">
-            <button type="button" aria-haspopup="dialog" onClick={() => setSheet({ kind: session ? "unfinished" : "days" })} className="flex min-h-touch max-w-full items-center gap-8 text-left font-serif text-title-2">
+            <button type="button" aria-haspopup="dialog" onClick={() => setSheet({ kind: session ? "unfinished" : "days" })} className="flex min-h-touch max-w-full items-center gap-8 rounded-field text-left font-serif text-title-2">
               <span className="truncate">{day?.title || (day && es.app.days[day.dayOfWeek - 1]) || t.title}</span>
               <CaretDown size={16} aria-label={t.changeDay} className="shrink-0 text-text-muted" />
             </button>
@@ -264,7 +265,6 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
           onSave={(weight) => { setPicked(index); void act(async (db) => { await planWorkWeight(db, data.date, exercise.exerciseId, weight, exercise.unit); setSheet(null); }); }}
         />
       )}
-      {sheet?.kind === "plan" && exercise && <PlanSheet item={exercise} removable={false} onClose={() => setSheet(null)} />}
       {sheet?.kind === "pending" && (
         <Sheet title={t.exercises} onClose={() => setSheet(null)}>
           <ol className="flex flex-col"><ExerciseRows exercises={exercises} current={index} onPick={(i) => { setSheet(null); goTo(i); }} /></ol>

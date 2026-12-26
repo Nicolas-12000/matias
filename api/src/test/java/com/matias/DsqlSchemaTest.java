@@ -15,6 +15,9 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.TreeSet;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
@@ -56,6 +59,21 @@ class DsqlSchemaTest {
         FROM routines_exercises e
       """;
 
+  private static final List<Pattern> DSQL_REJECTS =
+      Stream.of(
+              "INDEX .*\\b(ASC|DESC)\\b",
+              "INDEX .*\\b(USING|CONCURRENTLY)\\b",
+              "\\b(small|big)?serial\\b",
+              "CREATE (GLOBAL |LOCAL )?(TEMP|TEMPORARY|UNLOGGED|MATERIALIZED|EXTENSION|TYPE)\\b",
+              "^(TRUNCATE|VACUUM|BEGIN|COMMIT|DO)\\b",
+              "\\bPARTITION BY\\b",
+              "ADD (COLUMN )?(?!CONSTRAINT).*\\b(NOT NULL|DEFAULT|CHECK|UNIQUE|PRIMARY KEY|REFERENCES)\\b",
+              "ALTER (COLUMN )?\\w+ (SET NOT NULL|(SET DATA )?TYPE)\\b",
+              "ADD CONSTRAINT (?!.*(NOT VALID|USING INDEX))",
+              "\\b(jsonb?|bytea) (NOT NULL )?(PRIMARY KEY|UNIQUE)\\b")
+          .map(p -> Pattern.compile(p, Pattern.CASE_INSENSITIVE))
+          .toList();
+
   @Test
   void bothDialectsLeaveTheSameDatabase() throws Exception {
     try (var db = new PostgreSQLContainer(DockerImageName.parse("postgres:latest"))) {
@@ -80,7 +98,10 @@ class DsqlSchemaTest {
             st.execute(sql.replace("INDEX ASYNC ", "INDEX "));
           }
         }
-        assertThat(shape(dsql)).isEqualTo(shape(postgres));
+        // Única diferencia a propósito: DSQL no ordena las llaves de un índice, y PostgreSQL
+        // recorre
+        // el índice ascendente hacia atrás cuando la consulta pide DESC.
+        assertThat(shape(dsql)).isEqualTo(withoutSortOrder(shape(postgres)));
       }
     }
   }
@@ -90,6 +111,50 @@ class DsqlSchemaTest {
     assertThat(String.join("\n", dsqlMigrations()))
         .doesNotContainPattern("INDEX (?!ASYNC IF NOT EXISTS)")
         .doesNotContainPattern("CREATE TABLE (?!IF NOT EXISTS)");
+  }
+
+  /** PostgreSQL acepta más que DSQL: esto se ve aquí y no en la publicación (ADR-004). */
+  @Test
+  void onlySyntaxThatDsqlAccepts() throws Exception {
+    for (String sql : dsqlMigrations()) {
+      assertThat(unsupported(sql)).isEmpty();
+    }
+  }
+
+  @Test
+  void theSyntaxCheckCatchesWhatDsqlRejects() {
+    assertThat(
+            List.of(
+                "CREATE INDEX ASYNC IF NOT EXISTS i ON t (a DESC);",
+                "CREATE INDEX ASYNC IF NOT EXISTS i ON t USING gin (a);",
+                "CREATE TABLE IF NOT EXISTS t (a serial);",
+                "CREATE TEMP TABLE t (a int);",
+                "ALTER TABLE t ADD COLUMN IF NOT EXISTS a int NOT NULL;",
+                "ALTER TABLE t ADD COLUMN a int DEFAULT 0;",
+                "ALTER TABLE t ALTER COLUMN a SET NOT NULL;",
+                "ALTER TABLE t ALTER COLUMN a TYPE text;",
+                "ALTER TABLE t ADD CONSTRAINT c CHECK (a > 0);",
+                "CREATE TABLE IF NOT EXISTS t (a jsonb PRIMARY KEY);",
+                "TRUNCATE t;",
+                "CREATE EXTENSION pgcrypto;",
+                "BEGIN;"))
+        .allSatisfy(sql -> assertThat(unsupported(sql)).isNotEmpty());
+    assertThat(unsupported("-- DESC\nINSERT INTO t (a) VALUES ('Row DESC; TRUNCATE');")).isEmpty();
+  }
+
+  /** Lo que la guía de DSQL no admite, sin mirar comentarios ni textos entre comillas. */
+  private static List<String> unsupported(String migration) {
+    String code = migration.replaceAll("--[^\\n]*", "").replaceAll("'(''|[^'])*'", "''");
+    return Arrays.stream(code.split(";"))
+        .map(statement -> statement.strip().replaceAll("\\s+", " "))
+        .filter(statement -> DSQL_REJECTS.stream().anyMatch(p -> p.matcher(statement).find()))
+        .toList();
+  }
+
+  private static TreeSet<String> withoutSortOrder(TreeSet<String> shape) {
+    return shape.stream()
+        .map(row -> row.startsWith("index ") ? row.replace(" DESC", "") : row)
+        .collect(Collectors.toCollection(TreeSet::new));
   }
 
   private static Connection connect(PostgreSQLContainer db, String url) throws SQLException {

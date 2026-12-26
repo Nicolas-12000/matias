@@ -5,7 +5,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { globSync } from "node:fs";
 
-const SEEDS = "../api/src/main/resources/db/migration/catalog/**/*.sql";
+const MIGRATIONS = "../api/src/main/resources/db/migration";
+const read = (module) => globSync(`${MIGRATIONS}/${module}/postgres/*.sql`).sort().map((file) => readFileSync(file, "utf8")).join("\n");
 const value = (raw) => (raw === "NULL" ? null : raw.startsWith("'") ? raw.slice(1, -1).replaceAll("''", "'") : Number(raw));
 
 function* inserts(sql, table) {
@@ -17,7 +18,7 @@ function* inserts(sql, table) {
 }
 
 export function readCatalog() {
-  const sql = globSync(SEEDS).sort().map((file) => readFileSync(file, "utf8")).join("\n");
+  const sql = read("catalog");
   const muscles = [...inserts(sql, "catalog_exercise_muscles")];
   return [...inserts(sql, "catalog_exercises")].map((e) => ({
     id: e.id, scope: e.scope, name: e.name, equipmentType: e.equipment_type, measure: e.measure, loadDirection: e.load_direction,
@@ -26,6 +27,26 @@ export function readCatalog() {
   }));
 }
 
-export const catalogJson = () => `[\n${readCatalog().map((e) => `  ${JSON.stringify(e)}`).join(",\n")}\n]\n`;
+/** Las rutinas de la app para quien aún no tiene una (REQ-ROUTINE-15): siete días cada una, del lunes al domingo. */
+export function readStarters() {
+  const sql = read("routines");
+  const days = [...inserts(sql, "routines_days")];
+  const plans = [...inserts(sql, "routines_exercises")];
+  return [...inserts(sql, "routines")].map((r) => ({
+    name: r.name,
+    days: days.filter((d) => d.routine_id === r.id).sort((a, b) => a.day_of_week - b.day_of_week).map((d) => ({
+      title: d.title,
+      exercises: plans.filter((p) => p.routine_day_id === d.id).sort((a, b) => a.position - b.position)
+        .map((p) => ({ exerciseId: p.exercise_id, sets: p.sets, repMin: p.rep_min, repMax: p.rep_max })),
+    })),
+  }));
+}
 
-if (import.meta.url === `file://${process.argv[1]}`) writeFileSync("src/data/catalog.json", catalogJson());
+const json = (rows) => `[\n${rows.map((e) => `  ${JSON.stringify(e)}`).join(",\n")}\n]\n`;
+export const catalogJson = () => json(readCatalog());
+export const startersJson = () => json(readStarters());
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  writeFileSync("src/data/catalog.json", catalogJson());
+  writeFileSync("src/data/starter-routines.json", startersJson());
+}

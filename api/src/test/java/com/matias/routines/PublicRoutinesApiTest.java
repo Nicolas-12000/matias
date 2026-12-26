@@ -173,7 +173,7 @@ class PublicRoutinesApiTest {
   @Test
   void theAppBringsTwoRoutinesToCopyWithNoAuthorAndEveryExerciseInTheCatalog() throws Exception {
     String list =
-        mvc.perform(get("/v1/routines/public").param("q", " días)").with(user("reader")))
+        mvc.perform(get("/v1/routines/public").param("q", " / ").with(user("reader")))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.items.length()").value(2))
             .andExpect(jsonPath("$.items[*].workoutDays").value(containsInAnyOrder(4, 6)))

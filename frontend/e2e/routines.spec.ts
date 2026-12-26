@@ -20,6 +20,16 @@ test("creating the routine twice quickly makes one routine with seven days (cate
   expect(await count(page, "bodyWeightEntry")).toBe(1);
 });
 
+test("without an account, a common routine is ready to train in one tap (REQ-ROUTINE-16)", async ({ page }) => {
+  await page.goto("/app/routines");
+  await page.getByRole("button", { name: /^Upper \/ Lower/ }).dblclick();
+  // En el celular solo se ve un día a la vez: se mira lo guardado y no un ejercicio de un día fijo.
+  await expect(page.getByRole("button", { name: "Crear rutina" })).toBeHidden();
+  expect(await count(page, "routine")).toBe(1);
+  expect(await count(page, "routineExercise")).toBe(25);
+  await expect(page.getByLabel("Nombre de la rutina")).toHaveValue("Upper / Lower");
+});
+
 test("gym plates can be toggled and survive a reload", async ({ page }) => {
   await page.goto("/app/gym");
   const plate = () => page.getByRole("region", { name: "Discos" }).getByRole("button", { name: "25", exact: true });

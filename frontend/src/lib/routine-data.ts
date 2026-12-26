@@ -56,9 +56,14 @@ async function deactivateOthers(db: MatiasDatabase, id: string, now: string): Pr
   }
 }
 
+/** Una rutina de la app: siete días, y los de descanso no llevan título. */
+export type Starter = { name: string; days: Array<{ title: string | null; exercises: Array<Pick<Plan, "sets" | "repMin" | "repMax"> & { exerciseId: string }> }> };
+export const createFromStarter = (db: MatiasDatabase, starter: Starter, options?: { another?: boolean }): Promise<boolean> =>
+  createRoutine(db, starter.name, new Set(starter.days.flatMap((d, i) => (d.title ? [i + 1] : []))), { ...options, week: starter.days });
+
 /** Semana completa de una vez: un doble toque o un cierre a mitad nunca deja media rutina. */
-export function createRoutine(db: MatiasDatabase, name: string, workoutDays: ReadonlySet<number>, { another = false } = {}): Promise<boolean> {
-  return db.transaction("rw", [db.table("routine"), db.table("routineDay"), db.table("workoutSession"), db.outbox], async () => {
+export function createRoutine(db: MatiasDatabase, name: string, workoutDays: ReadonlySet<number>, { another = false, week }: { another?: boolean; week?: Starter["days"] } = {}): Promise<boolean> {
+  return db.transaction("rw", [db.table("routine"), db.table("routineDay"), db.table("routineExercise"), db.table("workoutSession"), db.outbox], async () => {
     // Sin cuenta el límite es una rutina (AGENTS.md §2, «Demo»).
     if (!another && (await db.table("routine").count()) > 0) return false;
     // Cambiar de rutina con un entreno abierto lo dejaría sin día (REQ-ROUTINE-3).
@@ -67,7 +72,10 @@ export function createRoutine(db: MatiasDatabase, name: string, workoutDays: Rea
     await deactivateOthers(db, routineId, new Date().toISOString());
     await put(db, "routine", routineId, { name, visibility: "PRIVATE", copiedFromId: null, isActive: true });
     for (let day = 1; day <= 7; day += 1) {
-      await put(db, "routineDay", newId(), { routineId, dayOfWeek: day, kind: workoutDays.has(day) ? "WORKOUT" : "REST", title: null });
+      const dayId = newId();
+      const { title = null, exercises = [] } = week?.[day - 1] ?? {};
+      await put(db, "routineDay", dayId, { routineId, dayOfWeek: day, kind: workoutDays.has(day) ? "WORKOUT" : "REST", title });
+      for (const [position, plan] of exercises.entries()) await put(db, "routineExercise", newId(), { ...DEFAULTS, ...plan, routineDayId: dayId, position });
     }
     return true;
   });

@@ -123,7 +123,8 @@ Story: US-15. Architecture decision: [ADR-001](../adr/ADR-001-offline-first.md) 
 - REQ-ROUTINE-12: in the first 3 weeks (`ADAPTATION_WEEKS`) no session counts toward a stall, and later the stall is measured only with what came after them. Increases, failed jumps and worsening work as always.
 - REQ-ROUTINE-13: from 12 weeks (`ROUTINE_REVIEW_WEEKS`), an exercise that is still stalled after holding the weight gets the suggestion of another range or variation without going through the resets (REQ-ENG-5). It is a suggestion and nothing changes by itself. A routine that still works is never questioned for its age: a [review of exercise variation](https://doi.org/10.1519/JSC.0000000000004258) found that some systematic variation helps and frequent random changes may hinder. The 3 and the 12 are conventions of the app: no source gives them in weeks.
 - REQ-ROUTINE-14: signed in, the community is one tap away from the routine screen, also before having a routine.
-- REQ-ROUTINE-15: the community starts with the two most common routines, so nobody faces it empty: push, pull, legs (6 days) and upper / lower (4 days). They come with the deployment, show no author and are copied like any other. They carry sets and ranges, with warm-ups and rests in automatic, never weights: the first session asks for them as always.
+- REQ-ROUTINE-15: the community starts with the two most common routines, so nobody faces it empty: push / pull / legs (6 days) and upper / lower (4 days). They come with the deployment, show no author and are copied like any other. They carry sets and ranges, with warm-ups and rests in automatic, never weights: the first session asks for them as always.
+- REQ-ROUTINE-16: those two are also offered when creating a routine, with or without an account and without signal: one tap leaves the whole week in use, as a private copy to edit. Nobody gets one without choosing it.
 
 ## Accounts and closed sign-up (REQ-ACCOUNT)
 

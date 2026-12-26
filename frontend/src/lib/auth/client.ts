@@ -23,10 +23,10 @@ export async function call(path: string, { accessToken }: Pick<Tokens, "accessTo
     throw new AuthError("OFFLINE");
   }
   if (response.ok) return response;
-  const { code } = (await response.json().catch(() => ({}))) as { code?: string };
-  if (response.status >= 500) throw new AuthError("OFFLINE", code);
-  if (response.status === 429) throw new AuthError("TOO_MANY", code);
-  throw new AuthError(code === "USER_DISABLED" ? "DISABLED" : "UNKNOWN", code);
+  const { code, errorId } = (await response.json().catch(() => ({}))) as { code?: string; errorId?: string };
+  if (response.status >= 500) throw new AuthError("OFFLINE", code, errorId);
+  if (response.status === 429) throw new AuthError("TOO_MANY", code, errorId);
+  throw new AuthError(code === "USER_DISABLED" ? "DISABLED" : "UNKNOWN", code, errorId);
 }
 
 export type Me = Schemas["Me"];

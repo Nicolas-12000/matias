@@ -273,13 +273,13 @@ Owner decision, 2026-12-23: what the person tells about themselves follows the a
 Story: US-11. Architecture decision: [ADR-008](../adr/ADR-008-web-push-without-library.md).
 - REQ-PUSH-1: the job runs every hour and wakes only people whose chosen local hour matches and who have a plan for today.
 - REQ-PUSH-2: the push carries no payload. The service worker builds the Spanish text ("Hoy toca …" or "Hoy descansas") from local data and the i18n catalog, and shows a generic text if local data is missing.
-- REQ-PUSH-3: a subscription is only accepted for an allow-listed push-service host over HTTPS (protection against SSRF). A `404` or `410` on send deletes it.
+- REQ-PUSH-3: a subscription is only accepted for an allow-listed push-service host over HTTPS (protection against SSRF). Chromium builds that are not the stable channel, such as Brave on some Android phones, use Google's `jmt17.google.com`, so that exact host is allowed too. A `404` or `410` on send deletes it.
 - REQ-PUSH-4: without VAPID keys configured the API only logs; it never fails to start.
 - REQ-PUSH-5: the profile, with an account, has "Aviso diario" with its hour (06:00 by default). The browser permission is asked only when turning it on. Turning it off removes this device only; the hour is one per person. It needs a connection and is never queued; an error is said and the switch stays as it was.
 - REQ-PUSH-6: signing out removes the subscription of the device, so nobody else using it gets the notices. Touching a notice opens "Hoy".
 - REQ-PUSH-7: the public VAPID key reaches the web at build time (`NEXT_PUBLIC_VAPID_PUBLIC_KEY`). Without it the setting is not shown. A browser that cannot receive notices (an iPhone without the app installed) says how to get them.
 - REQ-PUSH-8: notices have a drawing of Matías (with a bar on training days, asleep on rest days, with a scale when the weigh-in is due) and a one-colour badge for the Android status bar. The title says what is planned; the phrase below changes every day. iPhone always shows the app icon instead.
-- REQ-PUSH-9: turning the notice on shows one right away, so a silenced phone is noticed at once. If it cannot be turned on, the person is told which case it is: permission not given yet, notifications blocked, or a browser that cannot reach its push service (Brave has it off by default).
+- REQ-PUSH-9: turning the notice on shows one right away, so a silenced phone is noticed at once. If it cannot be turned on, the person is told which case it is: permission not given yet, notifications blocked, or a browser that cannot reach its push service (Brave has it off by default). If the server refuses it, the message carries the support code.
 
 ## Data policy consent (REQ-CONSENT)
 
@@ -331,6 +331,7 @@ Stories: US-30, US-31. Architecture decision: [ADR-012](../adr/ADR-012-coach-rel
 - REQ-SITE-5: reserved mode (`SITE_MODE=reserved` at build time) replaces the public pages by a short one with "Iniciar sesión" (a device with an open session sees the whole site), keeps the terms and the policy, asks not to be indexed, empties the sitemap and asks for a session before opening the app on a device that has never had one. A device that already had an account keeps training offline. It is chosen by hand in the `site-mode` workflow.
 - REQ-SITE-6: the home page and the profile (group "La app") have an "Instalar app" button. It opens the browser's own install dialog; on iPhone and iPad, where a page cannot open it, it shows the steps in Safari. It is hidden inside the installed app, once installed, and in browsers that offer no way to install. On iPhone it stays in Safari after installing, because Safari does not tell the page.
 - REQ-SITE-7: the public site presents its author first and the app second, so that someone searching the author's name can find them and get in touch. `/about` is the author's page: the name as title and heading, what they built, the repository, their GitHub and LinkedIn profiles and the contact address behind a button (never written in the HTML), described with `ProfilePage` and `Person` structured data. The story of Matías stays on the same page. The home page is still about the app, names the author in its title and section, and its structured data links to the same person. `/llms.txt` says who the author is.
+- REQ-SITE-8: the installed app opens on the blue of its icon, so only Matías and the name are seen. Samsung Internet draws a white frame around any `maskable` icon there, so it gets its own manifest (`/samsung.webmanifest`): same app, same drawing, without that purpose. An app already installed keeps its old opening until the browser refreshes it or it is installed again.
 
 ## When a screen fails (REQ-ERROR)
 

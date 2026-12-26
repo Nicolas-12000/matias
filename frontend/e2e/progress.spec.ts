@@ -260,6 +260,21 @@ test("the install button opens the browser dialog and goes away once installed (
   }
 });
 
+test("Samsung Internet gets a manifest without maskable icons, and the others keep theirs (REQ-SITE-8)", async ({ page, browser }) => {
+  await page.goto("/app");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", "/manifest.webmanifest");
+  const context = await browser.newContext({ userAgent: "Mozilla/5.0 (Linux; Android 15; SAMSUNG SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/29.0 Chrome/136.0.0.0 Mobile Safari/537.36" });
+  const samsung = await context.newPage();
+  for (const path of ["/", "/app"]) {
+    await samsung.goto(path);
+    await expect(samsung.locator('link[rel="manifest"]').first()).toHaveAttribute("href", "/samsung.webmanifest");
+  }
+  const [usual, own] = await Promise.all(["/manifest.webmanifest", "/samsung.webmanifest"].map(async (path) => (await page.request.get(path)).json()));
+  expect(own).toEqual({ ...usual, icons: [{ src: "/brand/icon-maskable-512.png", sizes: "512x512", type: "image/png" }] });
+  await context.close();
+});
+
 test("on iPhone the install button shows the steps, and not inside the installed app (REQ-SITE-6)", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: false, configurable: true }));

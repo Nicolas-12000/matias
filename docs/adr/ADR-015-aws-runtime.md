@@ -6,7 +6,7 @@
 
 ## Context
 
-ADR-002, 003 and 004 chose Lambda, Aurora DSQL and the $0 safety nets, but not the libraries that connect them, and ADR-014 allows the AWS SDK only for Cognito. Nothing is applied in AWS yet, so nothing here is verified on a real account or cluster.
+ADR-002, 003 and 004 chose Lambda, Aurora DSQL and the $0 safety nets, but not the libraries that connect them, and ADR-014 allows the AWS SDK only for Cognito. It was first deployed on December 26, 2026: the API answers, SnapStart is in use and the migrations ran on a real DSQL cluster. The shutdown has not been tried in production yet.
 
 ## Decision
 

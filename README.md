@@ -17,7 +17,7 @@ You are between sets, out of breath, with no signal, trying to remember what you
 </p>
 <p align="center"><sub>The app is in Spanish. The screens show sample data.</sub></p>
 
-> **Status.** The web app and the API are finished and run locally from end to end. The AWS infrastructure is written but not deployed yet, so nothing here claims production numbers.
+> **Status.** Live on AWS since December 26, 2026, at [matias.amplify.app](https://matias.amplify.app). It is invitation-only for now, so without an account you will see a short notice. To try it, [run it locally](#run-it-locally): it works without an account.
 
 **Built by [Nicolás García](https://github.com/Nicolas-12000)**, software engineer in backend, cloud and security, who designed and wrote the training engine, the web app, the API and the infrastructure. If you are hiring, or just curious about a decision, write to me on [LinkedIn](https://www.linkedin.com/in/nicolas-garcia-pasmino/).
 
@@ -50,7 +50,7 @@ flowchart LR
   web -->|sign-in| cognito
 ```
 
-Measured with 214,000 sets (five people, five years each) and 200 public routines, on a laptop with Docker and PostgreSQL. Production numbers will replace these after the first deployment.
+Measured with 214,000 sets (five people, five years each) and 200 public routines, on a laptop with Docker and PostgreSQL. These are not production numbers.
 
 | Request | p95 |
 | --- | --- |
@@ -58,6 +58,8 @@ Measured with 214,000 sets (five people, five years each) and 200 public routine
 | Send 100 changes | 66 ms |
 | List the community routines | 15 ms |
 | Copy a routine | 18 ms |
+
+On AWS (Lambda, arm64, 1 GB), starting the API from zero took 9 to 10 s in the two starts logged at the first deployment. SnapStart does that once per version, and the first cold request after it restored in 1.2 s and ran in 1.9 s. This is one sample, not a benchmark.
 
 | Decision | Why it matters |
 | --- | --- |

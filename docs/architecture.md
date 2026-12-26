@@ -4,7 +4,7 @@ How M.A.T.I.A.S. is put together, from the outside in. The first three sections 
 
 [Context](#1-context-who-uses-it-and-what-it-talks-to) · [Containers](#2-containers-what-runs-where) · [Components](#3-components-inside-the-api) · [Suggestions](#how-a-suggestion-is-chosen) · [Workout states](#the-life-of-a-workout) · [Sync](#how-a-set-travels) · [Data model](#data-model) · [Requests](#what-a-request-goes-through)
 
-The AWS part is written (code and Terraform) but **has not been deployed yet**: today everything runs locally with `docker compose` ([runbook](runbook.md)).
+It runs on AWS since December 26, 2026, and the whole system also runs locally with `docker compose` ([runbook](runbook.md)).
 
 ## 1. Context: who uses it and what it talks to
 

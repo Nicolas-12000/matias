@@ -47,6 +47,13 @@ class DsqlSchemaTest {
              || laterality || coalesce(bodyweight_factor::text, '') FROM catalog_exercises
       UNION ALL
       SELECT 'muscle ' || exercise_id || muscle || role FROM catalog_exercise_muscles
+      UNION ALL
+      SELECT 'routine ' || id || owner_id || name || visibility FROM routines
+      UNION ALL
+      SELECT 'day ' || id || routine_id || day_of_week || kind || coalesce(title, '') FROM routines_days
+      UNION ALL
+      SELECT 'plan ' || (to_jsonb(e) - 'created_at' - 'updated_at' - 'client_updated_at')::text
+        FROM routines_exercises e
       """;
 
   @Test

@@ -4,6 +4,7 @@
 package com.matias.routines;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -167,6 +168,41 @@ class PublicRoutinesApiTest {
         .andExpect(jsonPath("$.items.length()").value(0));
     mvc.perform(get("/v1/routines/public").param("q", "x".repeat(101)).with(user("reader")))
         .andExpect(status().isUnprocessableContent());
+  }
+
+  @Test
+  void theAppBringsTwoRoutinesToCopyWithNoAuthorAndEveryExerciseInTheCatalog() throws Exception {
+    String list =
+        mvc.perform(get("/v1/routines/public").param("q", " días)").with(user("reader")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.items.length()").value(2))
+            .andExpect(jsonPath("$.items[*].workoutDays").value(containsInAnyOrder(4, 6)))
+            .andExpect(jsonPath("$.items[0].author").isEmpty())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    for (String id : JsonPath.<java.util.List<String>>read(list, "$.items[*].id")) {
+      String copy =
+          mvc.perform(
+                  post("/v1/routines/" + id + "/copy")
+                      .header("Idempotency-Key", UUID.randomUUID().toString())
+                      .with(user("starter")))
+              .andExpect(status().isCreated())
+              .andReturn()
+              .getResponse()
+              .getContentAsString();
+      var planned =
+          JsonPath.<java.util.List<String>>read(copy, "$.days[*].exercises[*].exerciseId");
+      assertThat(planned).hasSizeGreaterThan(20);
+      assertThat(
+              jdbc.sql(
+                      "SELECT count(*) FROM catalog_exercises WHERE scope = 'GLOBAL'"
+                          + " AND id = ANY(CAST(:ids AS uuid[]))")
+                  .param("ids", planned.toArray(String[]::new))
+                  .query(Long.class)
+                  .single())
+          .isEqualTo(planned.stream().distinct().count());
+    }
   }
 
   @Test

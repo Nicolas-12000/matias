@@ -116,7 +116,8 @@ class QueryCountTest {
     String sub = "qc-stats-" + UUID.randomUUID();
     pushSets(sub, 2, 10);
     assertThat(queriesFor(sub, "/v1/sync/stats")).isLessThanOrEqualTo(4);
-    assertThat(queriesFor(sub, "/v1/routines/public")).isLessThanOrEqualTo(2);
+    // La página, sus ejercicios, sus músculos y sus autores: nunca una por rutina.
+    assertThat(queriesFor(sub, "/v1/routines/public")).isLessThanOrEqualTo(4);
   }
 
   @Test

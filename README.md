@@ -59,7 +59,16 @@ Measured with 214,000 sets (five people, five years each) and 200 public routine
 | List the community routines | 15 ms |
 | Copy a routine | 18 ms |
 
-On AWS (Lambda, arm64, 1 GB), starting the API from zero took 9 to 10 s in the two starts logged at the first deployment. SnapStart does that once per version, and the first cold request after it restored in 1.2 s and ran in 1.9 s. This is one sample, not a benchmark.
+Measured on AWS on December 26, 2026 (Lambda, arm64, 1 GB, two versions of the API), from its own logs, without the network:
+
+| API on Lambda | Samples | Median | Slowest |
+| --- | --- | --- | --- |
+| Start from zero, which SnapStart does before publishing | 12 | 9.3 s | 10.1 s |
+| Restore from the snapshot | 3 | 1.1 s | 1.2 s |
+| First request after a restore | 3 | 2.0 s | 2.2 s |
+| Any other request | 48 | 26 ms | 875 ms |
+
+It is the first day and the traffic is small, so the restore figures will move.
 
 | Decision | Why it matters |
 | --- | --- |

@@ -21,11 +21,11 @@ for arg in "$@"; do
   esac
 done
 $exported || die "everyone must download their data first (GET /v1/me/export); then add --confirm-users-exported"
-for tool in aws terraform jq; do command -v "$tool" >/dev/null || die "$tool is not installed"; done
+for tool in aws terraform; do command -v "$tool" >/dev/null || die "$tool is not installed"; done
 
 export AWS_REGION="${TF_VAR_region:-us-east-1}"
 : "${MATIAS_AWS_ACCOUNT_ID:?destroy: set the expected account}"
-account="$(aws sts get-caller-identity --output json | jq -r .Account)"
+account="$(aws sts get-caller-identity --query Account --output text)"
 [ "$account" = "$MATIAS_AWS_ACCOUNT_ID" ] || die "active account is $account, expected $MATIAS_AWS_ACCOUNT_ID"
 
 root="$(cd "$(dirname "$0")/../terraform" && pwd)"
@@ -49,7 +49,7 @@ fi
 
 # El presupuesto vive en el bootstrap: sin --include-bootstrap es normal que siga.
 $bootstrap && keep='^$' || keep=':budgets:'
-left="$(aws resourcegroupstaggingapi get-resources --tag-filters Key=project,Values=matias --output json | jq -r '.ResourceTagMappingList[].ResourceARN' | grep -v "$keep" || true)"
+left="$(aws resourcegroupstaggingapi get-resources --tag-filters Key=project,Values=matias --query 'ResourceTagMappingList[].ResourceARN' --output text | tr '\t' '\n' | grep -v "$keep" || true)"
 if [ -n "$left" ]; then
   echo "$left"
   die "tagged resources remain (listed above)"

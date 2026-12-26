@@ -152,9 +152,18 @@ test("a catalog exercise shows its plan, and editing it makes one own version in
   await dialog.getByRole("button", { name: "Editar para mí" }).click();
   await expect(dialog.getByText("solo la ves tú")).toBeVisible();
   await dialog.getByLabel("Nombre").fill("Mi banca");
+  // Lo mismo que al crear: días, aproximaciones, series y descanso (REQ-WARM-3).
+  await expect(dialog.getByRole("group", { name: "Días en los que lo haces" }).locator("[aria-pressed=true]")).toHaveCount(1);
+  await dialog.getByRole("group", { name: "Series de aproximación" }).getByText("0", { exact: true }).click();
+  await dialog.getByRole("button", { name: "Más series" }).click();
+  await dialog.getByRole("group", { name: "Descanso entre series" }).getByText("Elegir").click();
+  await dialog.getByRole("button", { name: /^Más descanso/ }).click();
+  await expect(dialog.getByText("la app cuenta 2:15 min")).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await dialog.getByRole("button", { name: "Guardar" }).dblclick();
   await expect(dialog.getByRole("heading", { name: "Mi banca" })).toBeVisible();
-  await expect(dialog.getByRole("button", { name: /: 3 × 9–12/ })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: /: 4 × 9–12/ })).toContainText("sin aproximaciones");
+  await expect(dialog.getByText("la app cuenta 2:15 min")).toBeVisible();
   expect(await count(page, "exercise")).toBe(before + 1);
   expect(await count(page, "routineExercise")).toBe(1);
   await page.keyboard.press("Escape");

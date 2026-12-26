@@ -41,7 +41,7 @@ const exerciseOf = (sets: Logged[], unit: WeightUnit, bar: number | null): Worko
   const { now, before } = WEIGHTS[unit];
   return {
     exerciseId: "demo", name: EXERCISE.name, unit, step: 2.5, reason: "INCREASE", offerAccepted: false, alerts: [], elsewhere: null, bars: [], needsIncrement: false, record: null, context: { key: "demo", config, history: [] }, config,
-    profile: { ...TYPICAL_BARBELL[unit], barWeight: bar ?? TYPICAL_BARBELL[unit].barWeight }, target: { sets: REPS.map(() => ({ weight: now, repGoal: GOAL })), reason: "INCREASE" }, warmups: [], asksWorkWeight: false, chosenWeight: null, plan, exercise: EXERCISE,
+    profile: { ...TYPICAL_BARBELL[unit], barWeight: bar ?? TYPICAL_BARBELL[unit].barWeight }, target: { sets: REPS.map(() => ({ weight: now, repGoal: GOAL })), reason: "INCREASE" }, warmups: [], asksWorkWeight: false, warmupsSkipped: false, rest: { work: 0, warmup: 0 }, chosenWeight: null, plan, exercise: EXERCISE,
     rows: sets.map((set, i) => ({
       setNumber: i + 1, isWarmup: false, side: null, weight: set?.weight ?? now, goal: GOAL, previous: { weight: before, unit, amount: 12 },
       saved: set && { id: String(i), performedAt: "", unit, ...set },
@@ -84,7 +84,7 @@ export function HeroDemo() {
     setUnit: (to) => { setUnit(to); setBar(null); setState(START); },
     setBar,
     // La demo no trae aproximaciones, ofertas ni saltos por definir: esos controles no se dibujan.
-    chooseWork() {}, acceptOffer() {}, setIncrement() {},
+    skipWarmups() {}, chooseWork() {}, acceptOffer() {}, setIncrement() {},
   };
   return (
     <div ref={ref} className="flex w-full max-w-[480px] flex-col items-center gap-8">

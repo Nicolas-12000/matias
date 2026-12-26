@@ -8,8 +8,11 @@ export type PlannedExercise = { plan: PlannedRow; exercise: ExerciseRow };
 export type RoutineView = { id: string; name: string; days: Array<RoutineDay & { items: PlannedExercise[] }> };
 
 /** Lo que cada persona decide de un ejercicio en un día. */
-export type Plan = Pick<PlannedRow, "sets" | "repMin" | "repMax" | "setScheme" | "backoffPercent" | "warmupEnabled" | "warmupSets" | "note">;
+export type Plan = Pick<PlannedRow, "sets" | "repMin" | "repMax" | "setScheme" | "backoffPercent" | "warmupEnabled" | "warmupSets" | "note" | "restSeconds">;
 const DEFAULTS = { sets: 3, repMin: 8, repMax: 12, setScheme: "STRAIGHT", backoffPercent: 10, warmupEnabled: true, warmupSets: null, note: null } as const;
+/** Solo lo que se decide del ejercicio: un `Plan` puede ser la fila entera, con su día y su llave. */
+const planValues = ({ sets, repMin, repMax, setScheme, backoffPercent, warmupEnabled, warmupSets, note, restSeconds }: Plan): Plan =>
+  ({ sets, repMin, repMax, setScheme, backoffPercent, warmupEnabled, warmupSets, note, ...(restSeconds !== undefined && { restSeconds }) });
 const SECONDS_RANGE = { repMin: 30, repMax: 60 };
 export const defaultPlan = (measure: ExerciseRow["measure"]): Plan => ({ ...DEFAULTS, ...(measure === "SECONDS" && SECONDS_RANGE) });
 
@@ -127,6 +130,21 @@ export function addExercise(db: MatiasDatabase, dayId: string, exercise: Pick<Ex
       ...defaultPlan(exercise.measure), ...plan, routineDayId: dayId, exerciseId: exercise.id,
       position: Math.max(-1, ...existing.map((p) => p.position)) + 1,
     });
+  });
+}
+
+/** Los días y valores con que quedó un ejercicio al editarlo. Si al guardar pasó a ser una versión propia, `id` es la nueva. */
+export function savePlans(db: MatiasDatabase, days: RoutineView["days"], exercise: Pick<ExerciseRow, "id" | "measure">, chosen: string[], edited: Record<string, Plan>): Promise<void> {
+  return db.transaction("rw", db.table("routineExercise"), db.outbox, async () => {
+    // Se leen ahora: guardar el ejercicio pudo cambiar a cuál apuntan.
+    const rows = await db.table<PlannedRow>("routineExercise").where("exerciseId").equals(exercise.id).toArray();
+    for (const day of days) {
+      const row = rows.find((r) => r.routineDayId === day.id);
+      const plan = edited[day.id];
+      if (!chosen.includes(day.id)) { if (row) await removePlan(db, row.id); }
+      else if (!row) await addExercise(db, day.id, exercise, plan && planValues(plan));
+      else if (plan) await updatePlan(db, row, planValues(plan));
+    }
   });
 }
 

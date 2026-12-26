@@ -14,11 +14,11 @@ import { LogWeightSheet } from "@/components/progress/weight-sheet";
 import { SavedWhere } from "@/components/account/saved-where";
 import { es, formatNumber, interpolate } from "@matias/i18n";
 import {
-  acceptOffer, discardSession, finishSession, logSet, newId, planWorkWeight, removeSet, reopenSession, saveCheckIn,
+  acceptOffer, discardSession, finishSession, logSet, newId, planWorkWeight, removeSet, reopenSession, saveCheckIn, skipWarmups,
   type MatiasDatabase, type WorkoutExercise, type WorkoutRow,
 } from "@matias/local-db";
 import { Link } from "@/components/ui/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { Braid } from "@/components/ui/braid";
 import { Button, IconButton } from "@/components/ui/button";
@@ -34,6 +34,7 @@ import { skipDeload } from "@/lib/deload";
 import { skipWeighIn } from "@/lib/weigh-in";
 import { dayOfWeek, formatDate, localDate } from "@/lib/workout-text";
 import { useBusy } from "@/lib/use-busy";
+import { currentRest } from "@/lib/rest";
 import { useIdleClose, useWakeLock } from "@/lib/use-idle-close";
 import { RecordNote, withRecord } from "./record";
 import { DayPicker, UnfinishedSheet } from "./day-picker";
@@ -41,6 +42,7 @@ import { ExerciseCard, nextRow, type CardActions } from "./exercise-card";
 import { IncompleteSheet, type IncompleteReason } from "./session-sheets";
 import { SessionSummary } from "./session-summary";
 import { WeekOverview } from "./week-overview";
+import { RestTimer } from "./rest-timer";
 import { SetSheet } from "./set-sheet";
 import { Support } from "./support";
 
@@ -79,6 +81,7 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
   const [justSaved, setJustSaved] = useState<string | null>(null);
   const { account } = useSyncState();
   const [busy, run] = useBusy();
+  const [skippedRest, setSkippedRest] = useViewState("today-rest", { inUrl: false });
   const touch = useRef<{ x: number; y: number } | null>(null);
   useWakeLock(session !== null);
 
@@ -137,6 +140,7 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
   const actions: CardActions = {
     save: (row) => row.weight !== null && save(row, row.weight, row.goal),
     edit: (row) => setSheet(exercise?.asksWorkWeight ? { kind: "work" } : { kind: "set", row }),
+    skipWarmups: (skip) => exercise && void act((db) => skipWarmups(db, data.date, exercise.exerciseId, skip)),
     chooseWork: () => setSheet({ kind: "work" }),
     editPlan: () => setSheet({ kind: "plan" }),
     acceptOffer: () => exercise && void act((db) => acceptOffer(db, data.date, exercise.exerciseId)),
@@ -145,6 +149,7 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
     setIncrement: (increment) => void saveSettings({ increment }),
   };
 
+  const rest = session ? currentRest(exercises) : null;
   const [marked] = exercise ? withRecord([exercise]) : [];
   // Mientras se vuelve a entrenar, el récord del entreno ya terminado no es de esta tabla.
   const recordSet = marked?.rows.find((row) => row.saved && marked.record.setIds.includes(row.saved.id));
@@ -206,7 +211,7 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
       {!training && (!summary || resting) && (
         <div className="flex flex-1 flex-col gap-24 large:flex-row">
           <div className="flex min-w-0 flex-1 flex-col medium:rounded-card medium:border medium:border-border medium:bg-surface medium:p-24">
-            {resting && <EmptyState title={day.dayOfWeek === dayOfWeek() ? t.rest.title : t.rest.otherTitle} body={t.rest.body} asleep><Button variant="secondary" onClick={() => setSheet({ kind: "days" })}>{t.rest.action}</Button><Link href="/app/routines" className="inline-flex min-h-touch items-center text-label text-accent underline underline-offset-4">{t.rest.edit}</Link></EmptyState>}
+            {resting && <EmptyState title={day.dayOfWeek === dayOfWeek() ? t.restDay.title : t.restDay.otherTitle} body={t.restDay.body} asleep><Button variant="secondary" onClick={() => setSheet({ kind: "days" })}>{t.restDay.action}</Button><Link href="/app/routines" className="inline-flex min-h-touch items-center text-label text-accent underline underline-offset-4">{t.restDay.edit}</Link></EmptyState>}
             {!resting && !exercise && <EmptyState title={t.emptyDay.title} body={t.emptyDay.body}><Link href="/app/routines" className={linkButton}>{t.emptyDay.action}</Link></EmptyState>}
           </div>
           <Support exercise={null} />
@@ -238,7 +243,9 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
             <div className="exercise-panel"><ExerciseCard key={exercise.exerciseId} exercise={exercise} busy={busy} actions={actions} /></div>
             {/* En pantallas anchas va debajo del botón: al aparecer no lo corre de lugar. */}
             {marked && recordSet && <RecordNote key={marked.record.setIds.join()} exercise={marked} fresh={justSaved !== null && marked.record.setIds.includes(justSaved)} className="medium:order-last" />}
-            <PrimaryAction exercises={exercises} index={index} busy={busy} actions={actions} onGo={goTo} onFinish={tryFinish} />
+            <PrimaryAction exercises={exercises} index={index} busy={busy} actions={actions} onGo={goTo} onFinish={tryFinish}>
+              {rest && rest.setId !== skippedRest && <RestTimer key={rest.setId} rest={rest} onSkip={() => setSkippedRest(rest.setId)} />}
+            </PrimaryAction>
           </div>
           </div>
           <Support exercise={{ id: exercise.exerciseId, name: exercise.name }} />
@@ -278,8 +285,8 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
 }
 
 /** El botón del pulgar: dice exactamente qué va a hacer (DESIGN.md §6.1.1). El margen negativo lo deja quieto: igual al final de la página que fijo. */
-function PrimaryAction({ exercises, index, busy, actions, onGo, onFinish }: {
-  exercises: WorkoutExercise[]; index: number; busy: boolean; actions: CardActions; onGo: (index: number) => void; onFinish: () => void;
+function PrimaryAction({ exercises, index, busy, actions, onGo, onFinish, children }: {
+  exercises: WorkoutExercise[]; index: number; busy: boolean; actions: CardActions; onGo: (index: number) => void; onFinish: () => void; /** El descanso: crece hacia arriba en el celular y va debajo en lo demás, para no mover el botón. */ children: ReactNode;
 }) {
   const exercise = exercises[index]!;
   const row = nextRow(exercise);
@@ -303,7 +310,8 @@ function PrimaryAction({ exercises, index, busy, actions, onGo, onFinish }: {
     onClick = onFinish;
   }
   return (
-    <div className="sticky bottom-[calc(56px+env(safe-area-inset-bottom))] z-10 -mx-margin -mb-24 mt-auto bg-bg px-margin py-12 medium:static medium:m-0 medium:bg-transparent medium:p-0">
+    <div className="sticky flex flex-col gap-8 medium:flex-col-reverse bottom-[calc(56px+env(safe-area-inset-bottom))] z-10 -mx-margin -mb-24 mt-auto bg-bg px-margin py-12 medium:static medium:m-0 medium:bg-transparent medium:p-0">
+      {children}
       <Button busy={busy} onClick={onClick} className="min-h-[56px] w-full text-body!">{label}</Button>
     </div>
   );

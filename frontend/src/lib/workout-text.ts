@@ -37,6 +37,15 @@ export const formatMonth = (month: string): string => monthYear.format(new Date(
 export const planText = (config: Pick<RoutineExerciseConfig, "sets" | "repRange" | "measure">): string =>
   interpolate(config.measure === "SECONDS" ? es.today.planSeconds : es.today.plan, { sets: config.sets, range: [...new Set([config.repRange.min, config.repRange.max])].join("–") });
 
+const twoDigits = (n: number) => String(n).padStart(2, "0");
+/** Cuánto descansar, en palabras cortas: «45 s», «2 min», «1:30 min». */
+export function restText(seconds: number): string {
+  const t = es.today.rest;
+  const [m, s] = [Math.floor(seconds / 60), seconds % 60];
+  return interpolate(m === 0 ? t.seconds : s === 0 ? t.minutes : t.both, { m, s: m === 0 ? s : twoDigits(s) });
+}
+export const clockText = (seconds: number): string => interpolate(es.today.rest.clock, { m: Math.floor(seconds / 60), s: twoDigits(seconds % 60) });
+
 type DoneSet = { setNumber: number; side: "LEFT" | "RIGHT" | null; weight: number; unit: WeightUnit; reps: number | null; durationSeconds: number | null };
 
 /** Series hechas en una línea: «60 kg × 12, 10 · 55 kg × 12». En unilaterales, izquierda/derecha. */

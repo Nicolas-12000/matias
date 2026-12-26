@@ -3,7 +3,7 @@
 
 import {
   adaptedOn, alertsFromTarget, buildWeightLadder, calibrateNextSet, chooseWarmupScheme, computeBackoffWeight, computeWarmupSets,
-  convertWorkingWeight, evaluateExercise, findRecord, isLongRoutine, nextLadderStep, possibleWeights, RETURN_BREAK_DAYS, routineStart, suggestNextTarget, toKg,
+  convertWorkingWeight, evaluateExercise, findRecord, isLongRoutine, nextLadderStep, possibleWeights, restAfterSet, RETURN_BREAK_DAYS, routineStart, suggestNextTarget, toKg,
   fatigueSignals, progressionContextKey, type AgeBand, type Alert, type AlertCode, type ContextHistory, type BodyPhase, type EquipmentProfile, type RoutineExerciseConfig, type SessionResult,
   type SetTarget, type Target, type TargetContext, type TargetReason, type WeightLadder, type WeightUnit,
 } from "@matias/engine";
@@ -55,6 +55,10 @@ export type WorkoutExercise = {
   warmups: WorkoutRow[];
   /** Sin peso no hay aproximaciones que calcular: se pregunta antes de empezar (REQ-WARM-6). */
   asksWorkWeight: boolean;
+  /** Hoy no se hacen (REQ-WARM-9). Lleva aproximaciones, o las llevaría con un peso. */
+  warmupsSkipped: boolean;
+  /** Segundos de descanso tras una serie de trabajo y tras una aproximación (REQ-REST-2); 0 es sin descanso. */
+  rest: { work: number; warmup: number };
   /** El peso elegido hoy para calcularlas; se puede cambiar hasta la primera serie de trabajo. */
   chosenWeight: number | null;
   /** Cómo está en la rutina, para editarlo sin salir del entreno. */
@@ -87,7 +91,7 @@ export const openSession = (db: MatiasDatabase): Promise<SessionRow | undefined>
   db.table<SessionRow, string>("workoutSession").where("status").equals("IN_PROGRESS").first();
 
 // Decisiones de hoy (bajar un peso, con cuánto se va a trabajar): solo viven en este celular y vencen al cambiar de día.
-type DayChoices = { date: string; accepted: string[]; work?: Record<string, { weight: number; unit: WeightUnit }> };
+type DayChoices = { date: string; accepted: string[]; work?: Record<string, { weight: number; unit: WeightUnit }>; noWarmups?: string[] };
 async function readChoices(db: MatiasDatabase, date: string): Promise<DayChoices> {
   const stored = (await db.meta.get("dayChoices"))?.value as DayChoices | undefined;
   return stored?.date === date ? stored : { date, accepted: [] };
@@ -102,6 +106,10 @@ export const acceptOffer = (db: MatiasDatabase, date: string, exerciseId: string
 /** El peso con que se va a trabajar hoy. No es una serie: solo sirve para calcular las aproximaciones. */
 export const planWorkWeight = (db: MatiasDatabase, date: string, exerciseId: string, weight: number, unit: WeightUnit) =>
   choose(db, date, ({ work }) => ({ work: { ...work, [exerciseId]: { weight, unit } } }));
+
+/** Saltar las aproximaciones de un ejercicio, solo por hoy, o recuperarlas (REQ-WARM-9). */
+export const skipWarmups = (db: MatiasDatabase, date: string, exerciseId: string, skip: boolean) =>
+  choose(db, date, ({ noWarmups = [] }) => ({ noWarmups: [...noWarmups.filter((id) => id !== exerciseId), ...(skip ? [exerciseId] : [])] }));
 
 function configOf(planned: PlannedRow, exercise: ExerciseRow): RoutineExerciseConfig {
   return {
@@ -211,12 +219,15 @@ async function loadExercise(db: MatiasDatabase, planned: PlannedRow, exercise: E
   const rows = buildRows({ config, targets: offerAccepted ? offer.sets : target.sets, chosen: chosen ? inUnit(chosen.weight, chosen.unit) : null, work, previousSets, calibrates, profile, ladder, step, inUnit });
 
   const workWeight = rows[0]?.weight ?? 0;
+  const compound = exercise.muscles.some((m) => m.role === "SECONDARY");
   const scheme = chooseWarmupScheme(config, {
-    compound: exercise.muscles.some((m) => m.role === "SECONDARY"), isFirstForPrimaryMuscleToday: firstForMuscle, workWeight, profile,
+    compound, isFirstForPrimaryMuscleToday: firstForMuscle, workWeight, profile,
     // Un ejercicio que se hace por primera vez no tiene nada que descargar: calienta como siempre.
     isDeload: target.reason === "DELOAD",
   });
-  const ramp = computeWarmupSets(workWeight, scheme, ladder, profile);
+  const skipped = scheme.length > 0 && (shared.choices.noWarmups?.includes(exercise.id) ?? false);
+  const ramp = skipped ? [] : computeWarmupSets(workWeight, scheme, ladder, profile);
+  const rest = (isWarmup: boolean) => restAfterSet(config, { chosen: planned.restSeconds ?? null, compound, isWarmup });
   const warmed = current.filter((s) => s.isWarmup);
   // Una ya hecha se respeta aunque el peso de trabajo cambie y la rampa quede más corta.
   const warmups = Array.from({ length: Math.max(ramp.length, ...warmed.map((s) => s.setNumber)) }, (_, i): WorkoutRow | null => {
@@ -249,7 +260,7 @@ async function loadExercise(db: MatiasDatabase, planned: PlannedRow, exercise: E
     record: recordIn(shared.recordOf, { config, bySession, sessions, bodyWeightKg: shared.bodyWeightKg }),
     exerciseId: exercise.id, name: exercise.name, config, unit, profile, step, target,
     reason: calibrates && work.length > 0 ? "CALIBRATING" : target.reason,
-    offerAccepted, rows, warmups, asksWorkWeight: rows[0]?.weight === null && scheme.length > 0, chosenWeight: chosen && target.sets[0]?.weight === null && work.length === 0 ? rows[0]!.weight : null, plan: planned, exercise, elsewhere,
+    offerAccepted, rows, warmups, asksWorkWeight: rows[0]?.weight === null && scheme.length > 0 && !skipped, warmupsSkipped: skipped, rest: { work: rest(false), warmup: rest(true) }, chosenWeight: chosen && target.sets[0]?.weight === null && work.length === 0 ? rows[0]!.weight : null, plan: planned, exercise, elsewhere,
     bars: profileRow?.bars?.length ? [...new Set([...profileRow.bars, profileRow.barWeight ?? 0])] : [],
     alerts: alerts.sort((a, b) => rank(a) - rank(b)),
     context: ownContext,

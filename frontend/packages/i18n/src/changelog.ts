@@ -8,6 +8,15 @@ export const changelog = {
   entries: [
     {
       date: "2026-12-25",
+      title: "Descansa lo que toca",
+      changes: [
+        "Al guardar cada serie, la app cuenta tu descanso. Lo decide según el ejercicio o lo eliges tú, y puedes saltarlo cuando quieras.",
+        "Si hoy no quieres aproximar, sáltate las aproximaciones con un toque. Tu rutina sigue igual.",
+        "Al editar un ejercicio encuentras lo mismo que al crearlo: días, aproximaciones, series, descanso y clave.",
+      ],
+    },
+    {
+      date: "2026-12-25",
       title: "Para compartir, si quieres",
       changes: [
         "Tus Huellas: imágenes listas para tus historias con tu último entreno, tu constancia, tu fuerza o un dibujo hecho con tus series que nadie más tiene. Están en Progreso, siguen sus filtros y solo salen si tú las compartes.",

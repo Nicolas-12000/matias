@@ -17,7 +17,7 @@ import { CheckMark } from "@/components/ui/check-mark";
 import { Sheet } from "@/components/ui/sheet";
 import { barName } from "@/lib/bars";
 import { Link } from "@/components/ui/link";
-import { planText, reasonOf } from "@/lib/workout-text";
+import { planText, reasonOf, restText } from "@/lib/workout-text";
 
 const t = es.today;
 const UNITS = [{ value: "KG", label: es.app.units.KG }, { value: "LB", label: es.app.units.LB }] as const;
@@ -25,6 +25,7 @@ const UNITS = [{ value: "KG", label: es.app.units.KG }, { value: "LB", label: es
 export type CardActions = {
   save: (row: WorkoutRow) => void;
   edit: (row: WorkoutRow) => void;
+  skipWarmups: (skip: boolean) => void;
   chooseWork: () => void;
   /** Editar el ejercicio en la rutina. Sin él no hay botón. */
   editPlan?: () => void;
@@ -116,6 +117,8 @@ export function ExerciseCard({ exercise, busy, actions }: { exercise: WorkoutExe
 function SetTable({ exercise, active, busy, actions }: { exercise: WorkoutExercise; active: WorkoutRow | undefined; busy: boolean; actions: CardActions }) {
   const { config, rows, warmups, unit } = exercise;
   const shared = { unit, busy, actions };
+  // Con la primera serie de trabajo guardada, o con todas hechas, ya no hay nada que saltar.
+  const skippable = rows.every((r) => !r.saved) && (exercise.warmupsSkipped || exercise.asksWorkWeight || warmups.some((r) => !r.saved));
   return (
     <table className="w-full table-fixed border-collapse overflow-hidden rounded-card bg-surface text-center outline outline-border">
       <caption className="sr-only">{exercise.name}</caption>
@@ -128,22 +131,26 @@ function SetTable({ exercise, active, busy, actions }: { exercise: WorkoutExerci
           <th scope="col" className="w-[60px] py-8"><span className="sr-only">{t.columns.done}</span></th>
         </tr>
       </thead>
-      {warmups.length > 0 && (
+      {(warmups.length > 0 || exercise.asksWorkWeight || exercise.warmupsSkipped) && (
         <tbody>
-          <Section title={t.warmup.title} />
+          <Section title={exercise.warmupsSkipped && warmups.length === 0 ? t.warmup.skipped : t.warmup.title} action={skippable ? { label: exercise.warmupsSkipped ? t.warmup.restore : t.warmup.skip, busy, onClick: () => actions.skipWarmups(!exercise.warmupsSkipped) } : undefined} />
+          {exercise.asksWorkWeight && <tr className="border-t border-border"><td colSpan={5} className="px-12 py-12 text-left text-label font-normal text-text-muted">{t.warmup.pending}</td></tr>}
           {warmups.map((row) => <SetRow key={row.setNumber} row={row} active={row === active} plates={row.weight === null ? null : platesText(exercise, row.weight)} {...shared} />)}
         </tbody>
       )}
       <tbody>
-        {warmups.length > 0 && <Section title={t.warmup.work} />}
+        {(warmups.length > 0 || exercise.asksWorkWeight || exercise.rest.work > 0) && <Section title={exercise.rest.work > 0 ? `${t.warmup.work} · ${interpolate(t.rest.plan, { time: restText(exercise.rest.work) })}` : t.warmup.work} />}
         {rows.map((row) => <SetRow key={`${row.setNumber}${row.side}`} row={row} active={row === active} record={row.saved !== null && (exercise.record?.setIds.includes(row.saved.id) ?? false)} {...shared} />)}
       </tbody>
     </table>
   );
 }
 
-const Section = ({ title }: { title: string }) => (
-  <tr className="border-t border-border bg-surface-2"><th scope="rowgroup" colSpan={5} className="px-12 py-8 text-left text-label text-text-muted">{title}</th></tr>
+const Section = ({ title, action }: { title: string; action?: { label: string; busy: boolean; onClick: () => void } | undefined }) => (
+  <tr className="border-t border-border bg-surface-2">
+    <th scope="rowgroup" colSpan={action ? 2 : 5} className="px-12 py-8 text-left text-label text-text-muted">{title}</th>
+    {action && <td colSpan={3} className="text-right"><Button variant="ghost" className="px-12!" busy={action.busy} onClick={action.onClick}>{action.label}</Button></td>}
+  </tr>
 );
 
 function SetRow({ row, unit, active, record = false, plates, busy, actions }: { row: WorkoutRow; unit: WeightUnit; active: boolean; record?: boolean; /** Discos de una aproximación: no tiene serie anterior con qué compararse. */ plates?: string | null; busy: boolean; actions: Pick<CardActions, "save" | "edit"> }) {

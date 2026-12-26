@@ -170,3 +170,51 @@ test("the exercise and its warm-ups are edited without leaving the workout", asy
   await page.keyboard.press("Escape");
   await expect(warmups).toHaveCount(1);
 });
+
+test("saving a set counts the rest, which can be skipped and never blocks (REQ-REST)", async ({ page }) => {
+  await page.clock.install();
+  await page.reload();
+  await expect(page.getByText(/Descansa 2 min/)).toBeVisible();
+  await chooseWork(page);
+  const thumb = page.getByRole("button", { name: /^Guardar serie \d ·/ });
+  await page.getByRole("button", { name: "Guardar serie 1", exact: true }).click();
+  const timer = page.getByRole("timer");
+  await expect(timer).toHaveText(/^(2:00|1:5\d)$/);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.clock.fastForward(60_000);
+  await expect(timer).toHaveText(/^(1:00|0:5\d)$/);
+  const before = await thumb.boundingBox();
+  await page.clock.fastForward(61_000);
+  await expect(page.getByText("Descanso cumplido")).toBeVisible();
+  expect((await thumb.boundingBox())!.y).toBeCloseTo(before!.y, 0);
+  await thumb.click();
+  await expect(timer).toBeVisible();
+  await page.getByRole("button", { name: "Saltar el descanso" }).click();
+  await expect(timer).toHaveCount(0);
+  await page.reload();
+  await expect(thumb).toHaveText(/^Guardar serie 3/);
+  await expect(timer).toHaveCount(0);
+  // Tras la última serie no queda nada para lo que descansar.
+  await thumb.click();
+  await expect(page.getByRole("button", { name: "Terminar entreno" })).toBeVisible();
+  await expect(timer).toHaveCount(0);
+});
+
+test("the warm-ups can be skipped for today and brought back (REQ-WARM-9)", async ({ page }) => {
+  const warmups = page.getByRole("button", { name: /^Guardar aproximación \d$/ });
+  const skip = page.getByRole("button", { name: "Saltar aproximaciones" });
+  await expect(skip).toBeVisible();
+  await chooseWork(page);
+  await expect(warmups).toHaveCount(3);
+  await skip.click();
+  await expect(warmups).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Guardar serie 1 ·/ })).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.getByRole("button", { name: "Recuperarlas" }).click();
+  await expect(warmups).toHaveCount(3);
+});
+
+test("working with the empty bar still shows a warm-up (REQ-WARM-10)", async ({ page }) => {
+  await chooseWork(page, "20");
+  await expect(page.getByRole("button", { name: "Guardar aproximación 1 · 20 kg × 3" })).toBeVisible();
+});

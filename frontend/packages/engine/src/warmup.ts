@@ -59,7 +59,8 @@ function roundWarmup(value: number, ladder: WeightLadder, profile: EquipmentProf
 }
 
 /**
- * Aproximaciones sobre el peso de trabajo, en lo que el equipo permite, sin duplicados, nunca en cero y siempre por debajo.
+ * Aproximaciones sobre el peso de trabajo, en lo que el equipo permite, sin duplicados, nunca en cero y por debajo
+ * (menos con la barra vacía, REQ-WARM-10).
  * @complexity O(k · p · n) con k fijo (máximo 4 aproximaciones), p discos y n peso total
  */
 export function computeWarmupSets(
@@ -78,5 +79,7 @@ export function computeWarmupSets(
       result.push({ weight, reps: cap ? Math.min(reps, cap.reps) : reps });
     }
   }
+  // Se trabaja con la barra vacía: no hay nada más liviano que cargar, solo un tanteo con ella (REQ-WARM-10).
+  if (scheme.length > 0 && profile?.equipment === "BARBELL" && workWeight > 0 && workWeight === profile.barWeight) return [{ weight: workWeight, reps: WARMUP_REP_CAPS[0].reps }];
   return result;
 }

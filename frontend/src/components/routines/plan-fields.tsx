@@ -8,17 +8,22 @@ import type { ExerciseRow } from "@matias/local-db";
 import { Segmented } from "@/components/ui/choice";
 import { MiniStepper } from "@/components/ui/mini-stepper";
 import type { Plan } from "@/lib/routine-data";
+import { restText } from "@/lib/workout-text";
 
 const t = es.routines;
 const SCHEMES = [{ value: "STRAIGHT", label: t.schemes.STRAIGHT }, { value: "TOP_SET_BACKOFF", label: t.schemes.TOP_SET_BACKOFF }] as const;
 const WARMUPS = ["auto", "0", "1", "2", "3", "4"].map((value) => ({ value, label: value === "auto" ? t.warmupsAuto : value }));
+const REST = (["auto", "own", "none"] as const).map((value) => ({ value, label: t.restModes[value] }));
+/** De donde parte quien elige su descanso. */
+const REST_START = 120;
 const MAX_SETS = 10;
 const LIMIT = { REPS: 100, SECONDS: 200 } as const;
 
-/** En el orden en que se entrena: aproximaciones, series efectivas y la clave. Cada cambio es válido: el mínimo nunca pasa del máximo. */
+/** En el orden en que se entrena: aproximaciones, series efectivas, descanso y la clave. Cada cambio es válido: el mínimo nunca pasa del máximo. */
 export function PlanFields({ plan, measure, warmupsToday, onChange }: { plan: Plan; measure: ExerciseRow["measure"]; /** Cómo saldrían hoy, con sus pesos. */ warmupsToday?: string; onChange: (changes: Partial<Plan>) => void }) {
   const step = measure === "SECONDS" ? 5 : 1;
   const unit = es.app.amount[measure];
+  const restMode = plan.restSeconds == null ? "auto" : plan.restSeconds === 0 ? "none" : "own";
   const topSet = plan.setScheme === "TOP_SET_BACKOFF";
   return (
     <div className="flex flex-col gap-16">
@@ -39,6 +44,12 @@ export function PlanFields({ plan, measure, warmupsToday, onChange }: { plan: Pl
       <div className="flex flex-col gap-8">
         <Segmented label={t.scheme} options={SCHEMES} value={plan.setScheme} onChange={(setScheme) => onChange({ setScheme, ...(setScheme === "TOP_SET_BACKOFF" && { sets: Math.max(2, plan.sets) }) })} />
         <p className="text-label font-normal text-text-muted">{interpolate(t.schemeHelp[plan.setScheme], { percent: plan.backoffPercent })}</p>
+      </div>
+      <div className="flex flex-col gap-8 border-t border-border pt-16">
+        <h3 aria-hidden className="font-medium">{t.restBetween}</h3>
+        <Segmented label={t.restBetween} options={REST} value={restMode} onChange={(mode) => onChange({ restSeconds: { auto: null, own: REST_START, none: 0 }[mode] })} />
+        {restMode === "own" && <MiniStepper label={t.restSeconds} value={plan.restSeconds!} min={15} max={600} step={15} onChange={(restSeconds) => onChange({ restSeconds })} />}
+        <p className="text-label font-normal text-text-muted">{interpolate(t.restHelp[restMode], { time: restText(plan.restSeconds ?? 0) })}</p>
       </div>
       <label className="flex flex-col gap-4">
         {t.note}

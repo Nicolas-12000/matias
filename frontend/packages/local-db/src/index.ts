@@ -15,6 +15,6 @@ export type { ProfileSettings } from "./settings";
 export { backoffDelayMs, createSyncScheduler, dismissRejected, rejectedRecords, retryRejected, runSync, withSyncLock } from "./sync-engine";
 export type { RejectedRecord, SyncResult, Transport, TransportResult } from "./sync-engine";
 export { deleteEntity, pendingCount, removeApplied, takeBatch, writeEntity } from "./store";
-export { acceptOffer, correctSet, discardSession, loadWorkout, logSet, openSession, planWorkWeight, removeSet, suggestsDeload } from "./workout";
+export { acceptOffer, correctSet, discardSession, loadWorkout, logSet, openSession, planWorkWeight, removeSet, skipWarmups, suggestsDeload } from "./workout";
 export type { ExerciseRow, LoggedSet, LogSet, PlannedRow, SessionRow, WorkoutExercise, WorkoutRow } from "./workout";
 export { adjacentWeight, TYPICAL_BARBELL } from "./weights";

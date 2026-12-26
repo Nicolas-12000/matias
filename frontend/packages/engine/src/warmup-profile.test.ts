@@ -17,6 +17,11 @@ describe("warm-ups with an equipment profile (P12)", () => {
     ]);
   });
 
+  it("working with the empty bar gets one short set with it (REQ-WARM-10)", () => {
+    expect(computeWarmupSets(20, WARMUP_BY_COUNT[2], ladder, barbell)).toEqual([{ weight: 20, reps: 3 }]);
+    expect(computeWarmupSets(20, [], ladder, barbell)).toEqual([]);
+  });
+
   it("asks fewer reps when the empty bar is already close to the work weight", () => {
     expect(computeWarmupSets(25, WARMUP_BY_COUNT[2], ladder, barbell)).toEqual([{ weight: 20, reps: 3 }]);
     expect(computeWarmupSets(30, WARMUP_BY_COUNT[2], ladder, barbell)).toEqual([{ weight: 20, reps: 5 }]);

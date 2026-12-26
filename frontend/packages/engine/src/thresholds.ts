@@ -29,6 +29,9 @@ export const WARMUP_HEAVY_REPS = 5;
 /** Cuanto más cerca del peso de trabajo, menos repeticiones: por encima de `over` (fracción), como mucho `reps`. */
 export const WARMUP_REP_CAPS = [{ over: 0.75, reps: 3 }, { over: 0.6, reps: 5 }] as const;
 
+/** Descanso automático en segundos (REQ-REST-2): rango pesado, compuesto, lo demás y después de una aproximación. */
+export const REST_SECONDS = { heavy: 180, compound: 120, other: 90, warmup: 60 } as const;
+
 /** Meses entrenando: por debajo del primero, principiante; desde el segundo, avanzado (REQ-SETTINGS-3: ACSM 2009 y Steele 2022). */
 export const BEGINNER_MONTHS = 6;
 export const ADVANCED_MONTHS = 24;

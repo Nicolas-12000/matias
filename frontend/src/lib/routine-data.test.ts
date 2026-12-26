@@ -3,7 +3,7 @@
 
 import { newId, openDatabase, writeEntity, type MatiasDatabase } from "@matias/local-db";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { activateRoutine, addExercise, copyDay, createRoutine, duplicateRoutine, listRoutines, loadRoutine, matchesSearch, movePlan, removeRoutine, updateDay, updateRoutine } from "./routine-data";
+import { activateRoutine, addExercise, copyDay, createRoutine, duplicateRoutine, listRoutines, loadRoutine, matchesSearch, movePlan, removeRoutine, savePlans, updateDay, updateRoutine } from "./routine-data";
 import { deleteExercise, exerciseUse, findExercises, saveExercise, type ExerciseInput } from "./exercise-data";
 
 let db: MatiasDatabase;
@@ -36,6 +36,20 @@ describe("routine", () => {
     const { day, ids } = await withTwoExercises();
     await addExercise(db, day.id, { id: ids[0]!, measure: "REPS" });
     expect(await order()).toEqual(ids);
+  });
+
+  it("saving an edited exercise changes only the days it says, each with its own values", async () => {
+    const { day, ids: [id] } = await withTwoExercises();
+    const { days } = (await loadRoutine(db))!;
+    const other = days.find((d) => d.kind === "WORKOUT" && d.id !== day.id)!;
+    const exercise = { id: id!, measure: "REPS" as const };
+    const planIn = async (dayId: string) => (await loadRoutine(db))!.days.find((d) => d.id === dayId)!.items.find((i) => i.exercise.id === id)?.plan;
+    const own = (await planIn(day.id))!;
+    await savePlans(db, days, exercise, [day.id, other.id], { [other.id]: { ...own, sets: 5, restSeconds: 45 } });
+    expect((await planIn(day.id))!.sets).toBe(3);
+    expect(await planIn(other.id)).toMatchObject({ sets: 5, restSeconds: 45, position: 0, routineDayId: other.id });
+    await savePlans(db, days, exercise, [day.id], { [day.id]: { ...own, sets: 4 } });
+    expect([(await planIn(day.id))!.sets, await planIn(other.id)]).toEqual([4, undefined]);
   });
 
   it("moving swaps neighbors and ignores the edges", async () => {

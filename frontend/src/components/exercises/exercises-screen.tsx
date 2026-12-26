@@ -17,7 +17,7 @@ import { Panel } from "@/components/ui/panel";
 import { Sheet } from "@/components/ui/sheet";
 import { getDb, useLive } from "@/lib/db";
 import { deleteExercise, exerciseUse, findExercises, GROUP_NAMES, GROUPS, primaryOf } from "@/lib/exercise-data";
-import { addExercise, loadRoutine, removePlan, updatePlan } from "@/lib/routine-data";
+import { addExercise, loadRoutine, removePlan, updatePlan, type RoutineView } from "@/lib/routine-data";
 import { useSyncState } from "@/lib/sync-state";
 import { useBusy } from "@/lib/use-busy";
 import { useViewState } from "@/lib/use-view-state";
@@ -77,17 +77,17 @@ export function ExercisesScreen() {
       </div>
       {open?.kind === "create" && <ExerciseForm name={found.length === 0 ? search.trim() : ""} submit={t.create} days={routine?.days.filter((d) => d.kind === "WORKOUT")} onClose={close} onSaved={(id) => { setSearch(null); setOpen({ kind: "view", id }); }} />}
       {chosen && open?.kind === "view" && <ExerciseSheet key={chosen.id} exercise={chosen} onClose={close} onEdit={() => setOpen({ kind: "edit", id: chosen.id })} />}
-      {chosen && open?.kind === "edit" && <EditExercise exercise={chosen} onSaved={(id) => setOpen({ kind: "view", id })} onClose={close} />}
+      {chosen && open?.kind === "edit" && <EditExercise exercise={chosen} days={routine?.days.filter((d) => d.kind === "WORKOUT") ?? []} onSaved={(id) => setOpen({ kind: "view", id })} onClose={close} />}
     </div>
   );
 }
 
 /** El propio se edita; el del catálogo se vuelve una versión propia, o cambia para todos si quien edita lo administra. */
-function EditExercise({ exercise, onSaved, onClose }: { exercise: ExerciseRow; onSaved: (id: string) => void; onClose: () => void }) {
+function EditExercise({ exercise, days, onSaved, onClose }: { exercise: ExerciseRow; days: RoutineView["days"]; onSaved: (id: string) => void; onClose: () => void }) {
   const use = useLive((db) => exerciseUse(db, exercise.id), [exercise.id]);
   const admin = useSyncState().account?.role === "ADMIN";
   if (!use) return null;
-  const shared = { exercise, submit: es.app.save, onSaved, onClose };
+  const shared = { exercise, days, submit: es.app.save, onSaved, onClose };
   if (exercise.scope === "GLOBAL" && admin) {
     return <ExerciseForm {...shared} note={t.forEveryone} locked={t.lockedCatalog} save={async (input) => (await import("@/lib/auth/catalog")).updateCatalogExercise(exercise.id, input)} />;
   }

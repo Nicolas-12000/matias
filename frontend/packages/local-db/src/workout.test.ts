@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { newId, openDatabase, writeEntity, type MatiasDatabase, type WritableEntity } from "./index";
 import { saveCheckIn } from "./check-in";
-import { acceptOffer, discardSession, loadWorkout, logSet, planWorkWeight, removeSet, suggestsDeload, type LogSet } from "./workout";
+import { acceptOffer, discardSession, loadWorkout, logSet, planWorkWeight, removeSet, skipWarmups, suggestsDeload, type LogSet } from "./workout";
 
 const TODAY = "2026-12-21";
 const at = (date: string, minute = 0) => `${date}T12:${String(minute).padStart(2, "0")}:00.000Z`;
@@ -202,6 +202,21 @@ describe("logging", () => {
     await Promise.all([log(), log()]);
     expect(await db.table("workoutSession").count()).toBe(1);
     expect(await db.table("setEntry").count()).toBe(1);
+  });
+
+  it("skips the warmups for today and brings them back (REQ-WARM-9)", async () => {
+    const before = (await load())[0]!;
+    await skipWarmups(db, TODAY, BENCH, true);
+    const skipped = (await load())[0]!;
+    expect([skipped.warmupsSkipped, skipped.asksWorkWeight, skipped.warmups]).toEqual([true, false, []]);
+    await skipWarmups(db, TODAY, BENCH, false);
+    expect((await load())[0]!.asksWorkWeight).toBe(before.asksWorkWeight);
+  });
+
+  it("rests what the routine says, and at most a minute after a warmup (REQ-REST)", async () => {
+    expect((await load())[0]!.rest).toEqual({ work: 120, warmup: 60 });
+    await db.table("routineExercise").toCollection().modify({ restSeconds: 45 });
+    expect((await load())[0]!.rest).toEqual({ work: 45, warmup: 45 });
   });
 
   it("warmups marked done are stored apart and do not fill work sets (P44)", async () => {

@@ -31,9 +31,12 @@ export type SyncResult =
  * `pull: false` solo envía: tras cada serie no hace falta preguntar si hay algo nuevo.
  * `manual`: lo pidió la persona; se salta la pausa propia, nunca la que pidió el servidor.
  */
-export type SyncOptions = { now: () => number; random: () => number; pull?: boolean; manual?: boolean };
+export type SyncOptions = { now: () => number; random: () => number; pull?: boolean; manual?: boolean; wait?: (ms: number) => Promise<void> };
 
 const BATCH_SIZE = 100;
+// Años de historial en un celular nuevo son decenas de páginas: seguidas, el servidor expulsaría a la persona (ADR-006).
+const FREE_REQUESTS = 8;
+const PACE_MS = 1_250;
 const BACKOFF_FROM_FAILURES = 3;
 const BACKOFF_FIRST_MS = 5_000;
 const BACKOFF_FACTOR = 3;
@@ -110,9 +113,14 @@ export async function runSync(db: MatiasDatabase, transport: Transport, options:
   const until = options.manual ? (backoff.serverUntil ?? 0) : backoff.nextAttemptAt;
   if (options.now() < until) return { status: "waiting", until };
 
+  const wait = options.wait ?? ((ms: number) => new Promise<void>((done) => setTimeout(done, ms)));
+  let requests = 0;
+  const pace = async () => { if (++requests > FREE_REQUESTS) await wait(PACE_MS); };
+
   let pushed = 0;
   let rejected = 0;
   for (let batch = await takeBatch(db, BATCH_SIZE); batch.length > 0; batch = await takeBatch(db, BATCH_SIZE)) {
+    await pace();
     const response = await transport.push(batch);
     if (response.kind === "auth" || response.kind === "update") return { status: response.kind };
     if (response.kind === "retry") return recordFailure(db, backoff, response.retryAfterSeconds, options);
@@ -122,6 +130,7 @@ export async function runSync(db: MatiasDatabase, transport: Transport, options:
 
   for (let hasMore = options.pull ?? true; hasMore; ) {
     const cursor = ((await db.meta.get("cursor"))?.value as string | undefined) ?? null;
+    await pace();
     const response = await transport.pull(cursor);
     if (response.kind === "auth" || response.kind === "update") return { status: response.kind };
     if (response.kind === "retry") return recordFailure(db, backoff, response.retryAfterSeconds, options);

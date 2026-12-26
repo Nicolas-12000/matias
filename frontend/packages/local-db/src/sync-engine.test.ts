@@ -86,6 +86,20 @@ describe("runSync", () => {
     expect((await db.table("meta").get("cursor"))?.value).toBe("c2");
   });
 
+  it("a long history comes down at a pace the server never takes for a machine", async () => {
+    let at = T0;
+    let left = 95;
+    const calls: number[] = [];
+    const t = transport({ pull: async () => { calls.push(at); left -= 1; return { kind: "ok", body: { ...emptyPage.body, hasMore: left > 0 } }; } });
+    await runSync(db, t, { ...options, now: () => at, wait: async (ms) => { at += ms; } });
+    const most = (spanMs: number) => Math.max(...calls.map((from) => calls.filter((c) => c >= from && c < from + spanMs).length));
+    expect(calls).toHaveLength(95);
+    // El servidor expulsa con más de 20 en 10 s o de 300 en 5 min (ADR-006).
+    expect(most(10_000)).toBeLessThanOrEqual(16);
+    expect(most(300_000)).toBeLessThan(300);
+    expect(calls[7]).toBe(T0);
+  });
+
   it("keeps the outbox and honors Retry-After across reloads", async () => {
     await goal();
     const t = transport({ push: async () => ({ kind: "retry", retryAfterSeconds: 30 }) });

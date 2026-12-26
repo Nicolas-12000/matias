@@ -139,10 +139,25 @@ resource "terraform_data" "api_concurrency" {
   }
 }
 
+# Con SnapStart la versión queda "Pending" hasta tener su foto y no se puede invocar. El alias espera: si no,
+# cada publicación dejaría la API caída ese rato.
+resource "terraform_data" "api_version_ready" {
+  triggers_replace = [aws_lambda_function.api.version]
+  provisioner "local-exec" {
+    environment = {
+      AWS_REGION = var.region
+      FUNCTION   = aws_lambda_function.api.function_name
+      VERSION    = aws_lambda_function.api.version
+    }
+    command = "aws lambda wait published-version-active --function-name \"$FUNCTION\" --qualifier \"$VERSION\""
+  }
+}
+
 resource "aws_lambda_alias" "live" {
   name             = "live"
   function_name    = aws_lambda_function.api.function_name
   function_version = aws_lambda_function.api.version
+  depends_on       = [terraform_data.api_version_ready]
 }
 
 resource "aws_lambda_function_url" "api" {

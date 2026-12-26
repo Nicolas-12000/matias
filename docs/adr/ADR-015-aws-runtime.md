@@ -22,7 +22,7 @@ ADR-002, 003 and 004 chose Lambda, Aurora DSQL and the $0 safety nets, but not t
 The ZIP is 47.9 MB and a direct upload allows 50 MB (S3 would cost money). To fit, the Spring Modulith starter and its runtime were removed, leaving `spring-modulith-api`, and the one SSM call is signed by hand (`SsmSecret`) without the SSM client.
 
 **Two functions, one JAR**
-- `matias-api`: Function URL, arm64, SnapStart, 10 s. Its concurrency can be reserved with the Terraform variable `api_concurrency`, off by default. It checks the token itself; without a valid one a request never reaches a use case.
+- `matias-api`: Function URL, arm64, SnapStart, 10 s. The `live` alias moves to a new version only when its snapshot is ready, because a version that is still pending cannot be invoked. Its concurrency can be reserved with the Terraform variable `api_concurrency`, off by default. It checks the token itself; without a valid one a request never reaches a use case.
 - `matias-jobs`: no public address. EventBridge Scheduler has two schedules: an hourly one for the guardian and the daily reminder, and a daily one for the cleanup. SNS starts the shutdown.
 
 **Secrets.** The VAPID private key is written by hand once to SSM at `/matias/vapid-private-key`, so Terraform never sees it. Only `matias-jobs` reads it.

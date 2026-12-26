@@ -18,7 +18,7 @@ Progressing in the gym means remembering what you lifted, deciding what to lift 
 ## Scope
 
 - **In:** weekly routines, set logging, load suggestions, warm-ups, alerts, body weight and phase, progress, coaches, community routines, and sharing as an image or PDF.
-- **Out, on purpose:** calories and meals, body fat, progress photos, rest timer, RIR and RPE, sign-in with social networks, AI features and open sign-up.
+- **Out, on purpose:** calories and meals, body fat, progress photos, RIR and RPE, sign-in with social networks, AI features and open sign-up.
 
 ## Which document answers what
 
@@ -36,7 +36,7 @@ The code and the tests cite the IDs, so searching for one, such as `REQ-SESSION-
 
 | Need | Stories | Requirements | Decisions |
 | --- | --- | --- | --- |
-| Log a workout | US-01, US-02, US-07, US-15 | REQ-SESSION | [001](../adr/ADR-001-offline-first.md) |
+| Log a workout | US-01, US-02, US-07, US-15, US-28 | REQ-SESSION, REQ-REST | [001](../adr/ADR-001-offline-first.md) |
 | Know what to lift | US-03, US-04, US-05, US-08 | REQ-ENG, REQ-AGE, REQ-WARM | [001](../adr/ADR-001-offline-first.md) |
 | Train in any gym | US-14 | REQ-GYM | [001](../adr/ADR-001-offline-first.md), [004](../adr/ADR-004-aurora-dsql-postgres-sql.md) |
 | Plan the week | US-10, US-24, US-25 | REQ-ROUTINE, REQ-EXERCISE | [001](../adr/ADR-001-offline-first.md) |

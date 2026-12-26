@@ -55,6 +55,11 @@ Format: *As a (who), I want (what), so that (why).* Each story lists acceptance 
 **US-15 Never lose a half-logged workout.** As a lifter, I want an open workout to survive and to be finishable or reopenable, so that forgetting to tap "finish" does not break my progress.
 - One open workout at a time; auto-closed after 2 hours idle; reopen for 72 hours; incomplete workouts count for my streak.
 
+**US-28 Know how long to rest.** As someone training, I want the app to tell me how long to rest and count it for me, so that I start each set recovered without watching a clock.
+- The countdown starts when I save a set and I can skip it or go on at any time.
+- I choose the rest of each exercise, or let the app decide.
+- If I do not want to warm up today, one tap skips the warm-ups.
+
 **US-16 Get in by invitation.** As a person invited to the app, I want to sign in with the temporary password I received, choose my own and accept the data policy, so that my account is mine from the first minute.
 - There is no sign-up button; I can change my name, email and password, and recover my password by code, whenever I need to.
 

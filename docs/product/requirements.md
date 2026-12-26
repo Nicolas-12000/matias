@@ -15,6 +15,7 @@ What the system does and the limits it respects. Each rule has a stable ID that 
 - [Body weight in exercises, and the weekly weigh-in (REQ-WEIGH)](#body-weight-in-exercises-and-the-weekly-weigh-in-req-weigh)
 - [In-app notices and pending sets (REQ-NOTICE)](#in-app-notices-and-pending-sets-req-notice)
 - [Warm-up sets (REQ-WARM)](#warm-up-sets-req-warm)
+- [Rest between sets (REQ-REST)](#rest-between-sets-req-rest)
 - [Personal records (REQ-RECORD)](#personal-records-req-record)
 - [Settings of the person (REQ-SETTINGS)](#settings-of-the-person-req-settings)
 - [Data check (REQ-DATA)](#data-check-req-data)
@@ -205,16 +206,35 @@ Story: US-17.
 
 ## Warm-up sets (REQ-WARM)
 
-- REQ-WARM-1: warm-ups are percentages of the working weight, so they are never as heavy as the work sets; REQ-GYM-8 also applies.
+- REQ-WARM-1: warm-ups are percentages of the working weight, so they are never as heavy as the work sets (except REQ-WARM-10); REQ-GYM-8 also applies.
 - REQ-WARM-2: automatic ramp. Compound (the exercise has helper muscles) that opens its muscle: 40×8, 60×5, 80×3, plus 90×1 when the range tops at 5 reps or fewer; a light barbell work weight (at most twice the bar): 50×8, 75×3. A later compound of the same muscle: 70×4. Isolation that opens its muscle: 60×8; later isolation: none. Assisted and timed exercises: none.
-- REQ-WARM-3: warm-ups are decided inside each exercise, next to its sets: automatic or 0 to 4. That is the only place; there is no general setting. The plan shows which ones it gives today, with their weights. The exercise can be edited from "Mi rutina", from "Ejercicios" and from the workout itself.
+- REQ-WARM-3: warm-ups are decided inside each exercise, next to its sets: automatic or 0 to 4. That is the only place; there is no general setting. The plan shows which ones it gives today, with their weights. The exercise can be edited from "Mi rutina", from "Ejercicios" and from the workout itself. Editing an exercise shows the same fields as creating it: days, warm-ups, sets, rest and cue, each day with its own values.
 - REQ-WARM-4: a workout is one line of steps: the warm-ups first and then the working sets, in the same table and with the same big button. Each warm-up shows its weight, reps and plates and can be saved with another weight or reps. They never block: saving a working set moves on without the warm-ups left behind.
 - REQ-WARM-5: warm-ups are there to prepare, not to tire. A warm-up heavier than 60 % of the work weight asks at most 5 reps, and above 75 % at most 3 (this only happens when the empty bar is the floor). They never count for progression, records, volume or consistency: a session with only warm-ups is `DISCARDED`.
 - REQ-WARM-6: an exercise with warm-ups and no known weight asks first for the working weight of the day, because the warm-ups come from it. It is kept on the device for that day and is not a logged set.
 - REQ-WARM-7: withdrawn on 2026-12-23 (owner decision). The general "Aproximaciones" setting of the profile hid what each exercise already says.
 - REQ-WARM-8: in a deload week (REQ-ENG-10) an exercise keeps half its warm-ups, rounded up, worked out over the same work weight: 4 or 3 become 2 (50×8, 75×3), 2 become 1, 1 stays, none stays none. The weight does not go down that week, so the body still needs to get there; the volume does. Nothing is ever added to what the routine has.
+- REQ-WARM-9: the warm-ups of an exercise can be skipped for the day with one tap, also before choosing the working weight, and brought back while no working set is saved. Skipping stays on the device, does not change the routine and has no effect on progression.
+- REQ-WARM-10: when the work weight is the empty bar there is nothing lighter to load, so the ramp is one set of 3 reps with the empty bar. It is the only warm-up as heavy as the work.
 
 - These numbers are a practical convention; the evidence on how many warm-up sets are best is limited and the app claims no injury prevention.
+
+## Rest between sets (REQ-REST)
+
+Owner decision, 2026-12-25: the app says how long to rest. It replaces the earlier decision to leave a rest timer out.
+
+- REQ-REST-1: each exercise of the routine has its rest: automatic, a time chosen by the person (15 seconds to 10 minutes) or none. It is decided next to its sets, travels with the routine and is shown in the workout before starting.
+- REQ-REST-2: automatic rest: 3 minutes when the range tops at 5 reps or fewer, 2 minutes in a compound (the exercise has helper muscles) and 1:30 in isolation and timed exercises. After a warm-up, 1 minute, or less if the person chose less.
+- REQ-REST-3: saving a set starts the countdown on its own, above the big button. It counts from the time the set was saved, so it survives closing the app. It says when it is over, with a vibration where the device has one.
+- REQ-REST-4: it never blocks: the next set can be saved at any time and the countdown can be skipped. There is none between the two sides of the same set, nor after the last set of the workout. Resting more or less than suggested changes no suggestion.
+
+Evidence, found through PubMed:
+
+- Resting more than 60 seconds gives a small benefit for muscle growth, with no appreciable difference beyond 90 seconds ([Singer 2024](https://doi.org/10.3389/fspor.2024.1429789)).
+- With 50 to 90 % of the 1RM, 3 to 5 minutes allow more reps over several sets and gave larger gains in absolute strength ([de Salles 2009](https://doi.org/10.2165/11315230-000000000-00000)).
+- A review of randomized trials found no clear difference in 1RM between longer and shorter rest, and did not establish that they are equal ([Men 2026](https://doi.org/10.3389/fphys.2026.2032957)).
+
+The exact times, and the minute after a warm-up, are conventions of the app inside those ranges.
 
 ## Personal records (REQ-RECORD)
 

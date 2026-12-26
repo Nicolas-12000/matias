@@ -189,6 +189,12 @@ class RoutinesSyncApiTest {
                 + " VALUES (:id, 'GLOBAL', 'Old lift', 'BARBELL', 'REPS', 'ADDED', 'BILATERAL', now())")
         .param("id", archived)
         .update();
+    // La base es compartida: el ejercicio queda completo, como los del catálogo.
+    jdbc.sql(
+            "INSERT INTO catalog_exercise_muscles (exercise_id, muscle, role)"
+                + " VALUES (:id, 'CHEST', 'PRIMARY')")
+        .param("id", archived)
+        .update();
     String sub = "builder-" + UUID.randomUUID();
     UUID routine = UUID.randomUUID();
     UUID dayId = UUID.randomUUID();

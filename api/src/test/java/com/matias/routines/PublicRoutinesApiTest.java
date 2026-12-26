@@ -163,7 +163,7 @@ class PublicRoutinesApiTest {
         .andExpect(jsonPath("$.items[0].mine").value(true));
     mvc.perform(get("/v1/routines/public").param("q", "1_0%" + pub).with(user("reader")))
         .andExpect(jsonPath("$.items.length()").value(0));
-    mvc.perform(get("/v1/routines/public").param("q", "' OR 1=1 --").with(user("reader")))
+    mvc.perform(get("/v1/routines/public").param("q", "' OR 1=1 --" + pub).with(user("reader")))
         .andExpect(jsonPath("$.items.length()").value(0));
     mvc.perform(get("/v1/routines/public").param("q", "x".repeat(101)).with(user("reader")))
         .andExpect(status().isUnprocessableContent());

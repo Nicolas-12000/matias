@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS routines (
 
 CREATE INDEX ASYNC IF NOT EXISTS routines_owner_idx ON routines (owner_id, updated_at, id);
 
-CREATE INDEX ASYNC IF NOT EXISTS routines_public_idx ON routines (updated_at DESC, id DESC) WHERE ((visibility = 'PUBLIC'::text) AND (deleted_at IS NULL));
+CREATE INDEX ASYNC IF NOT EXISTS routines_public_idx ON routines (updated_at, id) WHERE ((visibility = 'PUBLIC'::text) AND (deleted_at IS NULL));
 
 CREATE TABLE IF NOT EXISTS routines_days (
     id uuid NOT NULL,

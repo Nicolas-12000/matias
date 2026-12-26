@@ -29,7 +29,12 @@ for file in $(ls */dsql/V*.sql | awk -F/ '{print $3 " " $0}' | sort -V | cut -d'
   version="$(basename "$file" .sql)"
   [[ "$applied" == *" $version "* ]] && continue
   echo "migrate: $version"
-  sql -f "$file" >/dev/null
+  # DSQL falla con OC001 (40001) si un índice en segundo plano cambió el catálogo. Cada archivo se puede repetir.
+  for try in 1 2 3; do
+    sql -f "$file" >/dev/null && break
+    [ "$try" = 3 ] && die "$version failed"
+    sleep 10
+  done
   sql -c "INSERT INTO schema_migrations (version) VALUES ('$version')"
 done
 

@@ -53,4 +53,4 @@ CREATE TABLE IF NOT EXISTS coaching_routine_changes (
     CONSTRAINT coaching_routine_changes_pkey PRIMARY KEY (id)
 );
 
-CREATE INDEX ASYNC IF NOT EXISTS coaching_routine_changes_athlete_idx ON coaching_routine_changes (athlete_id, changed_at DESC, id DESC);
+CREATE INDEX ASYNC IF NOT EXISTS coaching_routine_changes_athlete_idx ON coaching_routine_changes (athlete_id, changed_at, id);

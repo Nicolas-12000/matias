@@ -23,12 +23,12 @@ variable "vapid_subject" {
 }
 
 variable "api_concurrency" {
-  type        = number
-  default     = null
-  description = "Executions reserved for the API. Null: no reservation. AWS needs an account limit of this plus 100."
+  type        = string
+  default     = ""
+  description = "Executions reserved for the API. Empty: no reservation. AWS needs an account limit of this plus 100."
   validation {
-    condition     = var.api_concurrency == null || try(var.api_concurrency >= 1, false)
-    error_message = "Use null for no reservation: 0 would turn the API off."
+    condition     = can(regex("^([1-9][0-9]*)?$", var.api_concurrency))
+    error_message = "Use a whole number from 1, or leave it empty for no reservation: 0 would turn the API off."
   }
 }
 
@@ -120,11 +120,11 @@ resource "aws_lambda_function" "api" {
 resource "terraform_data" "api_concurrency" {
   triggers_replace = [var.api_concurrency, aws_lambda_function.api.arn]
   provisioner "local-exec" {
-    interpreter = ["bash", "-euc"]
+    interpreter = ["bash", "-ec"]
     environment = {
       AWS_REGION = var.region
       FUNCTION   = aws_lambda_function.api.function_name
-      WANTED     = var.api_concurrency == null ? "" : tostring(var.api_concurrency)
+      WANTED     = var.api_concurrency
     }
     command = <<-EOT
       now="$(aws lambda get-function-concurrency --function-name "$FUNCTION" --query ReservedConcurrentExecutions --output text)"

@@ -34,10 +34,11 @@ public class ListCoachChanges {
     List<CoachChange> rows = changes.page(athleteId, ChangeCursor.decode(cursor), PAGE_SIZE + 1);
     boolean more = rows.size() > PAGE_SIZE;
     List<CoachChange> items = more ? rows.subList(0, PAGE_SIZE) : rows;
-    CoachChange last = items.isEmpty() ? null : items.getLast();
-    return new Page(
-        items,
-        names.of(items.stream().map(CoachChange::coachId).toList()),
-        more ? new ChangeCursor(last.changedAt(), last.id()).encode() : null);
+    String nextCursor = null;
+    if (more) {
+      CoachChange last = items.getLast();
+      nextCursor = new ChangeCursor(last.changedAt(), last.id()).encode();
+    }
+    return new Page(items, names.of(items.stream().map(CoachChange::coachId).toList()), nextCursor);
   }
 }

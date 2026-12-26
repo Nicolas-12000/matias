@@ -6,7 +6,7 @@
     "dev": "next dev",
     "dev:accounts": "node scripts/dev-accounts.mjs",
     "seed:demo": "node scripts/seed-demo.mjs",
-    "build": "next build && node scripts/security-headers.mjs && node scripts/build-sw.mjs",
+    "build": "next build && node scripts/security-headers.mjs && node scripts/build-sw.mjs && node scripts/amplify-bundle.mjs",
     "build:e2e": "NEXT_PUBLIC_SITE_URL=https://matias.test NEXT_PUBLIC_API_URL=https://api.matias.test NEXT_PUBLIC_AUTH_URL=https://auth.matias.test NEXT_PUBLIC_AUTH_CLIENT_ID=web NEXT_PUBLIC_VAPID_PUBLIC_KEY=BAAA PRIVACY_CONTACT=hello@matias.test pnpm build",
     "start": "next start",
     "lint": "eslint",

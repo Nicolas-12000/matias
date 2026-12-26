@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
-// Sirve `out/` y corre Playwright contra él; al terminar apaga solo el servidor que levantó.
+// Sirve `.amplify/` y corre Playwright contra él; al terminar apaga solo el servidor que levantó.
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 

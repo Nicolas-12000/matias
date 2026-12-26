@@ -47,7 +47,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: site-${{ inputs.mode }}
-          path: frontend/out
+          path: frontend/.amplify
           include-hidden-files: true
 
   publish:
@@ -68,6 +68,12 @@ jobs:
         with:
           name: site-${{ inputs.mode }}
           path: site
+      # `amplifygen3` existe desde la CLI 2.43 y el runner trae una anterior. Al subir de versión, cambiar también el sha256.
+      - name: Install AWS CLI
+        run: |
+          curl -sSfLo awscli.zip https://awscli.amazonaws.com/awscli-exe-linux-x86_64-2.44.8.zip
+          echo "26bcf80dd4a42ea441b4d0e6a993bc517814e4aa2af56d9b943996148cbeae32  awscli.zip" | sha256sum -c -
+          unzip -q awscli.zip && sudo ./aws/install --update
       - name: Publish
         env:
           APP: ${{ vars.AMPLIFY_APP }}
@@ -75,5 +81,4 @@ jobs:
           export AWS_WEB_IDENTITY_TOKEN_FILE="$RUNNER_TEMP/aws-token"
           curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
             "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | jq -r .value > "$AWS_WEB_IDENTITY_TOKEN_FILE"
-          cd site
-          aws amplifygen3 deploy --prebuilt --env production --app "$APP" --yes
+          aws amplifygen3 deploy --prebuilt site --env production --app "$APP" --yes

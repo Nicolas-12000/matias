@@ -7,7 +7,7 @@ export const colors = {
   light: {
     bg: "#F7F4EF", surface: "#FFFDFA", "surface-2": "#EFEBE4", border: "#E2DDD4",
     text: "#1C1B19", "text-muted": "#6B665E", accent: "#1C1B19", "accent-contrast": "#FFFDFA",
-    success: "#4F7A5C", warning: "#955E1A", danger: "#A63D2F", "focus-ring": "#1C1B19", data: "#2F5F78",
+    success: "#4A7356", warning: "#955E1A", danger: "#A63D2F", "focus-ring": "#1C1B19", data: "#2F5F78",
   },
   dark: {
     bg: "#131211", surface: "#1B1A18", "surface-2": "#242320", border: "#2F2D2A",

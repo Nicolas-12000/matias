@@ -32,10 +32,8 @@ describe.each(modes)("colors in %s mode (DESIGN.md §2.2)", (mode) => {
       for (const s of ["bg", "surface"] as const) expect(contrastRatio(c[token], c[s])).toBeGreaterThanOrEqual(4.5);
     }
   });
-  // --success (claro) da 4,48:1 sobre --bg y 4,14:1 sobre --surface-2: no llega a 4,5:1 como texto.
-  // Hasta que el dueño decida otro verde, se exige el mínimo de elementos de interfaz (3:1); siempre va con ícono o texto.
-  it("success reaches 3:1 as an interface element on every surface", () => {
-    for (const s of surfaces) expect(contrastRatio(c.success, c[s])).toBeGreaterThanOrEqual(3);
+  it("success reaches 4.5:1 as text on every surface", () => {
+    for (const s of surfaces) expect(contrastRatio(c.success, c[s])).toBeGreaterThanOrEqual(4.5);
   });
   it("data blue reaches 3:1 on every surface and carries the accent contrast text", () => {
     for (const s of surfaces) expect(contrastRatio(c.data, c[s])).toBeGreaterThanOrEqual(3);

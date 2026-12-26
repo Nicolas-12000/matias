@@ -37,7 +37,9 @@ read -r -p "This cannot be undone. Type 'destroy $env' to continue: " answer
 [ "$answer" = "destroy $env" ] || die "cancelled, nothing was deleted"
 
 # La protección contra borrado se quita en un paso propio: destroy no aplica cambios antes de borrar.
-terraform -chdir="$root/aws" apply -input=false -auto-approve -var allow_destroy=true
+# Solo las dos piezas protegidas: aplicar todo repetiría el error de un despliegue a medias y no dejaría borrar.
+terraform -chdir="$root/aws" apply -input=false -auto-approve -var allow_destroy=true \
+  -target=aws_dsql_cluster.main -target=aws_cognito_user_pool.people
 terraform -chdir="$root/aws" destroy -input=false -auto-approve -var allow_destroy=true
 if $bootstrap; then
   export TF_WORKSPACE=matias-bootstrap

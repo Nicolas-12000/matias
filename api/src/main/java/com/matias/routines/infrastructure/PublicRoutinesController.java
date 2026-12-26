@@ -77,7 +77,8 @@ class PublicRoutinesController {
       int backoffPercent,
       boolean warmupEnabled,
       Integer warmupSets,
-      String note) {}
+      String note,
+      Integer restSeconds) {}
 
   record DayBody(int dayOfWeek, DayKind kind, String title, List<ExerciseBody> exercises) {}
 
@@ -110,7 +111,8 @@ class PublicRoutinesController {
                                   e.plan().backoffPercent(),
                                   e.warmupEnabled(),
                                   e.warmupSets(),
-                                  e.note()))
+                                  e.note(),
+                                  e.restSeconds()))
                           .toList()))
               .toList());
     }

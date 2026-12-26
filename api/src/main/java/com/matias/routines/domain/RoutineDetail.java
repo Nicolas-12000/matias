@@ -36,7 +36,8 @@ public record RoutineDetail(UUID id, String name, Visibility visibility, List<Ro
                                 e.plan(),
                                 e.warmupEnabled(),
                                 e.warmupSets(),
-                                e.note()))
+                                e.note(),
+                                e.restSeconds()))
                         .toList()))
             .toList();
     return new RoutineDetail(id, name, visibility, remapped);

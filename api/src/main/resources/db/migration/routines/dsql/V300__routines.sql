@@ -65,6 +65,7 @@ CREATE TABLE IF NOT EXISTS routines_exercises (
     deleted_at timestamptz,
     warmup_sets smallint,
     note character varying(200),
+    rest_seconds smallint,
     CONSTRAINT routines_exercises_pkey PRIMARY KEY (id),
     CONSTRAINT routines_exercises_routine_day_id_fkey FOREIGN KEY (routine_day_id) REFERENCES routines_days(id),
     CONSTRAINT routines_exercises_backoff_percent_check CHECK (backoff_percent >= 5 AND backoff_percent <= 30),

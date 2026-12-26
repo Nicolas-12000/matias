@@ -12,4 +12,5 @@ public record RoutineExercise(
     RoutineExercisePlan plan,
     boolean warmupEnabled,
     Integer warmupSets,
-    String note) {}
+    String note,
+    Integer restSeconds) {}

@@ -791,6 +791,7 @@ export interface components {
             backoffPercent: number;
             warmupEnabled: boolean;
             warmupSets?: number | null;
+            restSeconds?: number | null;
             note?: string | null;
         };
         RoutineDay: {
@@ -873,6 +874,8 @@ export interface components {
             note?: string | null;
             /** @description Warm-up sets chosen by the person; null lets the app decide */
             warmupSets?: number | null;
+            /** @description Rest between sets chosen by the person; null lets the app decide, 0 is no rest */
+            restSeconds?: number | null;
         };
         SyncDataExercise: {
             /** @enum {string} */

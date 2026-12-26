@@ -93,7 +93,17 @@ class RoutinesSyncApiTest {
                 "{\"name\":\"Upper Lower\",\"visibility\":\"PUBLIC\",\"isActive\":true}"),
             op("routineDay", workoutDay, t0, day(routine, 1, "WORKOUT")),
             op("routineDay", UUID.randomUUID(), t0, day(routine, 2, "REST")),
-            op("routineExercise", UUID.randomUUID(), t0, routineExercise(workoutDay, exercise, "")))
+            op(
+                "routineExercise",
+                UUID.randomUUID(),
+                t0,
+                routineExercise(workoutDay, exercise, ",\"restSeconds\":150")),
+            op(
+                "routineExercise",
+                UUID.randomUUID(),
+                t0,
+                routineExercise(workoutDay, exercise, ",\"restSeconds\":601")))
+        .andExpect(jsonPath("$.results[4].code").value("VALIDATION_FAILED"))
         .andExpect(jsonPath("$.results[0].status").value("APPLIED"))
         .andExpect(jsonPath("$.results[1].status").value("APPLIED"))
         .andExpect(jsonPath("$.results[2].status").value("APPLIED"))
@@ -102,6 +112,7 @@ class RoutinesSyncApiTest {
     mvc.perform(get("/v1/routines/public/" + routine).with(user("reader-" + UUID.randomUUID())))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.days.length()").value(2))
+        .andExpect(jsonPath("$.days[0].exercises[0].restSeconds").value(150))
         .andExpect(jsonPath("$.days[0].exercises[0].backoffPercent").value(10));
     mvc.perform(
             post("/v1/routines/" + routine + "/copy")

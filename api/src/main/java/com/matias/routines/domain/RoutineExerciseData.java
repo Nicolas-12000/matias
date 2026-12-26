@@ -20,9 +20,11 @@ public record RoutineExerciseData(
     Integer backoffPercent,
     boolean warmupEnabled,
     Integer warmupSets,
-    String note) {
+    String note,
+    Integer restSeconds) {
 
   public static final int DEFAULT_BACKOFF_PERCENT = 10;
+  private static final int MAX_REST_SECONDS = 600;
 
   public RoutineExercisePlan plan() {
     return new RoutineExercisePlan(
@@ -46,6 +48,9 @@ public record RoutineExerciseData(
     }
     if (note != null && note.length() > 200) {
       throw new RuleViolationException(ErrorCode.VALIDATION_FAILED, "note is too long");
+    }
+    if (restSeconds != null && (restSeconds < 0 || restSeconds > MAX_REST_SECONDS)) {
+      throw new RuleViolationException(ErrorCode.VALIDATION_FAILED, "restSeconds is out of range");
     }
     plan().validate();
   }

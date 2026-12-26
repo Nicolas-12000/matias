@@ -1329,6 +1329,7 @@ components:
         backoffPercent: { type: integer, minimum: 5, maximum: 30 }
         warmupEnabled: { type: boolean }
         warmupSets: { type: [integer, "null"] }
+        restSeconds: { type: [integer, "null"] }
         note: { type: [string, "null"] }
     RoutineDay:
       type: object
@@ -1426,6 +1427,7 @@ components:
         warmupEnabled: { type: boolean }
         note: { type: [string, "null"], maxLength: 200, description: "Short cue for doing the exercise, shown while training" }
         warmupSets: { type: [integer, "null"], minimum: 0, maximum: 4, description: "Warm-up sets chosen by the person; null lets the app decide" }
+        restSeconds: { type: [integer, "null"], minimum: 0, maximum: 600, description: "Rest between sets chosen by the person; null lets the app decide, 0 is no rest" }
     SyncDataExercise:
       type: object
       additionalProperties: false

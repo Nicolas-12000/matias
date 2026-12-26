@@ -9,6 +9,7 @@ export const site = {
   start: "Probar sin cuenta",
   invite: "Por ahora las cuentas son por invitación. Para probarla no hace falta ninguna.",
   gate: { title: "Solo con invitación", body: "Como las cuentas las crea el administrador, por ahora solo se entra con invitación. Pero tranqui, porque igual puedes usar la app sin cuenta, y así todo queda guardado en tu dispositivo. Y si ya te invitaron, entonces inicia sesión." },
+  card: { title: "M.A.T.I.A.S., tu compañero de gym", description: "Anota cada serie con un toque, incluso sin señal, y Matías te dice cuánto peso poner en la próxima. Hecha por Nicolás García." },
   share: { title: "Llega al gym sabiendo qué peso toca.", note: "Gratis y funciona sin señal.", alt: "Emblema de Matías, un caniche con collar trenzado, junto a la frase «Llega al gym sabiendo qué peso toca.»" },
   reserved: { title: "Por ahora, solo con cuenta", body: "M.A.T.I.A.S. está en modo reservado. Si ya tienes una cuenta, entra y sigue como siempre." },
   llms: {

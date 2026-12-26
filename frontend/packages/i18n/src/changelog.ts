@@ -7,6 +7,16 @@ export const changelog = {
   description: "Qué ha cambiado en la app, lo más nuevo primero.",
   entries: [
     {
+      date: "2026-12-26",
+      title: "Matías te avisa",
+      changes: [
+        "Los avisos ahora traen a Matías: con la barra si toca entrenar, dormido si descansas y con la báscula cuando toca pesarte.",
+        "Si cambias de app mientras descansas, un aviso discreto te dice cuando termina. Funciona mejor en el computador: algunos Android lo cortan al salir de la app y en iPhone todavía no se puede.",
+        "Cuando un aviso no se puede activar, la app te dice por qué y qué hacer.",
+        "La pantalla de inicio de la app instalada ahora tiene el azul de Matías.",
+      ],
+    },
+    {
       date: "2026-12-25",
       title: "Descansa lo que toca",
       changes: [

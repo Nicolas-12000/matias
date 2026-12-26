@@ -296,16 +296,16 @@ test("a person gives their coach a code and authorizes the request", async ({ pa
 });
 
 /** Chromium sin interfaz no tiene servicio de push: el navegador es de mentira, lo demás no. */
-async function fakePush(page: Page, permission: "granted" | "denied") {
-  await page.addInitScript((answer) => {
+async function fakePush(page: Page, permission: "granted" | "denied" | "default", { service = true } = {}) {
+  await page.addInitScript(([answer, works]) => {
     let current: unknown = null;
     const pushManager = {
       getSubscription: async () => current,
-      subscribe: async () => (current = { unsubscribe: async () => { current = null; return true; }, toJSON: () => ({ endpoint: "https://fcm.googleapis.com/x", keys: { p256dh: "p", auth: "a" } }) }),
+      subscribe: async () => { if (!works) throw new DOMException("Registration failed - push service error", "AbortError"); return (current = { unsubscribe: async () => { current = null; return true; }, toJSON: () => ({ endpoint: "https://fcm.googleapis.com/x", keys: { p256dh: "p", auth: "a" } }) }); },
     };
-    Object.defineProperty(navigator, "serviceWorker", { configurable: true, value: { getRegistration: async () => ({ pushManager }), register: async () => ({ addEventListener() {} }), addEventListener() {} } });
+    Object.defineProperty(navigator, "serviceWorker", { configurable: true, value: { ready: Promise.resolve({ pushManager, showNotification: async () => undefined }), getRegistration: async () => ({ pushManager }), register: async () => ({ addEventListener() {} }), addEventListener() {} } });
     Notification.requestPermission = async () => answer;
-  }, permission);
+  }, [permission, service] as const);
 }
 
 test("the daily notice is turned on once with a double tap, changes its hour, and leaves with the person", async ({ page }) => {
@@ -340,6 +340,24 @@ test("a blocked permission is said and the daily notice stays off", async ({ pag
   await notice.click();
   await expect(page.getByRole("alert").filter({ hasText: "bloqueados" })).toBeVisible();
   await expect(notice).not.toBeChecked();
+  expect(server.calls.some((c) => c.includes("notifications"))).toBe(false);
+});
+
+test("a dismissed permission and a browser without its push service are told apart (REQ-PUSH-9)", async ({ page, context }) => {
+  const server = await fakeServers(page);
+  await fakePush(page, "default");
+  await signIn(page);
+  await expect(page).toHaveURL(/\/app$/);
+  await page.goto("/app/profile");
+  const notice = page.getByRole("checkbox", { name: /^Aviso diario/ });
+  await notice.click();
+  await expect(page.getByRole("alert").filter({ hasText: es.push.dismissed })).toBeVisible();
+  const other = await context.newPage();
+  await fakePush(other, "granted", { service: false });
+  await other.goto("/app/profile");
+  await other.getByRole("checkbox", { name: /^Aviso diario/ }).click();
+  await expect(other.getByRole("alert").filter({ hasText: es.push.noService })).toBeVisible();
+  await expect(other.getByRole("checkbox", { name: /^Aviso diario/ })).not.toBeChecked();
   expect(server.calls.some((c) => c.includes("notifications"))).toBe(false);
 });
 

@@ -185,11 +185,16 @@ export const ownAccount = {
 
 export const push = {
   title: "Aviso diario", detail: "Qué te toca hoy, en este dispositivo", time: "Hora del aviso",
-  unsupported: "Este navegador no recibe avisos. En iPhone, agrega primero la app a tu pantalla de inicio.",
-  denied: "Los avisos están bloqueados. Actívalos para esta página en los ajustes de tu navegador.",
-  workout: "Hoy toca {title}", untitled: "Hoy toca entrenar", workoutBody: "Tu entreno está listo.",
-  rest: "Hoy descansas", restBody: "Descansar también es parte del plan.",
-  weighIn: "También toca pesarte, basta una vez por semana.",
+  unsupported: "Este navegador no recibe avisos. En iPhone necesitas iOS 16.4 o más nuevo, agregar la app a tu pantalla de inicio y abrirla desde ahí.",
+  dismissed: "Falta tu permiso. Vuelve a tocar el interruptor y elige «Permitir».",
+  denied: "Los avisos están bloqueados en este dispositivo. Si instalaste la app, mantén tocado su ícono, entra a la información de la app y activa las notificaciones. Si la abres en el navegador, permite las notificaciones en los ajustes del sitio.",
+  noService: "Tu navegador no pudo conectarse con su servicio de avisos. Revisa tu conexión, o prueba con Chrome.",
+  brave: "Brave trae los avisos apagados. En su configuración, entra a Privacidad, activa «Usar los servicios de Google para la mensajería push», reinicia el navegador y vuelve a intentarlo.",
+  on: "Listo, así te va a avisar Matías", onBody: "Cada día te cuenta qué toca.",
+  workout: "Hoy toca {title}", untitled: "Hoy toca entrenar", workoutBody: ["Matías ya sabe con qué peso empiezas.", "Matías te espera junto a las pesas.", "Matías lleva la cuenta, tú pones las ganas.", "Tu entreno está listo y Matías también."],
+  rest: "Hoy descansas", restBody: ["Descansar también es parte del plan.", "Matías ya se echó una siesta. Te toca a ti.", "Hoy se recupera, y mañana se levanta."],
+  weighIn: "Matías te trajo la báscula", weighInBody: "{plan}. Y también toca pesarte, basta una vez por semana.",
+  restOver: "Se acabó el descanso", restOverBody: "Matías te espera para la siguiente serie.",
   generic: "¿Qué toca hoy?", genericBody: "Abre la app y míralo.",
 } as const;
 

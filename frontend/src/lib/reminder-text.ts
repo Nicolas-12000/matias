@@ -6,8 +6,11 @@ import { weighInDue, type Tables } from "./weigh-in";
 import { dayOfWeek, localDate } from "./workout-text";
 
 const t = es.push;
-export type Reminder = { title: string; body: string };
-export const GENERIC: Reminder = { title: t.generic, body: t.genericBody };
+export type Reminder = { title: string; body: string; icon: string };
+const icon = (name: "workout" | "rest" | "weigh-in") => `/brand/notice-${name}.png`;
+export const GENERIC: Reminder = { title: t.generic, body: t.genericBody, icon: icon("workout") };
+/** Una frase distinta cada día, siempre la misma ese día. */
+const ofDay = (phrases: readonly string[], now: Date) => phrases[Math.floor(Date.parse(localDate(now)) / 86_400_000) % phrases.length]!;
 
 /** Lo que dice el aviso diario, con los datos de este dispositivo: el push llega vacío (ADR-008). */
 export async function reminderText(db: Tables, now = new Date()): Promise<Reminder> {
@@ -18,5 +21,6 @@ export async function reminderText(db: Tables, now = new Date()): Promise<Remind
   if (!day) return GENERIC;
   const rest = day.kind === "REST";
   const title = rest ? t.rest : day.title ? interpolate(t.workout, { title: day.title }) : t.untitled;
-  return { title, body: (await weighInDue(db, localDate(now))) ? t.weighIn : rest ? t.restBody : t.workoutBody };
+  if (await weighInDue(db, localDate(now))) return { title: t.weighIn, body: interpolate(t.weighInBody, { plan: title }), icon: icon("weigh-in") };
+  return { title, body: ofDay(rest ? t.restBody : t.workoutBody, now), icon: icon(rest ? "rest" : "workout") };
 }

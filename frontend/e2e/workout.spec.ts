@@ -3,6 +3,7 @@
 
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { es } from "@matias/i18n";
 import { chooseWork, count, createRoutineWithBench, seedLastWeek } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
@@ -195,6 +196,33 @@ test("«Hoy» follows the calendar, and a day chosen by hand lasts until the app
   await expect(day("Jueves")).toBeVisible();
   await page.reload();
   await expect(day("Martes")).toBeVisible();
+});
+
+test("the end of the rest is notified only when the person is somewhere else (REQ-REST-5)", async ({ page }) => {
+  await page.addInitScript(() => {
+    const shown: string[] = [];
+    let permission = "default";
+    Object.assign(window, { shown, away: false });
+    Object.defineProperty(document, "hidden", { get: () => (window as unknown as { away: boolean }).away });
+    Object.defineProperty(Notification, "permission", { get: () => permission });
+    Notification.requestPermission = async () => (permission = "granted") as NotificationPermission;
+    ServiceWorkerContainer.prototype.getRegistration = async () => ({ showNotification: async (title: string) => void shown.push(title), getNotifications: async () => [] }) as unknown as ServiceWorkerRegistration;
+  });
+  await page.clock.install();
+  await page.reload();
+  await chooseWork(page);
+  const shown = () => page.evaluate(() => (window as unknown as { shown: string[] }).shown);
+  await page.getByRole("button", { name: "Guardar serie 1", exact: true }).click();
+  await page.getByRole("button", { name: es.today.rest.notify }).click();
+  await expect(page.getByRole("button", { name: es.today.rest.notify })).toHaveCount(0);
+  await page.clock.fastForward(121_000);
+  await expect(page.getByText("Descanso cumplido")).toBeVisible();
+  expect(await shown()).toEqual([]);
+  await page.getByRole("button", { name: /^Guardar serie \d ·/ }).click();
+  await expect(page.getByRole("timer")).toBeVisible();
+  await page.evaluate(() => Object.assign(window, { away: true }));
+  await page.clock.fastForward(121_000);
+  await expect.poll(shown).toEqual([es.push.restOver]);
 });
 
 test("saving a set counts the rest, which can be skipped and never blocks (REQ-REST)", async ({ page }) => {

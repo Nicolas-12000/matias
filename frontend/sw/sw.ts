@@ -45,8 +45,8 @@ async function reminder(): Promise<Reminder> {
 
 // El navegador exige mostrar algo en cada push: si los datos no se pueden leer, va el texto general.
 self.addEventListener("push", (event) => {
-  event.waitUntil(reminder().catch(() => GENERIC).then(({ title, body }) =>
-    self.registration.showNotification(title, { body, tag: "daily", icon: "/brand/icon-192.png", lang: "es" })));
+  event.waitUntil(reminder().catch(() => GENERIC).then(({ title, body, icon }) =>
+    self.registration.showNotification(title, { body, tag: "daily", icon, badge: "/brand/notice-badge.png", lang: "es" })));
 });
 
 self.addEventListener("notificationclick", (event) => {

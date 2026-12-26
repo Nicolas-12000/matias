@@ -30,5 +30,5 @@ A static export cannot use the Next.js `headers()` option, and it cannot use per
 
 - The header files depend on the build output, so they are generated on every build and never edited by hand.
 - A new page adds its own route and policy on Amplify, and its hashes to the single policy of `_headers`. Moving to a host that reads `_headers` first needs to check its header size limit.
-- The Amplify folder was checked with the official schema and local emulator, not yet on AWS. The first deployment must confirm the headers and that an unknown path answers with status 404, because the emulator ignores that status.
+- The Amplify folder is checked with the official schema and local emulator. The first deployment confirmed on AWS that the home page sends the policy and the other headers and that an unknown path answers with status 404, which the emulator ignores.
 - Moving to another host only requires the matching format of the same generated policy.

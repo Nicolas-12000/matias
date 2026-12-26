@@ -4,7 +4,7 @@
 "use client";
 
 import { es } from "@matias/i18n";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "@/components/ui/link";
 import { Sheet } from "@/components/ui/sheet";
 import { ACCOUNTS_ENABLED } from "@/lib/auth/provider";
@@ -55,15 +55,19 @@ export function StartLink({ className = "" }: { className?: string }) {
   return <Link href={href} className={`${primary} ${className}`}>{text}</Link>;
 }
 
-/** A quien ya entró no se le dice que hace falta una cuenta. */
-export function ReservedText() {
+/** El sitio reservado se abre completo a quien ya entró. Hasta saberlo no se ve nada, para que el aviso no parpadee. */
+export function ReservedGate({ notice, children }: { notice: ReactNode; children: ReactNode }) {
   const signedIn = useSignedIn();
-  return (
-    <>
-      <h1 className="text-display">{signedIn ? t.reserved.backTitle : t.reserved.title}</h1>
-      <p className="text-text-muted">{signedIn ? t.reserved.backBody : t.reserved.body}</p>
-    </>
-  );
+  useEffect(() => {
+    // La sección de un enlace como /#how aparece después de que el navegador la buscó.
+    if (signedIn && location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }, [signedIn]);
+  return signedIn ? children : <div className={signedIn === undefined ? "invisible" : ""}>{notice}</div>;
+}
+
+/** Los enlaces al resto del sitio: en modo reservado solo le sirven a quien ya entró. */
+export function SiteLinks({ children }: { children: ReactNode }) {
+  return useSignedIn() || !RESERVED ? children : null;
 }
 
 export function InviteNote({ className }: { className: string }) {

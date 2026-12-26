@@ -1,17 +1,17 @@
 # Runbook
 
-How to run, test and understand the project on your own machine.
+How to run, test and understand the project on your own machine, and where it runs in production.
 
 ## Where it runs
 
-| Part | Local | Production (not live yet) |
+| Part | Local | Production |
 | --- | --- | --- |
-| Web app | `localhost:3000` | AWS Amplify Hosting, static files only |
+| Web app | `localhost:3000` | [matias.amplify.app](https://matias.amplify.app), AWS Amplify Hosting, static files only |
 | API and scheduled jobs | `localhost:8080` | AWS Lambda, in `us-east-1` |
 | Database | PostgreSQL | Aurora DSQL |
 | Accounts | Mock OIDC issuer | Amazon Cognito |
 
-Nothing is deployed yet. The reasons behind each service are in [ADR-002](adr/ADR-002-zero-cost-aws.md) and [ADR-015](adr/ADR-015-aws-runtime.md).
+Production is live since December 26, 2026, in reserved mode: only people with an account get in. The reasons behind each service are in [ADR-002](adr/ADR-002-zero-cost-aws.md) and [ADR-015](adr/ADR-015-aws-runtime.md).
 
 ## Run everything locally (no AWS)
 1. `cp .env.example .env` and set the database password (never commit `.env`).

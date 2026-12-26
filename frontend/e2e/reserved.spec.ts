@@ -36,3 +36,21 @@ test("crawlers find nothing, and the policy and the terms stay", async ({ page, 
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
   }
 });
+
+test("with an open session the page welcomes back instead of asking for an account (REQ-SITE-5)", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => new Promise<void>((done, fail) => {
+    // Dexie guarda su versión 1 como 10.
+    const request = indexedDB.open("matias-account", 10);
+    request.onupgradeneeded = () => request.result.createObjectStore("account", { keyPath: "key" });
+    request.onerror = () => fail(request.error);
+    request.onsuccess = () => {
+      const write = request.result.transaction("account", "readwrite");
+      write.objectStore("account").put({ key: "current", userId: "0193f6c2-0000-7000-8000-000000000001", email: "ana@example.com", displayName: "Ana", role: "USER", refreshToken: "refresh" });
+      write.oncomplete = () => { request.result.close(); done(); };
+    };
+  }));
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(es.site.reserved.backTitle);
+  await expect(page.getByRole("main").getByRole("link", { name: es.site.nav.open })).toHaveAttribute("href", "/app");
+});

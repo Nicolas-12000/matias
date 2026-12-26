@@ -6,7 +6,7 @@ import { fingerprint, type Mark } from "@/lib/share/fingerprint";
 
 const SIZE = 400;
 const [STEPS, RINGS] = [64, 20];
-const sets = (group: Mark["group"], exercise: string, n: number): Mark[] => Array.from({ length: n }, () => ({ group, exercise }));
+const sets = (group: Mark["group"], exercise: string, n: number): Mark[] => Array.from({ length: n }, () => ({ group, exercise, load: 500 }));
 /** Dos semanas de torso y pierna: el mismo cálculo de la app, hecho al construir el sitio. */
 const EXAMPLE = [...sets("CHEST", "press", 5), ...sets("BACK", "remo", 6), ...sets("LEGS", "sentadilla", 9), ...sets("SHOULDERS", "militar", 4), ...sets("ARMS", "curl", 5), ...sets("LEGS", "peso muerto", 6), ...sets("CORE", "plancha", 3), ...sets("BACK", "dominadas", 5)];
 const PATHS = fingerprint(EXAMPLE, STEPS, RINGS).map((ring) => `M${ring.map((r, s) => {

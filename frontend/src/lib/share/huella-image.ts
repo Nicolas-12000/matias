@@ -4,7 +4,7 @@
 import { colors } from "@matias/design-tokens";
 import { es, formatNumber } from "@matias/i18n";
 import { brandFonts, canvasOf, drawLine, MATIAS_RATIO, matiasImage, toBlob, wrap, type Fonts } from "./canvas";
-import { fingerprint } from "./fingerprint";
+import { fingerprint, MAX_RINGS } from "./fingerprint";
 import type { Art, Fact, Huella, HuellaKind } from "./huellas";
 
 export const STORY = { width: 1080, height: 1920 } as const;
@@ -136,10 +136,10 @@ function drawWeek(brush: Brush, { days }: Extract<Art, { type: "week" }>, top: n
   });
 }
 
-function drawPrint(brush: Brush, { marks }: Extract<Art, { type: "print" }>) {
+function drawPrint(brush: Brush, { marks, seed }: Extract<Art, { type: "print" }>) {
   const { ctx, look } = brush;
   const steps = 240;
-  const rings = fingerprint(marks, steps);
+  const rings = fingerprint(marks, steps, MAX_RINGS, seed);
   const at = rings.map((ring) => ring.map((r, s) => ({ x: r * Math.cos((s / steps) * 2 * Math.PI), y: r * Math.sin((s / steps) * 2 * Math.PI) })));
   // Se centra lo dibujado y no su origen: quien solo entrena pierna la vería pegada a un borde.
   const [xs, ys] = [at.flat().map((p) => p.x), at.flat().map((p) => p.y)];

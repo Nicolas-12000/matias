@@ -47,7 +47,7 @@ resource "aws_cognito_user_pool" "people" {
   verification_message_template {
     default_email_option = "CONFIRM_WITH_CODE"
     email_subject        = "Tu código de M.A.T.I.A.S."
-    email_message        = file("${path.module}/emails/code.html")
+    email_message        = templatefile("${path.module}/emails/code.html.tftpl", { site_url = var.site_url })
   }
 
   account_recovery_setting {

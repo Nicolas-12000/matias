@@ -31,6 +31,21 @@ jobs:
       # Incluye Spotless, JaCoCo y los tests con Testcontainers (Docker viene en el runner)
       - run: ./mvnw verify
       # SonarQube Cloud: corre solo si el dueño configuró el secreto SONAR_TOKEN (AGENTS.md §9.1).
+      # La web va en el mismo análisis que la API, con su cobertura.
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        if: ${{ env.SONAR_TOKEN != '' }}
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        if: ${{ env.SONAR_TOKEN != '' }}
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - name: Web coverage
+        if: ${{ env.SONAR_TOKEN != '' }}
+        working-directory: frontend
+        run: pnpm install --frozen-lockfile && pnpm coverage
       - name: SonarQube Cloud
         if: ${{ env.SONAR_TOKEN != '' }}
         uses: SonarSource/sonarqube-scan-action@fd88b7d7ccbaefd23d8f36f73b59db7a3d246602 # v6.0.0

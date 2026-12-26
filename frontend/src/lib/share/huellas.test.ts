@@ -6,9 +6,9 @@ import type { OverviewRow } from "../progress-data";
 import { huellasFrom, routineHuella } from "./huellas";
 
 const row = (name: string, points: Array<[string, number]>, unit: OverviewRow["unit"] = "KG"): OverviewRow => ({
-  id: name, name, group: "CHEST", muscle: "CHEST", unit, points: points.map(([date, value]) => ({ date, value })), days: points.map(([date]) => ({ date, value: 4 })),
+  id: name, name, group: "CHEST", muscle: "CHEST", unit, points: points.map(([date, value]) => ({ date, value })), days: points.map(([date]) => ({ date, value: 4, loads: [600, 600, 600, 600] })),
 });
-const nothing: Parameters<typeof huellasFrom>[0] = { today: "2026-12-01", part: null, calendar: null, last: null, bar: null, streak: 0, sessions: 0, sets: 0, rows: [], body: [] };
+const nothing: Parameters<typeof huellasFrom>[0] = { today: "2026-12-01", part: null, calendar: null, last: null, bar: null, seed: "", streak: 0, sessions: 0, sets: 0, rows: [], body: [] };
 const kinds = (input: Partial<typeof nothing>) => huellasFrom({ ...nothing, ...input }).map((h) => h.kind);
 
 describe("Huellas (REQ-SHARE)", () => {
@@ -35,7 +35,7 @@ describe("Huellas (REQ-SHARE)", () => {
   });
 
   it("has the last workout and the loaded bar from the first day, and the fingerprint from the second", () => {
-    const marks = [{ group: "CHEST", exercise: "Press" }, { group: "CHEST", exercise: "Press" }] as const;
+    const marks = [{ group: "CHEST", exercise: "Press", load: 600 }, { group: "CHEST", exercise: "Press", load: 600 }] as const;
     const first = { ...nothing, sessions: 1, sets: 2, rows: [row("Press", [["2026-12-01", 80]])], last: { title: "Torso", date: "2026-12-01", minutes: 40, marks: [...marks], best: { exercise: "Press de banca", weight: 60, unit: "KG" as const, reps: 10 } }, bar: { exercise: "Press de banca", weight: 72.5, unit: "KG" as const, reps: 8, date: "2026-12-01" } };
     const [workout, bar, ...rest] = huellasFrom(first);
     expect(workout).toMatchObject({ kind: "WORKOUT", value: "Torso", phrase: "Mi mejor serie: 60 kg × 10 en press de banca", facts: [{ value: "2" }, { value: "40" }] });

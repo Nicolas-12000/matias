@@ -25,8 +25,8 @@ export async function buildServiceWorker(outDir, swSource = "sw/sw.ts") {
     swDest,
     globDirectory: outDir,
     globPatterns: ["**/*.{html,js,css,woff2,ico,svg,png,webp,avif,json,txt}"],
-    // El propio sw.js y los archivos del host no se precargan.
-    globIgnores: ["sw.js", "_headers", "customHttp.yml", "**/__next.*", "404.html", ...onlineOnly(outDir)],
+    // El propio sw.js y el archivo de cabeceras no se precargan.
+    globIgnores: ["sw.js", "_headers", "**/__next.*", "404.html", ...onlineOnly(outDir)],
   });
   if (result.warnings.length) throw new Error(result.warnings.join("\n"));
   return result;

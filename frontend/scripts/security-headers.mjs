@@ -3,12 +3,12 @@
 
 // Una exportación estática no puede usar `headers()` de Next ni nonces. Este script corre después del
 // build: calcula el hash de cada script en línea y escribe las cabeceras para el host
-// (Amplify: customHttp.yml; Cloudflare Pages y Netlify: _headers).
+// en `_headers` (Cloudflare Pages y Netlify). Para Amplify las empaqueta amplify-bundle.mjs.
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-function htmlFiles(dir) {
+export function htmlFiles(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) return htmlFiles(path);
@@ -16,11 +16,11 @@ function htmlFiles(dir) {
   });
 }
 
-export function inlineScriptHashes(outDir) {
+export function inlineScriptHashes(files) {
   const hashes = new Set();
   // Los scripts en línea de Next no llevan `>` dentro del atributo ni anidan <script>.
   const inline = /<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g;
-  for (const file of htmlFiles(outDir)) {
+  for (const file of files) {
     for (const [, body] of readFileSync(file, "utf8").matchAll(inline)) {
       if (body) hashes.add(`'sha256-${createHash("sha256").update(body).digest("base64")}'`);
     }
@@ -54,34 +54,22 @@ const STATIC_HEADERS = {
   "Cross-Origin-Opener-Policy": "same-origin",
 };
 
-export function writeHeaderFiles(outDir, { connect }) {
-  const csp = buildContentSecurityPolicy(inlineScriptHashes(outDir), { connect });
-  const all = { "Content-Security-Policy": csp, ...STATIC_HEADERS };
-  const immutable = { "Cache-Control": "public, max-age=31536000, immutable" };
-  // El service worker y el HTML nunca se cachean "para siempre": una versión vieja quedaría pegada.
-  const revalidate = { "Cache-Control": "no-cache" };
+export const IMMUTABLE = "public, max-age=31536000, immutable";
 
+/** Las cabeceras para esas páginas; el destino del `connect-src` sale de las variables del build. */
+export function securityHeaders(files, connect = [process.env.NEXT_PUBLIC_API_URL, process.env.NEXT_PUBLIC_AUTH_URL].filter(Boolean)) {
+  return { "Content-Security-Policy": buildContentSecurityPolicy(inlineScriptHashes(files), { connect }), ...STATIC_HEADERS };
+}
+
+export function writeHeadersFile(outDir, connect) {
   const rules = [
-    ["/*", all],
-    ["/_next/static/*", immutable],
-    ["/sw.js", revalidate],
+    ["/*", securityHeaders(htmlFiles(outDir), connect)],
+    ["/_next/static/*", { "Cache-Control": IMMUTABLE }],
+    // Un service worker cacheado "para siempre" dejaría una versión vieja pegada.
+    ["/sw.js", { "Cache-Control": "no-cache" }],
   ];
-
   const plain = rules.map(([path, headers]) => `${path}\n${Object.entries(headers).map(([k, v]) => `  ${k}: ${v}`).join("\n")}`).join("\n\n");
-  const amplify = [
-    "customHeaders:",
-    ...rules.flatMap(([path, headers]) => [
-      `  - pattern: '${path.replace("/*", "**")}'`,
-      "    headers:",
-      ...Object.entries(headers).flatMap(([k, v]) => [`      - key: '${k}'`, `        value: '${v.replaceAll("'", "''")}'`]),
-    ]),
-  ].join("\n");
-
   writeFileSync(join(outDir, "_headers"), `${plain}\n`);
-  writeFileSync(join(outDir, "customHttp.yml"), `${amplify}\n`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
-  const connect = [process.env.NEXT_PUBLIC_API_URL, process.env.NEXT_PUBLIC_AUTH_URL].filter(Boolean);
-  writeHeaderFiles("out", { connect });
-}
+if (import.meta.url === `file://${process.argv[1]}`) writeHeadersFile("out");

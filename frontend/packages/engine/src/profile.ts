@@ -26,12 +26,16 @@ export function minimumJump(profile: Barbell): number | null {
   return profile.plates.length === 0 ? null : Math.round(2 * Math.min(...profile.plates) * CENTS) / CENTS;
 }
 
+const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+
 /** Sumas por lado que se pueden armar con discos de cada valor (sin límite de cantidad), hasta `limit` centésimas. */
 function reachableSides(plates: number[], limit: number): boolean[] {
   const reachable: boolean[] = new Array<boolean>(limit + 1).fill(false);
   reachable[0] = true;
   const coins = plates.map(toCents);
-  for (let sum = 1; sum <= limit; sum += 1) {
+  // Solo los múltiplos del máximo común divisor de los discos se pueden armar.
+  const step = coins.reduce(gcd, 0) || 1;
+  for (let sum = step; sum <= limit; sum += step) {
     reachable[sum] = coins.some((coin) => sum >= coin && reachable[sum - coin]!);
   }
   return reachable;

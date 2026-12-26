@@ -56,16 +56,14 @@ public class OwnedRows {
     params.put("id", id);
     params.put("owner", owner);
     params.put("clientAt", Timestamp.from(clientAt));
-    if (jdbc.sql(update).params(params).update() > 0) {
-      return Outcome.WRITTEN;
-    }
+    // Primero el dueño: casi todo lo que llega es nuevo, y así cuesta dos consultas y no tres.
     Optional<UUID> existing = jdbc.sql(ownerOf).param("id", id).query(UUID.class).optional();
     if (existing.isPresent()) {
       if (!existing.get().equals(owner)) {
         throw new NotFoundException(
             ErrorCode.RESOURCE_NOT_FOUND, "Row " + id + " belongs to someone else");
       }
-      return Outcome.STALE;
+      return jdbc.sql(update).params(params).update() > 0 ? Outcome.WRITTEN : Outcome.STALE;
     }
     jdbc.sql(insert).params(params).update();
     return Outcome.WRITTEN;

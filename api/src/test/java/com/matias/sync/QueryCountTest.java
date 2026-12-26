@@ -118,4 +118,63 @@ class QueryCountTest {
     assertThat(queriesFor(sub, "/v1/sync/stats")).isLessThanOrEqualTo(4);
     assertThat(queriesFor(sub, "/v1/routines/public")).isLessThanOrEqualTo(2);
   }
+
+  @Test
+  void eachNewSetCostsTwoQueriesHoweverManyArriveTogether() throws Exception {
+    String sub = "qc-push-" + UUID.randomUUID();
+    mvc.perform(get("/v1/me").with(user(sub))).andExpect(status().isOk());
+    // El primer envío llena las cachés de la cuenta.
+    pushWorkout(sub, 1);
+    long few = pushWorkout(sub, 5);
+    long many = pushWorkout(sub, 45);
+    assertThat(many - few).as("40 series más").isLessThanOrEqualTo(2 * 40);
+  }
+
+  /** Un entreno sin señal que llega de una vez: su ejercicio, la sesión y sus series. */
+  private long pushWorkout(String sub, int sets) throws Exception {
+    UUID session = UUID.randomUUID();
+    UUID exercise = UUID.randomUUID();
+    Instant at = Instant.now().minusSeconds(120);
+    String op =
+        "{\"opId\":\"%s\",\"entity\":\"%s\",\"action\":\"UPSERT\",\"entityId\":\"%s\",\"clientUpdatedAt\":\"%s\",\"payload\":%s}";
+    List<String> ops = new ArrayList<>();
+    ops.add(
+        op.formatted(
+            UUID.randomUUID(),
+            "personalExercise",
+            exercise,
+            at,
+            "{\"name\":\"Press\",\"equipmentType\":\"BARBELL\",\"measure\":\"REPS\",\"loadDirection\":\"ADDED\",\"laterality\":\"BILATERAL\",\"muscles\":[{\"muscle\":\"CHEST\",\"role\":\"PRIMARY\"}]}"));
+    ops.add(
+        op.formatted(
+            UUID.randomUUID(),
+            "workoutSession",
+            session,
+            at,
+            "{\"localDate\":\"2026-12-01\",\"startedAt\":\"%s\",\"finishedAt\":\"%s\"}"
+                .formatted(at, at)));
+    for (int n = 1; n <= sets; n++) {
+      ops.add(
+          op.formatted(
+              UUID.randomUUID(),
+              "setEntry",
+              UUID.randomUUID(),
+              at,
+              "{\"sessionId\":\"%s\",\"exerciseId\":\"%s\",\"setNumber\":%d,\"weight\":60,\"reps\":10,\"performedAt\":\"%s\"}"
+                  .formatted(session, exercise, n, at)));
+    }
+    QueryCountHolder.clear();
+    mvc.perform(
+            post("/v1/sync/push")
+                .with(user(sub))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"operations\":[" + String.join(",", ops) + "]}"))
+        .andExpect(status().isOk())
+        .andExpect(
+            org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath(
+                    "$.results[?(@.status == 'APPLIED')]")
+                .value(org.hamcrest.Matchers.hasSize(sets + 2)));
+    QueryCount count = QueryCountHolder.getGrandTotal();
+    return count.getSelect() + count.getInsert() + count.getUpdate() + count.getDelete();
+  }
 }

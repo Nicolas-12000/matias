@@ -8,7 +8,7 @@ import { groupOf, primaryOf, type Group } from "../exercise-data";
 import { generalTrend, loadHeaviestBar, loadHistory, loadSession, loadBody, loadConsistency, loadOverview, loadTotals, setsSoFar, type HeatDay, type HeaviestBar, type OverviewRow, type Point, type Range } from "../progress-data";
 import type { RoutineView } from "../routine-data";
 import { formatDate } from "../workout-text";
-import type { Mark } from "./fingerprint";
+import { loadOf, type Mark } from "./fingerprint";
 
 const t = es.share.huellas;
 const MIN_WEEKS = 2;
@@ -29,7 +29,7 @@ export type Fact = { value: string; label: string };
 /** `ends`: lo que dicen la primera marca y la última. El peso corporal no las lleva (REQ-SHARE-4). */
 export type Art =
   | { type: "week"; days: WeekDay[] }
-  | { type: "print"; marks: Mark[] }
+  | { type: "print"; marks: Mark[]; seed: string }
   | { type: "bar"; plates: number[]; unit: WeightUnit }
   | { type: "calendar"; weeks: HeatDay[][]; most: number }
   | { type: "line"; points: Point[]; ends?: [string, string] }
@@ -38,7 +38,7 @@ export type Art =
 export type Huella = { kind: HuellaKind; value: string; phrase: string; note?: string; period: string; art: Art; facts: Fact[]; crossings: number };
 export type Input = {
   today: string; part: Group | null; streak: number; sessions: number; sets: number; rows: OverviewRow[]; body: Point[];
-  calendar: { weeks: HeatDay[][]; most: number } | null; last: LastWorkout | null; bar: HeaviestBar | null;
+  calendar: { weeks: HeatDay[][]; most: number } | null; last: LastWorkout | null; bar: HeaviestBar | null; seed: string;
 };
 
 const daysOf = (points: Point[]) => (points.length < 2 ? 0 : Math.round((Date.parse(points.at(-1)!.date) - Date.parse(points[0]!.date)) / DAY_MS));
@@ -68,18 +68,18 @@ function setsArt(rows: OverviewRow[], today: string): Art {
 }
 
 /** Solo lo que los datos ya permiten decir, de lo más propio a lo más privado. */
-export function huellasFrom({ today, part, streak, sessions, sets, rows, body, calendar, last, bar }: Input): Huella[] {
+export function huellasFrom({ today, part, streak, sessions, sets, rows, body, calendar, last, bar, seed }: Input): Huella[] {
   const found: Huella[] = [];
   const partName = part && es.exercises.groups[part].toLowerCase();
-  const marks = rows.flatMap((r) => r.days.map((d) => ({ ...d, mark: { group: r.group, exercise: r.name } }))).sort((a, b) => (a.date < b.date ? -1 : 1)).flatMap((d) => Array.from({ length: d.value }, () => d.mark));
+  const marks = rows.flatMap((r) => r.days.map((d) => ({ ...d, group: r.group, exercise: r.name }))).sort((a, b) => (a.date < b.date ? -1 : 1)).flatMap((d) => d.loads.map((load) => ({ group: d.group, exercise: d.exercise, load })));
   const add = (huella: Omit<Huella, "crossings" | "facts"> & { facts?: Fact[] }) =>
     found.push({ facts: several([[sessions, t.facts.sessions, "PRINT"], [sets, t.facts.sets, "SETS"], [streak, t.facts.weeks, "WEEKS"], [rows.length, t.facts.exercises]], huella.kind), ...huella, crossings: sessions });
 
   const days = rows.flatMap((r) => r.days).sort((a, b) => (a.date < b.date ? -1 : 1));
-  if (sessions > 1 && marks.length > 0) add({ kind: "PRINT", value: formatNumber(sessions), phrase: interpolate(t.print, { span: spanText(daysOf(days)) }), period: periodOf(days), art: { type: "print", marks } });
+  if (sessions > 1 && marks.length > 0) add({ kind: "PRINT", value: formatNumber(sessions), phrase: interpolate(t.print, { span: spanText(daysOf(days)) }), period: periodOf(days), art: { type: "print", marks, seed } });
   if (last) add({
     kind: "WORKOUT", value: last.title ?? interpolate(t.workoutSets, { n: last.marks.length }), phrase: last.best ? interpolate(t.workout, { set: `${weightText(last.best)} × ${last.best.reps}`, exercise: last.best.exercise.toLowerCase() }) : t.workoutPlain,
-    period: formatDate(last.date, "full"), art: { type: "print", marks: last.marks },
+    period: formatDate(last.date, "full"), art: { type: "print", marks: last.marks, seed },
     facts: several([[last.title ? last.marks.length : 0, t.facts.sets], [new Set(last.marks.map((m) => m.exercise)).size, t.facts.exercises], [last.minutes, t.facts.minutes]], "WORKOUT"),
   });
   const plates = bar && platesOf(bar);
@@ -117,7 +117,7 @@ async function loadLast(db: MatiasDatabase, input: { today: string; range: Range
   return {
     title: row.title, date: row.session.localDate,
     minutes: Math.round((Date.parse(sets.at(-1)!.set.performedAt) - Date.parse(sets[0]!.set.performedAt)) / 60_000),
-    marks: sets.flatMap(({ name, group }) => (group ? [{ group, exercise: name }] : [])),
+    marks: sets.flatMap(({ set, name, group }) => (group ? [{ group, exercise: name, load: loadOf(set) }] : [])),
     best: best ? { exercise: best.name, weight: best.set.weight, unit: best.set.unit, reps: best.set.reps! } : null,
   };
 }
@@ -127,8 +127,10 @@ export async function loadHuellas(db: MatiasDatabase, input: { today: string; ra
   const [consistency, all, body, totals, bar] = await Promise.all([loadConsistency(db, today), loadOverview(db, input), loadBody(db, input), loadTotals(db, input), loadHeaviestBar(db, input)]);
   const rows = part ? all.filter((r) => r.group === part) : all;
   const days = rows.flatMap((r) => r.days);
+  // El primer entreno de todos, no solo del periodo: es lo que hace propio el dibujo.
+  const first = await db.table<{ id: string }, string>("workoutSession").orderBy("localDate").first();
   return huellasFrom({
-    today, part, rows, bar, body: body.average, streak: consistency?.streak ?? 0,
+    seed: first?.id ?? "", today, part, rows, bar, body: body.average, streak: consistency?.streak ?? 0,
     last: await loadLast(db, input, new Map(all.map((r) => [r.id, r.group]))),
     calendar: consistency && { weeks: consistency.weeks, most: consistency.mostSets },
     ...(part ? { sessions: new Set(days.map((d) => d.date)).size, sets: sum(days) } : totals),

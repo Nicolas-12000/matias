@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { fingerprint, MAX_RINGS, type Mark } from "./fingerprint";
 
-const marks = (n: number, group: Mark["group"] = "CHEST", exercise = "press"): Mark[] => Array.from({ length: n }, () => ({ group, exercise }));
+const marks = (n: number, group: Mark["group"] = "CHEST", exercise = "press"): Mark[] => Array.from({ length: n }, () => ({ group, exercise, load: 500 }));
 
 describe("the drawing of a Huella (REQ-SHARE-2)", () => {
   it("adds a ring per set, up to a limit, and always gives the same drawing", () => {
@@ -18,6 +18,14 @@ describe("the drawing of a Huella (REQ-SHARE-2)", () => {
     const rings = fingerprint([...marks(20), ...marks(30, "LEGS", "sentadilla"), ...marks(11, "BACK", "remo")], 90);
     rings.slice(1).forEach((ring, i) => ring.forEach((radius, s) => expect(radius).toBeGreaterThan(rings[i]![s]!)));
     expect(Math.max(...rings.flat())).toBe(1);
+  });
+
+  it("changes with what was lifted and with whose it is, without crossing", () => {
+    const heavy = marks(5).map((m) => ({ ...m, load: 1500 }));
+    expect(fingerprint([...marks(5), ...heavy], 60)).not.toEqual(fingerprint([...heavy, ...marks(5)], 60));
+    const mine = fingerprint(marks(9), 60, MAX_RINGS, "one");
+    expect(mine).not.toEqual(fingerprint(marks(9), 60, MAX_RINGS, "other"));
+    mine.slice(1).forEach((ring, i) => ring.forEach((radius, s) => expect(radius).toBeGreaterThan(mine[i]![s]!)));
   });
 
   it("changes with the exercise and with the order", () => {

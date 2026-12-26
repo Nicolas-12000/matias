@@ -9,6 +9,7 @@ import type { ExerciseRow, MatiasDatabase, SessionRow } from "@matias/local-db";
 import Dexie from "dexie";
 import { expectedFrom } from "@/lib/expected";
 import { pacePreferences } from "./training-level";
+import { loadOf } from "./share/fingerprint";
 import { groupOf, primaryOf, type Group } from "./exercise-data";
 import { shiftDate, weekStart } from "./workout-text";
 
@@ -178,7 +179,7 @@ export async function loadStrength(db: MatiasDatabase, input: { today: string; r
   return { options, exercise: { id: exercise.id, name: exercise.name, unit }, points, relative, needsBodyWeight, bands };
 }
 
-export type OverviewRow = ExerciseOption & { muscle: Muscle; unit: MarkUnit; points: Point[]; /** Series de cada día. */ days: Point[] };
+export type OverviewRow = ExerciseOption & { muscle: Muscle; unit: MarkUnit; points: Point[]; /** Series de cada día y la carga de cada una. */ days: Array<Point & { loads: number[] }> };
 
 /** La marca de cada ejercicio del periodo: con esto se arma lo general sin volver a leer la base. */
 export async function loadOverview(db: MatiasDatabase, { today, range }: { today: string; range: Range }): Promise<OverviewRow[]> {
@@ -201,7 +202,10 @@ export async function loadOverview(db: MatiasDatabase, { today, range }: { today
     const comparable = isPerGym(e) ? own.filter((s) => s.gymId === own.at(-1)!.gymId) : own;
     const { unit, points } = seriesOf(e, comparable, bySession, bodyWeightAt);
     const muscle = primaryOf(e)[0]!;
-    return { id: e.id, name: e.name, group: groupOf(muscle), muscle, unit, points, days: own.map((s) => ({ date: s.localDate, value: bySession.get(s.id)!.filter((set) => set.side !== "RIGHT").length })) };
+    return { id: e.id, name: e.name, group: groupOf(muscle), muscle, unit, points, days: own.map((s) => {
+      const loads = bySession.get(s.id)!.filter((set) => set.side !== "RIGHT").map(loadOf);
+      return { date: s.localDate, value: loads.length, loads };
+    }) };
   });
 }
 
@@ -228,7 +232,7 @@ export function generalTrend(rows: Array<Pick<OverviewRow, "points">>): Point[] 
 }
 
 /** Series acumuladas día a día hasta hoy. Empieza en cero, al menos una semana atrás: el primer día ya es una línea. */
-export function setsSoFar(rows: Array<Pick<OverviewRow, "days">>, today: string): Point[] {
+export function setsSoFar(rows: Array<{ days: Point[] }>, today: string): Point[] {
   const byDay = new Map<string, number>();
   for (const { date, value } of rows.flatMap((r) => r.days)) byDay.set(date, (byDay.get(date) ?? 0) + value);
   const before = shiftDate([...byDay.keys()].sort()[0] ?? today, -1);

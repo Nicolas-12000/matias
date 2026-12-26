@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { buildContentSecurityPolicy, inlineScriptHashes, writeHeaderFiles } from "./security-headers.mjs";
+import { buildContentSecurityPolicy, htmlFiles, inlineScriptHashes, writeHeadersFile } from "./security-headers.mjs";
 
 const sha = (text) => `'sha256-${createHash("sha256").update(text).digest("base64")}'`;
 
@@ -20,7 +20,7 @@ function fixture() {
 }
 
 test("hashes every inline script once, ignoring external ones", () => {
-  const hashes = inlineScriptHashes(fixture());
+  const hashes = inlineScriptHashes(htmlFiles(fixture()));
   assert.deepEqual([...hashes].sort(), [sha("self.a=1"), sha("self.b=2")].sort());
 });
 
@@ -33,13 +33,10 @@ test("the policy is strict: no unsafe-inline for scripts, no eval, no framing", 
   assert.match(csp, /object-src 'none'/);
 });
 
-test("writes the Amplify and the _headers files with the same policy", () => {
+test("writes the _headers file with the policy and the cache rules", () => {
   const out = fixture();
-  writeHeaderFiles(out, { connect: [] });
-  const amplify = readFileSync(join(out, "customHttp.yml"), "utf8");
+  writeHeadersFile(out, []);
   const plain = readFileSync(join(out, "_headers"), "utf8");
-  assert.match(amplify, /customHeaders:/);
-  assert.match(amplify, /Content-Security-Policy/);
   assert.match(plain, /Content-Security-Policy/);
   assert.match(plain, /\/_next\/static\/\*\n {2}Cache-Control: public, max-age=31536000, immutable/);
 });

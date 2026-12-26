@@ -225,7 +225,7 @@ Story: US-17.
 Owner decision, 2026-12-25: the app says how long to rest. It replaces the earlier decision to leave a rest timer out.
 
 - REQ-REST-1: each exercise of the routine has its rest: automatic, a time chosen by the person (15 seconds to 10 minutes) or none. It is decided next to its sets, travels with the routine and is shown in the workout before starting.
-- REQ-REST-2: automatic rest: 3 minutes when the range tops at 5 reps or fewer, 2 minutes in a compound (the exercise has helper muscles) and 1:30 in isolation and timed exercises. After a warm-up, 1 minute, or less if the person chose less.
+- REQ-REST-2: automatic rest: 3 minutes when the range tops at 5 reps or fewer, 2 minutes in a compound (the exercise has helper muscles) and 1:30 in isolation and timed exercises. Between warm-ups there is no countdown: changing the plates is enough. After the last one, 1 minute, or less if the person chose less. The plan shows the time that applies and lets it be changed there.
 - REQ-REST-3: saving a set starts the countdown on its own, above the big button. It counts from the time the set was saved, so it survives closing the app. It says when it is over, with a vibration where the device has one.
 - REQ-REST-4: it never blocks: the next set can be saved at any time and the countdown can be skipped. There is none between the two sides of the same set, nor after the last set of the workout. Resting more or less than suggested changes no suggestion.
 
@@ -235,7 +235,9 @@ Evidence, found through PubMed:
 - With 50 to 90 % of the 1RM, 3 to 5 minutes allow more reps over several sets and gave larger gains in absolute strength ([de Salles 2009](https://doi.org/10.2165/11315230-000000000-00000)).
 - A review of randomized trials found no clear difference in 1RM between longer and shorter rest, and did not establish that they are equal ([Men 2026](https://doi.org/10.3389/fphys.2026.2032957)).
 
-The exact times, and the minute after a warm-up, are conventions of the app inside those ranges.
+We found no study in PubMed that measures the rest between light warm-up sets, so that rule follows the practice of coaches: [StrongLifts](https://support.stronglifts.com/article/87-warmup) and [Barbell Logic](https://barbell-logic.com/resting-for-strength-gains/) ask for no significant rest, a [Barbell Medicine coach](https://forum.barbellmedicine.com/t/how-much-rest-between-warm-up-sets/982) says there is no standard amount and, when short on time, rests only while loading the next weight, and [A Workout Routine](https://www.aworkoutroutine.com/warm-up-sets/) suggests 45 to 60 seconds and the full rest after the last one. The app keeps that last rest at 1 minute because its warm-ups are capped so they do not tire (REQ-WARM-5).
+
+The exact times are conventions of the app inside those ranges.
 
 ## Personal records (REQ-RECORD)
 

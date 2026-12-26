@@ -211,10 +211,11 @@ export const routines = {
   restModes: { auto: "Auto", own: "Elegir", none: "Ninguno" },
   restSeconds: "Descanso (seg)",
   restHelp: {
-    auto: "En automático son 2 minutos en los ejercicios que mueven varios músculos, 1:30 en los demás y 3 minutos si haces 5 repeticiones o menos.",
+    auto: "La app pone {time} por el tipo de ejercicio y sus repeticiones. Si lo cambias, manda el tuyo.",
     own: "Al guardar cada serie, la app cuenta {time}.",
     none: "La app no cuenta el descanso de este ejercicio.",
   },
+  restWarmups: "Entre aproximaciones no hay cuenta: basta con lo que tardas en cambiar el peso. Después de la última, máximo 1 minuto.",
   warmupsAuto: "Auto",
   warmupsHelp: "En automático, la app pone más en el primer ejercicio pesado de cada músculo y menos o ninguna en los demás.",
   up: "Subir",

@@ -136,7 +136,7 @@ function ExerciseSheet({ exercise, onClose, onEdit }: { exercise: ExerciseRow; o
                   </span>
                   <CaretDown size={16} aria-hidden className={`shrink-0 text-text-muted transition-transform duration-[180ms] ${isOpen ? "rotate-180" : ""}`} />
                 </button>
-                {isOpen && <div className="pb-16"><PlanFields plan={plan} measure={exercise.measure} onChange={(changes) => void getDb().then((db) => updatePlan(db, plan, changes))} /></div>}
+                {isOpen && <div className="pb-16"><PlanFields plan={plan} measure={exercise.measure} compound={exercise.muscles.some((m) => m.role === "SECONDARY")} onChange={(changes) => void getDb().then((db) => updatePlan(db, plan, changes))} /></div>}
               </div>
             );
           })}

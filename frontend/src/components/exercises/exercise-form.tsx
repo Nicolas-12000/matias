@@ -135,7 +135,7 @@ export function ExerciseForm({ exercise, name: initialName = "", locked, note, s
       {/* Series y aproximaciones a la vista desde el principio: se guardan en los días elegidos. */}
       {days.length > 0 && <section aria-label={t.plan} className="flex flex-col gap-4"><h3 className="text-label text-text-muted">{t.plan}</h3>{chosen.length === 0 && <p className="text-label font-normal text-warning">{t.planNeedsDay}</p>}{shown && planDays.length > 1 && (
           <div className="mb-12"><Segmented compact={planDays.length > 3} label={t.planDay} options={planDays.map((d) => ({ value: d.id, label: planDays.length > 3 ? es.app.daysShort[d.dayOfWeek - 1]! : es.app.days[d.dayOfWeek - 1]! }))} value={shown} onChange={setPicked} /></div>
-        )}<PlanFields key={shown} plan={plan} measure={measure} onChange={changePlan} /></section>}
+        )}<PlanFields key={shown} plan={plan} measure={measure} compound={helpers.length > 0} onChange={changePlan} /></section>}
       {failed && <p role="alert" className="text-label font-normal text-danger">{t.notSaved}</p>}
       <Button busy={busy} disabled={!ready} onClick={save}>{submit}</Button>
     </Sheet>

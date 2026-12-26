@@ -13,6 +13,8 @@ export function currentRest(exercises: WorkoutExercise[]): Rest | null {
   if (!last) return null;
   // Falta el otro lado de la misma serie: se sigue de una vez.
   if (last.exercise.rows.some((r) => !last.row.isWarmup && r.setNumber === last.row.setNumber && !r.saved)) return null;
+  // Entre aproximaciones basta con lo que toma cambiar los discos (REQ-REST-2).
+  if (last.row.isWarmup && last.exercise.warmups.some((w) => !w.saved)) return null;
   const seconds = last.exercise.rest[last.row.isWarmup ? "warmup" : "work"];
   return seconds === 0 ? null : { setId: last.saved.id, until: Date.parse(last.saved.performedAt) + seconds * 1000, seconds };
 }

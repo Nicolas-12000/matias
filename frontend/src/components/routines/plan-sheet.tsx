@@ -28,7 +28,7 @@ export function PlanSheet({ item: { plan, exercise }, onClose }: { item: Planned
   return (
     <Sheet title={exercise.name} onClose={onClose}>
       {preview?.target.reason === "DELOAD" && <p className="text-label font-normal text-text-muted">{t.deload}</p>}
-      <PlanFields plan={plan} measure={exercise.measure} warmupsToday={preview ? warmupsToday(preview) : undefined} onChange={(changes) => void getDb().then((db) => updatePlan(db, plan, changes))} />
+      <PlanFields plan={plan} measure={exercise.measure} compound={exercise.muscles.some((m) => m.role === "SECONDARY")} warmupsToday={preview ? warmupsToday(preview) : undefined} onChange={(changes) => void getDb().then((db) => updatePlan(db, plan, changes))} />
       <Button variant="danger" className="-mx-16 self-start" onClick={() => { onClose(); void getDb().then((db) => removePlan(db, plan.id)); }}>{es.routines.remove}</Button>
     </Sheet>
   );

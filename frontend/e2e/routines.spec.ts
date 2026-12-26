@@ -156,7 +156,8 @@ test("a catalog exercise shows its plan, and editing it makes one own version in
   await expect(dialog.getByRole("group", { name: "Días en los que lo haces" }).locator("[aria-pressed=true]")).toHaveCount(1);
   await dialog.getByRole("group", { name: "Series de aproximación" }).getByText("0", { exact: true }).click();
   await dialog.getByRole("button", { name: "Más series" }).click();
-  await dialog.getByRole("group", { name: "Descanso entre series" }).getByText("Elegir").click();
+  // El tiempo está a la vista en automático, y tocarlo ya es elegirlo (REQ-REST-2).
+  await expect(dialog.getByRole("spinbutton", { name: /^Descanso/ })).toHaveValue("120");
   await dialog.getByRole("button", { name: /^Más descanso/ }).click();
   await expect(dialog.getByText("la app cuenta 2:15 min")).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);

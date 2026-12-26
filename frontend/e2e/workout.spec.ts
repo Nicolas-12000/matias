@@ -151,6 +151,9 @@ test("each exercise asks for its warm-ups first and then for its working sets", 
   for (let n = 1; n <= total; n += 1) {
     await expect(thumb).toHaveText(new RegExp(`^Guardar aproximación ${n} ·`));
     await thumb.dblclick();
+    // El descanso se cuenta solo después de la última (REQ-REST-2).
+    await expect(page.getByRole("progressbar")).toBeVisible();
+    await expect(page.getByRole("timer")).toHaveCount(n === total ? 1 : 0);
   }
   await expect(thumb).toHaveText("Guardar serie 1 · 65 kg × 8");
   expect(await count(page, "setEntry")).toBe(3 + total);

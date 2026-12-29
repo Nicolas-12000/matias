@@ -11,7 +11,7 @@ export const changelog = {
       title: "La pata de Matías",
       changes: [
         "Tu Huella ahora es la pata de Matías, hecha con tus repeticiones: cada punto crece con el peso, cambia con el ejercicio y se acomoda en espiral áurea.",
-        "Cada historia tiene su propio diseño, llega hasta los bordes y ya no deja ese hueco de abajo.",
+        "Cada historia tiene su propio diseño, en blanco o en negro según el tema que uses, llega hasta los bordes y ya no deja ese hueco de abajo.",
         "Los discos bajan de tamaño parejo, tanto en alto como en ancho: el de 25 es el más grande y van juntos, como en la barra.",
       ],
     },

@@ -63,7 +63,7 @@ export const site = {
     sample: "Datos de ejemplo",
     exercises: { CHEST: ["Press de banca con barra", "Press inclinado con mancuernas"], LEGS: ["Sentadilla", "Prensa de piernas"], SHOULDERS: ["Press militar", "Elevaciones laterales"], BACK: ["Remo con barra", "Jalón al pecho"] },
   },
-  huellas: { title: "Cada entreno deja una huella", body: "Es la pata de Matías, hecha con tus repeticiones. Cada punto crece con el peso y cambia con el ejercicio, y juntos forman espirales áureas, por eso no hay dos iguales. Si quieres, la compartes.", alt: "Ejemplo de Huella: la pata de un perro hecha de puntos de distintos tamaños, sobre fondo azul" },
+  huellas: { title: "Cada entreno deja una huella", body: "Es la pata de Matías, hecha con tus repeticiones. Cada punto crece con el peso y cambia con el ejercicio, y juntos forman espirales áureas, por eso no hay dos iguales. Si quieres, la compartes.", alt: "Ejemplo de Huella: la pata de un perro hecha de puntos de distintos tamaños" },
   more: {
     title: "Y además",
     points: [

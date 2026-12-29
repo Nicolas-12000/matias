@@ -5,6 +5,7 @@ import { colors } from "@matias/design-tokens";
 import { es, formatNumber } from "@matias/i18n";
 import { brandFonts, canvasOf, drawLine, MATIAS_RATIO, matiasImage, toBlob, wrap, type Fonts } from "./canvas";
 import { plateScale } from "../plate-size";
+import { readTheme, type Theme } from "../theme";
 import { pawPrint, RING, type Shape } from "./paw-print";
 import type { Art, Huella, HuellaKind } from "./huellas";
 
@@ -19,9 +20,11 @@ const SIGN = 1760;
 const { light, dark } = colors;
 type Look = { bg: string; text: string; muted: string };
 const NIGHT: Look = { bg: dark.bg, text: dark.text, muted: dark["text-muted"] };
-const BLUE: Look = { bg: light.data, text: light["accent-contrast"], muted: light["surface-2"] };
 const PAPER: Look = { bg: light.bg, text: light.text, muted: light["text-muted"] };
-const LOOKS: Record<HuellaKind, Look> = { ROUTINE: NIGHT, PRINT: BLUE, WORKOUT: PAPER, BAR: NIGHT, WEEKS: PAPER, STRENGTH: BLUE, LIFT: NIGHT, SETS: PAPER, BODY: BLUE };
+/** Las que van con el color contrario al tema: así se alternan en el orden en que aparecen. Sin azul: aquí manda el dibujo. */
+const OPPOSITE: ReadonlySet<HuellaKind> = new Set(["WORKOUT", "WEEKS", "LIFT", "BODY"]);
+/** Con el otro tema, las oscuras salen claras y las claras, oscuras. */
+export const lookOf = (kind: HuellaKind, theme: Theme): Look => ((theme === "dark") !== OPPOSITE.has(kind) ? NIGHT : PAPER);
 
 const CROSSINGS = 48;
 const FILL_ALPHA = 0.14;
@@ -235,8 +238,8 @@ function drawArt(brush: Brush, huella: Huella, matias: HTMLImageElement) {
 }
 
 /** Lo común a todas es poco: el nombre y la fecha arriba, y la firma abajo. Lo demás cambia en cada una. */
-function draw(huella: Huella, fonts: Fonts, matias: HTMLImageElement): HTMLCanvasElement {
-  const look = LOOKS[huella.kind];
+function draw(huella: Huella, theme: Theme, fonts: Fonts, matias: HTMLImageElement): HTMLCanvasElement {
+  const look = lookOf(huella.kind, theme);
   const ctx = canvasOf(STORY.width, STORY.height);
   const brush: Brush = { ctx, look, fonts };
   ctx.fillStyle = look.bg;
@@ -257,8 +260,9 @@ function draw(huella: Huella, fonts: Fonts, matias: HTMLImageElement): HTMLCanva
 
 export async function drawHuellas(huellas: Huella[]): Promise<File[]> {
   const [fonts, matias] = await Promise.all([brandFonts(), matiasImage()]);
+  const theme = readTheme();
   const files: File[] = [];
   // De una en una: seis lienzos de este tamaño a la vez no caben en un teléfono modesto.
-  for (const h of huellas) files.push(new File([await toBlob(draw(h, fonts, matias), "image/png")], `matias-huella-${h.kind.toLowerCase()}.png`, { type: "image/png" }));
+  for (const h of huellas) files.push(new File([await toBlob(draw(h, theme, fonts, matias), "image/png")], `matias-huella-${h.kind.toLowerCase()}.png`, { type: "image/png" }));
   return files;
 }

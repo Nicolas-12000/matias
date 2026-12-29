@@ -16,7 +16,7 @@ import type { Range } from "@/lib/progress-data";
 import { useViewState } from "@/lib/use-view-state";
 import type { Made } from "@/lib/share/document";
 import type { Part } from "@/lib/share/documents";
-import type { Huella, HuellaKind } from "@/lib/share/huellas";
+import type { Huella } from "@/lib/share/huellas";
 import { useSyncState } from "@/lib/sync-state";
 import { localDate } from "@/lib/workout-text";
 
@@ -56,8 +56,6 @@ function Preview({ image, alt, className }: { image: Blob; alt: string; classNam
 /** Mide lo mismo que los botones que vienen después: si la hoja cambiara de alto, el siguiente toque caería en otro lado. */
 const Status = ({ failed }: { failed: boolean }) => <p role={failed ? "alert" : "status"} className={`flex min-h-touch items-center justify-center ${failed ? "text-danger" : "text-text-muted"}`}>{failed ? t.failed : t.making}</p>;
 
-const KINDS = Object.keys(t.huellas.names) as HuellaKind[];
-
 /** Historias listas para compartir (REQ-SHARE-2). */
 export function HuellasSheet({ range, onClose }: { range: Range; onClose: () => void }) {
   const h = t.huellas;
@@ -96,14 +94,6 @@ export function HuellasSheet({ range, onClose }: { range: Range; onClose: () => 
           )}
           <FileActions file={shown.file} />
           <p className="text-center text-label font-normal text-text-muted">{h.more}</p>
-          <details>
-            <summary className="flex min-h-touch cursor-pointer items-center justify-center text-label underline">{h.missing}</summary>
-            <dl className="flex flex-col gap-12">
-              {KINDS.filter((kind) => made.every((m) => m.huella.kind !== kind)).map((kind) => (
-                <div key={kind}><dt className="text-label">{h.names[kind]}</dt><dd className="text-label font-normal text-text-muted">{h.needs[kind]}</dd></div>
-              ))}
-            </dl>
-          </details>
         </>
       )}
     </Sheet>

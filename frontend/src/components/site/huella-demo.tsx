@@ -11,7 +11,7 @@ const EXAMPLE = [...sets("CHEST", "press", 8, [90, 90, 85, 80]), ...sets("BACK",
 const at = (value: number) => Math.round(value * SIZE * 5) / 10;
 
 export const HuellaDemo = () => (
-  <div className="mx-auto w-full max-w-[400px] rounded-card bg-data p-32 text-accent-contrast">
+  <div className="mx-auto w-full max-w-[400px] rounded-card bg-accent p-32 text-accent-contrast">
     <svg viewBox={`0 0 ${SIZE} ${SIZE}`} role="img" aria-label={es.site.huellas.alt} className="w-full">
       {pawPrint(EXAMPLE, "paw").map(({ x, y, r, ring }, i) => (ring
         ? <circle key={i} cx={at(1 + x)} cy={at(1 + y)} r={at(r * (1 - RING / 2))} fill="none" stroke="currentColor" strokeWidth={at(r * RING)} />

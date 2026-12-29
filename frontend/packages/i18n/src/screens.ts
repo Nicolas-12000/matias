@@ -63,7 +63,7 @@ export const today = {
   saved: "Serie {n} guardada",
   firstTime: {
     bar: "Elige un peso que puedas mover unas 12 a 15 veces con buena técnica. Puedes empezar con la barra vacía.",
-    stack: "Elige un peso que puedas mover unas 12 a 15 veces con buena técnica. Anota el número que marca la máquina; si usas dos poleas, el de un solo lado.",
+    stack: "Elige un peso que puedas mover unas 12 a 15 veces con buena técnica. Anota el número que marca la máquina; si usas dos poleas, el de un solo lado, y si es de discos, súmalos todos, sin contar la máquina.",
     other: "Elige un peso que puedas mover unas 12 a 15 veces con buena técnica. Lo ajustamos en la serie siguiente.",
   },
   work: {

@@ -9,7 +9,7 @@ import type { ExerciseRow, MatiasDatabase, SessionRow } from "@matias/local-db";
 import Dexie from "dexie";
 import { expectedFrom } from "@/lib/expected";
 import { pacePreferences } from "./training-level";
-import { loadOf } from "./share/fingerprint";
+import { effortOf, type Mark } from "./share/paw-print";
 import { groupOf, primaryOf, type Group } from "./exercise-data";
 import { shiftDate, weekStart } from "./workout-text";
 
@@ -179,7 +179,7 @@ export async function loadStrength(db: MatiasDatabase, input: { today: string; r
   return { options, exercise: { id: exercise.id, name: exercise.name, unit }, points, relative, needsBodyWeight, bands };
 }
 
-export type OverviewRow = ExerciseOption & { muscle: Muscle; unit: MarkUnit; points: Point[]; /** Series de cada día y la carga de cada una. */ days: Array<Point & { loads: number[] }> };
+export type OverviewRow = ExerciseOption & { muscle: Muscle; unit: MarkUnit; points: Point[]; /** Series de cada día y el esfuerzo de cada una. */ days: Array<Point & { sets: Array<Pick<Mark, "effort" | "reps">> }> };
 
 /** La marca de cada ejercicio del periodo: con esto se arma lo general sin volver a leer la base. */
 export async function loadOverview(db: MatiasDatabase, { today, range }: { today: string; range: Range }): Promise<OverviewRow[]> {
@@ -203,8 +203,8 @@ export async function loadOverview(db: MatiasDatabase, { today, range }: { today
     const { unit, points } = seriesOf(e, comparable, bySession, bodyWeightAt);
     const muscle = primaryOf(e)[0]!;
     return { id: e.id, name: e.name, group: groupOf(muscle), muscle, unit, points, days: own.map((s) => {
-      const loads = bySession.get(s.id)!.filter((set) => set.side !== "RIGHT").map(loadOf);
-      return { date: s.localDate, value: loads.length, loads };
+      const sets = bySession.get(s.id)!.filter((set) => set.side !== "RIGHT").map(effortOf);
+      return { date: s.localDate, value: sets.length, sets };
     }) };
   });
 }

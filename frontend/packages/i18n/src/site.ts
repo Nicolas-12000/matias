@@ -63,7 +63,7 @@ export const site = {
     sample: "Datos de ejemplo",
     exercises: { CHEST: ["Press de banca con barra", "Press inclinado con mancuernas"], LEGS: ["Sentadilla", "Prensa de piernas"], SHOULDERS: ["Press militar", "Elevaciones laterales"], BACK: ["Remo con barra", "Jalón al pecho"] },
   },
-  huellas: { title: "Cada entreno deja una huella", body: "Cada serie suma un anillo, y cada ejercicio lo empuja hacia su lado, por eso no hay dos iguales. Es tuya, y si quieres la compartes.", alt: "Ejemplo de Huella: anillos que forman un dibujo único sobre fondo azul" },
+  huellas: { title: "Cada entreno deja una huella", body: "Es la pata de Matías, hecha con tus repeticiones. Cada punto crece con el peso y cambia con el ejercicio, y juntos forman espirales áureas, por eso no hay dos iguales. Si quieres, la compartes.", alt: "Ejemplo de Huella: la pata de un perro hecha de puntos de distintos tamaños" },
   more: {
     title: "Y además",
     points: [
@@ -95,18 +95,19 @@ export const site = {
   },
   about: {
     pageTitle: "Nicolás Alejandro García Pasmiño · Ingeniero de software",
-    description: "Portafolio de Nicolás García, ingeniero de software en backend, nube y seguridad: Java, Python, AWS y Terraform. Conoce M.A.T.I.A.S. y escríbele.",
+    description: "Nicolás García es ingeniero de software en backend, nube y seguridad, y creó M.A.T.I.A.S., una app de entrenamiento que funciona sin señal.",
     role: "Ingeniero de software · Backend, nube y seguridad",
-    intro: "Hice M.A.T.I.A.S. de principio a fin, desde el motor que calcula las cargas hasta la infraestructura, así que si buscas a alguien para tu equipo o para un proyecto, escríbeme.",
-    built: "Lo que hice aquí",
+    intro: "M.A.T.I.A.S. empezó como una idea personal. La diseñé, la construí y la llevé a producción, y hoy se usa para entrenar de verdad.",
+    built: "Lo que me importaba resolver",
     work: [
-      { title: "Web que funciona sin señal", body: "TypeScript, React y Next.js, con los datos guardados en el dispositivo y sincronizados cuando vuelve la conexión." },
-      { title: "API", body: "Java y Spring Boot, separada en módulos, con el contrato escrito en OpenAPI antes que el código." },
-      { title: "Datos y nube", body: "PostgreSQL, además de la infraestructura en AWS escrita con Terraform y pensada para costar cero." },
-      { title: "Calidad", body: "Primero las pruebas y luego el código, con revisiones de seguridad automáticas y cada decisión documentada." },
+      { title: "Que no dependa de la señal", body: "En un gimnasio la conexión falla. Todo se guarda primero en el teléfono y se sincroniza después, y las pruebas revisan que ninguna serie se pierda ni se repita." },
+      { title: "Que ayude a decidir", body: "La app calcula cargas, aproximaciones y descansos con el historial de cada persona, y explica por qué sugiere cada cosa." },
+      { title: "Que cuide lo ajeno", body: "Pide solo los datos que necesita, y cada quien puede descargar o borrar todo lo suyo cuando quiera." },
+      { title: "Que se pueda cambiar sin miedo", body: "Cientos de pruebas corren antes de publicar cada cambio, y las decisiones importantes quedan escritas junto con lo que se descartó." },
     ],
-    contact: "Escríbeme",
-    github: "Ver mi GitHub", linkedin: "Ver mi LinkedIn",
+    skills: { title: "Con qué trabajo", body: "Java, TypeScript, Python, SQL, AWS y Terraform" },
+    contact: "Contacto",
+    github: "GitHub", linkedin: "LinkedIn",
     name: "Qué significa el nombre", acronym: "Monitor de Avance para Tu Intensidad, Aproximaciones y Series",
   },
 } as const;

@@ -4,7 +4,6 @@
 // Lo que se comparte: Huellas para historias y documentos en PDF (REQ-SHARE).
 export const share = {
   share: "Compartir", download: "Descargar", making: "Preparando…", failed: "No se pudo preparar. Cierra e inténtalo otra vez.",
-  signature: "Matías lleva la cuenta",
   huellas: {
     action: "Huellas", title: "Tus Huellas", pick: "Elige una Huella", none: "Con estos filtros no hay entrenos. Guarda uno, o cambia el periodo, y aquí aparece tu primera Huella.",
     follows: "Siguen tus filtros de Progreso: {range}, {part}. Si los cambias, tus Huellas cambian con ellos.",

@@ -1,24 +1,32 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
-import { toKg, type WeightUnit } from "@matias/engine";
+import type { WeightUnit } from "@matias/engine";
 import { formatNumber } from "@matias/i18n";
+import { plateScale } from "@/lib/plate-size";
 
-const PLATE_GAP = 2;
-const PLATE_WIDTH = 14;
+const PLATE_GAP = 1;
+const [PLATE_HEIGHT, PLATE_WIDTH] = [72, 14];
+const [LABEL, DIGIT, LABEL_GAP] = [8, 4.8, 3];
 const SHAFT = 36;
 const COLLAR = 5;
 const MIN_SLEEVE = 56;
 const CENTER = 38;
-/** El disco olímpico más grande: los demás se miden contra él, así un 5 siempre se ve más chico que un 20. */
-const FULL_SIZE_KG = 25;
 
 /** La barra con sus discos, cada uno con su tamaño y su número. El texto que la acompaña dice lo mismo. */
 export function Barbell({ plates, unit = "KG", className = "" }: { plates: number[]; unit?: WeightUnit; className?: string }) {
-  const placed = plates.map((plate, i) => ({
-    plate, height: 10 + 62 * Math.min(1, toKg(plate, unit) / FULL_SIZE_KG) ** 0.6, x: SHAFT + COLLAR + PLATE_GAP + i * (PLATE_WIDTH + PLATE_GAP),
-  }));
-  const sleeve = Math.max(MIN_SLEEVE, plates.length * (PLATE_WIDTH + PLATE_GAP) + 12);
+  let [end, written] = [SHAFT + COLLAR + PLATE_GAP, 0];
+  const placed = plates.map((plate) => {
+    const scale = plateScale(plate, unit);
+    const [x, width, label] = [end, scale * PLATE_WIDTH, formatNumber(plate)];
+    end += width + PLATE_GAP;
+    // Los discos van juntos, como en la barra; si un número no cabe bajo el suyo, se corre hacia fuera.
+    const room = label.length * DIGIT;
+    const labelX = Math.max(x + width / 2, written + LABEL_GAP + room / 2);
+    written = labelX + room / 2;
+    return { label, labelX, x, width, height: scale * PLATE_HEIGHT };
+  });
+  const sleeve = Math.max(MIN_SLEEVE, Math.max(end, written) - SHAFT - COLLAR + 8);
   const half = SHAFT + COLLAR + sleeve;
   return (
     <svg viewBox={`${-half} 0 ${2 * half} 88`} className={`w-full ${className}`} aria-hidden>
@@ -28,9 +36,9 @@ export function Barbell({ plates, unit = "KG", className = "" }: { plates: numbe
           <g transform={`scale(${side} 1)`}>
             <rect x={SHAFT} y={CENTER - 7} width={COLLAR} height={14} rx={1} className="fill-text-muted" />
             <rect x={SHAFT + COLLAR} y={CENTER - 3} width={sleeve} height={6} rx={1} className="fill-border" />
-            {placed.map((p, i) => <rect key={`${p.plate}-${i}`} x={p.x} y={CENTER - p.height / 2} width={PLATE_WIDTH} height={p.height} rx={2} className="plate fill-data" />)}
+            {placed.map((p, i) => <rect key={`${p.label}-${i}`} x={p.x} y={CENTER - p.height / 2} width={p.width} height={p.height} rx={1.5} className="plate fill-data" />)}
           </g>
-          {placed.map((p, i) => <text key={`${p.plate}-${i}`} x={side * (p.x + PLATE_WIDTH / 2)} y={85} textAnchor="middle" fontSize={8} className="fill-text-muted">{formatNumber(p.plate)}</text>)}
+          {placed.map((p, i) => <text key={`${p.label}-${i}`} x={side * p.labelX} y={85} textAnchor="middle" fontSize={LABEL} className="fill-text-muted">{p.label}</text>)}
         </g>
       ))}
     </svg>

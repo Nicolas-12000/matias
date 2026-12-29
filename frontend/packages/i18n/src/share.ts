@@ -4,11 +4,17 @@
 // Lo que se comparte: Huellas para historias y documentos en PDF (REQ-SHARE).
 export const share = {
   share: "Compartir", download: "Descargar", making: "Preparando…", failed: "No se pudo preparar. Cierra e inténtalo otra vez.",
-  signature: "Matías lleva la cuenta",
   huellas: {
     action: "Huellas", title: "Tus Huellas", pick: "Elige una Huella", none: "Con estos filtros no hay entrenos. Guarda uno, o cambia el periodo, y aquí aparece tu primera Huella.",
     follows: "Siguen tus filtros de Progreso: {range}, {part}. Si los cambias, tus Huellas cambian con ellos.",
-    more: "Solo se comparte lo que ves en la imagen, y aparecen más a medida que entrenas.",
+    more: "Solo se comparte lo que ves en la imagen.",
+    missing: "Las que te faltan",
+    needs: {
+      ROUTINE: "Está en Rutinas, en el botón Compartir.", PRINT: "Aparece con 2 entrenos.", WORKOUT: "Aparece con tu primer entreno.",
+      BAR: "Aparece con una serie en barra que se pueda armar con discos comunes.", WEEKS: "Aparece con 2 semanas seguidas cumplidas.",
+      STRENGTH: "Aparece cuando tu fuerza suba y haya 2 semanas entre tu primera marca y la última.", LIFT: "Aparece cuando un ejercicio suba 1 kg o más en 2 semanas o más.",
+      SETS: "Aparece con 20 series.", BODY: "Aparece con 3 pesajes en 2 semanas o más, si tu peso cambió medio kilo.",
+    },
     ranges: { "4w": "4 semanas", "12w": "12 semanas", "6m": "6 meses", all: "todo tu historial" }, wholeBody: "todo el cuerpo",
     names: { ROUTINE: "Mi rutina", PRINT: "Mi huella", WORKOUT: "Mi entreno", BAR: "Mi barra", WEEKS: "Constancia", STRENGTH: "Fuerza", LIFT: "Mejor ejercicio", SETS: "Series", BODY: "Peso corporal" },
     print: "entrenos en {span}, y esta es la huella que dejaron",

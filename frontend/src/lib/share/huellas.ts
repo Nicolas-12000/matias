@@ -4,15 +4,15 @@
 import { estimateOneRepMax, plateBreakdown, toKg, type WeightUnit } from "@matias/engine";
 import { es, formatNumber, interpolate } from "@matias/i18n";
 import { TYPICAL_BARBELL, type MatiasDatabase } from "@matias/local-db";
-import { groupOf, primaryOf, type Group } from "../exercise-data";
+import { GROUP_NAMES, groupOf, primaryOf, type Group } from "../exercise-data";
 import { generalTrend, loadHeaviestBar, loadHistory, loadSession, loadBody, loadConsistency, loadOverview, loadTotals, setsSoFar, type HeatDay, type HeaviestBar, type OverviewRow, type Point, type Range } from "../progress-data";
 import type { RoutineView } from "../routine-data";
 import { formatDate } from "../workout-text";
-import { loadOf, type Mark } from "./fingerprint";
+import { effortOf, type Mark } from "./paw-print";
 
 const t = es.share.huellas;
 const MIN_WEEKS = 2;
-const MIN_SETS = 30;
+const MIN_SETS = 20;
 const MIN_PERCENT = 1;
 const MIN_BODY_KG = 0.5;
 /** Dos semanas: con menos, un cambio de peso es agua y uno de fuerza, un buen día. */
@@ -71,7 +71,8 @@ function setsArt(rows: OverviewRow[], today: string): Art {
 export function huellasFrom({ today, part, streak, sessions, sets, rows, body, calendar, last, bar, seed }: Input): Huella[] {
   const found: Huella[] = [];
   const partName = part && es.exercises.groups[part].toLowerCase();
-  const marks = rows.flatMap((r) => r.days.map((d) => ({ ...d, group: r.group, exercise: r.name }))).sort((a, b) => (a.date < b.date ? -1 : 1)).flatMap((d) => d.loads.map((load) => ({ group: d.group, exercise: d.exercise, load })));
+  // Por parte del cuerpo y ejercicio: en meses de datos, cada uno se ve como una franja y no como ruido.
+  const marks = [...rows].sort((a, b) => GROUP_NAMES.indexOf(a.group) - GROUP_NAMES.indexOf(b.group)).flatMap((r) => r.days.flatMap((d) => d.sets.map((set) => ({ group: r.group, exercise: r.name, ...set }))));
   const add = (huella: Omit<Huella, "crossings" | "facts"> & { facts?: Fact[] }) =>
     found.push({ facts: several([[sessions, t.facts.sessions, "PRINT"], [sets, t.facts.sets, "SETS"], [streak, t.facts.weeks, "WEEKS"], [rows.length, t.facts.exercises]], huella.kind), ...huella, crossings: sessions });
 
@@ -117,7 +118,7 @@ async function loadLast(db: MatiasDatabase, input: { today: string; range: Range
   return {
     title: row.title, date: row.session.localDate,
     minutes: Math.round((Date.parse(sets.at(-1)!.set.performedAt) - Date.parse(sets[0]!.set.performedAt)) / 60_000),
-    marks: sets.flatMap(({ set, name, group }) => (group ? [{ group, exercise: name, load: loadOf(set) }] : [])),
+    marks: sets.flatMap(({ set, name, group }) => (group ? [{ group, exercise: name, ...effortOf(set) }] : [])),
     best: best ? { exercise: best.name, weight: best.set.weight, unit: best.set.unit, reps: best.set.reps! } : null,
   };
 }

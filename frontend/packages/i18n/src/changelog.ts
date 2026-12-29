@@ -7,6 +7,15 @@ export const changelog = {
   description: "Qué ha cambiado en la app, lo más nuevo primero.",
   entries: [
     {
+      date: "2026-12-28",
+      title: "La pata de Matías",
+      changes: [
+        "Tu Huella ahora es la pata de Matías, hecha con tus repeticiones: cada punto crece con el peso, cambia con el ejercicio y se acomoda en espiral áurea.",
+        "Cada historia tiene su propio diseño, llega hasta los bordes y ya no deja ese hueco de abajo.",
+        "Los discos bajan de tamaño parejo, tanto en alto como en ancho: el de 25 es el más grande y van juntos, como en la barra.",
+      ],
+    },
+    {
       date: "2026-12-26",
       title: "Matías te avisa",
       changes: [

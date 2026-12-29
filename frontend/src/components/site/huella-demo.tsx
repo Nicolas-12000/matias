@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
 import { es } from "@matias/i18n";
-import { pawPrint, RING, type Mark } from "@/lib/share/paw-print";
+import { pawPrint, type Mark } from "@/lib/share/paw-print";
 
 const SIZE = 400;
 const sets = (group: Mark["group"], exercise: string, reps: number, efforts: number[]): Mark[] => efforts.map((effort) => ({ group, exercise, effort, reps }));
@@ -13,9 +13,7 @@ const at = (value: number) => Math.round(value * SIZE * 5) / 10;
 export const HuellaDemo = () => (
   <div className="mx-auto w-full max-w-[400px] rounded-card bg-accent p-32 text-accent-contrast">
     <svg viewBox={`0 0 ${SIZE} ${SIZE}`} role="img" aria-label={es.site.huellas.alt} className="w-full">
-      {pawPrint(EXAMPLE, "paw").map(({ x, y, r, ring }, i) => (ring
-        ? <circle key={i} cx={at(1 + x)} cy={at(1 + y)} r={at(r * (1 - RING / 2))} fill="none" stroke="currentColor" strokeWidth={at(r * RING)} />
-        : <circle key={i} cx={at(1 + x)} cy={at(1 + y)} r={at(r)} fill="currentColor" />))}
+      {pawPrint(EXAMPLE, "paw").map(({ x, y, r }, i) => <circle key={i} cx={at(1 + x)} cy={at(1 + y)} r={at(r)} fill="currentColor" />)}
     </svg>
   </div>
 );

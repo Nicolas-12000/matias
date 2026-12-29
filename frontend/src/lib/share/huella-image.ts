@@ -6,7 +6,7 @@ import { es, formatNumber } from "@matias/i18n";
 import { brandFonts, canvasOf, drawLine, MATIAS_RATIO, matiasImage, toBlob, wrap, type Fonts } from "./canvas";
 import { plateScale } from "../plate-size";
 import { readTheme, type Theme } from "../theme";
-import { pawPrint, RING, type Shape } from "./paw-print";
+import { pawPrint, type Shape } from "./paw-print";
 import type { Art, Huella, HuellaKind } from "./huellas";
 
 export const STORY = { width: 1080, height: 1920 } as const;
@@ -155,13 +155,8 @@ function drawWeek(brush: Brush, { days }: Extract<Art, { type: "week" }>, top: n
 
 type Circle = { x: number; y: number; radius: number };
 function drawDots({ ctx, look }: Brush, { marks, seed }: Extract<Art, { type: "print" }>, shape: Shape, { x, y, radius }: Circle) {
-  ctx.fillStyle = look.text; ctx.strokeStyle = look.text;
-  for (const p of pawPrint(marks, shape, seed)) {
-    const [cx, cy, r] = [x + p.x * radius, y + p.y * radius, p.r * radius];
-    if (!p.ring) { dot(ctx, cx, cy, r); continue; }
-    ctx.lineWidth = r * RING;
-    ctx.beginPath(); ctx.arc(cx, cy, r * (1 - RING / 2), 0, 2 * Math.PI); ctx.stroke();
-  }
+  ctx.fillStyle = look.text;
+  for (const p of pawPrint(marks, shape, seed)) dot(ctx, x + p.x * radius, y + p.y * radius, p.r * radius);
 }
 
 /** La pata, sola y en el centro, con aire alrededor. */

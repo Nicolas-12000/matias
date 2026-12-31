@@ -66,10 +66,13 @@ Format: *As a (who), I want (what), so that (why).* Each story lists acceptance 
 **US-17 Keep my body weight up to date.** As a lifter, I want a weekly reminder to weigh in, and my pull-ups and dips measured with the weight I had that day, so that my progression stays true when my body changes.
 - One tap to log it or to skip this week; I can turn the reminder off.
 
+**US-29 Know what number to write.** As someone doing pull-ups, push-ups or assisted machines, I want the app to say whether it expects the added weight or the assistance, so that I do not add my own body weight by mistake.
+- One line under the name says it, and the table, the button and the correction use the same word (REQ-BODYLOAD).
+
 **US-18 Show my progress.** As a lifter, I want an image of what I achieved that is ready for a story, so that I can share it without explaining it.
 - It is made on my phone, says one thing with my own data, and never shows my body weight, only its change.
 
-**US-19 Hand over a report.** As a lifter, I want a clear PDF of my training, my body weight or my routine, so that my doctor or my coach can read it without the app.
+**US-19 Hand over a report.** As a lifter, I want a clear PDF of my training, my body weight or my routine, so that my doctor, my coach or a friend can read it, and train with my routine, without the app.
 - I choose the period and what goes in, and it says that the data was recorded by me.
 
 **US-23 See if I am progressing.** As a lifter, I want to see my strength, body weight and sets over time, so that I know whether the plan works.

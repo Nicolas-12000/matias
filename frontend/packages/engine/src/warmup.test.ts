@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { WARMUP_BY_COUNT } from "./thresholds";
 import { chooseWarmupScheme, computeWarmupSets, estimateOneRepMax, type WarmupContext } from "./warmup";
 import type { EquipmentProfile, RoutineExerciseConfig, WeightLadder } from "./types";

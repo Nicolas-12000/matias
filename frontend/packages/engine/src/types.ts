@@ -72,6 +72,8 @@ export type TargetContext = {
   /** Historial del ejercicio en otros contextos: la primera sugerencia del contexto nuevo sale de aquí. */
   fallbackHistory?: SessionResult[];
   gymReference?: GymReference | null;
+  /** Peso corporal en la unidad del ejercicio; cuenta donde también se mueve el cuerpo (REQ-GYM-16). */
+  bodyWeight?: number | null;
 };
 
 export type SetTarget = { weight: number | null; repGoal: number };

@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { calibrateNextSet } from "./calibration";
 import { suggestNextTarget } from "./suggest";
-import type { EquipmentProfile, RoutineExerciseConfig, SessionResult, TargetContext } from "./types";
+import type { EquipmentProfile, RoutineExerciseConfig, SessionResult, TargetContext, WeightLadder } from "./types";
 
 const config = (over: Partial<RoutineExerciseConfig> = {}): RoutineExerciseConfig => ({
   exerciseId: "e1",
@@ -26,7 +26,7 @@ const flat = (localDate: string, weight: number, reps: number[]): SessionResult 
   localDate,
   sets: reps.map((r, i) => ({ setNumber: i + 1, weight, reps: r })),
 });
-const ladder = (steps: number[]) => ({ steps, increment: null });
+const ladder = (steps: number[], increment: number | null = null): WeightLadder => ({ steps, increment });
 // Pesos que se pueden armar con barra de 20 y discos típicos: 20, 25, 30...
 const AVAILABLE = Array.from({ length: 20 }, (_, i) => 20 + 5 * i);
 
@@ -108,4 +108,57 @@ describe("a context without history (P11, P14, P38, P39)", () => {
     expect(t.reason).toBe("FIRST_TIME");
     expect(t.sets.every((s) => s.weight === null)).toBe(true);
   });
+});
+
+describe("machines, where the weights are learned (REQ-GYM-7, REQ-GYM-15)", () => {
+  const machine = { equipment: "MACHINE", unit: "KG" } as const;
+  const onMachine = (over = {}) => config({ equipmentType: "MACHINE", ...over });
+
+  it("sessions 2 and 3 can jump more than one step too", () => {
+    const t = suggestNextTarget(onMachine(), [flat("2026-12-18", 40, [20, 18, 16])], ladder([40], 5), machine, ctx());
+    expect(t.sets.map((s) => s.weight)).toEqual([50, 50, 50]);
+  });
+
+  it("another rep range moves the weight instead of repeating it", () => {
+    const heavier = onMachine({ repRange: { min: 6, max: 10 } });
+    const t = suggestNextTarget(heavier, [], ladder([]), machine, ctx({ fallbackHistory: [flat("2026-12-10", 60, [12, 12, 12])] }));
+    expect([t.reason, t.sets[0]!.weight]).toEqual(["NEW_CONTEXT", 70]);
+  });
+
+  it("coming back from a break goes down about 10 %, not to the last weight known", () => {
+    const t = suggestNextTarget(onMachine(), [flat("2026-11-20", 40, [10, 10, 10]), flat("2026-11-17", 20, [12, 12, 12])], ladder([20, 40]), machine, ctx());
+    expect([t.reason, t.sets[0]!.weight]).toEqual(["RETURN_AFTER_BREAK", 35]);
+  });
+
+  it("on a bar it goes down to a weight the plates can build", () => {
+    const t = suggestNextTarget(config(), [flat("2026-11-20", 60, [10, 10, 10])], ladder([60], 2.5), barbell, ctx());
+    expect([t.reason, t.sets[0]!.weight]).toEqual(["RETURN_AFTER_BREAK", 50]);
+  });
+});
+
+describe("exercises that also move the body (REQ-GYM-16)", () => {
+  const pullUp = (over = {}) => config({ equipmentType: "BODYWEIGHT", bodyweightFactor: 1, ...over });
+  const done = [flat("2026-12-18", 10, [12, 12, 12]), flat("2026-12-15", 10, [11, 11, 11]), flat("2026-12-12", 10, [10, 10, 10])];
+
+  it("a small jump over the whole load goes up in every set", () => {
+    const t = suggestNextTarget(pullUp(), done, ladder([10], 5), null, ctx({ bodyWeight: 75 }));
+    expect([t.reason, t.sets.map((s) => s.weight)]).toEqual(["INCREASE", [15, 15, 15]]);
+  });
+
+  it("without a known body weight it goes up one set at a time, as before", () => {
+    expect(suggestNextTarget(pullUp(), done, ladder([10], 5), null, ctx()).reason).toBe("STAGED_INCREASE");
+  });
+
+  it("someone who has never added weight is not told to because the range changed", () => {
+    const t = suggestNextTarget(pullUp({ repRange: { min: 5, max: 8 } }), [], ladder([]), null, ctx({ bodyWeight: 75, fallbackHistory: [flat("2026-12-10", 0, [12, 12, 12])] }));
+    expect(t.sets.map((s) => s.weight)).toEqual([0, 0, 0]);
+  });
+});
+
+it("going down because of a break is not a reset that was tried", () => {
+  // Tres veces a 60 sin moverse, con dos pausas antes: es el primer estancamiento, no el tercero.
+  const stuck = ["2026-12-18", "2026-12-12", "2026-12-06", "2026-12-01"].map((date) => flat(date, 60, [9, 9, 9]));
+  const pauses = [flat("2026-11-10", 55, [10, 10, 10]), flat("2026-10-20", 60, [9, 9, 9]), flat("2026-10-01", 55, [10, 10, 10]), flat("2026-09-10", 60, [9, 9, 9])];
+  const t = suggestNextTarget(config(), [...stuck, ...pauses], ladder([55, 60]), barbell, ctx());
+  expect(t.offer?.kind).toBe("RESET");
 });

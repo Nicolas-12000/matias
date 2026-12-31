@@ -20,8 +20,8 @@ export const WARMUP_BY_COUNT = [
 /** Segundo compuesto del mismo músculo: ya se llega caliente y basta un tanteo. */
 export const WARMUP_SECOND_COMPOUND = [{ percent: 70, reps: 4 }] as const;
 
-/** Entre dos pesos usados en una máquina se supone, como mucho, este salto (REQ-WARM-11). */
-export const WARMUP_MAX_JUMP = 5;
+/** Entre dos pesos usados en una máquina se supone, como mucho, este salto (REQ-GYM-15). */
+export const GAP_MAX_JUMP = 5;
 
 /** Con barra, un trabajo de hasta estas veces la barra vacía es liviano. */
 export const WARMUP_LIGHT_BAR_FACTOR = 2;

@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
 import { daysBetween, orderedResults } from "./session";
-import { detectStall, worsening } from "./suggest";
+import { detectStall, isBreak, worsening } from "./suggest";
 import {
   DROP_BASELINE_SESSIONS,
   DROP_EXCESS_POINTS,
@@ -78,7 +78,9 @@ export function fatigueSignals(
   let ofTheWeek = 0;
   let flagged = 0;
   for (const { key, config, history } of contexts) {
-    const counted = history.filter((s) => !s.excluded);
+    // Lo de antes de una pausa no es la referencia de cómo se está hoy.
+    const pause = history.findIndex((s, i) => i > 0 && isBreak(s, history[i - 1]!));
+    const counted = (pause < 0 ? history : history.slice(0, pause)).filter((s) => !s.excluded);
     perContext.set(key, signalsOf(config, counted));
     const latest = counted[0];
     if (latest === undefined || daysBetween(latest.localDate, today) > WEEK_DAYS) continue;

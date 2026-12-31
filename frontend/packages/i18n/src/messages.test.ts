@@ -38,3 +38,11 @@ describe("body weight pace messages (REQ-WEIGH-8)", () => {
     for (const text of all) expect(text).not.toMatch(/:|\bmal\b|fallaste|calor|macro|gramos|dieta/i);
   });
 });
+
+/** Todos los textos, con su ruta. Los legales tienen su propia puntuación. */
+const texts = (value: unknown, path: string): Array<[string, string]> =>
+  typeof value === "string" ? [[path, value]] : Object.entries(value as object).flatMap(([key, inner]) => texts(inner, `${path}.${key}`));
+
+it("the texts are joined with words, not with colons or semicolons", () => {
+  expect(texts(es, "es").filter(([path, text]) => !/^es\.(privacy|terms)\./.test(path) && /;|:(\s|$)/.test(text))).toEqual([]);
+});

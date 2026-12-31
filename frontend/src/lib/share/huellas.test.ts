@@ -43,7 +43,7 @@ describe("Huellas (REQ-SHARE)", () => {
     const marks = [{ group: "CHEST", exercise: "Press", effort: 70, reps: 10 }, { group: "CHEST", exercise: "Press", effort: 70, reps: 10 }] as const;
     const first = { ...nothing, sessions: 1, sets: 2, rows: [row("Press", [["2026-12-01", 80]])], last: { title: "Torso", date: "2026-12-01", minutes: 40, marks: [...marks], best: { exercise: "Press de banca", weight: 60, unit: "KG" as const, reps: 10 } }, bar: { exercise: "Press de banca", weight: 72.5, unit: "KG" as const, reps: 8, date: "2026-12-01" } };
     const [workout, bar, ...rest] = huellasFrom(first);
-    expect(workout).toMatchObject({ kind: "WORKOUT", value: "Torso", phrase: "Mi mejor serie: 60 kg × 10 en press de banca", facts: [{ value: "2" }, { value: "40" }] });
+    expect(workout).toMatchObject({ kind: "WORKOUT", value: "Torso", phrase: "Mi mejor serie, 60 kg × 10 en press de banca", facts: [{ value: "2" }, { value: "40" }] });
     // Sin nombre de día, la cifra grande ya son las series y no se repiten abajo.
     expect(huellasFrom({ ...first, last: { ...first.last, title: null } })[0]).toMatchObject({ value: "2 series", facts: [{ value: "40" }] });
     expect(bar).toMatchObject({ kind: "BAR", value: "72,5 kg", art: { plates: [25, 1.25] } });

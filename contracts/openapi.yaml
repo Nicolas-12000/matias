@@ -171,6 +171,8 @@ paths:
       parameters:
         - $ref: "#/components/parameters/ResourceId"
       responses:
+        "400":
+          $ref: "#/components/responses/Problem"
         "204":
           description: The routine is private.
         "403":
@@ -252,6 +254,8 @@ paths:
           description: "The account `sub`."
           schema: { type: string }
       responses:
+        "400":
+          $ref: "#/components/responses/Problem"
         "200":
           description: Done.
           content:
@@ -261,6 +265,8 @@ paths:
         "404":
           $ref: "#/components/responses/Problem"
         "409":
+          $ref: "#/components/responses/Problem"
+        "422":
           $ref: "#/components/responses/Problem"
         "401":
           $ref: "#/components/responses/Problem"
@@ -283,6 +289,8 @@ paths:
           description: "The account `sub`."
           schema: { type: string }
       responses:
+        "400":
+          $ref: "#/components/responses/Problem"
         "200":
           description: Done.
           content:
@@ -314,6 +322,8 @@ paths:
           description: "The account `sub`."
           schema: { type: string }
       responses:
+        "400":
+          $ref: "#/components/responses/Problem"
         "200":
           description: Done.
           content:
@@ -351,6 +361,8 @@ paths:
             schema:
               $ref: "#/components/schemas/ChangeRole"
       responses:
+        "400":
+          $ref: "#/components/responses/Problem"
         "200":
           description: Done.
           content:
@@ -384,6 +396,8 @@ paths:
           description: "The account `sub`."
           schema: { type: string }
       responses:
+        "400":
+          $ref: "#/components/responses/Problem"
         "204":
           description: Deleted.
         "404":
@@ -444,6 +458,8 @@ paths:
             schema:
               $ref: "#/components/schemas/UpdateExercise"
       responses:
+        "400":
+          $ref: "#/components/responses/Problem"
         "200":
           description: Updated exercise.
           content:
@@ -471,6 +487,8 @@ paths:
       parameters:
         - $ref: "#/components/parameters/ResourceId"
       responses:
+        "400":
+          $ref: "#/components/responses/Problem"
         "204":
           description: Archived.
         "403":
@@ -537,6 +555,8 @@ paths:
       parameters:
         - $ref: "#/components/parameters/ResourceId"
       responses:
+        "400":
+          $ref: "#/components/responses/Problem"
         "200":
           description: The routine with its days and exercises.
           content:
@@ -565,6 +585,8 @@ paths:
         - $ref: "#/components/parameters/ResourceId"
         - $ref: "#/components/parameters/IdempotencyKey"
       responses:
+        "400":
+          $ref: "#/components/responses/Problem"
         "201":
           description: The new routine. Repeating the same key returns the same response.
           content:
@@ -732,6 +754,8 @@ paths:
       parameters:
         - $ref: "#/components/parameters/ResourceId"
       responses:
+        "400":
+          $ref: "#/components/responses/Problem"
         "204":
           description: Deleted.
         "401":
@@ -841,6 +865,8 @@ paths:
             schema:
               $ref: "#/components/schemas/AcceptCoachingLink"
       responses:
+        "400":
+          $ref: "#/components/responses/Problem"
         "204":
           description: The link is active.
         "401":
@@ -864,6 +890,8 @@ paths:
       parameters:
         - $ref: "#/components/parameters/ResourceId"
       responses:
+        "400":
+          $ref: "#/components/responses/Problem"
         "204":
           description: The link is over.
         "401":
@@ -925,6 +953,8 @@ paths:
             type: string
             minLength: 1
       responses:
+        "400":
+          $ref: "#/components/responses/Problem"
         "200":
           description: A page of changes. It can be empty while `hasMore` is true.
           content:
@@ -958,6 +988,8 @@ paths:
             schema:
               $ref: "#/components/schemas/CoachPushRequest"
       responses:
+        "400":
+          $ref: "#/components/responses/Problem"
         "200":
           description: One result per operation, in the same order.
           content:
@@ -1004,7 +1036,7 @@ components:
         format: uuid
   responses:
     Problem:
-      description: Error in problem+json format.
+      description: Error in problem+json format. A 400 comes from the web server, before the API reads the request, for example with a backslash in the path.
       content:
         application/problem+json:
           schema:
@@ -1131,9 +1163,10 @@ components:
     UpdateMe:
       type: object
       additionalProperties: false
+      description: A missing or null field means no change.
       properties:
-        displayName: { type: string, minLength: 1, maxLength: 60 }
-        timeZone: { type: string, description: IANA zone, for example America/Bogota. }
+        displayName: { type: [string, "null"], minLength: 1, maxLength: 60 }
+        timeZone: { type: [string, "null"], description: IANA zone, for example America/Bogota. }
     AccountStatus:
       type: string
       enum: [INVITED, ACTIVE, DISABLED]
@@ -1220,24 +1253,24 @@ components:
     UpdateExercise:
       type: object
       additionalProperties: false
-      description: Same fields as CreateExercise, all optional.
+      description: Same fields as CreateExercise, all optional. A missing or null field means no change.
       properties:
         name:
-          type: string
+          type: [string, "null"]
           minLength: 1
           maxLength: 200
         equipmentType:
-          type: string
-          enum: [BARBELL, DUMBBELL, MACHINE, CABLE, BODYWEIGHT, OTHER]
+          type: [string, "null"]
+          enum: [BARBELL, DUMBBELL, MACHINE, CABLE, BODYWEIGHT, OTHER, null]
         measure:
-          type: string
-          enum: [REPS, SECONDS]
+          type: [string, "null"]
+          enum: [REPS, SECONDS, null]
         loadDirection:
-          type: string
-          enum: [ADDED, ASSISTED]
+          type: [string, "null"]
+          enum: [ADDED, ASSISTED, null]
         laterality:
-          type: string
-          enum: [BILATERAL, UNILATERAL]
+          type: [string, "null"]
+          enum: [BILATERAL, UNILATERAL, null]
         bodyweightFactor:
           type: [number, "null"]
           minimum: 0.01
@@ -1247,7 +1280,7 @@ components:
           minimum: 0.01
           maximum: 1000
         muscles:
-          type: array
+          type: [array, "null"]
           items:
             $ref: "#/components/schemas/MuscleEntry"
     Exercise:

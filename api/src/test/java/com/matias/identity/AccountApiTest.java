@@ -103,6 +103,16 @@ class AccountApiTest {
     birthDate(sub, "\"1800-01-01\"", 422);
     birthDate(sub, "\"1990-02-31\"", 422);
     birthDate(sub, "\"9999-01-01\"", 422);
+    // Un texto vacío no es null: antes borraba la fecha sin avisar.
+    birthDate(sub, "\"\"", 422);
+    birthDate(sub, "\" \"", 422);
+    birthDate(sub, "0", 422);
+    mvc.perform(
+            put("/v1/me/birth-date")
+                .with(user(sub))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}"))
+        .andExpect(status().isUnprocessableContent());
     mvc.perform(get("/v1/me").with(user(sub)))
         .andExpect(jsonPath("$.birthDate").value("1990-03-14"));
     mvc.perform(get("/v1/me/export").with(user(sub)))

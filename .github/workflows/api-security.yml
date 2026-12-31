@@ -21,20 +21,28 @@ jobs:
           echo "127.0.0.1 oidc" | sudo tee -a /etc/hosts
           docker compose up -d --build
           for i in $(seq 1 60); do curl -fsS localhost:8080/v1/health && break || sleep 2; done
-      - name: Get a token
-        run: echo "TOKEN=$(infra/local/token.sh matias-admin)" >> "$GITHUB_ENV"
+      # Sin la política aceptada casi todo es 403, y si el escáner borra su propia cuenta el resto es 401:
+      # en los dos casos se deja de probar la API. Borrar la cuenta lo cubre AccountApiTest.
+      - name: Get a token that can use the API
+        run: |
+          TOKEN=$(infra/local/token.sh matias-admin)
+          echo "TOKEN=$TOKEN" >> "$GITHUB_ENV"
+          VERSION=$(curl -fsS localhost:8080/v1/me -H "Authorization: Bearer $TOKEN" | jq -r .consent.requiredVersion)
+          curl -fsS -X PUT localhost:8080/v1/me/consent -H "Authorization: Bearer $TOKEN" \
+            -H 'Content-Type: application/json' -d "{\"version\":\"$VERSION\"}"
+          yq 'del(.paths."/v1/me".delete)' contracts/openapi.yaml > scan-openapi.yaml
 
       # Fuzzing del contrato (AGENTS.md §10.3). Los 422 por reglas que el esquema no expresa son esperados.
       - name: Schemathesis
         run: >
-          pipx run schemathesis --config-file tests/fuzz/schemathesis.toml run contracts/openapi.yaml --url http://localhost:8080
+          pipx run schemathesis --config-file tests/fuzz/schemathesis.toml run scan-openapi.yaml --url http://localhost:8080
           -H "Authorization: Bearer $TOKEN" --exclude-path /v1/health
           --exclude-checks positive_data_acceptance --max-examples 100
 
       - name: OWASP ZAP API scan
         uses: zaproxy/action-api-scan@5158fe4d9d8fcc75ea204db81317cce7f9e5453d # v0.10.0
         with:
-          target: contracts/openapi.yaml
+          target: scan-openapi.yaml
           format: openapi
           fail_action: true
           allow_issue_writing: false # el reporte queda como artefacto; sin permiso issues: write

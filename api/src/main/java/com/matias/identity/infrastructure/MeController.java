@@ -3,6 +3,7 @@
 
 package com.matias.identity.infrastructure;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.matias.identity.api.Role;
 import com.matias.identity.application.AccountDeletionOrchestrator;
 import com.matias.identity.application.AccountExportOrchestrator;
@@ -32,7 +33,8 @@ class MeController {
 
   record AcceptConsent(@NotBlank @Size(max = 40) String version) {}
 
-  record BirthDate(LocalDate birthDate) {}
+  /** Quitarla exige un null explícito: un cuerpo sin el campo no borra nada. */
+  record BirthDate(@JsonProperty(required = true) LocalDate birthDate) {}
 
   record Me(
       UUID id,

@@ -661,10 +661,11 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** @description A missing or null field means no change. */
         UpdateMe: {
-            displayName?: string;
+            displayName?: string | null;
             /** @description IANA zone */
-            timeZone?: string;
+            timeZone?: string | null;
         };
         /** @enum {string} */
         AccountStatus: "INVITED" | "ACTIVE" | "DISABLED";
@@ -715,20 +716,20 @@ export interface components {
             /** @description At least one PRIMARY muscle. A muscle appears once. */
             muscles: components["schemas"]["MuscleEntry"][];
         };
-        /** @description Same fields as CreateExercise, all optional. */
+        /** @description Same fields as CreateExercise, all optional. A missing or null field means no change. */
         UpdateExercise: {
-            name?: string;
-            /** @enum {string} */
-            equipmentType?: "BARBELL" | "DUMBBELL" | "MACHINE" | "CABLE" | "BODYWEIGHT" | "OTHER";
-            /** @enum {string} */
-            measure?: "REPS" | "SECONDS";
-            /** @enum {string} */
-            loadDirection?: "ADDED" | "ASSISTED";
-            /** @enum {string} */
-            laterality?: "BILATERAL" | "UNILATERAL";
+            name?: string | null;
+            /** @enum {string|null} */
+            equipmentType?: "BARBELL" | "DUMBBELL" | "MACHINE" | "CABLE" | "BODYWEIGHT" | "OTHER" | null;
+            /** @enum {string|null} */
+            measure?: "REPS" | "SECONDS" | null;
+            /** @enum {string|null} */
+            loadDirection?: "ADDED" | "ASSISTED" | null;
+            /** @enum {string|null} */
+            laterality?: "BILATERAL" | "UNILATERAL" | null;
             bodyweightFactor?: number | null;
             defaultIncrement?: number | null;
-            muscles?: components["schemas"]["MuscleEntry"][];
+            muscles?: components["schemas"]["MuscleEntry"][] | null;
         };
         Exercise: {
             /** Format: uuid */
@@ -1294,7 +1295,7 @@ export interface components {
         };
     };
     responses: {
-        /** @description Error in problem+json format. */
+        /** @description Error in problem+json format. A 400 comes from the web server, before the API reads the request, for example with a backslash in the path. */
         Problem: {
             headers: {
                 [name: string]: unknown;
@@ -1520,6 +1521,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            400: components["responses"]["Problem"];
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
@@ -1612,10 +1614,12 @@ export interface operations {
                     "application/json": components["schemas"]["Account"];
                 };
             };
+            400: components["responses"]["Problem"];
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
             426: components["responses"]["Problem"];
             429: components["responses"]["Problem"];
             503: components["responses"]["Problem"];
@@ -1642,6 +1646,7 @@ export interface operations {
                     "application/json": components["schemas"]["Account"];
                 };
             };
+            400: components["responses"]["Problem"];
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
@@ -1672,6 +1677,7 @@ export interface operations {
                     "application/json": components["schemas"]["Account"];
                 };
             };
+            400: components["responses"]["Problem"];
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
@@ -1706,6 +1712,7 @@ export interface operations {
                     "application/json": components["schemas"]["Account"];
                 };
             };
+            400: components["responses"]["Problem"];
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
@@ -1735,6 +1742,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            400: components["responses"]["Problem"];
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
@@ -1801,6 +1809,7 @@ export interface operations {
                     "application/json": components["schemas"]["Exercise"];
                 };
             };
+            400: components["responses"]["Problem"];
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
@@ -1828,6 +1837,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            400: components["responses"]["Problem"];
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
@@ -1889,6 +1899,7 @@ export interface operations {
                     "application/json": components["schemas"]["RoutineDetail"];
                 };
             };
+            400: components["responses"]["Problem"];
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
@@ -1921,6 +1932,7 @@ export interface operations {
                     "application/json": components["schemas"]["RoutineDetail"];
                 };
             };
+            400: components["responses"]["Problem"];
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
@@ -2096,6 +2108,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            400: components["responses"]["Problem"];
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
@@ -2216,6 +2229,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            400: components["responses"]["Problem"];
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
@@ -2243,6 +2257,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            400: components["responses"]["Problem"];
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
@@ -2304,6 +2319,7 @@ export interface operations {
                     "application/json": components["schemas"]["SyncPullResponse"];
                 };
             };
+            400: components["responses"]["Problem"];
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
@@ -2337,6 +2353,7 @@ export interface operations {
                     "application/json": components["schemas"]["SyncPushResponse"];
                 };
             };
+            400: components["responses"]["Problem"];
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];

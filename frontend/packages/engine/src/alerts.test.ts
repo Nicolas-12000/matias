@@ -22,7 +22,7 @@ const config = (over: Partial<RoutineExerciseConfig> = {}): RoutineExerciseConfi
   ...over,
 });
 
-const ctx = (over: Partial<{ phase: "CUT" | "MAINTAIN" | "BULK" | null; closing: boolean; isDeload: boolean }> = {}) => ({
+const ctx = (over: Partial<{ phase: "CUT" | "MAINTAIN" | "BULK" | null; closing: boolean; isDeload: boolean; fatigue: "TIRED" }> = {}) => ({
   today: TODAY,
   phase: null,
   isDeload: false,
@@ -42,12 +42,28 @@ const codes = (alerts: { code: string }[]) => alerts.map((a) => a.code);
 describe("evaluateExercise", () => {
   it("case 12: a set under the range minimum gives BELOW_RANGE", () => {
     const alerts = evaluateExercise(config(), entries(80, [6]), [], ctx());
-    expect(alerts).toEqual([{ code: "BELOW_RANGE", exerciseId: "e1", params: { setNumber: 1, reps: 6, min: 8 } }]);
+    expect(alerts).toEqual([{ code: "BELOW_RANGE", exerciseId: "e1", params: { setNumber: 1, reps: 6, min: 8, max: 12 } }]);
   });
 
-  it("gives one BELOW_RANGE per short set", () => {
-    const alerts = evaluateExercise(config(), entries(80, [10, 7, 6]), [], ctx());
-    expect(alerts.filter((a) => a.code === "BELOW_RANGE").map((a) => a.params.setNumber)).toEqual([2, 3]);
+  it("only the latest set speaks of the range, below or above it (REQ-ENG-11)", () => {
+    const about = (reps: number[], context = ctx()) => evaluateExercise(config(), entries(80, reps), [], context).filter((a) => a.code.endsWith("_RANGE")).map((a) => [a.code, a.params.setNumber]);
+    expect(about([10, 7, 6])).toEqual([["BELOW_RANGE", 3]]);
+    expect(about([6, 9])).toEqual([]);
+    expect(about([15])).toEqual([["ABOVE_RANGE", 1]]);
+    expect(about([10, 9, 13])).toEqual([["ABOVE_RANGE", 3]]);
+  });
+
+  it("does not ask for more in a deload, with tiredness or when it is already time to go up", () => {
+    const above = (reps: number[], context = ctx()) => codes(evaluateExercise(config(), entries(80, reps), [], context)).includes("ABOVE_RANGE");
+    expect(above([15], ctx({ isDeload: true }))).toBe(false);
+    expect(above([15], ctx({ fatigue: "TIRED" }))).toBe(false);
+    expect(above([12, 12, 14])).toBe(false);
+  });
+
+  it("with two sides it waits for both and the weaker one counts", () => {
+    const one = config({ laterality: "UNILATERAL" });
+    expect(evaluateExercise(one, [{ setNumber: 1, weight: 20, reps: 6, side: "LEFT" }], [], ctx())).toEqual([]);
+    expect(codes(evaluateExercise(one, [{ setNumber: 1, weight: 20, reps: 6, side: "LEFT" }, { setNumber: 1, weight: 20, reps: 9, side: "RIGHT" }], [], ctx()))).toContain("BELOW_RANGE");
   });
 
   it("MISSING_SETS only when the exercise is closing", () => {

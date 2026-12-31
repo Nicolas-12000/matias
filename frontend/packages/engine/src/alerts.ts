@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
-import { daysBetween, isHarder, orderedResults, performance, readyToIncrease, allAtCeiling, workWeight } from "./session";
+import { daysBetween, isHarder, orderedResults, performance, readyToIncrease, resultsBySet, allAtCeiling, workWeight } from "./session";
 import { detectStall } from "./suggest";
 import { RETURN_BREAK_DAYS } from "./thresholds";
 import type { Alert, AlertCode, RoutineExerciseConfig, SessionResult, SetEntry, Target, TargetContext } from "./types";
@@ -25,13 +25,17 @@ export function evaluateExercise(
     params,
   });
   const today: SessionResult = { localDate: context.today, sets: current, excluded: context.isDeload };
-  const { min } = config.repRange;
+  const { min, max } = config.repRange;
   const alerts: Alert[] = [];
 
-  const reached = [...new Map(current.map((e) => [e.setNumber, e])).values()].sort((a, b) => a.setNumber - b.setNumber);
-  for (const entry of reached) {
-    if (entry.reps < min) alerts.push(alert("BELOW_RANGE", { setNumber: entry.setNumber, reps: entry.reps, min }));
-  }
+  // Solo la última serie hecha: es la que todavía sirve para decidir la siguiente (REQ-ENG-11).
+  const setNumber = Math.max(...current.map((e) => e.setNumber));
+  const { reps } = resultsBySet(today).get(setNumber)!;
+  const sidesDone = config.laterality !== "UNILATERAL" || current.filter((e) => e.setNumber === setNumber).length > 1;
+  // En descarga o con cansancio no se propone subir, y con todo en el techo ya lo dice el aviso de subir.
+  const mayRise = !context.isDeload && context.fatigue !== "TIRED" && !readyToIncrease(config, today);
+  if (sidesDone && reps < min) alerts.push(alert("BELOW_RANGE", { setNumber, reps, min, max }));
+  if (sidesDone && reps > max && mayRise) alerts.push(alert("ABOVE_RANGE", { setNumber, reps, min, max }));
 
   const done = orderedResults(today).length;
   if (context.closing === true && done < config.sets) {

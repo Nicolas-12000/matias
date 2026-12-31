@@ -10,6 +10,7 @@ import {
   computeWeeklyAdherence,
   effectiveLoad,
   evaluateBodyPhase,
+  loadKind,
   muscleProgress,
   relativeStrength,
   strengthChangeSince,
@@ -358,4 +359,15 @@ describe("phaseWeightPace (REQ-WEIGH-8)", () => {
 it("the level comes from the months training (REQ-SETTINGS-3)", () => {
   expect(["2026-12", "2026-07", "2026-06", "2025-01", "2024-12", "2010-01"].map((since) => levelFromTraining(since, "2026-12-23")))
     .toEqual(["BEGINNER", "BEGINNER", "INTERMEDIATE", "INTERMEDIATE", "ADVANCED", "ADVANCED"]);
+});
+
+describe("what an exercise asks to write down (REQ-BODYLOAD)", () => {
+  it.each([
+    ["ADDED", "BODYWEIGHT", 1, "BODY_PLUS_ADDED"],
+    ["ADDED", "BODYWEIGHT", null, "ADDED_ONLY"],
+    ["ASSISTED", "MACHINE", 1, "ASSISTANCE"],
+    ["ADDED", "BARBELL", null, "NORMAL"],
+    ["ADDED", "DUMBBELL", null, "NORMAL"],
+    ["ADDED", "MACHINE", null, "NORMAL"],
+  ] as const)("%s %s with fraction %s is %s", (loadDirection, equipmentType, bodyweightFactor, kind) => expect(loadKind({ loadDirection, equipmentType, bodyweightFactor })).toBe(kind));
 });

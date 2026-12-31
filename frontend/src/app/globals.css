@@ -109,16 +109,21 @@
 .value-roll { display: inline-block; animation: roll var(--motion-base); }
 @keyframes roll { from { translate: 0 0.4em; opacity: 0; } }
 
-/* Récord personal: el número crece, la línea se traza y Matías levanta la oreja (DESIGN.md §5.4). Menos de 1 s. */
+/* Récord personal: el número crece, la línea se traza y Matías da un salto y vuelve a su pose (DESIGN.md §5.4). Menos de 1 s, y varios récords entran uno tras otro. */
 .record-mark { position: relative; display: inline-block; transform-origin: 0 100%; }
 .record-mark::after { content: ""; position: absolute; inset: auto 0 -2px; height: 2px; background: var(--accent); transform-origin: 0 50%; }
-.ear-raised { rotate: 20deg; }
-.fresh .record-mark { animation: grow var(--motion-slow); }
-.fresh .record-mark::after, .set-saved .record-mark::after { animation: trace var(--motion-celebrate) both; }
-.fresh .ear-raised { animation: perk var(--motion-slow) 200ms backwards; }
+.fresh .record-mark { animation: grow var(--motion-slow) calc(var(--i, 0) * 60ms) backwards; }
+.fresh .record-mark::after, .set-saved .record-mark::after { animation: trace var(--motion-celebrate) calc(var(--i, 0) * 60ms) both; }
+.proud-head { transform-box: fill-box; transform-origin: 50% 90%; }
+.fresh .proud { animation: hop var(--motion-celebrate) 200ms; }
+.fresh .proud-head { animation: tilt var(--motion-celebrate) 200ms; }
+.fresh .ear-raised { animation: perk var(--motion-celebrate) 200ms; }
+/* Sin estirar el dibujo: aplastado, el trazo se engrosa y se ve raro. */
+@keyframes hop { 45% { translate: 0 -8px; } }
+@keyframes tilt { 45% { rotate: -6deg; } }
 @keyframes grow { from { scale: 0.7; opacity: 0; } }
 @keyframes trace { from { scale: 0 1; } }
-@keyframes perk { from { rotate: 0deg; } }
+@keyframes perk { 45% { rotate: 28deg; } }
 
 /* Cierre del entreno: el día de hoy se llena y cada peso rueda del viejo al nuevo. */
 .fresh .day-filled .fill { animation: fill var(--motion-slow) 200ms backwards; }
@@ -171,7 +176,7 @@
   .set-saved, .value-roll { animation: none; }
   .rest-drain { animation-timing-function: steps(20); }
   .check-draw path, .fresh .day-filled .check-mark path { stroke-dasharray: none; animation: none; }
-  .fresh :is(.record-mark, .ear-raised, .fill), .fresh .record-mark::after, .set-saved .record-mark::after, .wonder, .tail-wag, .door-leaf, .doze, .eyes-open, .eyes-closed, .rolling > * { animation: none; }
+  .fresh :is(.record-mark, .proud, .proud-head, .ear-raised, .fill), .fresh .record-mark::after, .set-saved .record-mark::after, .wonder, .tail-wag, .door-leaf, .doze, .eyes-open, .eyes-closed, .rolling > * { animation: none; }
   .rolling-from { display: none; }
   .fresh { animation: fade var(--motion-base); }
   .sheet, .sheet[open] { translate: 0 0; }
@@ -273,4 +278,9 @@ button, summary, label:has(> input) { cursor: pointer; }
 .heat[data-level="3"] { background: color-mix(in oklab, var(--data) 78%, var(--surface-2)); }
 .heat[data-level="4"] { background: var(--data); }
 .heat-rest { background-image: repeating-linear-gradient(135deg, var(--border) 0 1px, transparent 1px 4px); }
-@media (prefers-reduced-motion: reduce) { :is(.chart-line, .chart-area) { animation: none; } }
+/* En el sitio los gráficos quedan más abajo: se dibujan al llegar a ellos, no al cargar. */
+@supports (animation-timeline: view()) {
+  .draw-on-view { view-timeline: --drawn; }
+  .draw-on-view :is(.chart-line, .chart-area) { animation-duration: auto; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: --drawn; animation-range: entry 30% cover 45%; }
+}
+@media (prefers-reduced-motion: reduce) { .chart :is(.chart-line, .chart-area) { animation: none; } }

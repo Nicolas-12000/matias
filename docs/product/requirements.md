@@ -277,7 +277,7 @@ The exact times are conventions of the app inside those ranges.
 - REQ-RECORD-3: at most one record per exercise and session, on its best set. On a tie, the first one.
 - REQ-RECORD-4: single-side exercises use the weaker side and wait until both sides are logged.
 - REQ-RECORD-5: exercises that move body weight use the same body weight (the last one logged, however old) for old and new sets, so gaining weight is never a record. Without that weight, or when assistance cannot be converted into load, no record is announced.
-- REQ-RECORD-6: records are calculated from the logged sets and never stored, so correcting or removing a set also corrects the record. The celebration takes under a second, plays only right after the set is saved, and never moves the next button.
+- REQ-RECORD-6: records are calculated from the logged sets and never stored, so correcting or removing a set also corrects the record. The celebration takes under a second, plays only right after the set is saved, never moves the next button, and ends with everything back at rest. On a phone the page scrolls so the fixed button does not cover it.
 
 ## Settings of the person (REQ-SETTINGS)
 

@@ -90,6 +90,8 @@ test("a record is announced once, does not move the next button and shows in the
   await expect(note).toContainText("65 kg × 12");
   await expect(note).toContainText("Antes era 60 kg × 12");
   await expect(thumb).toHaveText(/^Guardar serie 3/);
+  // En el celular se ve entera, sin que la tape el botón fijo.
+  if (test.info().project.name === "phone") await expect.poll(() => note.evaluate((el) => { const r = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(r.x + 30, r.bottom - 4)); })).toBe(true);
   expect((await thumb.boundingBox())!.y).toBeCloseTo(before!.y, 0);
   await page.waitForTimeout(700);
   await thumb.click();

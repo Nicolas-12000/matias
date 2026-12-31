@@ -34,7 +34,7 @@ function reachableSides(plates: number[], limit: number): boolean[] {
   reachable[0] = true;
   const coins = plates.map(toCents);
   // Solo los múltiplos del máximo común divisor de los discos se pueden armar.
-  const step = coins.reduce(gcd, 0) || 1;
+  const step = coins.reduce((a, b) => gcd(a, b), 0) || 1;
   for (let sum = step; sum <= limit; sum += step) {
     reachable[sum] = coins.some((coin) => sum >= coin && reachable[sum - coin]!);
   }

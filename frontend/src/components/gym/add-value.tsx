@@ -19,7 +19,7 @@ export function AddValue({ label, validate, onAdd }: { label: string; validate: 
   if (text === null) return <Button variant="ghost" className="px-12!" onClick={() => setText("")}><Plus size={16} aria-hidden />{label}</Button>;
 
   const submit = () => {
-    const value = parseNumber(text) ?? NaN;
+    const value = parseNumber(text) ?? Number.NaN;
     const result = validate(value);
     if (!result.ok) { setError(t.errors[result.code as keyof typeof t.errors]); return; }
     onAdd(value);

@@ -18,7 +18,7 @@ const barLb: EquipmentProfile = {
 describe("toKg", () => {
   it("una serie en KG vale lo mismo en kg", () => {
     fc.assert(
-      fc.property(fc.double({ min: 0, max: 1000, noNaN: true }), (w) => toKg(w, "KG") === w),
+      fc.property(fc.double({ min: 0, max: 1000, noNaN: true }), (w) => { expect(toKg(w, "KG")).toBe(w); }),
     );
   });
 
@@ -40,7 +40,7 @@ describe("convertWorkingWeight", () => {
     fc.assert(
       fc.property(fc.integer({ min: 20, max: 300 }), (kg) => {
         const lb = convertWorkingWeight(kg, "KG", "LB", barLb);
-        return toKg(lb, "LB") <= kg + 1e-9;
+        expect(toKg(lb, "LB")).toBeLessThanOrEqual(kg + 1e-9);
       }),
     );
   });
@@ -50,7 +50,7 @@ describe("relativeStrengthAdjusted", () => {
   it("with exponent 1 it equals the simple relative strength", () => {
     fc.assert(
       fc.property(fc.integer({ min: 20, max: 400 }), fc.integer({ min: 40, max: 160 }), (oneRepMax, bw) => {
-        return Math.abs(relativeStrengthAdjusted(oneRepMax, bw, 1) - oneRepMax / bw) < 1e-9;
+        expect(Math.abs(relativeStrengthAdjusted(oneRepMax, bw, 1) - oneRepMax / bw)).toBeLessThan(1e-9);
       }),
     );
   });

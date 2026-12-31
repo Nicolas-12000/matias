@@ -34,7 +34,7 @@ export const guides = {
       sections: [
         { title: "Para qué sirven", text: ["Una aproximación es una serie liviana antes de las que cuentan. Repasas el movimiento y te acostumbras a la carga. No busca cansarte: si terminas sin aire, fue demasiado."] },
         { title: "Más peso, menos repeticiones", text: ["En el primer ejercicio compuesto de cada músculo, la app usa tres pasos: 40 % por 8, 60 % por 5 y 80 % por 3, y suma uno de 90 % por 1 si vas a hacer 5 repeticiones o menos. El siguiente compuesto del mismo músculo pide uno solo, y un aislamiento uno o ninguno.", "Los porcentajes salen de tu peso de trabajo, así que nunca calientas con más de lo que vas a entrenar. Puedes cambiar cuántas haces en cada ejercicio, o saltarlas. Son una guía práctica: la investigación sobre cuántas convienen es limitada."] },
-        { title: "El peso tiene que existir", text: ["El 55 % de 72,5 kg es 39,9 kg, y nadie puede armar eso. Se redondea hacia abajo a lo que permiten tus discos, y con barra nunca baja del peso de la barra vacía."] },
+        { title: "El peso tiene que existir", text: ["El 55 % de 72,5 kg es 39,9 kg, y nadie puede armar eso. Se usa el peso más cercano que permiten tus discos, y con barra nunca baja del peso de la barra vacía."] },
         { title: "No cuentan como trabajo", text: ["No suman al volumen de la semana ni a tus marcas. Y son opcionales: si un día las saltas, tu progresión no cambia."] },
       ],
       related: ["double-progression", "relative-strength"],

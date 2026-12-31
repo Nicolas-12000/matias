@@ -10,17 +10,15 @@ import { newId } from "@matias/local-db";
 import { useState } from "react";
 import { WeightForm } from "@/components/progress/weight-sheet";
 import { Button } from "@/components/ui/button";
-import { Segmented } from "@/components/ui/choice";
 import { Sheet } from "@/components/ui/sheet";
 import { getDb } from "@/lib/db";
-import { endPeriod, savePeriod, setGoal, type PauseReason, type Period, type PeriodKind } from "@/lib/profile-data";
+import { endPeriod, savePeriod, setGoal, type Period, type PeriodKind } from "@/lib/profile-data";
 import { setWeeklyPace } from "@/lib/training-level";
 import { useBusy } from "@/lib/use-busy";
 import { shiftDate } from "@/lib/workout-text";
 import { DeloadPlan } from "./deload-plan";
 
 const t = es.profile;
-const REASONS = (Object.keys(t.pause.reasons) as PauseReason[]).map((value) => ({ value, label: t.pause.reasons[value] }));
 
 type Choice<T extends string> = { value: T; label: string; help?: string };
 /** Elegir una opción la guarda y cierra. */
@@ -106,7 +104,6 @@ export function PaceSheet({ pace, weightKg, onClose }: { pace: PacePreferences; 
 export function PeriodSheet({ kind, period, today, onClose }: { kind: PeriodKind; period: Period | null; today: string; onClose: () => void }) {
   const [from, setFrom] = useState(period?.startsOn ?? today);
   const [to, setTo] = useState(period?.endsOn ?? shiftDate(today, 6));
-  const [reason, setReason] = useState<PauseReason>(period?.reason ?? "TRAVEL");
   const [id] = useState(() => period?.id ?? newId());
   const [busy, run] = useBusy();
   const ok = from !== "" && to >= from;
@@ -128,10 +125,9 @@ export function PeriodSheet({ kind, period, today, onClose }: { kind: PeriodKind
           <DeloadPlan today={today} />
         </section>
       )}
-      {kind === "pausePeriod" && <Segmented label={t.pause.reason} options={REASONS} value={reason} onChange={setReason} />}
       <Button
         busy={busy} disabled={!ok}
-        onClick={() => void run(async () => { await savePeriod(await getDb(), kind, { id, startsOn: from, endsOn: to, ...(kind === "pausePeriod" && { reason }) }); onClose(); })}
+        onClick={() => void run(async () => { await savePeriod(await getDb(), kind, { id, startsOn: from, endsOn: to }); onClose(); })}
       >
         {es.app.save}
       </Button>

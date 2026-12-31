@@ -29,6 +29,8 @@ test("precaches the static build and keeps the API and login out of any cache", 
   assert.doesNotMatch(sw, /old\.js|share\.png|b-s\.2/);
   assert.match(sw, /index\.html/);
   assert.match(sw, /_next\/static\/app\.js/);
+  // Con huella en el nombre no lleva revisión: al instalar se aprovecha lo que la página ya bajó.
+  assert.match(sw, /"_next\/static\/app\.js","revision":null/);
   assert.doesNotMatch(sw, /"url":"\/?_headers"|url:"_headers"/);
   assert.match(sw, /\/v1\//);
   assert.match(sw, /\/oidc\//);

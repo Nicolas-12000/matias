@@ -49,7 +49,7 @@ export type WarmupSet = { weight: number; reps: number };
 export type BodyPhase = "CUT" | "MAINTAIN" | "BULK";
 
 /** Banda de edad (REQ-AGE): los parámetros de cada una están en `PARAMS_BY_AGE_BAND`. */
-export type AgeBand = "UNDER_18" | "UNDER_40" | "FROM_40" | "FROM_60" | "FROM_70";
+export type AgeBand = "UNDER_18" | "UNDER_40" | "UNDER_40_ADVANCED" | "FROM_40" | "FROM_60" | "FROM_70";
 
 /** Chequeo opcional de un toque antes de entrenar (REQ-ENG-9). */
 export type Fatigue = "GOOD" | "NORMAL" | "TIRED";
@@ -72,6 +72,8 @@ export type TargetContext = {
   /** Historial del ejercicio en otros contextos: la primera sugerencia del contexto nuevo sale de aquí. */
   fallbackHistory?: SessionResult[];
   gymReference?: GymReference | null;
+  /** Peso corporal en la unidad del ejercicio; cuenta donde también se mueve el cuerpo (REQ-GYM-16). */
+  bodyWeight?: number | null;
 };
 
 export type SetTarget = { weight: number | null; repGoal: number };

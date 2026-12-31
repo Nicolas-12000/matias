@@ -198,6 +198,13 @@ describe("profile", () => {
     expect((await loadProfile(db, TODAY)).deload).toBeNull();
   });
 
+  it("a pause keeps no reason, not even one written before (REQ-PROGRESS-6)", async () => {
+    const id = newId();
+    await put("pausePeriod", { id, startsOn: "2026-12-21", endsOn: "2026-12-27", reason: "ILLNESS" });
+    await endPeriod(db, "pausePeriod", (await loadProfile(db, TODAY)).pause!, TODAY);
+    expect(await db.table("pausePeriod").toArray()).toMatchObject([{ endsOn: "2026-12-22", reason: "OTHER" }]);
+  });
+
   it("exports the person's data without the global catalogue", async () => {
     await db.table("exercise").put({ id: newId(), scope: "GLOBAL", name: "Sentadilla", clientUpdatedAt: "" });
     const { data } = (await exportData(db)) as { data: Record<string, unknown[]> };

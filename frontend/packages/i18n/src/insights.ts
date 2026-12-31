@@ -122,6 +122,7 @@ export const progress = {
     bodyWeight: "Con tu peso de entonces: {kg} kg",
     recalculates: "Si corriges una serie, tus próximas sugerencias se ajustan.",
     reopen: "Reabrir entreno", save: "Guardar cambios", remove: "Quitar serie",
+    date: "¿Qué día lo hiciste?", dateHelp: "Tu racha y tus próximas sugerencias cuentan ese día.", invalidDate: "Elige hoy o un día anterior.",
   },
 } as const;
 
@@ -132,7 +133,7 @@ export const profile = {
   training: "Tu entrenamiento",
   body: "Tu cuerpo", aboutYou: "Sobre ti",
   weight: { title: "Peso actual", none: "Sin registrar", on: "{kg} kg, el {date}", remind: "Recordarme pesarme", remindDetail: "Una vez por semana, en Hoy" },
-  level: { title: "Nivel", options: { BEGINNER: "Principiante", INTERMEDIATE: "Intermedio", ADVANCED: "Avanzado" }, help: "Si eliges Avanzado, en volumen se espera que subas más despacio.", derived: "Sale del tiempo que llevas entrenando. Puedes cambiarlo." },
+  level: { title: "Nivel", options: { BEGINNER: "Principiante", INTERMEDIATE: "Intermedio", ADVANCED: "Avanzado" }, help: "Si eliges Avanzado, en volumen se espera que subas más despacio y esperamos más semanas antes de hablar de estancamiento.", derived: "Sale del tiempo que llevas entrenando. Puedes cambiarlo." },
   since: { title: "Entrenas desde", none: "Opcional: también cuenta lo de antes de la app", month: "Mes", year: "Año", help: "Con esto te sugerimos un nivel. Solo pedimos el mes y el año.", remove: "Quitar la fecha", future: "Elige un mes que ya haya llegado." },
   phase: { title: "Fase", options: { NONE: "Ninguna", CUT: "Definición", MAINTAIN: "Mantener", BULK: "Volumen" },
     help: { NONE: "Elige una y leemos tu progreso según lo que buscas.", CUT: "Mientras bajas de peso, mantener las cargas ya es progreso.", MAINTAIN: "Buscamos que tu fuerza suba con el peso estable.", BULK: "Buscamos que tu fuerza suba junto con tu peso." } },
@@ -147,7 +148,7 @@ export const profile = {
   },
   goal: { title: "Peso meta", none: "Sin meta", left: "{kg} kg, te faltan {left}", there: "{kg} kg, ya estás ahí", remove: "Quitar meta" },
   deload: { plan: "Así queda tu semana", planHelp: "Ya está calculada: tú solo entrenas. Tu rutina no cambia y vuelve sola al terminar.", title: "Semana de descarga", none: "Mismo peso, con la mitad de las series y de las aproximaciones, para recuperar.", running: "Semana de descarga hasta el {date}", inRoutine: "Ya ves las series de estos días. Al terminar, todo vuelve a como estaba.", normal: "Normal: {plan}", warmup: "{n} aproximación", warmups: "{n} aproximaciones", off: "Sin programar", end: "Terminar la descarga" },
-  pause: { title: "Pausa", none: "Viaje o enfermedad: tu racha se congela, no se pierde.", off: "Sin programar", end: "Terminar la pausa", reason: "Motivo", reasons: { TRAVEL: "Viaje", ILLNESS: "Enfermedad", OTHER: "Otro" } },
+  pause: { title: "Pausa", none: "Si vas a parar unos días, tu racha se congela y no se pierde.", off: "Sin programar", end: "Terminar la pausa" },
   period: { from: "Desde", to: "Hasta", span: "Del {from} al {to}", invalid: "La fecha final debe ser igual o posterior a la inicial." },
   gym: { title: "Mi gimnasio", detail: "Discos, barra y mancuernas" },
   app: "La app",

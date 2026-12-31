@@ -3,7 +3,7 @@
 
 import {
   adaptedOn, alertsFromTarget, buildWeightLadder, calibrateNextSet, chooseWarmupScheme, computeBackoffWeight, computeWarmupSets,
-  convertWorkingWeight, evaluateExercise, findRecord, isLongRoutine, nextLadderStep, possibleWeights, restAfterSet, RETURN_BREAK_DAYS, routineStart, suggestNextTarget, toKg,
+  convertWorkingWeight, effectiveLoad, evaluateExercise, findRecord, isLongRoutine, KG_PER_LB, nextLadderStep, possibleWeights, restAfterSet, RETURN_BREAK_DAYS, routineStart, suggestNextTarget, toKg,
   fatigueSignals, progressionContextKey, type AgeBand, type Alert, type AlertCode, type ContextHistory, type BodyPhase, type EquipmentProfile, type RoutineExerciseConfig, type SessionResult,
   type SetTarget, type Target, type TargetContext, type TargetReason, type WeightLadder, type WeightUnit,
 } from "@matias/engine";
@@ -200,7 +200,9 @@ async function loadExercise(db: MatiasDatabase, planned: PlannedRow, exercise: E
     ? { weight: awaySet.weight, gymName: gyms.find((g) => g.id === away.gymId)?.name ?? null } : null;
 
   const ladder: WeightLadder = buildWeightLadder(history, settings?.increment ?? exercise.defaultIncrement ?? null);
+  const bodyWeight = shared.bodyWeightKg === null || unit === "KG" ? shared.bodyWeightKg : shared.bodyWeightKg / KG_PER_LB;
   const targetContext: TargetContext = {
+    bodyWeight,
     today, phase: shared.phase, isDeload: shared.asDeload || inDeload(today), fatigue: shared.checkIns[today], ageBand: shared.ageBand, longRoutine: shared.longRoutine,
     fallbackHistory: toHistory(here.filter((s) => !sameContext(s))),
     gymReference: elsewhere && awaySet ? { lastWorkWeight: elsewhere.weight, unit: awaySet.unit, gymName: elsewhere.gymName ?? "" } : null,
@@ -226,7 +228,7 @@ async function loadExercise(db: MatiasDatabase, planned: PlannedRow, exercise: E
     isDeload: target.reason === "DELOAD",
   });
   const skipped = scheme.length > 0 && (shared.choices.noWarmups?.includes(exercise.id) ?? false);
-  const ramp = skipped ? [] : computeWarmupSets(workWeight, scheme, ladder, profile);
+  const ramp = skipped ? [] : computeWarmupSets(workWeight, scheme, ladder, profile, effectiveLoad(config, 0, bodyWeight));
   const rest = (isWarmup: boolean) => restAfterSet(config, { chosen: planned.restSeconds ?? null, compound, isWarmup });
   const warmed = current.filter((s) => s.isWarmup);
   // Una ya hecha se respeta aunque el peso de trabajo cambie y la rampa quede más corta.
@@ -302,12 +304,12 @@ function buildRows({ config, targets, chosen, work, previousSets, calibrates, pr
 
   for (let n = 1; n <= count; n += 1) {
     const planned = targets[n - 1] ?? targets[targets.length - 1]!;
-    const known = chosen !== null && config.setScheme === "TOP_SET_BACKOFF" && n > 1 ? computeBackoffWeight(chosen, config.backoffPercent, ladder) : chosen;
+    const known = chosen !== null && config.setScheme === "TOP_SET_BACKOFF" && n > 1 ? computeBackoffWeight(chosen, config.backoffPercent, ladder, profile) : chosen;
     let weight = planned.weight ?? (config.equipmentType === "BODYWEIGHT" ? 0 : known);
     const last = done.at(-1);
     if (last && calibrates) weight = calibrateNextSet(config, done, availableWeights(profile, step, last.weight * 2));
     else if (last && weight === null) weight = last.weight;
-    else if (changedTo !== null) weight = config.setScheme === "STRAIGHT" ? changedTo : computeBackoffWeight(changedTo, config.backoffPercent, ladder);
+    else if (changedTo !== null) weight = config.setScheme === "STRAIGHT" ? changedTo : computeBackoffWeight(changedTo, config.backoffPercent, ladder, profile);
 
     const entries = work.filter((s) => s.setNumber === n);
     for (const side of sides) {

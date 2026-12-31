@@ -3,7 +3,7 @@
 
 import { adoptDemoData, databaseName, newId, type MatiasDatabase } from "@matias/local-db";
 import Dexie from "dexie";
-import { getDb, openAccountDb, openDemo } from "@/lib/db";
+import { getDb, keepStorage, openAccountDb, openDemo } from "@/lib/db";
 import { readReminder } from "@/lib/daily-reminder";
 import { keepChoices, restoreChoices } from "@/lib/device-choices";
 import { createSync } from "@/lib/sync";
@@ -42,7 +42,7 @@ export async function enter(tokens: Tokens, me: Me, email: string): Promise<bool
   session.use(tokens);
   await saveAccount({ userId: me.id, email, displayName: me.displayName ?? null, birthDate: me.birthDate ?? null, role: me.role, refreshToken: tokens.refreshToken });
   // Sin esto el navegador puede borrar la base si le falta espacio (AGENTS.md §7).
-  await navigator.storage?.persist?.().catch(() => false);
+  await keepStorage();
   // Perder una marca de leído no puede impedir entrar.
   await openAccountDb(me.id).then(restoreChoices).catch(() => undefined);
   if (!(await Dexie.exists(databaseName(null)))) return false;

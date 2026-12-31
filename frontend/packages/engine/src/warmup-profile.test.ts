@@ -31,8 +31,23 @@ describe("warm-ups with an equipment profile (P12)", () => {
     expect(computeWarmupSets(100, WARMUP_BY_COUNT[4], ladder, barbell).map((s) => s.weight)).toEqual([40, 60, 80, 90]);
   });
 
-  it("dumbbells round down to the rack, not to 2.5", () => {
+  it("dumbbells go to the rack, not to 2.5", () => {
     const rack: EquipmentProfile = { equipment: "DUMBBELL", unit: "KG", rack: [8, 10, 12, 14, 16] };
     expect(computeWarmupSets(16, WARMUP_BY_COUNT[2], ladder, rack).map((s) => s.weight)).toEqual([8, 12]);
+  });
+});
+
+describe("warm-ups of exercises that also move the body (REQ-WARM-12)", () => {
+  it("the body alone is the floor, with few reps when it is close to the work", () => {
+    expect(computeWarmupSets(10, WARMUP_BY_COUNT[3], ladder, null, 75)).toEqual([{ weight: 0, reps: 3 }]);
+  });
+
+  it("with a lot of added weight there is a step in between", () => {
+    expect(computeWarmupSets(40, WARMUP_BY_COUNT[3], ladder, null, 75)).toEqual([{ weight: 0, reps: 5 }, { weight: 17.5, reps: 3 }]);
+  });
+
+  it("without a known body weight it is one short set; without added weight, none", () => {
+    expect(computeWarmupSets(10, WARMUP_BY_COUNT[3], ladder, null, null)).toEqual([{ weight: 0, reps: 3 }]);
+    expect(computeWarmupSets(0, WARMUP_BY_COUNT[3], ladder, null, 75)).toEqual([]);
   });
 });

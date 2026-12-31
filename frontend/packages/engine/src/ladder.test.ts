@@ -8,9 +8,10 @@ import {
   computeBackoffWeight,
   nextLadderStep,
   previousLadderStep,
+  roundDownAvailable,
   roundDownToLadder,
 } from "./ladder";
-import type { SessionResult, WeightLadder } from "./types";
+import type { EquipmentProfile, SessionResult, WeightLadder } from "./types";
 
 const ladder = (steps: number[], increment: number | null = null): WeightLadder => ({ steps, increment });
 
@@ -57,9 +58,34 @@ describe("roundDownToLadder", () => {
     expect(roundDownToLadder(ladder([], 2), 7)).toBe(6);
   });
 
+  it("a gap between known weights is filled with the jump, or the smallest one seen up to 5 (REQ-GYM-15)", () => {
+    expect(roundDownToLadder(ladder([20, 40]), 36)).toBe(35);
+    expect(roundDownToLadder(ladder([20, 40], 2.5), 36)).toBe(35);
+    expect(roundDownToLadder(ladder([20, 22.5, 40]), 38)).toBe(37.5);
+  });
+
   it("never returns less than zero", () => {
     expect(roundDownToLadder(ladder([]), 1)).toBe(0);
     expect(roundDownToLadder(ladder([]), -5)).toBe(0);
+  });
+});
+
+describe("roundDownAvailable (REQ-GYM-15)", () => {
+  const barbell: EquipmentProfile = { equipment: "BARBELL", unit: "KG", barWeight: 20, plates: [2.5, 5, 10, 20] };
+  const rack: EquipmentProfile = { equipment: "DUMBBELL", unit: "KG", rack: [8, 10, 14] };
+
+  it("uses what the plates or the rack allow, not the weights logged before", () => {
+    expect(roundDownAvailable(ladder([60]), barbell, 54)).toBe(50);
+    expect(roundDownAvailable(ladder([14]), rack, 12.6)).toBe(10);
+  });
+
+  it("never goes below the lightest weight there is", () => {
+    expect(roundDownAvailable(ladder([]), barbell, 18)).toBe(20);
+    expect(roundDownAvailable(ladder([]), rack, 7)).toBe(8);
+  });
+
+  it("a machine has no list, so the ladder decides", () => {
+    expect(roundDownAvailable(ladder([20, 40]), { equipment: "MACHINE", unit: "KG" }, 36)).toBe(35);
   });
 });
 

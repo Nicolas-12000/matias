@@ -11,7 +11,7 @@ How to run, test and understand the project on your own machine, and where it ru
 | Database | PostgreSQL | Aurora DSQL |
 | Accounts | Mock OIDC issuer | Amazon Cognito |
 
-Production is live since December 26, 2026, in reserved mode: only people with an account get in. The reasons behind each service are in [ADR-002](adr/ADR-002-zero-cost-aws.md) and [ADR-015](adr/ADR-015-aws-runtime.md).
+Production is live since December 26, 2026, and the site is public: anyone can use the app without an account. Accounts are by invitation only. The reasons behind each service are in [ADR-002](adr/ADR-002-zero-cost-aws.md) and [ADR-015](adr/ADR-015-aws-runtime.md).
 
 ## Run everything locally (no AWS)
 1. `cp .env.example .env` and set the database password (never commit `.env`).
@@ -68,6 +68,15 @@ That is about 3 MB per user-year, so a 1 GiB database holds on the order of 300 
 - Revisit when a database passes 50 % of the free storage.
 
 On the device, with the same 5 years (37,560 sets, desktop Chromium at phone size): "Hoy" is ready in 0.26 s, Progreso in 0.35 s and Progreso with the whole history in 1.4 s.
+
+Space on the device, measured on 2026-12-30 with the real indexes and synthetic sets (160 a week, warm-ups included) in desktop Chromium, after closing the browser:
+
+| Years | Sets | On disk | Without the stored natural key |
+| --- | --- | --- | --- |
+| 1 | 8,320 | 4.2 MB | 3.1 MB |
+| 10 | 83,200 | 37 MB | 30 MB |
+
+So nothing is compacted: Chromium already compresses the database, and a phone holds decades. Dropping the stored natural key loses no data, but it saves about 0.7 MB a year and needs a migration on every phone. Reconsider when the app takes more than 200 MB on a phone or Progreso takes more than 1 s to open with its default range. Safari was not measured.
 
 ## Free tiers, checked on 2026-12-25
 

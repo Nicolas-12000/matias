@@ -6,6 +6,7 @@ import type { PrecacheEntry, SerwistGlobalConfig } from "serwist";
 import { NetworkOnly, Serwist } from "serwist";
 import { databaseName } from "../packages/local-db/src/database-name";
 import { readAccount } from "../src/lib/auth/account";
+import { restAlarm, showRestNotice } from "../src/lib/rest-alarm";
 import { GENERIC, reminderText, type Reminder } from "../src/lib/reminder-text";
 
 declare global {
@@ -31,8 +32,15 @@ const serwist = new Serwist({
   ],
 });
 
+/** Con la app a la vista no hace falta avisar: la cuenta ya lo dice. */
+async function restOver(): Promise<void> {
+  const open = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  if (open.every((client) => client.visibilityState !== "visible")) await showRestNotice(self.registration);
+}
+
 self.addEventListener("message", (event) => {
   if (event.data?.type === "SKIP_WAITING") void self.skipWaiting();
+  if (event.data?.type === "REST") event.waitUntil(restAlarm(event.data.until, restOver));
 });
 
 /** Se abre sin esquema y solo para leer: una app en otra versión no se bloquea ni se migra desde aquí. */

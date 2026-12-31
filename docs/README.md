@@ -13,6 +13,7 @@ Start with the question you have.
 | Work on the web app | [Web app](../frontend/README.md) |
 | See every endpoint | [OpenAPI contract](../contracts/openapi.yaml) |
 | Understand an error code | [Error catalog](error-catalog.md), generated from the code |
+| Read the results of a security test | [Audits](audit/) |
 | Check the sources behind the rules | [References](references.md) |
 | Contribute, or report a vulnerability | [Contributing](../CONTRIBUTING.md), [Security](../SECURITY.md) |
 

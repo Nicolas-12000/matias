@@ -46,6 +46,7 @@ const SHAPES = {
   ],
 } as const satisfies Record<string, readonly Pad[]>;
 export type Shape = keyof typeof SHAPES;
+export const PAW: readonly Pad[] = SHAPES.paw;
 /** La pata de cada persona pisa un poco hacia su lado. */
 const TILT = 0.3;
 

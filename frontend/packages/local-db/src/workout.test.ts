@@ -4,6 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { newId, openDatabase, writeEntity, type MatiasDatabase, type WritableEntity } from "./index";
 import { saveCheckIn } from "./check-in";
+import { moveSession } from "./sessions";
 import { acceptOffer, discardSession, loadWorkout, logSet, planWorkWeight, removeSet, skipWarmups, suggestsDeload, type LogSet } from "./workout";
 
 const TODAY = "2026-12-21";
@@ -107,7 +108,7 @@ describe("loadWorkout", () => {
     expect(bench!.target.reason).toBe("INCREASE");
     expect(bench!.rows.map((r) => [r.weight, r.goal])).toEqual([[65, 8], [65, 8], [65, 8]]);
     expect(bench!.rows[0]!.previous).toEqual({ weight: 60, unit: "KG", amount: 12 });
-    expect(bench!.warmups.map((w) => [w.weight, w.goal])).toEqual([[25, 8], [35, 5], [50, 3]]);
+    expect(bench!.warmups.map((w) => [w.weight, w.goal])).toEqual([[25, 8], [40, 5], [50, 3]]);
   });
 
   it("a tired day holds the weight, and changing the answer changes the suggestion (P46)", async () => {
@@ -276,6 +277,76 @@ describe("choices for today", () => {
     await log({ isWarmup: true, setNumber: 4, weight: 30, amount: 8 });
     const { warmups } = (await load())[0]!;
     expect(warmups.map((w) => [w.setNumber, w.saved !== null])).toEqual([[1, false], [2, false], [3, false], [4, true]]);
+  });
+});
+
+describe("exercises that also move the body (REQ-WARM-12)", () => {
+  it("the last weigh-in decides the warm-ups, which can be saved without added weight", async () => {
+    const dips = newId();
+    await put("personalExercise", dips, exercise("Fondos", "BODYWEIGHT", { bodyweightFactor: 1 }));
+    await put("routineExercise", newId(), planned(dips, 2, { warmupSets: 3 }));
+    await put("bodyWeightEntry", newId(), { localDate: "2026-12-20", weightKg: 75 });
+    await pastSession("2026-12-14", dips, [[40, 10], [40, 10], [40, 10]]);
+    expect((await load())[2]!.warmups.map((w) => [w.weight, w.goal])).toEqual([[0, 5], [17.5, 3]]);
+    await log({ exerciseId: dips, isWarmup: true, weight: 0, amount: 5 });
+    expect((await load())[2]!.warmups[0]!.saved?.weight).toBe(0);
+  });
+});
+
+describe("pauses and deload weeks never spoil the progression", () => {
+  const three = (weight: number, reps: number) => Array.from({ length: 3 }, (): [number, number] => [weight, reps]);
+  const bench = async () => (await load())[0]!;
+
+  it("coming back starts lighter, and after a good day the weight of before returns", async () => {
+    await pastSession("2026-11-23", BENCH, three(60, 10));
+    const back = await bench();
+    expect([back.reason, back.rows.map((r) => r.weight)]).toEqual(["RETURN_AFTER_BREAK", [50, 50, 50]]);
+    await pastSession("2026-12-18", BENCH, three(50, 10));
+    const next = await bench();
+    expect([next.reason, next.rows.map((r) => r.weight)]).toEqual(["HOLD", [60, 60, 60]]);
+  });
+
+  it("a pause written down lowers nothing by itself", async () => {
+    await pastSession("2026-12-10", BENCH, three(60, 10));
+    const before = await bench();
+    await put("pausePeriod", newId(), { startsOn: "2026-12-11", endsOn: "2026-12-20", reason: "TRAVEL" });
+    expect((await bench()).target).toEqual(before.target);
+  });
+
+  it("the light week does not count, and the normal one goes on where it was", async () => {
+    await pastSession("2026-12-10", BENCH, three(60, 12));
+    const before = await bench();
+    expect(before.reason).toBe("INCREASE");
+    await put("deloadPeriod", newId(), { startsOn: "2026-12-13", endsOn: "2026-12-19" });
+    await pastSession("2026-12-17", BENCH, [[60, 8], [60, 8]]);
+    expect((await bench()).target).toEqual(before.target);
+  });
+
+  it("the level of before a break does not read as fatigue afterwards", async () => {
+    for (const date of ["2026-10-20", "2026-10-23", "2026-10-26", "2026-10-29"]) await pastSession(date, BENCH, three(60, 10));
+    for (const [date, reps] of [["2026-12-10", 6], ["2026-12-13", 8], ["2026-12-16", 9]] as const) await pastSession(date, BENCH, three(50, reps));
+    expect((await bench()).alerts.map((a) => a.code)).not.toContain("HOLD_TODAY");
+  });
+});
+
+describe("a workout logged later moves to its day (REQ-SESSION-8)", () => {
+  it("takes its sets along, keeps the hour and never goes to the future", async () => {
+    await pastSession("2026-12-16", BENCH, [[60, 12], [60, 10]]);
+    await pastSession("2026-12-15", BENCH, [[55, 12], [55, 10]]);
+    const wednesday = (await db.table("workoutSession").where("localDate").equals("2026-12-16").first()) as { id: string };
+    const move = (date: string) => moveSession(db, wednesday.id, date, TODAY, at(TODAY), newId);
+    expect([await move("2026-12-22"), await move("")]).toEqual([false, false]);
+    expect(await move("2026-12-14")).toBe(true);
+    expect(await db.table("workoutSession").get(wednesday.id)).toMatchObject({ localDate: "2026-12-14", startedAt: at("2026-12-14"), finishedAt: at("2026-12-14", 50) });
+    const sets = await db.table("setEntry").where("sessionId").equals(wednesday.id).toArray();
+    expect(sets.map((s) => s.performedAt).sort()).toEqual([at("2026-12-14", 1), at("2026-12-14", 2)]);
+    // Ahora el del martes es el último: de él sale lo que sigue.
+    expect((await load())[0]!.context.history.map((s) => s.localDate)).toEqual(["2026-12-15", "2026-12-14"]);
+  });
+
+  it("an open workout does not move", async () => {
+    const id = await log();
+    expect(await moveSession(db, id, "2026-12-14", TODAY, at(TODAY), newId)).toBe(false);
   });
 });
 

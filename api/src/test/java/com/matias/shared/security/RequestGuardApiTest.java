@@ -78,6 +78,18 @@ class RequestGuardApiTest {
   }
 
   @Test
+  void bodyThatHidesItsSizeIsRefusedWith411() throws Exception {
+    mvc.perform(
+            post("/v1/sync/push")
+                .with(user())
+                .header("Transfer-Encoding", "chunked")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"operations\":[]}"))
+        .andExpect(status().is(411))
+        .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+  }
+
+  @Test
   void bodyThatIsNotJsonIsRefusedWith415() throws Exception {
     mvc.perform(post("/v1/sync/push").with(user()).contentType(MediaType.TEXT_PLAIN).content("x"))
         .andExpect(status().is(415));

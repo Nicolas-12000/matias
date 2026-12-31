@@ -24,6 +24,8 @@ export async function buildServiceWorker(outDir, swSource = "sw/sw.ts") {
     swSrc: swDest,
     swDest,
     globDirectory: outDir,
+    // El nombre ya cambia con el contenido: sin revisión, instalar no vuelve a bajar lo que la página acaba de traer.
+    dontCacheBustURLsMatching: /_next\/static\//,
     globPatterns: ["**/*.{html,js,css,woff2,ico,svg,png,webp,avif,json,txt}"],
     // El propio sw.js y el archivo de cabeceras no se precargan.
     globIgnores: ["sw.js", "_headers", "**/__next.*", "404.html", ...onlineOnly(outDir)],

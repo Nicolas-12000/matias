@@ -112,11 +112,16 @@ function backoffSession(localDate: string, top: number, backoff: number, reps: n
 }
 
 describe("suggestNextTarget: breaks, deload, bodyweight, assisted, timed (cases 11, 16 to 19)", () => {
-  it("case 16: coming back after 20 days drops to 90 % on the ladder", () => {
-    const t = suggestNextTarget(config(), [session("2026-11-27", 80, [10, 10, 10])], ladder([70, 75, 80]), null, ctx());
+  it("case 16: coming back after 21 days drops to 90 % on the ladder", () => {
+    const t = suggestNextTarget(config(), [session("2026-11-26", 80, [10, 10, 10])], ladder([70, 75, 80]), null, ctx());
     expect(t.reason).toBe("RETURN_AFTER_BREAK");
     expect(weights(t)).toEqual([70, 70, 70]);
     expect(goals(t)).toEqual([8, 8, 8]);
+  });
+
+  it("missing one week of an exercise done once a week lowers nothing", () => {
+    const t = suggestNextTarget(config(), [session("2026-12-03", 80, [10, 10, 10])], ladder([70, 75, 80]), null, ctx());
+    expect([t.reason, weights(t)]).toEqual(["HOLD", [80, 80, 80]]);
   });
 
   it("case 17: a deload week keeps the weight with half the sets at the minimum", () => {

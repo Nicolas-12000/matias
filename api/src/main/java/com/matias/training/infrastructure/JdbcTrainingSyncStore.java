@@ -419,7 +419,8 @@ class JdbcTrainingSyncStore implements TrainingSyncStore {
     Map<String, Object> f = new HashMap<>();
     f.put("startsOn", d.startsOn());
     f.put("endsOn", d.endsOn());
-    f.put("reason", d.reason());
+    // Una app vieja todavía lo manda: no se guarda por qué alguien para (REQ-PROGRESS-6).
+    f.put("reason", "OTHER");
     rows.upsert(PAUSE_UPDATE, PAUSE_OWNER, PAUSE_INSERT, owner, id, clientAt, f);
   }
 

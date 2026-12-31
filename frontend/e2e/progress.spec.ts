@@ -67,6 +67,25 @@ test("a past set can be corrected from its workout", async ({ page }) => {
   expect(await count(page, "setEntry")).toBe(1);
 });
 
+test("a workout logged later moves to the day it was done, and the streak counts that day (REQ-SESSION-8)", async ({ page }) => {
+  const day = (ahead: number) => page.evaluate((n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString("sv"); }, ahead);
+  await saveFirstSet(page);
+  await page.getByRole("button", { name: "Terminar", exact: true }).click();
+  await page.getByRole("button", { name: "Finalizar igual" }).click();
+  await page.getByRole("button", { name: "Corregir series o fecha" }).click();
+  await page.getByLabel("¿Qué día lo hiciste?").fill(await day(1));
+  await page.getByRole("button", { name: "Guardar", exact: true }).click();
+  await expect(page.getByText("Elige hoy o un día anterior.")).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.getByLabel("¿Qué día lo hiciste?").fill(await day(-2));
+  await page.getByRole("button", { name: "Guardar", exact: true }).dblclick();
+  await expect(page.getByText("¡Eso es! Entreno guardado")).toBeHidden();
+  await page.goto("/app/progress");
+  await page.getByRole("button", { name: /1 serie · Press de banca con barra/ }).click();
+  await expect(page.getByLabel("¿Qué día lo hiciste?")).toHaveValue(await day(-2));
+  expect([await count(page, "workoutSession"), await count(page, "setEntry")]).toEqual([1, 1]);
+});
+
 test("signed out the profile works in this browser, and erasing the local data takes two steps", async ({ page }) => {
   await createRoutineWithBench(page);
   await seedLastWeek(page, [[60, 10], [60, 9], [60, 8]]);

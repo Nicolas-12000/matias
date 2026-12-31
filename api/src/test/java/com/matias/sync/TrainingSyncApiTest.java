@@ -11,13 +11,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.matias.TestcontainersConfiguration;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -312,5 +316,48 @@ class TrainingSyncApiTest {
         .isEqualTo(1);
     assertThat(count("SELECT count(*) FROM training_exercise_settings WHERE owner_id = :o", owner))
         .isEqualTo(1);
+  }
+
+  @Test
+  void theReasonOfAPauseIsNeverKept() throws Exception {
+    String sub = "paused-" + UUID.randomUUID();
+    UUID pause = UUID.randomUUID();
+    String body = "{\"startsOn\":\"2026-12-21\",\"endsOn\":\"2026-12-25\",\"reason\":\"ILLNESS\"}";
+    push(sub, op("pausePeriod", pause, Instant.now(), body))
+        .andExpect(jsonPath("$.results[0].status").value("APPLIED"));
+    assertThat(reasonOf(pause)).isEqualTo("OTHER");
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"postgres", "dsql"})
+  void theMigrationForgetsTheReasonsAlreadyStored(String dialect) throws Exception {
+    UUID owner = owner("old-pause-" + UUID.randomUUID());
+    UUID pause = UUID.randomUUID();
+    jdbc.sql(
+            """
+            INSERT INTO training_pause_periods
+                (id, owner_id, starts_on, ends_on, reason, client_updated_at, updated_at)
+            VALUES (:id, :owner, '2026-12-01', '2026-12-05', 'ILLNESS', '2026-12-01', '2026-12-01')
+            """)
+        .param("id", pause)
+        .param("owner", owner)
+        .update();
+    String migration =
+        "db/migration/training/" + dialect + "/V408__training_forget_pause_reasons.sql";
+    jdbc.sql(new ClassPathResource(migration).getContentAsString(StandardCharsets.UTF_8)).update();
+    assertThat(reasonOf(pause)).isEqualTo("OTHER");
+    // Con otra fecha en el servidor, los celulares que ya lo tenían lo reciben de nuevo.
+    assertThat(
+            count(
+                "SELECT count(*) FROM training_pause_periods WHERE owner_id = :o AND updated_at > '2026-12-02'",
+                owner))
+        .isEqualTo(1);
+  }
+
+  private String reasonOf(UUID pause) {
+    return jdbc.sql("SELECT reason FROM training_pause_periods WHERE id = :id")
+        .param("id", pause)
+        .query(String.class)
+        .single();
   }
 }

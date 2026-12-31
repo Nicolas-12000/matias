@@ -82,6 +82,12 @@ final class RequestGuardFilter extends OncePerRequestFilter {
   private boolean rejectShape(HttpServletRequest request, HttpServletResponse response)
       throws IOException {
     if (BODY_METHODS.contains(request.getMethod())) {
+      // Un cuerpo por partes no dice cuánto mide y se saltaría el tope. En Lambda llega entero y
+      // con su tamaño.
+      if (request.getHeader(HttpHeaders.TRANSFER_ENCODING) != null) {
+        ProblemResponses.write(response, ErrorCode.VALIDATION_FAILED, 411, "undeclared body size");
+        return true;
+      }
       long length = request.getContentLengthLong();
       if (length > settings.maxBodyBytes()) {
         ProblemResponses.write(response, ErrorCode.VALIDATION_FAILED, 413, "body too large");

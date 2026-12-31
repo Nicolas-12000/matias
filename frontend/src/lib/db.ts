@@ -36,6 +36,9 @@ async function openCurrent(): Promise<MatiasDatabase> {
 /** La base de esta persona. Solo se llama en el navegador: desde un efecto, un toque o `useLive`. */
 export const getDb = (): Promise<MatiasDatabase> => (current ??= openCurrent());
 
+/** Pide que el navegador no borre la base si le falta espacio. Si dice que no, todo sigue igual. */
+export const keepStorage = (): Promise<boolean> | undefined => navigator.storage?.persist?.().catch(() => false);
+
 /** La base de quien se está entrenando, cuando la mira su entrenador. Con `null` es la propia. */
 export const AthleteDb = createContext<MatiasDatabase | null>(null);
 

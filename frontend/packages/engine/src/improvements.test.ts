@@ -115,8 +115,8 @@ describe("the session after coming back from a break", () => {
     return suggestNextTarget(config(), [{ ...session(returned, 70, reps), excluded: true }, session(addDays(returned, -days), 80, [10, 9, 8])], ladder([70, 75, 80]), null, ctx());
   };
   it("a short break: the earlier weight comes back if that day stayed in the range", () => {
-    expect(weights(back(16, [9, 8, 8]))).toEqual([80, 80, 80]);
-    expect(weights(back(16, [9, 8, 7]))).toEqual([70, 70, 70]);
+    expect(weights(back(22, [9, 8, 8]))).toEqual([80, 80, 80]);
+    expect(weights(back(22, [9, 8, 7]))).toEqual([70, 70, 70]);
   });
   it("a long break: only if that day's mark is enough for it", () => {
     expect(weights(back(90, [10, 9, 8]))).toEqual([70, 70, 70]);
@@ -196,6 +196,13 @@ describe("REQ-AGE: with the years, more patience and a lighter comeback", () => 
     expect(["2008-12-31", "2008-01-01", "1986-12-31", "1986-01-01", "1966-12-31", "1966-01-01", "1956-01-01"].map((date) => ageBandOf(date, TODAY))).toEqual(["UNDER_18", "UNDER_40", "UNDER_40", "FROM_40", "FROM_40", "FROM_60", "FROM_70"]);
     expect(ageBandOf(null, TODAY)).toBeUndefined();
     expect(paramsFor(undefined)).toEqual(PARAMS_BY_AGE_BAND.UNDER_40);
+  });
+
+  it("someone advanced waits as long as from 40 on before a stall, and comes back from a break the same", () => {
+    expect(["2000-01-01", null, "1980-01-01", "1950-01-01", "2010-01-01"].map((date) => ageBandOf(date, TODAY, true))).toEqual(["UNDER_40_ADVANCED", "UNDER_40_ADVANCED", "FROM_40", "FROM_70", "UNDER_18"]);
+    expect(detectStall(config(), flat, "UNDER_40_ADVANCED")).toBe(false);
+    expect(detectStall(config(), [...flat, session("2026-11-25", 80, [10, 9, 8])], "UNDER_40_ADVANCED")).toBe(true);
+    expect(paramsFor("UNDER_40_ADVANCED").returnLoadFactor).toBe(PARAMS_BY_AGE_BAND.UNDER_40.returnLoadFactor);
   });
 
   it("the age changes on the birthday, not before", () => {

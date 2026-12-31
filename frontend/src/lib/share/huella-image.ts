@@ -6,7 +6,8 @@ import { es, formatNumber } from "@matias/i18n";
 import { brandFonts, canvasOf, drawLine, MATIAS_RATIO, matiasImage, toBlob, wrap, type Fonts } from "./canvas";
 import { plateScale } from "../plate-size";
 import { readTheme, type Theme } from "../theme";
-import { pawPrint, type Shape } from "./paw-print";
+import { PAW, pawPrint, type Shape } from "./paw-print";
+import { pawTrail, type Step } from "./trail";
 import type { Art, Huella, HuellaKind } from "./huellas";
 
 export const STORY = { width: 1080, height: 1920 } as const;
@@ -106,19 +107,35 @@ function drawTrend(brush: Brush, huella: Huella, { points, ends }: Extract<Art, 
   write(brush, ends[1], { size: 44, x: RIGHT, y: end.y - 64, align: "right" });
 }
 
-/** La cifra manda y las semanas son su base. */
-function drawCalendar(brush: Brush, huella: Huella, { weeks, most }: Extract<Art, { type: "calendar" }>) {
-  const { ctx, look } = brush;
-  const step = WIDTH / weeks.length;
-  const top = drawText(brush, huella, { y: 740, size: 520 }) + 90;
-  weeks.forEach((week, w) => week.forEach((day, d) => {
-    if (day.kind === "future") return;
-    const [x, y] = [MARGIN + (w + 0.5) * step, top + (d + 0.5) * step];
-    ctx.fillStyle = look.text;
-    if (day.kind !== "done") faint(brush, FAINT_ALPHA, () => dot(ctx, x, y, step * 0.08));
-    // Más series, punto más grande: se lee igual en cualquier pantalla y sin depender del color.
-    else dot(ctx, x, y, step * (0.2 + 0.2 * Math.min(1, day.sets / most)));
-  }));
+const TRAIL_BOTTOM = 1640;
+/** La primera semana se ve más tenue: el rastro llega hasta hoy. */
+const OLDEST_ALPHA = 0.4;
+const PAD_POINTS = 36;
+
+/** La pata de Matías llena: la misma forma que en «Mi huella», pero sin puntos. */
+function drawSolidPaw({ ctx }: Brush, { x, y, radius, turn }: Step) {
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(turn); ctx.scale(radius, radius);
+  for (const pad of PAW) {
+    ctx.save();
+    ctx.translate(pad.x, pad.y); ctx.rotate(pad.turn);
+    ctx.beginPath();
+    for (let i = 0; i < PAD_POINTS; i += 1) {
+      const [cos, sin] = [Math.cos((2 * Math.PI * i) / PAD_POINTS), Math.sin((2 * Math.PI * i) / PAD_POINTS)];
+      ctx.lineTo(pad.w * (1 + pad.taper * sin) * cos, pad.h * sin);
+    }
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+/** La cifra manda y debajo camina Matías: una pisada por semana cumplida. Solo se ve lo logrado. */
+function drawTrail(brush: Brush, huella: Huella, { weeks }: Extract<Art, { type: "trail" }>) {
+  const top = drawText(brush, huella, { y: 740, size: 520 }) + 70;
+  const trail = pawTrail(weeks, WIDTH, TRAIL_BOTTOM - top);
+  brush.ctx.fillStyle = brush.look.text;
+  trail.forEach((step, i) => faint(brush, OLDEST_ALPHA + ((1 - OLDEST_ALPHA) * (i + 1)) / trail.length, () => drawSolidPaw(brush, { ...step, x: MARGIN + step.x, y: top + step.y })));
 }
 
 /** Barras gruesas que nacen en el borde. */
@@ -226,7 +243,7 @@ function drawArt(brush: Brush, huella: Huella, matias: HTMLImageElement) {
     case "week": return drawRoutine(brush, huella, art, matias);
     case "print": return kind === "WORKOUT" ? drawWorkout(brush, huella, art) : drawPaw(brush, huella, art);
     case "bar": return drawBar(brush, huella, art);
-    case "calendar": return drawCalendar(brush, huella, art);
+    case "trail": return drawTrail(brush, huella, art);
     case "line": return drawTrend(brush, huella, art);
     case "bars": return drawBars(brush, huella, art);
   }

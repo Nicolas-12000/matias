@@ -100,10 +100,10 @@ describe("evaluateExercise", () => {
     expect(codes(evaluateExercise(config(), entries(80, [10, 9, 8]), history, ctx({ isDeload: true })))).not.toContain("STALL");
   });
 
-  it("RETURNING_AFTER_BREAK when the last session was 14 or more days ago", () => {
-    const history = [session("2026-11-27", 80, [10, 10, 10])];
+  it("RETURNING_AFTER_BREAK when the last session was 21 or more days ago", () => {
+    const history = [session("2026-11-26", 80, [10, 10, 10])];
     expect(codes(evaluateExercise(config(), entries(70, [10]), history, ctx()))).toContain("RETURNING_AFTER_BREAK");
-    const recent = [session("2026-12-04", 80, [10, 10, 10])];
+    const recent = [session("2026-11-27", 80, [10, 10, 10])];
     expect(codes(evaluateExercise(config(), entries(70, [10]), recent, ctx()))).not.toContain("RETURNING_AFTER_BREAK");
   });
 

@@ -15,7 +15,7 @@ Format: *As a (who), I want (what), so that (why).* Each story lists acceptance 
 
 **US-03 Know what to lift.** As a lifter, I want a suggested weight and reps for every set, so that I progress without keeping a spreadsheet.
 - The suggestion comes from my own last session (double progression).
-- It never lowers the weight on its own, except coming back from a break of 14 days or more, calibrating a new exercise, or a deload I activated; any other drop (reset, failed jump) is a suggestion I confirm with one tap.
+- It never lowers the weight on its own, except coming back from a break of 21 days or more, calibrating a new exercise, or a deload I activated; any other drop (reset, failed jump) is a suggestion I confirm with one tap.
 - A big jump is staged one set at a time instead of failing the rep range.
 
 **US-04 Warm up right.** As a lifter, I want automatic warm-up sets, so that I do not calculate percentages between sets.

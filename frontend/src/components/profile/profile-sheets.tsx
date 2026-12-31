@@ -65,7 +65,7 @@ export function PaceSheet({ pace, weightKg, onClose }: { pace: PacePreferences; 
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, run] = useBusy();
   const save = () => {
-    const kg = (field: PaceField) => (text[field].trim() === "" ? null : (parseNumber(text[field]) ?? NaN));
+    const kg = (field: PaceField) => (text[field].trim() === "" ? null : (parseNumber(text[field]) ?? Number.NaN));
     const [cut, maintain, from, to] = [kg("cut"), kg("maintain"), kg("from"), kg("to")];
     if ([cut, maintain, from, to].some((v) => v !== null && !(v >= MIN_WEEKLY_KG && v <= MAX_WEEKLY_KG))) return setProblem(t.pace.invalid);
     const max = weightKg === null ? null : Math.floor(weightKg * FAST_LOSS_WEEKLY_PERCENT) / 100;

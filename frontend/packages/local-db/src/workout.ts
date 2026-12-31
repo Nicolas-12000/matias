@@ -5,7 +5,7 @@ import {
   adaptedOn, alertsFromTarget, buildWeightLadder, calibrateNextSet, chooseWarmupScheme, computeBackoffWeight, computeWarmupSets,
   convertWorkingWeight, effectiveLoad, evaluateExercise, findRecord, isLongRoutine, KG_PER_LB, nextLadderStep, possibleWeights, restAfterSet, RETURN_BREAK_DAYS, routineStart, suggestNextTarget, toKg,
   fatigueSignals, progressionContextKey, type AgeBand, type Alert, type AlertCode, type ContextHistory, type BodyPhase, type EquipmentProfile, type RoutineExerciseConfig, type SessionResult,
-  type SetTarget, type Target, type TargetContext, type TargetReason, type WeightLadder, type WeightUnit,
+  type SetTarget, type Target, type TargetContext, type TargetReason, type WarmupScheme, type WeightLadder, type WeightUnit,
 } from "@matias/engine";
 import Dexie from "dexie";
 import type { Schemas } from "@matias/api-client";
@@ -44,6 +44,8 @@ export type WorkoutExercise = {
   config: RoutineExerciseConfig;
   unit: WeightUnit;
   profile: EquipmentProfile | null;
+  /** Último pesaje, en kg; null si nunca se ha pesado. */
+  bodyWeightKg: number | null;
   /** Salto de los botones − y + cuando el equipo no tiene una lista de pesos. */
   step: number;
   target: Target;
@@ -80,7 +82,7 @@ export type WorkoutExercise = {
 
 const DEFAULT_STEP: Record<WeightUnit, number> = { KG: 2.5, LB: 5 };
 /** Lo no listado va al final, en el orden del motor. */
-const ALERT_PRIORITY: readonly AlertCode[] = ["FAILED_JUMP", "BELOW_RANGE", "STALL", "STRENGTH_HELD"];
+const ALERT_PRIORITY: readonly AlertCode[] = ["FAILED_JUMP", "BELOW_RANGE", "ABOVE_RANGE", "STALL", "STRENGTH_HELD"];
 
 const perGym = (type: string) => type === "MACHINE" || type === "CABLE";
 const amountOf = (set: SetRow) => set.reps ?? set.durationSeconds ?? 0;
@@ -221,7 +223,7 @@ async function loadExercise(db: MatiasDatabase, planned: PlannedRow, exercise: E
   const rows = buildRows({ config, targets: offerAccepted ? offer.sets : target.sets, chosen: chosen ? inUnit(chosen.weight, chosen.unit) : null, work, previousSets, calibrates, profile, ladder, step, inUnit });
 
   const workWeight = rows[0]?.weight ?? 0;
-  const compound = exercise.muscles.some((m) => m.role === "SECONDARY");
+  const compound = isCompound(exercise);
   const scheme = chooseWarmupScheme(config, {
     compound, isFirstForPrimaryMuscleToday: firstForMuscle, workWeight, profile,
     // Un ejercicio que se hace por primera vez no tiene nada que descargar: calienta como siempre.
@@ -260,7 +262,7 @@ async function loadExercise(db: MatiasDatabase, planned: PlannedRow, exercise: E
 
   return {
     record: recordIn(shared.recordOf, { config, bySession, sessions, bodyWeightKg: shared.bodyWeightKg }),
-    exerciseId: exercise.id, name: exercise.name, config, unit, profile, step, target,
+    exerciseId: exercise.id, name: exercise.name, config, unit, profile, bodyWeightKg: shared.bodyWeightKg, step, target,
     reason: calibrates && work.length > 0 ? "CALIBRATING" : target.reason,
     offerAccepted, rows, warmups, asksWorkWeight: rows[0]?.weight === null && scheme.length > 0 && !skipped, warmupsSkipped: skipped, rest: { work: rest(false), warmup: rest(true) }, chosenWeight: chosen && target.sets[0]?.weight === null && work.length === 0 ? rows[0]!.weight : null, plan: planned, exercise, elsewhere,
     bars: profileRow?.bars?.length ? [...new Set([...profileRow.bars, profileRow.barWeight ?? 0])] : [],
@@ -371,15 +373,36 @@ export async function loadWorkout(db: MatiasDatabase, input: { today: string; ro
     today: input.today, gymId: input.gymId, ageBand: input.ageBand, asDeload: input.asDeload ?? false, open, gyms, deloads, choices, checkIns, adapted: adaptedOn(start), longRoutine: isLongRoutine(start, input.today), phase: phases.find((p) => p.endedOn === null)?.phase ?? null,
     recordOf: open ?? input.finished, bodyWeightKg: lastWeight?.weightKg ?? null,
   };
+  const items = planned.flatMap((plan, i) => (exercises[i] ? [{ plan, exercise: exercises[i] }] : []));
+  const first = firstOfMuscle(items);
+  return Promise.all(items.map(({ plan, exercise }, i) => loadExercise(db, plan, exercise, shared, first[i]!)));
+}
+
+/** Qué ejercicios del día, en orden, son los primeros de su músculo. */
+function firstOfMuscle(items: ReadonlyArray<{ exercise: ExerciseRow }>): boolean[] {
   const seen = new Set<string>();
-  return Promise.all(planned.flatMap((plan, i) => {
-    const exercise = exercises[i];
-    if (!exercise) return [];
+  return items.map(({ exercise }) => {
     const muscle = exercise.muscles.find((m) => m.role === "PRIMARY")?.muscle ?? exercise.id;
     const first = !seen.has(muscle);
     seen.add(muscle);
-    return [loadExercise(db, plan, exercise, shared, first)];
-  }));
+    return first;
+  });
+}
+const isCompound = (exercise: ExerciseRow) => exercise.muscles.some((m) => m.role === "SECONDARY");
+
+export type PlannedLine = { config: RoutineExerciseConfig; warmups: WarmupScheme; restSeconds: number };
+
+/** Un día tal como está planeado, sin saber con cuánto trabaja nadie: para explicárselo a otra persona (REQ-SHARE-5). */
+export function describeDay(items: ReadonlyArray<{ plan: PlannedRow; exercise: ExerciseRow }>): PlannedLine[] {
+  const first = firstOfMuscle(items);
+  return items.map(({ plan, exercise }, i) => {
+    const config = configOf(plan, exercise);
+    const compound = isCompound(exercise);
+    return {
+      config, restSeconds: restAfterSet(config, { chosen: plan.restSeconds ?? null, compound, isWarmup: false }),
+      warmups: chooseWarmupScheme(config, { compound, isFirstForPrimaryMuscleToday: first[i]!, workWeight: 0, profile: null }),
+    };
+  });
 }
 
 /** ¿Buena parte de los ejercicios de la semana está estancada o empeorando? Mira toda la rutina en uso (REQ-ENG-6). */

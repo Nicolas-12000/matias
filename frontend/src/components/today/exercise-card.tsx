@@ -5,8 +5,8 @@
 
 import { CaretDown } from "@phosphor-icons/react/dist/ssr/CaretDown";
 import { Question } from "@phosphor-icons/react/dist/ssr/Question";
-import { plateBreakdown, type WeightUnit } from "@matias/engine";
-import { alertMessage, es, formatNumber, interpolate, parseNumber } from "@matias/i18n";
+import { loadKind, plateBreakdown, type LoadKind, type WeightUnit } from "@matias/engine";
+import { es, formatNumber, interpolate, parseNumber } from "@matias/i18n";
 import type { WorkoutExercise, WorkoutRow } from "@matias/local-db";
 import { useState } from "react";
 import { BarChoice } from "@/components/gym/bar-choice";
@@ -16,7 +16,8 @@ import { CheckMark } from "@/components/ui/check-mark";
 import { Sheet } from "@/components/ui/sheet";
 import { barName } from "@/lib/bars";
 import { Link } from "@/components/ui/link";
-import { planText, reasonOf, restText } from "@/lib/workout-text";
+import { fromKg, loadColumn, loadValue } from "@/lib/load-text";
+import { alertText, planText, rangeText, reasonOf, restText } from "@/lib/workout-text";
 
 const t = es.today;
 const UNITS = [{ value: "KG", label: es.app.units.KG }, { value: "LB", label: es.app.units.LB }] as const;
@@ -30,6 +31,7 @@ export type CardActions = {
   setUnit: (unit: WeightUnit) => void;
   setIncrement: (increment: number) => void;
   setBar: (bar: number) => void;
+  logBodyWeight: () => void;
 };
 
 export const platesText = (exercise: Pick<WorkoutExercise, "profile">, weight: number): string | null => {
@@ -51,7 +53,9 @@ export function ExerciseCard({ exercise, busy, actions }: { exercise: WorkoutExe
   const bar = profile?.equipment === "BARBELL" ? profile.barWeight : null;
   const reason = reasonOf(exercise);
   const active = exercise.asksWorkWeight ? undefined : nextRow(exercise);
-  const firstTime = exercise.reason === "FIRST_TIME";
+  const kind = loadKind(config);
+  const firstTime = exercise.reason === "FIRST_TIME" && kind === "NORMAL";
+  const barText = bar === null ? "" : barName(bar, unit);
 
   return (
     <article className="flex flex-col gap-16" aria-label={exercise.name}>
@@ -66,22 +70,23 @@ export function ExerciseCard({ exercise, busy, actions }: { exercise: WorkoutExe
           )}
           {bar !== null && (
             <button type="button" onClick={() => setShowBars(true)} aria-haspopup="dialog" className="-mx-8 inline-flex min-h-touch items-center gap-4 rounded-card px-8 text-label text-text-muted">
-              {interpolate(t.bar.button, { bar: barName(bar, unit) })}<CaretDown size={14} aria-hidden />
+              {/^\d/.test(barText) ? interpolate(t.bar.button, { bar: barText }) : barText}<CaretDown size={14} aria-hidden />
             </button>
           )}
           <div className="ml-auto">
             <Segmented small label={interpolate(t.unitLabel, { name: exercise.name })} options={UNITS} value={unit} onChange={actions.setUnit} />
           </div>
         </div>
+        {kind !== "NORMAL" && <LoadHelp kind={kind} unit={unit} bodyWeightKg={exercise.bodyWeightKg} onLogBodyWeight={actions.logBodyWeight} />}
         {exercise.elsewhere && (
           <p className="text-label text-text-muted">
             {interpolate(t.elsewhere, { gym: exercise.elsewhere.gymName ?? t.defaultGym, weight: formatNumber(exercise.elsewhere.weight) })}
           </p>
         )}
         {plan.note && (
-          <p className="max-w-[65ch] text-label font-normal text-text-muted"><span className="font-medium text-text">{t.note}:</span> {plan.note}</p>
+          <p className="max-w-[65ch] text-label font-normal text-text-muted"><span className="font-medium text-text">{t.note}</span> {plan.note}</p>
         )}
-        {firstTime && exercise.chosenWeight === null && <p className="max-w-[65ch] text-text-muted">{t.firstTime[config.equipmentType === "BARBELL" ? "bar" : config.equipmentType === "CABLE" || config.equipmentType === "MACHINE" ? "stack" : "other"]}</p>}
+        {firstTime && exercise.chosenWeight === null && <p className="max-w-[65ch] text-text-muted">{interpolate(t.firstTime[config.equipmentType === "BARBELL" ? "bar" : config.equipmentType === "CABLE" || config.equipmentType === "MACHINE" ? "stack" : "other"], { range: rangeText(config.repRange), unit: es.exercises.measures[config.measure].toLowerCase() })}</p>}
         {exercise.chosenWeight !== null && exercise.warmups.length > 0 && (
           <p className="flex flex-wrap items-center gap-x-8 text-label text-text-muted">
             {interpolate(t.work.chosen, { weight: formatNumber(exercise.chosenWeight), unit: es.app.units[unit] })}
@@ -108,9 +113,24 @@ export function ExerciseCard({ exercise, busy, actions }: { exercise: WorkoutExe
   );
 }
 
+/** Qué se anota cuando el ejercicio mueve el cuerpo, siempre a la vista (REQ-BODYLOAD-2). */
+function LoadHelp({ kind, unit, bodyWeightKg, onLogBodyWeight }: { kind: Exclude<LoadKind, "NORMAL">; unit: WeightUnit; bodyWeightKg: number | null; onLogBodyWeight: () => void }) {
+  const h = t.load;
+  if (kind === "BODY_PLUS_ADDED" && bodyWeightKg === null) {
+    return (
+      <p className="max-w-[65ch] text-label font-normal text-text-muted">
+        {h.noBodyWeight} <button type="button" onClick={onLogBodyWeight} aria-haspopup="dialog" className="-my-12 py-12 text-accent underline underline-offset-4">{h.logBodyWeight}</button> {h.logBodyWeightWhy}
+      </p>
+    );
+  }
+  const weight = formatNumber(Math.round(fromKg(bodyWeightKg ?? 0, unit) * 10) / 10);
+  return <p className="max-w-[65ch] text-label font-normal text-text-muted">{interpolate(h.help[kind], { weight, unit: es.app.units[unit] })}</p>;
+}
+
 function SetTable({ exercise, active, busy, actions }: { exercise: WorkoutExercise; active: WorkoutRow | undefined; busy: boolean; actions: CardActions }) {
   const { config, rows, warmups, unit } = exercise;
-  const shared = { unit, busy, actions };
+  const kind = loadKind(config);
+  const shared = { unit, kind, busy, actions };
   // Con la primera serie de trabajo guardada, o con todas hechas, ya no hay nada que saltar.
   const skippable = rows.every((r) => !r.saved) && (exercise.warmupsSkipped || exercise.asksWorkWeight || warmups.some((r) => !r.saved));
   return (
@@ -120,7 +140,7 @@ function SetTable({ exercise, active, busy, actions }: { exercise: WorkoutExerci
         <tr>
           <th scope="col" className="w-[40px] py-8 font-normal medium:w-[64px]"><span aria-hidden>#</span><span className="sr-only">{t.columns.set}</span></th>
           <th scope="col" className="py-8 font-normal">{t.columns.previous}</th>
-          <th scope="col" className="py-8 font-normal">{es.app.units[unit]}</th>
+          <th scope="col" className="py-8 font-normal">{loadColumn(kind, unit)}</th>
           <th scope="col" className="py-8 font-normal">{es.app.amount[config.measure]}</th>
           <th scope="col" className="w-[60px] py-8"><span className="sr-only">{t.columns.done}</span></th>
         </tr>
@@ -147,24 +167,26 @@ const Section = ({ title, action }: { title: string; action?: { label: string; b
   </tr>
 );
 
-function SetRow({ row, unit, active, record = false, plates, busy, actions }: { row: WorkoutRow; unit: WeightUnit; active: boolean; record?: boolean; /** Discos de una aproximación: no tiene serie anterior con qué compararse. */ plates?: string | null; busy: boolean; actions: Pick<CardActions, "save" | "edit"> }) {
+function SetRow({ row, unit, kind, active, record = false, plates, busy, actions }: { row: WorkoutRow; unit: WeightUnit; kind: LoadKind; active: boolean; record?: boolean; /** Discos de una aproximación: no tiene serie anterior con qué compararse. */ plates?: string | null; busy: boolean; actions: Pick<CardActions, "save" | "edit"> }) {
   const { saved, previous } = row;
   const text = row.isWarmup ? t.warmup : t;
   const n = row.side ? `${row.setNumber} ${es.app.sides[row.side]}` : String(row.setNumber);
-  const weight = row.weight === null ? t.chooseWeight : formatNumber(row.weight);
+  const weight = row.weight === null ? t.chooseWeight : loadValue(kind, row.weight);
   const amount = String(saved?.amount ?? row.goal);
   const cell = `flex min-h-touch w-full items-center justify-center rounded-field active:bg-surface-2 ${active ? "min-h-64 text-metric" : saved ? "" : "text-text-muted"}`;
   const isText = row.weight === null;
+  // «Sin lastre» no cabe al tamaño de los números en un celular angosto.
+  const inWords = !isText && row.weight === 0 && kind !== "NORMAL" && kind !== "ASSISTANCE";
   return (
     <tr aria-current={active ? "step" : undefined} className={`border-t border-border ${saved ? "set-saved" : ""}`}>
       <th scope="row" className={`font-normal ${active ? "text-text" : "text-text-muted"}`}>
         <span className="flex flex-col leading-tight">{row.isWarmup ? interpolate(t.warmup.short, { n }) : row.setNumber}{row.side && <span className="text-caption">{es.app.sides[row.side]}</span>}</span>
       </th>
       <td className="text-label font-normal text-text-muted">
-        {row.isWarmup ? plates : previous ? `${formatNumber(previous.weight)}${previous.unit === unit ? "" : ` ${es.app.units[previous.unit]}`} × ${previous.amount}` : <span aria-label={t.noPrevious}>–</span>}
+        {row.isWarmup ? plates : previous ? `${loadValue(kind, previous.weight)}${previous.weight === 0 || previous.unit === unit ? "" : ` ${es.app.units[previous.unit]}`} × ${previous.amount}` : <span aria-label={t.noPrevious}>–</span>}
       </td>
       <td>
-        <button type="button" className={`${cell} ${isText ? "text-label! text-accent" : ""}`} onClick={() => actions.edit(row)} aria-label={`${interpolate(text.editSet, { n })}: ${weight} ${isText ? "" : es.app.units[unit]}`}>
+        <button type="button" className={`${cell} ${isText ? "text-label! text-accent" : inWords ? "text-label!" : ""}`} onClick={() => actions.edit(row)} aria-label={`${interpolate(text.editSet, { n })}: ${weight} ${isText || inWords ? "" : es.app.units[unit]}`}>
           <span key={weight} className={`value-roll ${record ? "record-mark" : ""}`}>{weight}</span>
         </button>
       </td>
@@ -214,8 +236,8 @@ function CardNote({ exercise, busy, actions }: { exercise: WorkoutExercise; busy
   const untouched = exercise.rows.every((r) => r.saved === null);
   return (
     <div role="status" className="flex flex-col items-start gap-8">
-      <p className={`max-w-[65ch] ${alert.code === "STRENGTH_HELD" || alert.code.startsWith("READY") ? "text-success" : "text-warning"}`}>{alertMessage(alert.code, alert.params, exercise.name.length)}</p>
-      {isOffer && untouched && <Button variant="secondary" busy={busy} onClick={actions.acceptOffer}>{interpolate(t.offer, { weight: formatNumber(offer) })}</Button>}
+      <p className={`max-w-[65ch] ${alert.code === "STRENGTH_HELD" || alert.code.startsWith("READY") ? "text-success" : "text-warning"}`}>{alertText(exercise, alert)}</p>
+      {isOffer && untouched && <Button variant="secondary" busy={busy} onClick={actions.acceptOffer}>{interpolate(exercise.config.loadDirection === "ASSISTED" ? t.offerAssistance : t.offer, { weight: formatNumber(offer) })}</Button>}
     </div>
   );
 }

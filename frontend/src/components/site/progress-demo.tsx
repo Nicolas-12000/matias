@@ -48,7 +48,7 @@ export function ProgressDemo() {
   const name = part ? es.exercises.groups[part] : s.subject;
   // Las mismas tarjetas de Progreso, pieza por pieza: aquí no se muestra nada que la app no tenga.
   return (
-    <div className="flex w-full min-w-0 flex-col gap-16">
+    <div className="draw-on-view flex w-full min-w-0 flex-col gap-16">
       <p className="text-label font-normal text-text-muted">{t.sample}</p>
       <Segmented label={t.pick} options={VIEWS} value={view} onChange={setView} />
       {view === "strength" ? (

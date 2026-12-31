@@ -56,9 +56,9 @@ test("a saved set survives a reload and going offline", async ({ page, context }
 });
 
 test("an exercise keeps its own bar, and the gym keeps the usual one", async ({ page }) => {
-  await page.getByRole("button", { name: "Barra: 20 kg" }).click();
+  await page.getByRole("button", { name: "Barra de 20 kg" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Barra Z · 10 kg" }).dblclick();
-  await expect(page.getByRole("button", { name: "Barra: Barra Z · 10 kg" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Barra Z · 10 kg" })).toBeVisible();
   expect(await count(page, "exerciseSettings")).toBe(1);
   await page.goto("/app/gym");
   await expect(page.getByRole("button", { name: "20 kg", exact: true })).toHaveAttribute("aria-pressed", "true");
@@ -66,7 +66,7 @@ test("an exercise keeps its own bar, and the gym keeps the usual one", async ({ 
 
 test("buttons answer to the cursor", async ({ page, hasTouch }) => {
   test.skip(hasTouch, "a phone has no cursor");
-  const button = page.getByRole("button", { name: "Barra: 20 kg" });
+  const button = page.getByRole("button", { name: "Barra de 20 kg" });
   const veil = () => button.evaluate((el) => getComputedStyle(el).boxShadow);
   expect(await veil()).toBe("none");
   await button.hover();
@@ -88,8 +88,10 @@ test("a record is announced once, does not move the next button and shows in the
   await page.getByRole("dialog").getByRole("button", { name: /Guardar serie 2/ }).click();
   const note = page.getByRole("status").filter({ hasText: "Récord en press de banca con barra" });
   await expect(note).toContainText("65 kg × 12");
-  await expect(note).toContainText("Antes: 60 kg × 12");
+  await expect(note).toContainText("Antes era 60 kg × 12");
   await expect(thumb).toHaveText(/^Guardar serie 3/);
+  // En el celular se ve entera, sin que la tape el botón fijo.
+  if (test.info().project.name === "phone") await expect.poll(() => note.evaluate((el) => { const r = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(r.x + 30, r.bottom - 4)); })).toBe(true);
   expect((await thumb.boundingBox())!.y).toBeCloseTo(before!.y, 0);
   await page.waitForTimeout(700);
   await thumb.click();
@@ -148,7 +150,7 @@ test("an open workout shows what is left, also from the notices", async ({ page 
   // Abrirlo lo dejó leído; eliminarlo lo quita sin tocar el entreno (REQ-NOTICE-3).
   await page.getByRole("navigation").getByRole("button", { name: /^Avisos/ }).click();
   await expect(page.getByRole("dialog").getByRole("heading", { name: "Leídos" })).toBeVisible();
-  await page.getByRole("dialog").getByRole("button", { name: "Eliminar aviso: Tienes un entreno abierto" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Eliminar el aviso Tienes un entreno abierto" }).click();
   await expect(page.getByRole("dialog").getByText("Tienes un entreno abierto")).toHaveCount(0);
   expect(await count(page, "setEntry")).toBe(1);
 });
@@ -184,7 +186,7 @@ test("the warm-ups are edited in the routine, not in the middle of the workout (
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("group", { name: "Series de aproximación" }).getByText("1", { exact: true }).click();
   // 75 % de 65 son 48,75: el más cercano que se arma es 50, y por encima del 75 % son 3 repeticiones.
-  await expect(dialog.getByText("Te salen: 50 kg × 3")).toBeVisible();
+  await expect(dialog.getByText("Te salen 50 kg × 3.")).toBeVisible();
   await expect(dialog).toHaveCSS("opacity", "1");
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.goto("/app");
@@ -210,39 +212,34 @@ test("«Hoy» follows the calendar, and a day chosen by hand lasts until the app
   await expect(day("Martes")).toBeVisible();
 });
 
-test("the end of the rest is notified only when the person is somewhere else (REQ-REST-5)", async ({ page }) => {
+test("the end of the rest is handed to the service worker on leaving, from any screen (REQ-REST-5)", async ({ page }) => {
   await page.addInitScript(() => {
-    const shown: string[] = [];
     let permission = "default";
     const handed: Array<number | null> = [];
-    Object.assign(window, { shown, handed, away: false });
+    Object.assign(window, { handed, away: false });
     Object.defineProperty(document, "hidden", { get: () => (window as unknown as { away: boolean }).away });
     Object.defineProperty(Notification, "permission", { get: () => permission });
     Notification.requestPermission = async () => (permission = "granted") as NotificationPermission;
-    ServiceWorkerContainer.prototype.getRegistration = async () => ({ showNotification: async (title: string) => void shown.push(title), getNotifications: async () => [], active: { postMessage: (m: { until: number | null }) => void handed.push(m.until) } }) as unknown as ServiceWorkerRegistration;
+    ServiceWorkerContainer.prototype.getRegistration = async () => ({ getNotifications: async () => [], active: { postMessage: (m: { until: number | null }) => void handed.push(m.until) } }) as unknown as ServiceWorkerRegistration;
   });
   await page.clock.install();
   await page.reload();
   await chooseWork(page);
-  const shown = () => page.evaluate(() => (window as unknown as { shown: string[] }).shown);
   await page.getByRole("button", { name: "Guardar serie 1", exact: true }).click();
   await page.getByRole("button", { name: es.today.rest.notify }).click();
   await expect(page.getByRole("button", { name: es.today.rest.notify })).toHaveCount(0);
-  await page.clock.fastForward(121_000);
-  await expect(page.getByText("Descanso cumplido")).toBeVisible();
-  expect(await shown()).toEqual([]);
-  await page.getByRole("button", { name: /^Guardar serie \d ·/ }).click();
-  await expect(page.getByRole("timer")).toBeVisible();
-  // Al salir, la espera pasa al service worker: la página puede quedar pausada. Al volver se cancela.
   const move = (away: boolean) => page.evaluate((to) => { Object.assign(window, { away: to }); document.dispatchEvent(new Event("visibilitychange")); return Date.now(); }, away);
   const handed = () => page.evaluate(() => (window as unknown as { handed: Array<number | null> }).handed.at(-1));
-  const left = await move(true);
-  await expect.poll(async () => Math.round(((await handed()) ?? 0) - left) > 100_000).toBe(true);
-  await move(false);
-  await expect.poll(handed).toBeNull();
-  await move(true);
-  await page.clock.fastForward(121_000);
-  await expect.poll(shown).toEqual([es.push.restOver]);
+  const leaves = async () => {
+    const left = await move(true);
+    await expect.poll(async () => Math.round(((await handed()) ?? 0) - left) > 60_000).toBe(true);
+    await move(false);
+    await expect.poll(handed).toBeNull();
+  };
+  await leaves();
+  await page.getByRole("navigation").first().getByRole("link", { name: "Progreso" }).click();
+  await expect(page).toHaveURL(/progress/);
+  await leaves();
 });
 
 test("saving a set counts the rest, which can be skipped and never blocks (REQ-REST)", async ({ page }) => {

@@ -6,7 +6,7 @@ import type { PrecacheEntry, SerwistGlobalConfig } from "serwist";
 import { NetworkOnly, Serwist } from "serwist";
 import { databaseName } from "../packages/local-db/src/database-name";
 import { readAccount } from "../src/lib/auth/account";
-import { restAlarm, showRestNotice } from "../src/lib/rest-alarm";
+import { restAlarm, showResting, showRestNotice } from "../src/lib/rest-alarm";
 import { GENERIC, reminderText, type Reminder } from "../src/lib/reminder-text";
 
 declare global {
@@ -40,7 +40,7 @@ async function restOver(): Promise<void> {
 
 self.addEventListener("message", (event) => {
   if (event.data?.type === "SKIP_WAITING") void self.skipWaiting();
-  if (event.data?.type === "REST") event.waitUntil(restAlarm(event.data.until, restOver));
+  if (event.data?.type === "REST") event.waitUntil(restAlarm(event.data.until, { resting: (until) => showResting(self.registration, until), over: restOver }));
 });
 
 /** Se abre sin esquema y solo para leer: una app en otra versión no se bloquea ni se migra desde aquí. */

@@ -20,7 +20,10 @@ function pick(variants: readonly string[], seed: number): string {
   return variants[index] as string;
 }
 
-export function alertMessage(code: AlertCode, params: Params, seed: number): string {
+/** Los del rango dependen de la serie que sigue y se arman con ella, en `es.today.range`. */
+export type FixedAlertCode = Exclude<AlertCode, "BELOW_RANGE" | "ABOVE_RANGE">;
+
+export function alertMessage(code: FixedAlertCode, params: Params, seed: number): string {
   return interpolate(pick(es.alerts[code], seed), params);
 }
 

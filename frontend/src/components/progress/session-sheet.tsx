@@ -9,9 +9,11 @@ import { correctSet, moveSession, newId, removeSet, reopenSession } from "@matia
 import { useRouter } from "next/navigation";
 import { useContext, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { LoadField } from "@/components/today/load-field";
 import { NumberStepper } from "@/components/ui/number-stepper";
 import { Sheet } from "@/components/ui/sheet";
 import { AthleteDb, getDb, useLive } from "@/lib/db";
+import { loadText } from "@/lib/load-text";
 import { loadSession, type SessionDetail, type SetRow } from "@/lib/progress-data";
 import { useBusy } from "@/lib/use-busy";
 import { formatDate, localDate } from "@/lib/workout-text";
@@ -51,10 +53,10 @@ export function SessionSheet({ id, title, onClose }: { id: string; title: string
                 {group.sets.map((set) => (
                   <li key={set.id}>
                     <button
-                      type="button" disabled={athlete} onClick={() => setEditing({ set, group })} aria-label={`${interpolate(athlete ? t.setOf : t.correct, { n: set.setNumber, name: group.name })}: ${formatNumber(set.weight)} ${es.app.units[set.unit]} × ${amountOf(set)}`}
+                      type="button" disabled={athlete} onClick={() => setEditing({ set, group })} aria-label={`${interpolate(athlete ? t.setOf : t.correct, { n: set.setNumber, name: group.name })}: ${loadText(group.loadKind, set.weight, set.unit)} × ${amountOf(set)}`}
                       className="min-h-touch rounded-card border border-border px-12 text-label active:bg-surface-2"
                     >
-                      {set.side && <span className="text-text-muted">{es.app.sides[set.side]} </span>}{formatNumber(set.weight)} {es.app.units[set.unit]} × {amountOf(set)}
+                      {set.side && <span className="text-text-muted">{es.app.sides[set.side]} </span>}{loadText(group.loadKind, set.weight, set.unit)} × {amountOf(set)}
                     </button>
                   </li>
                 ))}
@@ -113,7 +115,7 @@ function CorrectSet({ set, group, onClose }: { set: SetRow; group: SessionDetail
           void run(async () => { await correctSet(await getDb(), set.id, { weight, amount }, now(), opId); onClose(); });
         }}
       >
-        <NumberStepper label={es.today.sheet.weight} unit={es.app.units[set.unit]} text={weightText} onText={setWeight} onStep={step(weightStep, 1000)} error={checked && !weightOk ? es.today.sheet.invalidWeight : null} />
+        <LoadField kind={group.loadKind} unit={set.unit} bodyWeightKg={group.lastBodyWeightKg} text={weightText} onText={setWeight} onStep={step(weightStep, 1000)} error={checked && !weightOk ? es.today.sheet.invalidWeight : null} />
         <NumberStepper label={es.app.amount[group.measure]} text={amountText} onText={setAmount} onStep={step(amountStep, 200)} error={checked && !amountOk ? es.today.sheet.invalidAmount : null} />
         <div className="flex flex-col gap-4">
           <Button type="submit" busy={busy}>{t.save}</Button>

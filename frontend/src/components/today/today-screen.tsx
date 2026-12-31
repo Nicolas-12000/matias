@@ -7,11 +7,11 @@ import { ArrowLeft } from "@phosphor-icons/react/dist/ssr/ArrowLeft";
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr/ArrowRight";
 import { CaretDown } from "@phosphor-icons/react/dist/ssr/CaretDown";
 import { Check } from "@phosphor-icons/react/dist/ssr/Check";
-import type { Fatigue, WeightUnit } from "@matias/engine";
+import { loadKind, type Fatigue, type WeightUnit } from "@matias/engine";
 import { PeriodSheet } from "@/components/profile/profile-sheets";
 import { LogWeightSheet } from "@/components/progress/weight-sheet";
 import { SavedWhere } from "@/components/account/saved-where";
-import { es, formatNumber, interpolate } from "@matias/i18n";
+import { es, interpolate } from "@matias/i18n";
 import {
   acceptOffer, discardSession, finishSession, logSet, newId, planWorkWeight, removeSet, reopenSession, saveCheckIn, skipWarmups,
   type MatiasDatabase, type WorkoutExercise, type WorkoutRow,
@@ -33,7 +33,9 @@ import { skipDeload } from "@/lib/deload";
 import { skipWeighIn } from "@/lib/weigh-in";
 import { dayOfWeek, formatDate, localDate } from "@/lib/workout-text";
 import { useBusy } from "@/lib/use-busy";
+import { loadLabel, loadText } from "@/lib/load-text";
 import { currentRest } from "@/lib/rest";
+import { watchRest } from "@/lib/rest-notice";
 import { useToday } from "@/lib/use-today";
 import { useIdleClose, useWakeLock } from "@/lib/use-idle-close";
 import { RecordNote, withRecord } from "./record";
@@ -149,10 +151,14 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
     acceptOffer: () => exercise && void act((db) => acceptOffer(db, data.date, exercise.exerciseId)),
     setUnit: (unit) => void saveSettings({ unit }),
     setBar: (barWeight) => void saveSettings({ barWeight }),
+    logBodyWeight: () => setSheet({ kind: "weight" }),
     setIncrement: (increment) => void saveSettings({ increment }),
   };
 
   const rest = session ? currentRest(exercises) : null;
+  // Vive fuera de la pantalla: quien sale desde Progreso también recibe el aviso.
+  const restUntil = rest && rest.setId !== skippedRest ? rest.until : null;
+  useEffect(() => watchRest(restUntil), [restUntil]);
   const [marked] = exercise ? withRecord([exercise]) : [];
   // Mientras se vuelve a entrenar, el récord del entreno ya terminado no es de esta tabla.
   const recordSet = marked?.rows.find((row) => row.saved && marked.record.setIds.includes(row.saved.id));
@@ -273,7 +279,7 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
         </Sheet>
       )}
       {sheet?.kind === "incomplete" && <IncompleteSheet exercises={exercises} busy={busy} onClose={() => setSheet(null)} onFinish={(reason) => finish(true, reason)} />}
-      {sheet?.kind === "weight" && <LogWeightSheet latest={data.weighIn?.latest ?? null} today={localDate()} onClose={() => setSheet(null)} />}
+      {sheet?.kind === "weight" && <LogWeightSheet latest={data.weighIn?.latest ?? exercise?.bodyWeightKg ?? null} today={localDate()} onClose={() => setSheet(null)} />}
       {sheet?.kind === "deload" && <PeriodSheet kind="deloadPeriod" period={null} today={localDate()} onClose={() => setSheet(null)} />}
       {sheet?.kind === "days" && <DayPicker data={data} onClose={() => setSheet(null)} onPick={(id) => { setSheet(null); onPickDay(id); }} />}
       {sheet?.kind === "unfinished" && session && (
@@ -294,7 +300,8 @@ function PrimaryAction({ exercises, index, busy, actions, onGo, onFinish, childr
   const row = nextRow(exercise);
   // Primero hacia adelante y luego lo que quedó atrás.
   const next = [...exercises.keys()].map((i) => (index + 1 + i) % exercises.length).find((i) => i !== index && !isDone(exercises[i]!));
-  const params = row && { n: row.setNumber, side: row.side ? es.app.sides[row.side] : "", weight: formatNumber(row.weight ?? 0), unit: es.app.units[exercise.unit], amount: row.goal };
+  const kind = loadKind(exercise.config);
+  const params = row && { n: row.setNumber, side: row.side ? es.app.sides[row.side] : "", load: loadText(kind, row.weight ?? 0, exercise.unit), what: loadLabel(kind).toLowerCase(), amount: row.goal };
 
   let label: string;
   let onClick: () => void;

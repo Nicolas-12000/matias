@@ -197,7 +197,7 @@ test("strength starts from today's marks and opens an exercise, without a flat 0
   await expect(panel.getByRole("heading", { name: "Llevas 1 serie" })).toBeVisible();
   await expect(panel.getByText("0 %")).toHaveCount(0);
   await panel.getByRole("button", { name: "Pecho", exact: true }).click();
-  await expect(panel.getByRole("heading", { name: "Pecho: llevas 1 serie" })).toBeVisible();
+  await expect(panel.getByRole("heading", { name: "En Pecho llevas 1 serie" })).toBeVisible();
   await panel.getByRole("group", { name: "Por dentro" }).getByRole("button", { name: /^Press de banca con barra/ }).click();
   await expect(page).toHaveURL(/exercise=/);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);

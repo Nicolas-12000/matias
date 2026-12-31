@@ -6,7 +6,7 @@
 
 ## Context
 
-People leave the app between sets, for a chat or for music, and want to know when the rest is over. A web app cannot wake itself: the phone may pause it as soon as it is in the background, and the browser API that scheduled notifications on the device ([Notification Triggers](https://developer.chrome.com/docs/web-platform/notification-triggers)) was tried by Chrome and never launched. The local notice of REQ-REST-5 works on a computer, sometimes on Android and never on an iPhone. Only a push from a server reaches a paused app, and a rest of 90 seconds needs it on time to the second.
+People leave the app between sets, for a chat or for music, and want to know when the rest is over. A web app cannot wake itself: the phone may pause it as soon as it is in the background, and the browser API that scheduled notifications on the device ([Notification Triggers](https://developer.chrome.com/docs/web-platform/notification-triggers)) was tried by Chrome and never launched. The local notice of REQ-REST-5 works on a computer, sometimes on Android and never on an iPhone. Android can [freeze the browser about 10 seconds after it is left](https://source.android.com/docs/core/perf/cached-apps-freezer), and then neither the page nor its service worker runs, so some notices arrive and others do not. Only a push from a server reaches a paused app, and a rest of 90 seconds needs it on time to the second.
 
 ## Decision
 

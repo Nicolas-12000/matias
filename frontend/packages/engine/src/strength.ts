@@ -36,6 +36,16 @@ import type {
 } from "./types";
 import { estimateOneRepMax } from "./warmup";
 
+/** Qué se anota como peso: la carga, el lastre (con el cuerpo sumado o no) o la ayuda de la máquina (REQ-BODYLOAD-1). */
+export type LoadKind = "NORMAL" | "BODY_PLUS_ADDED" | "ADDED_ONLY" | "ASSISTANCE";
+
+/** @complexity O(1) */
+export function loadKind(config: Pick<RoutineExerciseConfig, "loadDirection" | "equipmentType" | "bodyweightFactor">): LoadKind {
+  if (config.loadDirection === "ASSISTED") return "ASSISTANCE";
+  if (config.bodyweightFactor !== null) return "BODY_PLUS_ADDED";
+  return config.equipmentType === "BODYWEIGHT" ? "ADDED_ONLY" : "NORMAL";
+}
+
 const round = (value: number, digits: number): number => {
   const factor = 10 ** digits;
   return Math.round(value * factor) / factor;

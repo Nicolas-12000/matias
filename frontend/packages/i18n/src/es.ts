@@ -46,61 +46,57 @@ export const es = {
   },
   // Avisos del motor (AGENTS.md §6). Varias versiones por código para que no se repitan; tono cálido, sin culpa.
   alerts: {
-    BELOW_RANGE: [
-      "Esta serie quedó por debajo del rango. Sin drama: ajusta y sigue.",
-      "Quedaste corto de reps en esta serie. Respira y apunta al rango en la siguiente.",
-    ],
     MISSING_SETS: [
-      "Te faltaron series en este ejercicio. Si hoy no se pudo, la próxima lo completas.",
-      "Quedaron series sin hacer. No pasa nada: lo importante es volver.",
+      "Te faltaron series en este ejercicio, pero si hoy no se pudo, la próxima vez lo completas.",
+      "Quedaron series sin hacer. Lo que hiciste ya suma, y la próxima vez vas por todas.",
     ],
     READY_TO_INCREASE: [
-      "Dominaste el rango completo. La próxima vez toca subir de peso.",
-      "Rango completo en todas las series. Es hora de subir la carga.",
+      "Dominaste el rango completo, así que la próxima vez toca subir de peso.",
+      "Completaste el rango en todas las series, así que ya es hora de subir la carga.",
     ],
     READY_TO_ADD_LOAD: [
-      "Ya dominas el rango completo. La próxima vez prueba agregando lastre.",
-      "Todas las series en el techo. Puedes empezar a sumar lastre.",
+      "Como ya dominas el rango completo, la próxima vez prueba agregando lastre.",
+      "Llegaste al techo en todas las series, así que puedes empezar a sumar lastre.",
     ],
     STALL: [
-      "Llevas unas sesiones sin avanzar. Es normal; descansar bien o cambiar un detalle suele destrabarlo.",
-      "Este ejercicio está quieto hace un rato. Dale un buen descanso o varía el estímulo.",
+      "Llevas unas sesiones sin avanzar. Es normal, y descansar bien o cambiar un detalle suele destrabarlo.",
+      "Este ejercicio está quieto hace un rato, así que dale un buen descanso o varía el estímulo.",
     ],
     STRENGTH_HELD: [
-      "Bajando de peso y moviendo lo mismo: tu fuerza relativa está subiendo.",
-      "Mantienes tus cargas mientras bajas de peso. Eso también es progreso.",
+      "Bajas de peso y mueves lo mismo, así que tu fuerza relativa está subiendo.",
+      "Mantienes tus cargas mientras bajas de peso, y eso también es progreso.",
     ],
     FAST_LOSS_WITH_STRENGTH_DROP: [
-      "Estás bajando más de 1 % de tu peso por semana y tu fuerza viene cayendo. Puede valer la pena ir más despacio; si tienes dudas, consúltalo con un profesional.",
-      "Tu peso baja rápido y la fuerza lo está notando. Ir un poco más despacio puede ayudarte; ante dudas, habla con un profesional.",
+      "Estás bajando más de 1 % de tu peso por semana y tu fuerza viene cayendo. Puede valer la pena ir más despacio, y si tienes dudas, consúltalo con un profesional.",
+      "Tu peso baja rápido y la fuerza lo está notando. Ir un poco más despacio puede ayudarte, y si tienes dudas, habla con un profesional.",
     ],
     RETURNING_AFTER_BREAK: [
-      "Hace un tiempo no haces este ejercicio. Hoy arranca un poco más liviano.",
-      "Volviste después de una pausa. Empieza suave y recupera el ritmo.",
+      "Como hace un tiempo no haces este ejercicio, hoy arranca un poco más liviano.",
+      "Volviste después de una pausa, así que empieza suave mientras recuperas el ritmo.",
     ],
     FAILED_JUMP: [
-      "El último salto se sintió grande. Puedes volver al peso anterior; si prefieres, sigue con el actual.",
+      "El último salto se sintió grande. Puedes volver al peso anterior o, si prefieres, seguir con el actual.",
       "Subir costó más de lo esperado. Vuelve al peso anterior y, si puedes, busca un salto más chico (un disco fraccionado o una mancuerna intermedia).",
     ],
     WORSENING: [
-      "Tu rendimiento bajó dos sesiones seguidas. Quizá toca descansar más o bajar un escalón.",
-      "Vienes bajando un poco. Una pausa o un paso atrás ayuda a retomar con fuerza.",
+      "Tu rendimiento bajó dos sesiones seguidas, así que quizá toca descansar más o bajar un escalón.",
+      "Vienes bajando un poco, y una pausa o un paso atrás ayuda a retomar con fuerza.",
     ],
     RESET_SUGGESTED: [
-      "Llevas varias sesiones sin avanzar. Bajar un escalón y volver a subir suele funcionar.",
-      "Es momento de un reinicio corto: baja un escalón y vuelve a construir.",
+      "Llevas varias sesiones sin avanzar, y en ese caso bajar un escalón para volver a subir suele funcionar.",
+      "Es momento de un reinicio corto, así que baja un escalón y vuelve a construir desde ahí.",
     ],
     CHANGE_RANGE_OR_VARIANT: [
-      "Ya reiniciaste dos veces y sigues igual. Prueba otro rango de repeticiones o una variante del ejercicio.",
-      "Este estímulo ya no te mueve. Cambiar el rango o la variante suele destrabarlo.",
+      "Como ya reiniciaste dos veces y sigues igual, prueba otro rango de repeticiones o una variante del ejercicio.",
+      "Este estímulo ya no te mueve, pero cambiar el rango o la variante suele destrabarlo.",
     ],
     HOLD_TODAY: [
-      "Hoy rindes por debajo de tu nivel. Mantén el peso y deja que la próxima sesión suba.",
-      "Hoy el cuerpo pide calma: repite el peso de siempre.",
+      "Hoy rindes por debajo de tu nivel, así que mantén el peso y deja la subida para la próxima sesión.",
+      "Hoy no es día de subir, así que repite el peso de siempre y hazlo bien.",
     ],
     DELOAD_SUGGESTED: [
-      "Varios ejercicios llevan días sin avanzar. Una semana de descarga puede ayudarte a recuperar.",
-      "Tu cuerpo manda señales de cansancio general. Considera una semana de descarga.",
+      "Varios ejercicios llevan días sin avanzar, y una semana de descarga puede ayudarte a recuperar.",
+      "Tu cuerpo manda señales de cansancio general, así que te vendría bien una semana de descarga.",
     ],
   },
   // Mensajes de ánimo y de logro (se muestran en estadísticas y al terminar la sesión).
@@ -110,42 +106,42 @@ export const es = {
       "{weeks} semanas seguidas cumpliendo. Excelente ritmo.",
     ],
     IMPROVED_MONTH: [
-      "En el último mes te superaste. Se nota el trabajo.",
-      "Este mes subiste tu nivel. Sigue así.",
+      "En el último mes te superaste y se nota el trabajo.",
+      "Este mes subiste tu nivel, así que sigue por ese camino.",
     ],
     STALLED_REST: [
-      "Llevas un tiempo quieto. Prueba descansar un poco o cambiar algo; tu cuerpo lo va a agradecer.",
-      "Estancarse le pasa a todo el mundo. Descansa, varía y vuelve con ganas.",
+      "Llevas un tiempo sin moverte de ahí, así que prueba descansar un poco o cambiar algo, que tu cuerpo lo va a agradecer.",
+      "Estancarse le pasa a todo el mundo, así que descansa, varía y vuelve con ganas.",
     ],
   },
   // Mensaje al usuario por código de error (AGENTS.md §8). Una prueba del API exige uno por ErrorCode.
   errors: {
     AUTH_TOKEN_EXPIRED:
-      "Tu sesión expiró. Vuelve a iniciar sesión; lo que registraste sigue guardado en tu celular.",
+      "Tu sesión expiró. Vuelve a iniciar sesión, que lo que registraste sigue guardado en tu celular.",
     AUTH_FORBIDDEN: "No tienes permiso para hacer esto.",
     RESOURCE_NOT_FOUND: "No encontramos lo que buscabas.",
     ROUTINE_NOT_FOUND: "Esta rutina ya no está disponible.",
-    CATALOG_EXERCISE_ARCHIVED: "Este ejercicio ya no está en el catálogo. Elige otro.",
+    CATALOG_EXERCISE_ARCHIVED: "Este ejercicio ya no está en el catálogo, así que elige otro.",
     VALIDATION_FAILED: "Revisa los datos marcados.",
     SYNC_OPERATION_REJECTED: "Uno de tus registros no se pudo guardar. Revísalo.",
     // No se muestra: el cliente reintenta solo.
     SYNC_RETRY_LATER: "Estamos reintentando guardar tus datos.",
     CLIENT_UPDATE_REQUIRED:
-      "Hay una versión nueva de la app. Actualízala para seguir sincronizando; tus registros están a salvo.",
+      "Hay una versión nueva de la app. Actualízala para seguir sincronizando, que tus registros están a salvo.",
     CONSENT_REQUIRED: "Para seguir, acepta la política de tratamiento de datos.",
     USER_ALREADY_EXISTS: "Ya existe una cuenta con ese correo.",
     USER_NOT_FOUND: "No encontramos esa cuenta.",
     USER_DISABLED: "Tu cuenta está desactivada. Habla con quien administra la app.",
-    COACH_CODE_INVALID: "Ese código no sirve: no existe, venció o ya se usó. Pide uno nuevo.",
+    COACH_CODE_INVALID: "Ese código no sirve porque no existe, venció o ya se usó. Pide uno nuevo.",
     COACH_LINK_NOT_ACTIVE: "No tienes acceso a los datos de esta persona.",
     ADMIN_SELF_ACTION_FORBIDDEN: "No puedes hacer esto con tu propia cuenta ni quitar al último administrador.",
-    INVITATION_NOT_RESENDABLE: "Esa persona ya entró; no hace falta reenviar la invitación.",
+    INVITATION_NOT_RESENDABLE: "Esa persona ya entró, así que no hace falta reenviar la invitación.",
     INVITATION_DELIVERY_FAILED: "No pudimos enviar el correo de invitación. Inténtalo más tarde.",
     IDEMPOTENCY_KEY_REUSED: "Algo no cuadró al guardar. Vuelve a intentarlo.",
     TEMPORARILY_BLOCKED:
-      "Detectamos demasiadas peticiones desde tu sesión. Tus datos están guardados; inténtalo en unos minutos.",
-    SERVICE_BUSY: "Estamos con mucha carga. Lo guardamos y lo enviamos en un momento.",
-    SERVICE_UNAVAILABLE: "No pudimos conectar ahora. Tus datos están guardados en tu celular.",
-    INTERNAL_ERROR: "Algo salió mal de nuestro lado. Código de soporte: {errorId}.",
+      "Detectamos demasiadas peticiones desde tu sesión. Tus datos están guardados, así que inténtalo en unos minutos.",
+    SERVICE_BUSY: "Estamos con mucha carga, así que lo guardamos y lo enviamos en un momento.",
+    SERVICE_UNAVAILABLE: "No pudimos conectar ahora, pero tus datos están guardados en tu celular.",
+    INTERNAL_ERROR: "Algo salió mal de nuestro lado. Tu código de soporte es {errorId}.",
   },
 } as const;

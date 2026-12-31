@@ -52,6 +52,9 @@ test("the routine leaves as an image or a PDF without any request to a server (R
   await expect(page.getByRole("img", { name: t.pdf.preview })).toBeVisible();
   const pdf = await download(page, "pdf");
   expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+  const text = textOf(pdf);
+  for (const said of [t.routine.columns.warmups, "8 al 40 %", t.routine.guide.title, t.routine.guide.items[4].title]) expect(text).toContain(said);
+  expect(text).not.toContain(t.routine.columns.last);
   expect(outside).toEqual([]);
 });
 
@@ -65,12 +68,14 @@ test("the report carries only the chosen parts, and never none (REQ-SHARE-6)", a
   const whole = textOf(await download(page, "pdf"));
   expect(whole).toContain("De 80 a ");
   expect(whole).toContain("Press de banca con barra");
-  expect(whole).toContain("Rutina actual");
+  expect(whole).toContain("Su rutina actual");
+  expect(whole).toContain(t.report.muscles.title);
+  expect(whole).toContain("70 kg × 10, 9,");
   await dialog.getByRole("button", { name: t.report.parts.routine }).click();
   await dialog.getByRole("button", { name: t.report.parts.body }).click();
   await dialog.getByRole("button", { name: t.report.parts.strength }).click();
   await expect(dialog.getByRole("button", { name: t.report.parts.strength })).toHaveAttribute("aria-pressed", "true");
-  expect(textOf(await download(page, "pdf"))).not.toContain("Rutina actual");
+  expect(textOf(await download(page, "pdf"))).not.toContain("Su rutina actual");
 });
 
 test("Huellas start with the first workout, follow the filters of Progreso and are downloaded (REQ-SHARE-2)", async ({ page }) => {
@@ -78,8 +83,8 @@ test("Huellas start with the first workout, follow the filters of Progreso and a
   await seedLastWeek(page, [[70, 10], [70, 9], [70, 9]], 3);
   await page.goto("/app/progress?range=6m&part=CHEST");
   await page.getByRole("button", { name: t.huellas.action }).click();
-  await expect(page.getByRole("dialog").getByRole("img", { name: /Mi mejor serie: 70 kg × 10/ })).toBeVisible();
-  await expect(page.getByText(/6 meses, pecho/)).toBeVisible();
+  await expect(page.getByRole("dialog").getByRole("img", { name: /Mi mejor serie, 70 kg × 10/ })).toBeVisible();
+  await expect(page.getByText(/6 meses y pecho/)).toBeVisible();
   await page.keyboard.press("Escape");
   await seedLastWeek(page, [[60, 10], [60, 9], [60, 8]], 26);
   await seedLastWeek(page, [[65, 10], [65, 9], [65, 9]], 12);

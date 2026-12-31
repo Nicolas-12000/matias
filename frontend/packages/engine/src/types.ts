@@ -108,6 +108,7 @@ export type TargetOffer =
 
 export type AlertCode =
   | "BELOW_RANGE"
+  | "ABOVE_RANGE"
   | "MISSING_SETS"
   | "READY_TO_INCREASE"
   | "READY_TO_ADD_LOAD"

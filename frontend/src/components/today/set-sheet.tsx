@@ -6,11 +6,12 @@
 import { es, formatNumber, interpolate, parseNumber } from "@matias/i18n";
 import { adjacentWeight, type WorkoutExercise, type WorkoutRow } from "@matias/local-db";
 import { useState } from "react";
-import { plateBreakdown } from "@matias/engine";
+import { loadKind, plateBreakdown } from "@matias/engine";
 import { Barbell } from "@/components/ui/barbell";
 import { Button } from "@/components/ui/button";
 import { NumberStepper } from "@/components/ui/number-stepper";
 import { Sheet } from "@/components/ui/sheet";
+import { LoadField } from "./load-field";
 import { platesText } from "./exercise-card";
 
 const t = es.today.sheet;
@@ -51,8 +52,8 @@ export function SetSheet({ exercise, row, busy, work = false, onClose, onSave, o
         }}
       >
         <div className="flex flex-col gap-4">
-          <NumberStepper
-            label={t.weight} unit={es.app.units[unit]} text={weightText} onText={setWeight} error={checked && !weightOk ? t.invalidWeight : null}
+          <LoadField
+            kind={loadKind(config)} unit={unit} bodyWeightKg={exercise.bodyWeightKg} text={weightText} onText={setWeight} error={checked && !weightOk ? t.invalidWeight : null}
             onStep={(value, direction) => adjacentWeight(exercise, value, direction)}
           />
           {profile?.equipment === "BARBELL" && <Barbell plates={loaded ?? []} unit={profile.unit} className={`mx-auto max-w-[320px] ${loaded ? "" : "opacity-40"}`} />}

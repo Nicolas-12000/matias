@@ -1,50 +1,80 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
+import { loadKind, type RoutineExerciseConfig } from "@matias/engine";
 import { es, formatNumber, interpolate } from "@matias/i18n";
-import type { MatiasDatabase } from "@matias/local-db";
-import { primaryOf } from "../exercise-data";
-import { loadBody, loadConsistency, loadOverview, loadTotals, metWeeks, type Point, type Range } from "../progress-data";
+import { describeDay, type MatiasDatabase } from "@matias/local-db";
+import { loadBody, loadConsistency, loadLastSets, loadMuscles, loadOverview, loadTotals, metWeeks, type Point, type Range } from "../progress-data";
 import { loadRoutine, type RoutineView } from "../routine-data";
-import { formatDate, planText, weekStart } from "../workout-text";
+import { formatDate, setsText, weekStart } from "../workout-text";
 import { fileName, Sheets, type Cell, type Made } from "./document";
+import { counted, listOf, routineLine } from "./routine-lines";
 
 const t = es.share;
 const MAX_WEIGHT_ROWS = 16;
+const WEEK_MS = 7 * 86_400_000;
 const oneDecimal = (value: number) => formatNumber(Math.round(value * 10) / 10);
 const signed = (value: number) => `${value > 0 ? "+" : value < 0 ? "−" : ""}${oneDecimal(Math.abs(value))}`;
 
 export type Part = keyof typeof t.report.parts;
 
-function writeDays(sheets: Sheets, routine: RoutineView) {
-  const columns = t.routine.columns;
-  const list = (days: RoutineView["days"]) => days.map((d) => es.app.days[d.dayOfWeek - 1]!.toLowerCase()).join(", ");
+type LastSets = Awaited<ReturnType<typeof loadLastSets>>;
+
+/** Los días con todo lo necesario para hacerlos. `last` solo va en el informe: la rutina que se comparte nunca lleva pesos (REQ-SHARE-5). */
+function writeDays(sheets: Sheets, routine: RoutineView, last?: LastSets) {
+  const { columns } = t.routine;
+  const days = (list: RoutineView["days"]) => listOf(list.map((d) => es.app.days[d.dayOfWeek - 1]!.toLowerCase()));
   const workouts = routine.days.filter((d) => d.kind === "WORKOUT");
   for (const day of workouts.filter((d) => d.items.length > 0)) {
     const name = es.app.days[day.dayOfWeek - 1]!;
+    const lines = describeDay(day.items);
     sheets.heading(day.title ? `${name} · ${day.title}` : name, 60, "day");
-    sheets.table([columns.exercise, columns.plan, columns.scheme], day.items.map(({ plan, exercise }): Cell[] => [
-      { text: exercise.name, style: "strong", note: [primaryOf(exercise).map((m) => es.routines.muscles[m]).join(", "), plan.note].filter(Boolean).join(". ") },
-      { text: planText({ sets: plan.sets, repRange: { min: plan.repMin, max: plan.repMax }, measure: exercise.measure }) },
-      { text: es.routines.schemes[plan.setScheme], muted: true, note: plan.setScheme === "TOP_SET_BACKOFF" ? interpolate(es.routines.schemeHelp.TOP_SET_BACKOFF, { percent: plan.backoffPercent }) : undefined },
-    ]), [0.46, 0.27, 0.27]);
+    sheets.table([columns.exercise, columns.warmups, columns.sets, columns.rest, ...(last ? [columns.last] : [])], day.items.map(({ plan, exercise }, i): Cell[] => {
+      const line = routineLine(lines[i]!, exercise, plan.note ?? null);
+      const done = last?.get(exercise.id);
+      return [
+        { ...line.exercise, style: "strong" }, line.warmups, line.sets, line.rest,
+        ...(last ? [done ? { text: setsText(done, exercise.measure, loadKind(lines[i]!.config)) } : { text: t.routine.neverDone, muted: true }] : []),
+      ];
+    }), last ? [0.27, 0.19, 0.21, 0.11, 0.22] : [0.35, 0.24, 0.27, 0.14]);
   }
   const [empty, rest] = [workouts.filter((d) => d.items.length === 0), routine.days.filter((d) => d.kind === "REST")];
-  if (empty.length > 0) sheets.text(interpolate(t.routine.empty, { days: list(empty) }), "body", true);
-  if (rest.length > 0) sheets.text(interpolate(t.routine.rest, { days: list(rest) }), "body", true);
+  if (empty.length > 0) sheets.text(interpolate(empty.length === 1 ? t.routine.emptyOne : t.routine.empty, { days: days(empty) }), "body", true);
+  if (rest.length > 0) sheets.text(interpolate(rest.length === 1 ? t.routine.restOne : t.routine.rest, { days: days(rest) }), "body", true);
 }
 
-/** La rutina en uso, para llevarla impresa o mandarla (REQ-SHARE-5). */
+/** Lo que hay que saber para entrenar con ella sin la app. Solo explica lo que la rutina trae. */
+function writeGuide(sheets: Sheets, exercises: RoutineExerciseConfig[]) {
+  const { guide } = t.routine;
+  sheets.space(16);
+  sheets.heading(guide.title, 100);
+  const items = [
+    ...guide.items,
+    ...(exercises.some((c) => c.setScheme === "TOP_SET_BACKOFF") ? [guide.backoff] : []),
+    ...(exercises.some((c) => loadKind(c) === "ASSISTANCE") ? [guide.assisted] : []),
+  ];
+  for (const { title, text } of items) {
+    sheets.need(66);
+    sheets.text(title, "strong");
+    sheets.text(text);
+    sheets.space(8);
+  }
+}
+
+/** La rutina en uso, para que otra persona pueda entrenar igual (REQ-SHARE-5). */
 export async function routinePdf(db: MatiasDatabase, author: string | null): Promise<Made | null> {
   const routine = await loadRoutine(db);
   if (!routine) return null;
-  const items = routine.days.filter((d) => d.kind === "WORKOUT").flatMap((d) => d.items);
+  const days = routine.days.filter((d) => d.kind === "WORKOUT");
+  const configs = days.flatMap((d) => describeDay(d.items)).map((line) => line.config);
   const sheets = await Sheets.open();
   sheets.cover(routine.name, [
     ...(author ? [interpolate(t.pdf.by, { name: author })] : []),
-    interpolate(t.routine.summary, { days: routine.days.filter((d) => d.kind === "WORKOUT").length, exercises: items.length, sets: items.reduce((sum, { plan }) => sum + plan.sets, 0) }),
+    interpolate(t.routine.summary, { days: counted(days.length, t.routine.dayCount), exercises: counted(configs.length, t.routine.exerciseCount), sets: counted(configs.reduce((sum, c) => sum + c.sets, 0), t.routine.setCount) }),
+    ...(configs.length > 0 ? [t.routine.guideAhead] : []),
   ]);
   writeDays(sheets, routine);
+  if (configs.length > 0) writeGuide(sheets, configs);
   return sheets.finish(routine.name, fileName(t.routine.file, routine.name));
 }
 
@@ -59,10 +89,11 @@ export function weekly(points: Point[]): Point[] {
 export async function reportPdf(db: MatiasDatabase, { today, range, parts, author }: { today: string; range: Range; parts: ReadonlySet<Part>; author: string | null }): Promise<Made> {
   const r = t.report;
   const input = { today, range };
-  const [consistency, totals, rows, body, routine, sheets] = await Promise.all([
-    loadConsistency(db, today), loadTotals(db, input), loadOverview(db, input), loadBody(db, input), parts.has("routine") ? loadRoutine(db) : null, Sheets.open(),
+  const [consistency, totals, rows, muscles, body, routine, last, sheets] = await Promise.all([
+    loadConsistency(db, today), loadTotals(db, input), loadOverview(db, input), loadMuscles(db, input), loadBody(db, input), parts.has("routine") ? loadRoutine(db) : null, parts.has("routine") ? loadLastSets(db) : undefined, Sheets.open(),
   ]);
-  const dates = [...rows.flatMap((row) => row.days.map((d) => d.date)), ...(parts.has("body") ? body.average.map((p) => p.date) : [])].sort((a, b) => a.localeCompare(b));
+  const trained = rows.flatMap((row) => row.days.map((d) => d.date)).sort((a, b) => a.localeCompare(b));
+  const dates = [...trained, ...(parts.has("body") ? body.average.map((p) => p.date) : [])].sort((a, b) => a.localeCompare(b));
   sheets.cover(r.heading, [...(author ? [author] : []), interpolate(r.period, { from: formatDate(dates[0] ?? today, "full"), to: formatDate(today, "full") })]);
   const weeks = consistency && metWeeks(consistency.past, input);
   sheets.tiles([
@@ -86,7 +117,15 @@ export async function reportPdf(db: MatiasDatabase, { today, range, parts, autho
         { text: formatNumber(row.days.reduce((sum, d) => sum + d.value, 0)) },
       ];
     }), [0.36, 0.19, 0.19, 0.14, 0.12]);
-    sheets.space(8);
+    if (rows.length > 0) sheets.text(r.strength.how, "small", true);
+    sheets.space(16);
+    if (muscles.length > 0) {
+      const spanned = Math.max(1, Math.ceil((Date.parse(today) - Date.parse(trained[0] ?? today)) / WEEK_MS));
+      sheets.heading(r.muscles.title, 100);
+      sheets.table([r.muscles.columns.muscle, r.muscles.columns.sets], muscles.map((m): Cell[] => [{ text: es.routines.muscles[m.muscle], style: "strong" }, { text: oneDecimal(m.sets / spanned) }]), [0.5, 0.5]);
+      sheets.text(r.muscles.how, "small", true);
+      sheets.space(16);
+    }
   }
 
   if (parts.has("body")) {
@@ -107,7 +146,7 @@ export async function reportPdf(db: MatiasDatabase, { today, range, parts, autho
   if (routine) {
     sheets.heading(interpolate(r.routine, { name: routine.name }), 100);
     sheets.space(4);
-    writeDays(sheets, routine);
+    writeDays(sheets, routine, last);
     sheets.space(16);
   }
   sheets.need(60);

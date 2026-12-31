@@ -31,9 +31,9 @@ export const Matias = ({ size, className = "" }: { size: number; className?: str
   </svg>
 );
 
-/** El monograma de un récord: levanta una oreja (DESIGN.md §5.4). */
+/** El monograma de un récord: da un salto con una oreja arriba y vuelve a su pose (DESIGN.md §5.4). */
 export const ProudMatias = () => (
-  <svg width={68} height={72} viewBox={BOUNDS} className="shrink-0 overflow-visible" aria-hidden><Portrait raised /></svg>
+  <svg width={68} height={72} viewBox={BOUNDS} className="proud shrink-0 overflow-visible" aria-hidden><Piece id="bust" /><g className="proud-head"><Head raised /></g><Piece id="collar" /></svg>
 );
 
 /** Matías echado: espera cuando no hay datos y duerme en el día de descanso (DESIGN.md §1.5). */

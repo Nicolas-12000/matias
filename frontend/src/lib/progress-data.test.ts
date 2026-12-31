@@ -4,7 +4,7 @@
 import { correctSet, logSet, newId, openDatabase, writeEntity, type MatiasDatabase, type WritableEntity } from "@matias/local-db";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { endPeriod, exportData, loadProfile, savePeriod, setGoal, setPhase } from "./profile-data";
-import { generalTrend, loadBody, loadConsistency, loadHistory, loadMuscles, loadOverview, loadSession, loadStrength, loadTotals, metWeeks, projectionEnd, setsSoFar, weeklyChange, type Range } from "./progress-data";
+import { generalTrend, loadBody, loadConsistency, loadHistory, loadLastSets, loadMuscles, loadOverview, loadSession, loadStrength, loadTotals, metWeeks, projectionEnd, setsSoFar, weeklyChange, type Range } from "./progress-data";
 
 const TODAY = "2026-12-23"; // miércoles
 const bench = newId();
@@ -233,4 +233,13 @@ it("the dashed projection stops at the goal date or after 4 weeks", () => {
   expect(projectionEnd(last, -0.5, "2026-12-29")).toEqual({ date: "2026-12-29", value: 77 });
   expect(projectionEnd(last, -0.5, "2027-06-01")).toEqual({ date: "2027-01-12", value: 76 });
   expect(projectionEnd(last, null, null)).toBeNull();
+});
+
+it("keeps only the sets of the last time of each exercise (REQ-SHARE-6)", async () => {
+  await train("2026-12-10", [[60, 10], [60, 9]]);
+  await train("2026-12-17", [[65, 8]]);
+  await train("2026-12-12", [[0, 7]], pullUp);
+  const last = await loadLastSets(db);
+  expect(last.get(bench)!.map((s) => [s.weight, s.reps])).toEqual([[65, 8]]);
+  expect(last.get(pullUp)!.map((s) => s.reps)).toEqual([7]);
 });

@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
-import type { RoutineExerciseConfig, WeightUnit } from "@matias/engine";
-import { es, formatNumber, interpolate } from "@matias/i18n";
+import { loadKind, type Alert, type LoadKind, type RoutineExerciseConfig, type WeightUnit } from "@matias/engine";
+import { alertMessage, es, formatNumber, interpolate } from "@matias/i18n";
 import type { WorkoutExercise } from "@matias/local-db";
+import { loadText } from "./load-text";
 
 export const localDate = (at = new Date()): string =>
   `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, "0")}-${String(at.getDate()).padStart(2, "0")}`;
@@ -37,6 +38,9 @@ export const formatMonth = (month: string): string => monthYear.format(new Date(
 export const planText = (config: Pick<RoutineExerciseConfig, "sets" | "repRange" | "measure">): string =>
   interpolate(config.measure === "SECONDS" ? es.today.planSeconds : es.today.plan, { sets: config.sets, range: [...new Set([config.repRange.min, config.repRange.max])].join("–") });
 
+/** El rango dicho en una frase: «de 6 a 10» o, si es uno solo, «5». */
+export const rangeText = ({ min, max }: RoutineExerciseConfig["repRange"]): string => (min === max ? String(min) : interpolate(es.today.range.span, { min, max }));
+
 const twoDigits = (n: number) => String(n).padStart(2, "0");
 /** Cuánto descansar, en palabras cortas: «45 s», «2 min», «1:30 min». */
 export function restText(seconds: number): string {
@@ -44,16 +48,27 @@ export function restText(seconds: number): string {
   const [m, s] = [Math.floor(seconds / 60), seconds % 60];
   return interpolate(m === 0 ? t.seconds : s === 0 ? t.minutes : t.both, { m, s: m === 0 ? s : twoDigits(s) });
 }
-export const clockText = (seconds: number): string => interpolate(es.today.rest.clock, { m: Math.floor(seconds / 60), s: twoDigits(seconds % 60) });
+/** Desde aquí se ven las décimas: antes solo distraen. */
+const TENTHS_MS = 10_000;
+/** Lo que falta, tal como se muestra: por segundos y, al final, por décimas. Entre un cambio y otro no hay nada que redibujar. */
+export function shownRest(ms: number): number {
+  const step = ms > TENTHS_MS ? 1000 : 100;
+  return Math.ceil(ms / step) * step;
+}
+export function restClock(ms: number): string {
+  const seconds = Math.floor(ms / 1000);
+  const clock = interpolate(es.today.rest.clock, { m: Math.floor(seconds / 60), s: twoDigits(seconds % 60) });
+  return ms < TENTHS_MS ? interpolate(es.today.rest.tenths, { clock, d: Math.floor((ms % 1000) / 100) }) : clock;
+}
 
 type DoneSet = { setNumber: number; side: "LEFT" | "RIGHT" | null; weight: number; unit: WeightUnit; reps: number | null; durationSeconds: number | null };
 
 /** Series hechas en una línea: «60 kg × 12, 10 · 55 kg × 12». En unilaterales, izquierda/derecha. */
-export function setsText(sets: DoneSet[], measure: "REPS" | "SECONDS"): string {
+export function setsText(sets: DoneSet[], measure: "REPS" | "SECONDS", kind: LoadKind = "NORMAL"): string {
   const groups: Array<{ load: string; amounts: string[]; last: number }> = [];
   for (const s of [...sets].sort((a, b) => a.setNumber - b.setNumber || (a.side === "LEFT" ? -1 : 1))) {
     const amount = String(s.reps ?? s.durationSeconds ?? 0);
-    const load = s.weight > 0 ? `${formatNumber(s.weight)} ${es.app.units[s.unit]}` : "";
+    const load = s.weight > 0 ? loadText(kind, s.weight, s.unit) : "";
     const group = groups.at(-1);
     if (group?.load !== load) groups.push({ load, amounts: [amount], last: s.setNumber });
     else if (s.side && group.last === s.setNumber) group.amounts.push(`${group.amounts.pop()}/${amount}`);
@@ -78,4 +93,25 @@ export function reasonOf(exercise: WorkoutExercise): Reason | null {
     min: config.repRange.min, max: config.repRange.max,
   };
   return { code, chip: interpolate(es.today.chips[code], params), why: interpolate(es.today.why[code], params) };
+}
+
+/** Un aviso con sus palabras. Los del rango dicen qué hacer en la serie que sigue; `finished` es que ya no hay ninguna (REQ-ENG-11). */
+export function alertText(exercise: WorkoutExercise, { code, params }: Alert, finished = false): string {
+  if (code !== "BELOW_RANGE" && code !== "ABOVE_RANGE") return alertMessage(code, params, exercise.name.length);
+  const { config, rows, unit } = exercise;
+  const t = es.today.range;
+  const kind = loadKind(config);
+  const below = code === "BELOW_RANGE";
+  const used = rows.find((r) => r.setNumber === params.setNumber)?.weight ?? 0;
+  const next = finished ? undefined : rows.find((r) => !r.saved);
+  const advice = (): string => {
+    if (!next) return t[code].LAST;
+    const lighter = kind === "ASSISTANCE" ? (next.weight ?? 0) > used : (next.weight ?? 0) < used;
+    // La calibración o las series de descarga ya movieron el peso hacia donde hacía falta.
+    if (next.weight !== null && next.weight !== used && lighter === below) return next.weight === 0 ? t.adjustedEmpty : interpolate(t.adjusted, { load: loadText(kind, next.weight, unit) });
+    if (config.measure === "SECONDS" || (below && used === 0 && kind !== "ASSISTANCE")) return t[code].SAME_LOAD;
+    return t[code][kind === "NORMAL" || kind === "ASSISTANCE" ? kind : "ADDED"];
+  };
+  const fact = interpolate(t.fact, { reps: params.reps!, unit: es.app.amount[config.measure], range: rangeText(config.repRange) });
+  return `${fact} ${interpolate(advice(), params)}`;
 }

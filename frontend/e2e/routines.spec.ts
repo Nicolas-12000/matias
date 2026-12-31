@@ -69,7 +69,7 @@ test("gyms stay in one card: change, rename, remove, and the bars marked are the
   await bars.getByRole("button", { name: "Barra Z · 10 kg" }).click();
   await expect(bars.getByRole("group", { name: /Cuál usas más/ }).getByRole("button", { name: "20 kg" })).toHaveAttribute("aria-pressed", "true");
   await page.goto("/app");
-  await page.getByRole("button", { name: "Barra: 20 kg" }).click();
+  await page.getByRole("button", { name: "Barra de 20 kg" }).click();
   const offered = page.getByRole("dialog");
   await expect(offered.getByRole("button", { name: "Barra Z · 10 kg" })).toBeVisible();
   await expect(offered.getByRole("button", { name: "15 kg" })).toHaveCount(0);
@@ -132,7 +132,7 @@ test("an own exercise is created once, joins a day, and an empty day can copy an
   await dialog.getByRole("textbox", { name: "Clave de ejecución (opcional)" }).fill("Codos a 45 grados");
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await dialog.getByRole("button", { name: "Crear ejercicio" }).dblclick();
-  await expect(dialog.getByRole("button", { name: /: 4 × 8–12/ })).toContainText("sin aproximaciones");
+  await expect(dialog.getByRole("button", { name: /, 4 × 8–12/ })).toContainText("sin aproximaciones");
   expect(await count(page, "exercise")).toBe(before + 1);
   expect(await count(page, "routineExercise")).toBe(2);
   await day.click();
@@ -157,10 +157,10 @@ test("a catalog exercise shows its plan, and editing it makes one own version in
   await page.getByRole("button", { name: /^Press de banca con barra/ }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Más mínimo (reps)" }).click();
-  await expect(dialog.getByRole("button", { name: /: 3 × 9–12/ })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: /, 3 × 9–12/ })).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await dialog.getByRole("button", { name: "Editar para mí" }).click();
-  await expect(dialog.getByText("solo la ves tú")).toBeVisible();
+  await expect(dialog.getByText("que solo ves tú")).toBeVisible();
   await dialog.getByLabel("Nombre").fill("Mi banca");
   // Lo mismo que al crear: días, aproximaciones, series y descanso (REQ-WARM-3).
   await expect(dialog.getByRole("group", { name: "Días en los que lo haces" }).locator("[aria-pressed=true]")).toHaveCount(1);
@@ -173,7 +173,7 @@ test("a catalog exercise shows its plan, and editing it makes one own version in
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await dialog.getByRole("button", { name: "Guardar" }).dblclick();
   await expect(dialog.getByRole("heading", { name: "Mi banca" })).toBeVisible();
-  await expect(dialog.getByRole("button", { name: /: 4 × 9–12/ })).toContainText("sin aproximaciones");
+  await expect(dialog.getByRole("button", { name: /, 4 × 9–12/ })).toContainText("sin aproximaciones");
   await expect(dialog.getByText("la app cuenta 2:15 min")).toBeVisible();
   expect(await count(page, "exercise")).toBe(before + 1);
   expect(await count(page, "routineExercise")).toBe(1);
@@ -192,7 +192,7 @@ test("a deload week shows its sets in the routine and leaves the plan untouched"
   await page.goto("/app/routines");
   const bench = page.getByRole("button", { name: /^Ajustar Press de banca con barra/ });
   await expect(bench).toContainText("2 × 8");
-  await expect(bench).toContainText("Normal: 3 × 8–12");
+  await expect(bench).toContainText("Lo normal es 3 × 8–12");
   await page.goto("/app/profile");
   await row.click();
   await page.getByRole("dialog").getByRole("button", { name: "Terminar la descarga" }).click();

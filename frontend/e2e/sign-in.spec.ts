@@ -114,7 +114,7 @@ test("a deleted notice stays deleted after signing out and back in (REQ-NOTICE-3
   await expect(ready).toBeVisible();
   const bell = page.getByRole("navigation").getByRole("button", { name: /^Avisos/ });
   await bell.click();
-  await page.getByRole("dialog").getByRole("button", { name: /^Eliminar aviso/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: /^Eliminar el aviso/ }).click();
   await expect(page.getByRole("dialog").getByText(es.app.notices.none)).toBeVisible();
   await page.goto("/app/profile");
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
@@ -164,7 +164,7 @@ test("recovering a password never says whether the account exists", async ({ pag
   await page.getByLabel("Código").fill("123456");
   await page.getByLabel("Contraseña nueva").fill("Una-Nueva-1");
   await page.getByRole("button", { name: "Cambiar contraseña" }).dblclick();
-  await expect(page.getByRole("status").filter({ hasText: "tu contraseña cambió" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Tu contraseña ya cambió" })).toBeVisible();
 });
 
 test("data from before signing in moves to the account once", async ({ page }) => {
@@ -214,11 +214,11 @@ test("an ended session keeps the data, stops asking the server and offers to sig
   await createRoutineWithBench(page);
   server.endSession();
   await page.reload();
-  await expect(page.getByText(/^Tu sesión expiró\. Lo que/)).toBeVisible();
+  await expect(page.getByText(/^Tu sesión expiró, pero lo que/)).toBeVisible();
   await expect(page.getByText("Press de banca con barra").filter({ visible: true }).first()).toBeVisible();
   const before = server.calls.length;
   await page.goto("/app");
-  await expect(page.getByText(/^Tu sesión expiró\. Lo que/)).toBeVisible();
+  await expect(page.getByText(/^Tu sesión expiró, pero lo que/)).toBeVisible();
   await page.waitForTimeout(500);
   expect(server.calls.length).toBe(before);
 });
@@ -456,9 +456,9 @@ test("several routines: one in use, publish, a new one, and copy from the commun
   await expect(page.getByRole("link", { name: es.routines.mine.community })).toBeVisible();
   const mine = page.getByRole("dialog", { name: "Mis rutinas" });
   await page.getByRole("button", { name: "Mis rutinas", exact: true }).click();
-  await expect(mine.getByText("Privada: solo la ves tú")).toBeVisible();
+  await expect(mine.getByText("Privada, solo la ves tú")).toBeVisible();
   await mine.getByRole("button", { name: /^Hacer pública/ }).click();
-  await expect(mine.getByText(/^Pública: /)).toBeVisible();
+  await expect(mine.getByText(/^Pública, /)).toBeVisible();
   // La hoja entra con un fundido: axe mediría el contraste a medio aparecer.
   await page.waitForTimeout(500);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);

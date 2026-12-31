@@ -107,6 +107,10 @@ class AccountApiTest {
     birthDate(sub, "\"\"", 422);
     birthDate(sub, "\" \"", 422);
     birthDate(sub, "0", 422);
+    // Una lista vacía también la borraba; las otras dos formas no son una fecha del contrato.
+    birthDate(sub, "[]", 422);
+    birthDate(sub, "[1990,3,14]", 422);
+    birthDate(sub, "\"1990-03-14T10:00:00Z\"", 422);
     mvc.perform(
             put("/v1/me/birth-date")
                 .with(user(sub))

@@ -3,11 +3,18 @@
 
 package com.matias.shared.web;
 
+import java.time.DateTimeException;
+import java.time.LocalDate;
 import org.springframework.boot.jackson.autoconfigure.JsonMapperBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import tools.jackson.core.JsonParser;
+import tools.jackson.core.JsonToken;
+import tools.jackson.databind.DeserializationContext;
 import tools.jackson.databind.cfg.CoercionAction;
 import tools.jackson.databind.cfg.CoercionInputShape;
+import tools.jackson.databind.deser.std.StdScalarDeserializer;
+import tools.jackson.databind.module.SimpleModule;
 import tools.jackson.databind.type.LogicalType;
 
 /**
@@ -22,6 +29,9 @@ class StrictJsonConfig {
   JsonMapperBuilderCustomizer strictJson() {
     return builder ->
         builder
+            .addModule(
+                new SimpleModule("strict-dates")
+                    .addDeserializer(LocalDate.class, new IsoDateDeserializer()))
             .withCoercionConfigDefaults(
                 c -> c.setCoercion(CoercionInputShape.EmptyString, CoercionAction.Fail))
             .withCoercionConfig(
@@ -33,5 +43,28 @@ class StrictJsonConfig {
             .withCoercionConfig(
                 LogicalType.DateTime,
                 c -> c.setCoercion(CoercionInputShape.Integer, CoercionAction.Fail));
+  }
+
+  /**
+   * Solo "AAAA-MM-DD". El de Jackson lee [] como null, [1990,3,14] como fecha y recorta la hora.
+   */
+  private static final class IsoDateDeserializer extends StdScalarDeserializer<LocalDate> {
+
+    IsoDateDeserializer() {
+      super(LocalDate.class);
+    }
+
+    @Override
+    public LocalDate deserialize(JsonParser parser, DeserializationContext context) {
+      if (!parser.hasToken(JsonToken.VALUE_STRING)) {
+        return (LocalDate) context.handleUnexpectedToken(LocalDate.class, parser);
+      }
+      String text = parser.getString();
+      try {
+        return LocalDate.parse(text);
+      } catch (DateTimeException e) {
+        return (LocalDate) context.handleWeirdStringValue(LocalDate.class, text, "not a date");
+      }
+    }
   }
 }

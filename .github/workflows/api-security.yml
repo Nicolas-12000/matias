@@ -30,13 +30,15 @@ jobs:
           VERSION=$(curl -fsS localhost:8080/v1/me -H "Authorization: Bearer $TOKEN" | jq -r .consent.requiredVersion)
           curl -fsS -X PUT localhost:8080/v1/me/consent -H "Authorization: Bearer $TOKEN" \
             -H 'Content-Type: application/json' -d "{\"version\":\"$VERSION\"}"
+          # ZAP no sabe excluir una operación: lee un contrato sin ella
           yq 'del(.paths."/v1/me".delete)' contracts/openapi.yaml > scan-openapi.yaml
 
       # Fuzzing del contrato (AGENTS.md §10.3). Los 422 por reglas que el esquema no expresa son esperados.
+      # Lee el contrato completo: con el recortado, el DELETE que la API anuncia en `Allow` parece sin documentar.
       - name: Schemathesis
         run: >
-          pipx run schemathesis --config-file tests/fuzz/schemathesis.toml run scan-openapi.yaml --url http://localhost:8080
-          -H "Authorization: Bearer $TOKEN" --exclude-path /v1/health
+          pipx run schemathesis --config-file tests/fuzz/schemathesis.toml run contracts/openapi.yaml --url http://localhost:8080
+          -H "Authorization: Bearer $TOKEN" --exclude-path /v1/health --exclude-operation-id deleteMe
           --exclude-checks positive_data_acceptance --max-examples 100
 
       - name: OWASP ZAP API scan

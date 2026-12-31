@@ -5,7 +5,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.2.0</version>
+		<version>4.2.1</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>com.matias</groupId>
@@ -32,7 +32,7 @@
 	</scm>
 	<properties>
 		<java.version>21</java.version>
-		<spring-modulith.version>2.2.0-M1</spring-modulith.version>
+		<spring-modulith.version>2.2.0</spring-modulith.version>
 		<archunit.version>1.5.1</archunit.version>
 		<!-- CVE-2026-118028; quitar cuando Spring Boot traiga 11.0.29 o más nueva. -->
 		<tomcat.version>11.0.29</tomcat.version>
@@ -370,7 +370,7 @@
 					<plugin>
 						<groupId>org.pitest</groupId>
 						<artifactId>pitest-maven</artifactId>
-						<version>1.31.0</version>
+						<version>1.31.1</version>
 						<dependencies>
 							<dependency>
 								<groupId>org.pitest</groupId>

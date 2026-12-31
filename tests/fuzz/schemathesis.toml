@@ -3,3 +3,7 @@
 [[operations]]
 include-name = "POST /v1/sync/push"
 checks.negative_data_rejection.enabled = false
+
+# Repite el escenario con la misma `Idempotency-Key`: la API devuelve la respuesta guardada, con el id de algo que ya se borró.
+[checks.ensure_resource_availability]
+enabled = false

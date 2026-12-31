@@ -3,11 +3,13 @@
 
 package com.matias.shared.error;
 
+import java.sql.SQLException;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.QueryTimeoutException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
@@ -70,6 +72,19 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         List.of(),
         ex,
         HttpHeaders.EMPTY);
+  }
+
+  // La base no puede guardar el dato (SQLSTATE 22: por ejemplo, un carácter nulo en un texto): lo
+  // mandó
+  // mal quien llama. Cualquier otra restricción rota que llegue hasta aquí es un error nuestro.
+  @ExceptionHandler(DataIntegrityViolationException.class)
+  ResponseEntity<Object> handleUnstorableData(DataIntegrityViolationException ex) {
+    boolean badInput =
+        ex.getMostSpecificCause() instanceof SQLException sql
+            && sql.getSQLState() != null
+            && sql.getSQLState().startsWith("22");
+    ErrorCode code = badInput ? ErrorCode.VALIDATION_FAILED : ErrorCode.INTERNAL_ERROR;
+    return respond(code, code.status(), List.of(), ex, HttpHeaders.EMPTY);
   }
 
   // Base caída, lenta o sin conexiones libres: es pasajero, así que la app debe reintentar.

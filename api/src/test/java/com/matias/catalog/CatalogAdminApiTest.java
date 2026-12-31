@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import com.matias.TestcontainersConfiguration;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -110,6 +111,19 @@ class CatalogAdminApiTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(BODY.formatted("Llave mala")))
         .andExpect(status().isUnprocessableContent());
+  }
+
+  @Test
+  void aNumberOrANullCharacterIsNotAName() throws Exception {
+    for (String name : List.of("0", "\"a\\u0000b\"")) {
+      mvc.perform(
+              post("/v1/admin/catalog/exercises")
+                  .with(admin())
+                  .header("Idempotency-Key", UUID.randomUUID().toString())
+                  .contentType(MediaType.APPLICATION_JSON)
+                  .content(BODY.replace("\"%s\"", name)))
+          .andExpect(status().isUnprocessableContent());
+    }
   }
 
   @Test

@@ -5,7 +5,7 @@ import { estimateOneRepMax, plateBreakdown, toKg, type WeightUnit } from "@matia
 import { es, formatNumber, interpolate } from "@matias/i18n";
 import { TYPICAL_BARBELL, type MatiasDatabase } from "@matias/local-db";
 import { GROUP_NAMES, groupOf, primaryOf, type Group } from "../exercise-data";
-import { generalTrend, loadHeaviestBar, loadHistory, loadSession, loadBody, loadConsistency, loadOverview, loadTotals, setsSoFar, type HeatDay, type HeaviestBar, type OverviewRow, type Point, type Range } from "../progress-data";
+import { generalTrend, loadHeaviestBar, loadHistory, loadSession, loadBody, loadConsistency, loadOverview, loadTotals, setsSoFar, type HeaviestBar, type OverviewRow, type Point, type Range } from "../progress-data";
 import type { RoutineView } from "../routine-data";
 import { formatDate } from "../workout-text";
 import { effortOf, type Mark } from "./paw-print";
@@ -31,14 +31,14 @@ export type Art =
   | { type: "week"; days: WeekDay[] }
   | { type: "print"; marks: Mark[]; seed: string }
   | { type: "bar"; plates: number[]; unit: WeightUnit }
-  | { type: "calendar"; weeks: HeatDay[][]; most: number }
+  | { type: "trail"; weeks: number }
   | { type: "line"; points: Point[]; ends?: [string, string] }
   | { type: "bars"; bars: Array<{ label: string; value: number }> };
 /** `crossings`: los cruces de la trenza, uno por entreno. */
 export type Huella = { kind: HuellaKind; value: string; phrase: string; note?: string; period: string; art: Art; facts: Fact[]; crossings: number };
 export type Input = {
   today: string; part: Group | null; streak: number; sessions: number; sets: number; rows: OverviewRow[]; body: Point[];
-  calendar: { weeks: HeatDay[][]; most: number } | null; last: LastWorkout | null; bar: HeaviestBar | null; seed: string;
+  last: LastWorkout | null; bar: HeaviestBar | null; seed: string;
 };
 
 const daysOf = (points: Point[]) => (points.length < 2 ? 0 : Math.round((Date.parse(points.at(-1)!.date) - Date.parse(points[0]!.date)) / DAY_MS));
@@ -68,7 +68,7 @@ function setsArt(rows: OverviewRow[], today: string): Art {
 }
 
 /** Solo lo que los datos ya permiten decir, de lo más propio a lo más privado. */
-export function huellasFrom({ today, part, streak, sessions, sets, rows, body, calendar, last, bar, seed }: Input): Huella[] {
+export function huellasFrom({ today, part, streak, sessions, sets, rows, body, last, bar, seed }: Input): Huella[] {
   const found: Huella[] = [];
   const partName = part && es.exercises.groups[part].toLowerCase();
   // Por parte del cuerpo y ejercicio: en meses de datos, cada uno se ve como una franja y no como ruido.
@@ -85,7 +85,7 @@ export function huellasFrom({ today, part, streak, sessions, sets, rows, body, c
   });
   const plates = bar && platesOf(bar);
   if (bar && plates) add({ kind: "BAR", value: weightText(bar), phrase: interpolate(bar.reps === 1 ? t.barOnce : t.bar, { reps: bar.reps, exercise: bar.exercise.toLowerCase() }), period: formatDate(bar.date, "full"), art: { type: "bar", plates, unit: bar.unit } });
-  if (streak >= MIN_WEEKS && calendar) add({ kind: "WEEKS", value: String(streak), phrase: t.weeks, period: formatDate(today, "full"), art: { type: "calendar", ...calendar } });
+  if (streak >= MIN_WEEKS) add({ kind: "WEEKS", value: String(streak), phrase: t.weeks, period: formatDate(today, "full"), art: { type: "trail", weeks: streak } });
 
   const trend = generalTrend(rows);
   const gain = trend.at(-1)?.value ?? 0;
@@ -133,7 +133,6 @@ export async function loadHuellas(db: MatiasDatabase, input: { today: string; ra
   return huellasFrom({
     seed: first?.id ?? "", today, part, rows, bar, body: body.average, streak: consistency?.streak ?? 0,
     last: await loadLast(db, input, new Map(all.map((r) => [r.id, r.group]))),
-    calendar: consistency && { weeks: consistency.weeks, most: consistency.mostSets },
     ...(part ? { sessions: new Set(days.map((d) => d.date)).size, sets: sum(days) } : totals),
   });
 }

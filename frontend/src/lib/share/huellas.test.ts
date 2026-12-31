@@ -8,10 +8,15 @@ import { huellasFrom, routineHuella } from "./huellas";
 const row = (name: string, points: Array<[string, number]>, unit: OverviewRow["unit"] = "KG"): OverviewRow => ({
   id: name, name, group: "CHEST", muscle: "CHEST", unit, points: points.map(([date, value]) => ({ date, value })), days: points.map(([date]) => ({ date, value: 4, sets: Array.from({ length: 4 }, () => ({ effort: 70, reps: 8 })) })),
 });
-const nothing: Parameters<typeof huellasFrom>[0] = { today: "2026-12-01", part: null, calendar: null, last: null, bar: null, seed: "", streak: 0, sessions: 0, sets: 0, rows: [], body: [] };
+const nothing: Parameters<typeof huellasFrom>[0] = { today: "2026-12-01", part: null, last: null, bar: null, seed: "", streak: 0, sessions: 0, sets: 0, rows: [], body: [] };
 const kinds = (input: Partial<typeof nothing>) => huellasFrom({ ...nothing, ...input }).map((h) => h.kind);
 
 describe("Huellas (REQ-SHARE)", () => {
+  it("weeks in a row are a trail of paws, one per week, from the second one", () => {
+    expect(kinds({ streak: 1 })).toEqual([]);
+    expect(huellasFrom({ ...nothing, streak: 9 })).toMatchObject([{ kind: "WEEKS", value: "9", art: { type: "trail", weeks: 9 } }]);
+  });
+
   it("has nothing to show on the first day, and never invents it", () => {
     expect(huellasFrom(nothing)).toEqual([]);
     expect(kinds({ streak: 1, sessions: 1, sets: 9, rows: [row("Press", [["2026-12-01", 60]])] })).toEqual([]);

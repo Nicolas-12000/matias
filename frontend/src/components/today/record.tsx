@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
-import { es, formatNumber, interpolate } from "@matias/i18n";
+import { loadKind } from "@matias/engine";
+import { es, interpolate } from "@matias/i18n";
 import type { WorkoutExercise } from "@matias/local-db";
 import { ProudMatias } from "@/components/ui/matias";
+import { loadText } from "@/lib/load-text";
 
 const t = es.today.record;
 type Marked = Pick<WorkoutExercise, "name" | "config"> & { record: NonNullable<WorkoutExercise["record"]> };
@@ -13,7 +15,7 @@ export const withRecord = (exercises: WorkoutExercise[]) => exercises.filter((e)
 
 const markText = ({ weight, unit, amount }: Mark, { config }: Marked) =>
   weight > 0 && config.measure === "REPS"
-    ? interpolate(t.weighted, { weight: formatNumber(weight), unit: es.app.units[unit], amount })
+    ? interpolate(t.weighted, { load: loadText(loadKind(config), weight, unit), amount })
     : interpolate(t.bare, { amount, unit: es.app.amount[config.measure] });
 
 /** Récord personal: el número crece, una línea se traza debajo y Matías levanta la oreja (DESIGN.md §5.4). */

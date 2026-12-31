@@ -6,13 +6,14 @@
 import { Pause } from "@phosphor-icons/react/dist/ssr/Pause";
 import { Play } from "@phosphor-icons/react/dist/ssr/Play";
 import type { WeightUnit } from "@matias/engine";
-import { es, formatNumber, interpolate } from "@matias/i18n";
+import { es, interpolate } from "@matias/i18n";
 import { TYPICAL_BARBELL, type ExerciseRow, type PlannedRow, type WorkoutExercise, type WorkoutRow } from "@matias/local-db";
 import { useEffect, useRef, useState } from "react";
 import { ExerciseCard, type CardActions } from "@/components/today/exercise-card";
 import { SetSheet } from "@/components/today/set-sheet";
 import { Braid } from "@/components/ui/braid";
 import { Button, IconButton } from "@/components/ui/button";
+import { loadText } from "@/lib/load-text";
 
 const t = es.site.hero;
 const STEP_MS = 1800;
@@ -40,7 +41,7 @@ const START: State = { sets: REPS.map(() => null), rest: 0 };
 const exerciseOf = (sets: Logged[], unit: WeightUnit, bar: number | null): WorkoutExercise => {
   const { now, before } = WEIGHTS[unit];
   return {
-    exerciseId: "demo", name: EXERCISE.name, unit, step: 2.5, reason: "INCREASE", offerAccepted: false, alerts: [], elsewhere: null, bars: [], needsIncrement: false, record: null, context: { key: "demo", config, history: [] }, config,
+    exerciseId: "demo", name: EXERCISE.name, unit, bodyWeightKg: null, step: 2.5, reason: "INCREASE", offerAccepted: false, alerts: [], elsewhere: null, bars: [], needsIncrement: false, record: null, context: { key: "demo", config, history: [] }, config,
     profile: { ...TYPICAL_BARBELL[unit], barWeight: bar ?? TYPICAL_BARBELL[unit].barWeight }, target: { sets: REPS.map(() => ({ weight: now, repGoal: GOAL })), reason: "INCREASE" }, warmups: [], asksWorkWeight: false, warmupsSkipped: false, rest: { work: 0, warmup: 0 }, chosenWeight: null, plan, exercise: EXERCISE,
     rows: sets.map((set, i) => ({
       setNumber: i + 1, isWarmup: false, side: null, weight: set?.weight ?? now, goal: GOAL, previous: { weight: before, unit, amount: 12 },
@@ -84,7 +85,7 @@ export function HeroDemo() {
     setUnit: (to) => { setUnit(to); setBar(null); setState(START); },
     setBar,
     // La demo no trae aproximaciones, ofertas ni saltos por definir: esos controles no se dibujan.
-    skipWarmups() {}, chooseWork() {}, acceptOffer() {}, setIncrement() {},
+    skipWarmups() {}, chooseWork() {}, acceptOffer() {}, setIncrement() {}, logBodyWeight() {},
   };
   return (
     <div ref={ref} className="flex w-full max-w-[480px] flex-col items-center gap-8">
@@ -95,7 +96,7 @@ export function HeroDemo() {
         </div>
         <ExerciseCard exercise={exercise} busy={false} actions={actions} />
         <Button className="min-h-[56px] w-full text-body!" onClick={() => (next ? actions.save(next) : setState(START))}>
-          {next ? interpolate(es.today.saveSet, { n: next.setNumber, weight: formatNumber(next.weight ?? 0), unit: es.app.units[unit], amount: next.goal }) : t.again}
+          {next ? interpolate(es.today.saveSet, { n: next.setNumber, load: loadText("NORMAL", next.weight ?? 0, unit), amount: next.goal }) : t.again}
         </Button>
       </div>
       <p className="flex items-center text-label font-normal text-text-muted">

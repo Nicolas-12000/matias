@@ -3,7 +3,7 @@
 
 "use client";
 
-import { alertMessage, es, formatNumber, interpolate } from "@matias/i18n";
+import { es, interpolate } from "@matias/i18n";
 import type { WorkoutExercise } from "@matias/local-db";
 import { useState } from "react";
 import { SessionSheet } from "@/components/progress/session-sheet";
@@ -15,7 +15,9 @@ import { RollingNumber } from "@/components/ui/rolling-number";
 import { useLive } from "@/lib/db";
 import { loadMuscles, loadSession } from "@/lib/progress-data";
 import type { DayInfo, TodayData } from "@/lib/today-data";
-import { dayOfWeek, formatDate, reasonOf, setsText } from "@/lib/workout-text";
+import { loadKind } from "@matias/engine";
+import { loadText } from "@/lib/load-text";
+import { alertText, dayOfWeek, formatDate, reasonOf, setsText } from "@/lib/workout-text";
 import { DayRecords } from "./record";
 
 const t = es.today.summary;
@@ -66,7 +68,7 @@ export function SessionSummary({ data, finished, notes, fresh, busy, onReopen, o
           <div className="flex flex-col gap-8">
             <h3 className="text-label text-text-muted">{t.notes}</h3>
             <ul className="flex flex-col gap-12">
-              {alerts.map(({ e, a }, i) => <li key={i} className="max-w-[65ch]"><span className="font-medium">{e.name}.</span> {alertMessage(a.code, a.params, e.name.length)}</li>)}
+              {alerts.map(({ e, a }, i) => <li key={i} className="max-w-[65ch]"><span className="font-medium">{e.name}.</span> {alertText(e, a, true)}</li>)}
             </ul>
           </div>
         )}
@@ -97,18 +99,19 @@ function ExerciseRow({ exercise: e, done, order, fresh }: { exercise: WorkoutExe
   const weight = first?.weight ?? null;
   const was = done && first?.previous?.unit === e.unit && first.previous.weight !== weight ? first.previous.weight : null;
   const loaded = weight !== null && weight > 0;
+  const kind = loadKind(e.config);
   return (
     <tr className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-16 gap-y-4 border-t border-border py-12 medium:table-row medium:align-top">
       <th scope="row" className="col-span-2 text-left font-medium medium:py-12 medium:pr-24">{e.name}</th>
-      <td className="text-text-muted medium:py-12 medium:pr-24">{done ? setsText(done.sets, done.measure) : t.notDone}</td>
+      <td className="text-text-muted medium:py-12 medium:pr-24">{done ? setsText(done.sets, done.measure, kind) : t.notDone}</td>
       <td className="text-right whitespace-nowrap medium:py-12">
         {first && weight !== null && (
           <span className="font-medium">
-            <span className="font-normal text-text-muted medium:sr-only">{t.nextShort}: </span>
-            {loaded ? <><RollingNumber from={fresh ? was : null} to={weight} order={order} /> {interpolate(t.line, { unit: es.app.units[e.unit], goal: first.goal })}</> : `${first.goal} ${es.app.amount[e.config.measure]}`}
+            <span className="font-normal text-text-muted medium:sr-only">{t.nextShort} </span>
+            {loaded ? kind === "NORMAL" ? <><RollingNumber from={fresh ? was : null} to={weight} order={order} /> {interpolate(t.line, { unit: es.app.units[e.unit], goal: first.goal })}</> : `${loadText(kind, weight, e.unit)} × ${first.goal}` : `${first.goal} ${es.app.amount[e.config.measure]}`}
           </span>
         )}
-        {reason && <span className="block text-label font-normal text-text-muted">{reason.chip}{was !== null && was > 0 && ` · ${interpolate(t.was, { weight: formatNumber(was), unit: es.app.units[e.unit] })}`}</span>}
+        {reason && <span className="block text-label font-normal text-text-muted">{reason.chip}{was !== null && was > 0 && ` · ${interpolate(t.was, { load: loadText(kind, was, e.unit) })}`}</span>}
       </td>
     </tr>
   );
@@ -146,7 +149,7 @@ function Upcoming({ data, onPick }: { data: TodayData; onPick: (id: string) => v
   const day = es.app.days[next.dayOfWeek - 1]!;
   return (
     <section aria-label={t.upcoming} className={`flex flex-col gap-4 ${panelClass}`}>
-      <p className="text-label text-text-muted">{t.upcoming}: {(next.dayOfWeek === (today % 7) + 1 ? t.tomorrow : day).toLowerCase()}</p>
+      <p className="text-label text-text-muted">{t.upcoming}, {(next.dayOfWeek === (today % 7) + 1 ? t.tomorrow : day).toLowerCase()}</p>
       <h2 className="text-title-2">{next.title || day}</h2>
       <p className="text-text-muted">{next.exercises === 1 ? es.today.picker.oneExercise : interpolate(es.today.picker.exercises, { n: next.exercises })}</p>
       <Button variant="secondary" className="mt-12 self-start" onClick={() => onPick(next.id)}>{t.see}</Button>

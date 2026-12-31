@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
 import {
-  bodyWeightLookup, bodyWeightTrend, computeLongestStreak, computeStreak, computeWeeklyAdherence, effectiveLoad, EXPECTED_REVIEW_DAYS, estimateOneRepMax, evaluateBodyPhase, phaseWeightPace, relativeStrengthAdjusted, ALLOMETRIC_EXPONENT, STRENGTH_WINDOW_DAYS, medianChangeByWeek, relativeStrength, toKg, weeklyEffectiveSets,
+  bodyWeightLookup, bodyWeightTrend, computeLongestStreak, computeStreak, computeWeeklyAdherence, effectiveLoad, EXPECTED_REVIEW_DAYS, estimateOneRepMax, evaluateBodyPhase, phaseWeightPace, loadKind, type LoadKind, relativeStrengthAdjusted, ALLOMETRIC_EXPONENT, STRENGTH_WINDOW_DAYS, medianChangeByWeek, relativeStrength, toKg, weeklyEffectiveSets,
   type BodyPhase, type BodyWeightTrend, type Muscle, type WeekAdherence, type PacePreferences, type WeightPace, type WeightUnit,
 } from "@matias/engine";
 import type { ExerciseRow, MatiasDatabase, SessionRow } from "@matias/local-db";
@@ -291,7 +291,20 @@ async function adjustedChanges(db: MatiasDatabase, entries: BodyRow[], today: st
   });
 }
 
-/** Series efectivas de esta semana por músculo, de más a menos. */
+/** Las series efectivas de la última vez que se hizo cada ejercicio. */
+export async function loadLastSets(db: MatiasDatabase): Promise<ReadonlyMap<string, SetRow[]>> {
+  const sessions = await sessionsFrom(db, "");
+  const startedAt = new Map(sessions.map((s) => [s.id, s.startedAt]));
+  const last = new Map<string, SetRow[]>();
+  for (const set of await workSets(db, sessions)) {
+    const kept = last.get(set.exerciseId);
+    const [at, before] = [startedAt.get(set.sessionId)!, kept && startedAt.get(kept[0]!.sessionId)!];
+    if (kept && kept[0]!.sessionId === set.sessionId) kept.push(set);
+    else if (!before || at > before) last.set(set.exerciseId, [set]);
+  }
+  return last;
+}
+
 /** Series por músculo del periodo, o de la semana de `today`. */
 export async function loadMuscles(db: MatiasDatabase, { today, range }: { today: string; range: Range | "week" }): Promise<Array<{ muscle: Muscle; sets: number }>> {
   const sets = await workSets(db, await sessionsFrom(db, range === "week" ? weekStart(today) : since(range, today)));
@@ -354,7 +367,7 @@ export async function loadHistory(db: MatiasDatabase, input: { today: string; ra
   };
 }
 
-export type SessionDetail = { session: SessionRow; groups: Array<{ exerciseId: string; name: string; measure: "REPS" | "SECONDS"; bodyWeightKg: number | null; sets: SetRow[] }> };
+export type SessionDetail = { session: SessionRow; groups: Array<{ exerciseId: string; name: string; measure: "REPS" | "SECONDS"; loadKind: LoadKind; /** El peso corporal que contaba ese día. */ bodyWeightKg: number | null; /** El último pesaje, para notar un lastre que no lo es. */ lastBodyWeightKg: number | null; sets: SetRow[] }> };
 export type { SetRow };
 
 export async function loadSession(db: MatiasDatabase, id: string): Promise<SessionDetail | null> {
@@ -364,11 +377,12 @@ export async function loadSession(db: MatiasDatabase, id: string): Promise<Sessi
   const ids = [...new Set(sets.map((s) => s.exerciseId))];
   const exercises = await db.table<ExerciseRow, string>("exercise").bulkGet(ids);
   const usesBody = exercises.map((e) => e?.measure === "REPS" && e.bodyweightFactor !== null);
-  const bodyWeightKg = usesBody.some(Boolean) ? bodyWeightLookup(await db.table<BodyRow>("bodyWeightEntry").toArray())(session.localDate) : null;
+  const weighIns = await db.table<BodyRow>("bodyWeightEntry").orderBy("naturalKey").toArray();
+  const bodyWeightKg = usesBody.some(Boolean) ? bodyWeightLookup(weighIns)(session.localDate) : null;
   return {
     session,
     groups: ids.map((exerciseId, i) => ({
-      exerciseId, name: exercises[i]?.name ?? "", measure: exercises[i]?.measure ?? "REPS", bodyWeightKg: usesBody[i] ? bodyWeightKg : null,
+      exerciseId, name: exercises[i]?.name ?? "", measure: exercises[i]?.measure ?? "REPS", loadKind: exercises[i] ? loadKind(exercises[i]) : "NORMAL", lastBodyWeightKg: weighIns.at(-1)?.weightKg ?? null, bodyWeightKg: usesBody[i] ? bodyWeightKg : null,
       sets: sets.filter((s) => s.exerciseId === exerciseId).sort((a, b) => a.setNumber - b.setNumber),
     })),
   };

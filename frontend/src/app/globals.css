@@ -103,6 +103,9 @@
 @keyframes settle { from { background: var(--surface-2); } }
 .check-draw path, .fresh .day-filled .check-mark path { stroke-dasharray: 1; animation: draw var(--motion-base) both; }
 @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+/* El descanso se vacía de manera continua; con menos movimiento, a saltos. La duración sale del descanso. */
+.rest-drain { animation: drain linear both; }
+@keyframes drain { to { transform: scaleX(0); } }
 .value-roll { display: inline-block; animation: roll var(--motion-base); }
 @keyframes roll { from { translate: 0 0.4em; opacity: 0; } }
 
@@ -166,6 +169,7 @@
 @media (prefers-reduced-motion: reduce) {
   .braid .done { transition: none; animation: none; }
   .set-saved, .value-roll { animation: none; }
+  .rest-drain { animation-timing-function: steps(20); }
   .check-draw path, .fresh .day-filled .check-mark path { stroke-dasharray: none; animation: none; }
   .fresh :is(.record-mark, .ear-raised, .fill), .fresh .record-mark::after, .set-saved .record-mark::after, .wonder, .tail-wag, .door-leaf, .doze, .eyes-open, .eyes-closed, .rolling > * { animation: none; }
   .rolling-from { display: none; }

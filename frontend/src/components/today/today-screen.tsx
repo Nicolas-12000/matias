@@ -24,7 +24,7 @@ import { Button, IconButton } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/choice";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Sheet } from "@/components/ui/sheet";
-import { getDb, useLive, write } from "@/lib/db";
+import { getDb, keepStorage, useLive, write } from "@/lib/db";
 import { loadToday, type TodayData } from "@/lib/today-data";
 import { ACCOUNTS_ENABLED } from "@/lib/auth/provider";
 import { useSyncState } from "@/lib/sync-state";
@@ -108,6 +108,8 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
     setPicked(index);
     setJustSaved(ids.setId);
     navigator.vibrate?.(10);
+    // Sin cuenta no hay copia en el servidor. Con cuenta ya se pidió al entrar.
+    if (!session && !account) void keepStorage();
     void act(async (db, now) => {
       await logSet(db, {
         ...ids, now, localDate: data.date, routineDayId: day?.id ?? null, gymId: data.gymId, exerciseId: exercise.exerciseId, setNumber: row.setNumber, side: row.side,

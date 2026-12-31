@@ -3,7 +3,7 @@
 
 import { roundDownToLadder } from "./ladder";
 import { possibleWeights } from "./profile";
-import { WARMUP_BY_COUNT, WARMUP_HEAVY_REPS, WARMUP_LIGHT_BAR_FACTOR, WARMUP_REP_CAPS, WARMUP_SECOND_COMPOUND } from "./thresholds";
+import { DEFAULT_INCREMENT, WARMUP_BY_COUNT, WARMUP_HEAVY_REPS, WARMUP_LIGHT_BAR_FACTOR, WARMUP_MAX_JUMP, WARMUP_REP_CAPS, WARMUP_SECOND_COMPOUND } from "./thresholds";
 import type { EquipmentProfile, RoutineExerciseConfig, WarmupScheme, WarmupSet, WeightLadder } from "./types";
 
 /** 1RM estimado (Epley), redondeado a 0,1. Sin repeticiones vale 0. */
@@ -46,12 +46,23 @@ function plannedScheme(config: RoutineExerciseConfig, context: WarmupContext): W
 }
 
 /**
+ * La escalera solo tiene pesos ya trabajados: si hay un hueco, se sube por él para no quedar muy por debajo (REQ-WARM-11).
+ * @complexity O(n) en el número de escalones
+ */
+function roundDownFillingGaps(ladder: WeightLadder, value: number): number {
+  const step = roundDownToLadder(ladder, value);
+  const smallest = Math.min(WARMUP_MAX_JUMP, ...ladder.steps.slice(1).map((s, i) => s - ladder.steps[i]!));
+  const jump = ladder.increment ?? Math.max(DEFAULT_INCREMENT, smallest);
+  return step + Math.floor((value - step) / jump + 1e-9) * jump;
+}
+
+/**
  * Redondeo de una aproximación a lo que se puede armar: con perfil, el mayor peso posible que no
  * pase el valor (con barra, nunca menos que la barra vacía); sin perfil, la escalera.
  */
 function roundWarmup(value: number, ladder: WeightLadder, profile: EquipmentProfile | null): number | null {
   if (profile === null || profile.equipment === "MACHINE" || profile.equipment === "CABLE") {
-    return roundDownToLadder(ladder, value);
+    return roundDownFillingGaps(ladder, value);
   }
   const best = possibleWeights(profile, value).at(-1);
   if (best !== undefined) return best;

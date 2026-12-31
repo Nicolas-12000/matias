@@ -94,11 +94,20 @@ describe("computeWarmupSets", () => {
   });
 
   it("drops duplicates and anything not below the working weight", () => {
-    expect(computeWarmupSets(20, WARMUP_BY_COUNT[2], ladder([10, 20]))).toEqual([{ weight: 10, reps: 8 }]);
+    expect(computeWarmupSets(20, WARMUP_BY_COUNT[2], ladder([10, 20], 10))).toEqual([{ weight: 10, reps: 8 }]);
     // 2,5 kg en una máquina: la mitad redondea a 0, y eso no es una aproximación.
     expect(computeWarmupSets(2.5, WARMUP_BY_COUNT[2], ladder([2.5]))).toEqual([]);
     expect(computeWarmupSets(0, WARMUP_BY_COUNT[2], ladder([]))).toEqual([]);
     expect(computeWarmupSets(100, [], ladder([100]))).toEqual([]);
+  });
+
+  it("a gap between the weights used does not make them too light (REQ-WARM-11)", () => {
+    const weights = (work: number, steps: number[], increment: number | null = null) =>
+      computeWarmupSets(work, WARMUP_BY_COUNT[3], ladder(steps, increment)).map((s) => s.weight);
+    expect(weights(60, [30, 50, 55, 60])).toEqual([22.5, 35, 45]);
+    expect(weights(40, [20, 40])).toEqual([15, 20, 30]);
+    // Con el salto de la máquina puesto por la persona, solo salen pesos que existen.
+    expect(weights(60, [30, 60], 10)).toEqual([20, 30, 40]);
   });
 
   it("property: strictly increasing and all below the working weight", () => {

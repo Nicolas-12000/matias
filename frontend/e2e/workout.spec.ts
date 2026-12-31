@@ -24,6 +24,17 @@ test("a double tap on «save set» leaves one set and one session (category A)",
   expect(await count(page, "workoutSession")).toBe(1);
 });
 
+test("without an account, starting a workout asks once to keep the data (REQ-SIGNIN-4)", async ({ page }) => {
+  await page.evaluate(() => {
+    document.body.dataset.asked = "0";
+    navigator.storage.persist = () => { document.body.dataset.asked = String(Number(document.body.dataset.asked) + 1); return Promise.reject(new Error("denied")); };
+  });
+  await (await saveFirstSetWith60(page)).click();
+  await page.getByRole("button", { name: /^Guardar serie 2 ·/ }).click();
+  await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "2");
+  await expect(page.locator("body")).toHaveAttribute("data-asked", "1");
+});
+
 test("a double tap on the thumb button saves one set, not two", async ({ page }) => {
   await (await saveFirstSetWith60(page)).click();
   const next = page.getByRole("button", { name: /^Guardar serie 2 ·/ });

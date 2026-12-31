@@ -6,8 +6,7 @@ import { deleteEntity, newId, writeEntity, type EntityRow, type MatiasDatabase, 
 import { shiftDate } from "./workout-text";
 
 export type PeriodKind = "deloadPeriod" | "pausePeriod";
-export type PauseReason = "TRAVEL" | "ILLNESS" | "OTHER";
-export type Period = { id: string; startsOn: string; endsOn: string; reason?: PauseReason };
+export type Period = { id: string; startsOn: string; endsOn: string };
 type PhaseRow = { id: string; phase: BodyPhase; startedOn: string; endedOn: string | null };
 export type Profile = { phase: PhaseRow | null; weight: { localDate: string; weightKg: number } | null; goalKg: number | null; deload: Period | null; pause: Period | null };
 
@@ -44,12 +43,14 @@ export function setGoal(db: MatiasDatabase, targetKg: number | null): Promise<vo
   });
 }
 
-export const savePeriod = (db: MatiasDatabase, kind: PeriodKind, { id, ...data }: Period): Promise<void> => save(db, kind, id, data);
+/** El motivo de una pausa ya no se pregunta; el contrato aún lo pide y va siempre igual (REQ-PROGRESS-6). */
+export const savePeriod = (db: MatiasDatabase, kind: PeriodKind, { id, startsOn, endsOn }: Period): Promise<void> =>
+  save(db, kind, id, { startsOn, endsOn, ...(kind === "pausePeriod" && { reason: "OTHER" }) });
 
 /** Terminar antes: lo que ya pasó se conserva; si no había empezado, se borra. */
 export async function endPeriod(db: MatiasDatabase, kind: PeriodKind, { id, ...period }: Period, today: string): Promise<void> {
   if (period.startsOn >= today) await deleteEntity(db, { opId: newId(), entity: kind, entityId: id, now: now() });
-  else await save(db, kind, id, { startsOn: period.startsOn, endsOn: shiftDate(today, -1), ...(period.reason && { reason: period.reason }) });
+  else await savePeriod(db, kind, { id, startsOn: period.startsOn, endsOn: shiftDate(today, -1) });
 }
 
 const INTERNAL = new Set(["outbox", "meta"]);

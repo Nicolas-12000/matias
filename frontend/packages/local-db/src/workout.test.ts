@@ -108,7 +108,7 @@ describe("loadWorkout", () => {
     expect(bench!.target.reason).toBe("INCREASE");
     expect(bench!.rows.map((r) => [r.weight, r.goal])).toEqual([[65, 8], [65, 8], [65, 8]]);
     expect(bench!.rows[0]!.previous).toEqual({ weight: 60, unit: "KG", amount: 12 });
-    expect(bench!.warmups.map((w) => [w.weight, w.goal])).toEqual([[25, 8], [35, 5], [50, 3]]);
+    expect(bench!.warmups.map((w) => [w.weight, w.goal])).toEqual([[25, 8], [40, 5], [50, 3]]);
   });
 
   it("a tired day holds the weight, and changing the answer changes the suggestion (P46)", async () => {
@@ -287,7 +287,7 @@ describe("exercises that also move the body (REQ-WARM-12)", () => {
     await put("routineExercise", newId(), planned(dips, 2, { warmupSets: 3 }));
     await put("bodyWeightEntry", newId(), { localDate: "2026-12-20", weightKg: 75 });
     await pastSession("2026-12-14", dips, [[40, 10], [40, 10], [40, 10]]);
-    expect((await load())[2]!.warmups.map((w) => [w.weight, w.goal])).toEqual([[0, 5], [15, 3]]);
+    expect((await load())[2]!.warmups.map((w) => [w.weight, w.goal])).toEqual([[0, 5], [17.5, 3]]);
     await log({ exerciseId: dips, isWarmup: true, weight: 0, amount: 5 });
     expect((await load())[2]!.warmups[0]!.saved?.weight).toBe(0);
   });

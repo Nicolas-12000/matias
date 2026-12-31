@@ -124,7 +124,7 @@ The engine looks only at sessions of the same exercise, set scheme and rep range
 flowchart TB
   start([Next workout of an exercise]) --> history{"Any history<br/>in this context?"}
   history -->|no| first["Estimate from another range or gym,<br/>or ask for a first weight and calibrate"]
-  history -->|yes| rest{"14 days or more<br/>without doing it?"}
+  history -->|yes| rest{"21 days or more<br/>without doing it?"}
   rest -->|yes| back["Come back lighter"]
   rest -->|no| deload{"Deload week?"}
   deload -->|yes| half["Same weight, half the sets"]

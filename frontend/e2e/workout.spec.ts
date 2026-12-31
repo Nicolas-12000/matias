@@ -183,7 +183,8 @@ test("the warm-ups are edited in the routine, not in the middle of the workout (
   await page.getByRole("button", { name: /Press de banca con barra/ }).first().click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("group", { name: "Series de aproximación" }).getByText("1", { exact: true }).click();
-  await expect(dialog.getByText(/^Te salen: [^,]+ kg × 4$/)).toBeVisible();
+  // 75 % de 65 son 48,75: el más cercano que se arma es 50, y por encima del 75 % son 3 repeticiones.
+  await expect(dialog.getByText("Te salen: 50 kg × 3")).toBeVisible();
   await expect(dialog).toHaveCSS("opacity", "1");
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.goto("/app");

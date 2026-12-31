@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0-with-Attribution
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
-import { roundDownAvailable } from "./ladder";
-import { WARMUP_BY_COUNT, WARMUP_HEAVY_REPS, WARMUP_LIGHT_BAR_FACTOR, WARMUP_REP_CAPS, WARMUP_SECOND_COMPOUND } from "./thresholds";
+import { roundNearestAvailable } from "./ladder";
+import { WARMUP_BY_COUNT, WARMUP_HEAVY_REPS, WARMUP_LIGHT_BAR_FACTOR, WARMUP_REP_CAPS } from "./thresholds";
 import type { EquipmentProfile, RoutineExerciseConfig, WarmupScheme, WarmupSet, WeightLadder } from "./types";
 
 /** 1RM estimado (Epley), redondeado a 0,1. Sin repeticiones vale 0. */
@@ -27,18 +27,15 @@ export function chooseWarmupScheme(config: RoutineExerciseConfig, context: Warmu
   const scheme = plannedScheme(config, context);
   // El peso no baja en descarga, así que calentar sigue haciendo falta; lo que baja es el volumen, como en las series.
   const count = context.isDeload ? Math.ceil(scheme.length / 2) : scheme.length;
-  if (count === scheme.length) return scheme;
-  return count === 1 ? oneStep(context.compound) : WARMUP_BY_COUNT[count]!;
+  return count === scheme.length ? scheme : WARMUP_BY_COUNT[count]!;
 }
-
-const oneStep = (compound: boolean): WarmupScheme => (compound ? WARMUP_SECOND_COMPOUND : WARMUP_BY_COUNT[1]);
 
 function plannedScheme(config: RoutineExerciseConfig, context: WarmupContext): WarmupScheme {
   if (!config.warmupEnabled || config.loadDirection === "ASSISTED" || config.measure === "SECONDS") return [];
   const { compound, isFirstForPrimaryMuscleToday, workWeight, profile } = context;
   const count = config.warmupSets ?? null;
-  if (count !== null) return count === 1 ? oneStep(compound) : (WARMUP_BY_COUNT[count] ?? []);
-  if (!isFirstForPrimaryMuscleToday) return compound ? WARMUP_SECOND_COMPOUND : [];
+  if (count !== null) return WARMUP_BY_COUNT[count] ?? [];
+  if (!isFirstForPrimaryMuscleToday) return WARMUP_BY_COUNT[compound ? 1 : 0];
   if (!compound) return WARMUP_BY_COUNT[1];
   if (profile?.equipment === "BARBELL" && workWeight <= profile.barWeight * WARMUP_LIGHT_BAR_FACTOR) return WARMUP_BY_COUNT[2];
   return WARMUP_BY_COUNT[config.repRange.max <= WARMUP_HEAVY_REPS ? 4 : 3];
@@ -66,9 +63,9 @@ export function computeWarmupSets(
   const result: WarmupSet[] = [];
   for (const { percent, reps } of scheme) {
     const value = Math.max(0, (load * percent) / 100 - body);
-    const weight = roundDownAvailable(ladder, profile, value);
+    const weight = roundNearestAvailable(ladder, profile, value, workWeight);
     // Por debajo de la barra vacía no se puede; de la mancuerna más liviana, no vale la pena.
-    const reachable = weight <= value + 1e-6 || profile?.equipment === "BARBELL";
+    const reachable = profile?.equipment !== "DUMBBELL" || profile.rack.some((w) => w <= value + 1e-6) || profile.rack.length === 0;
     if (!reachable || weight + body <= 0 || weight >= workWeight || weight <= (result.at(-1)?.weight ?? -1)) continue;
     // La barra vacía o el cuerpo solo pueden quedar muy cerca del trabajo: ahí las repeticiones bajan para no fatigar.
     const cap = WARMUP_REP_CAPS.find((c) => weight + body > load * c.over);

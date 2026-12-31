@@ -68,7 +68,7 @@ export const site = {
     title: "Y además",
     points: [
       { title: "Semana de descarga", body: "La activas con dos fechas: mismos pesos, la mitad de las series, y no cuenta como estancamiento." },
-      { title: "Vuelta de una pausa", body: "Si dejaste un ejercicio dos semanas o más, arrancas más liviano." },
+      { title: "Vuelta de una pausa", body: "Si dejaste un ejercicio tres semanas o más, arrancas más liviano." },
       { title: "Récords", body: "Te avisa cuando superas tu mejor marca, sin celebraciones que estorben." },
       { title: "Kilos, libras y varios gimnasios", body: "Cada gimnasio guarda sus discos, su barra y sus mancuernas." },
       { title: "Fuerza en definición", body: "Si bajas de peso y mueves lo mismo, lo cuenta como avance." },

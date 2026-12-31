@@ -11,14 +11,11 @@ export const DEFAULT_INCREMENT = 2.5;
 /** Aproximaciones (REQ-WARM): % del peso de trabajo × repeticiones, según cuántas series se hacen (0 a 4). */
 export const WARMUP_BY_COUNT = [
   [],
-  [{ percent: 60, reps: 8 }],
+  [{ percent: 75, reps: 4 }],
   [{ percent: 50, reps: 8 }, { percent: 75, reps: 3 }],
   [{ percent: 40, reps: 8 }, { percent: 60, reps: 5 }, { percent: 80, reps: 3 }],
   [{ percent: 40, reps: 8 }, { percent: 60, reps: 5 }, { percent: 80, reps: 3 }, { percent: 90, reps: 1 }],
 ] as const;
-
-/** Segundo compuesto del mismo músculo: ya se llega caliente y basta un tanteo. */
-export const WARMUP_SECOND_COMPOUND = [{ percent: 70, reps: 4 }] as const;
 
 /** Entre dos pesos usados en una máquina se supone, como mucho, este salto (REQ-GYM-15). */
 export const GAP_MAX_JUMP = 5;
@@ -78,8 +75,8 @@ export const EXPECTED_REVIEW_DAYS = 28;
 /** Margen de agua y comida del día alrededor de lo esperado, en %. */
 export const EXPECTED_TOLERANCE_PERCENT = 1;
 
-/** Días sin hacer un ejercicio para tratarlo como vuelta de pausa. */
-export const RETURN_BREAK_DAYS = 14;
+/** Días sin hacer un ejercicio para tratarlo como vuelta de pausa: la fuerza aguanta unas tres semanas (REQ-AGE). */
+export const RETURN_BREAK_DAYS = 21;
 
 /** Desde estos días la fuerza ya pudo bajar: para retomar el peso de antes hay que demostrarla (convención de la app). */
 export const LONG_BREAK_DAYS = 28;
@@ -152,7 +149,7 @@ export const FATIGUE_STALLED_SHARE = 0.35;
 /** Contextos mínimos de la semana para hablar de fatiga general: con menos, una proporción no dice nada. */
 export const FATIGUE_MIN_CONTEXTS = 3;
 
-/** Parámetros que dependen de la banda de edad (REQ-AGE). */
+/** Parámetros que dependen de la banda de edad y del nivel avanzado (REQ-AGE). */
 export type AgeParams = {
   returnLoadFactor: number;
   stallResetPercent: number;
@@ -173,6 +170,8 @@ const BASE_PARAMS: AgeParams = {
 export const PARAMS_BY_AGE_BAND: Record<AgeBand, AgeParams> = {
   UNDER_18: { ...BASE_PARAMS, gradualIncrease: true },
   UNDER_40: BASE_PARAMS,
+  // Con años de entrenamiento se mejora despacio a cualquier edad (Steele 2022). Desde los 40 ya se espera eso o más.
+  UNDER_40_ADVANCED: { ...BASE_PARAMS, stallWindowDays: 28, stallMinSessions: 4 },
   // Convención de la app: con los años se progresa más despacio, así que se espera más antes de hablar de
   // estancamiento y se vuelve más liviano de una pausa. Los estudios dan la dirección, no estos números.
   FROM_40: { ...BASE_PARAMS, returnLoadFactor: 0.85, stallWindowDays: 28, stallMinSessions: 4 },
@@ -185,11 +184,12 @@ export const PARAMS_BY_AGE_BAND: Record<AgeBand, AgeParams> = {
 export const ageOn = (birthDate: string, today: string): number =>
   Number(today.slice(0, 4)) - Number(birthDate.slice(0, 4)) - (today.slice(5) < birthDate.slice(5) ? 1 : 0);
 
-/** Banda según la fecha de nacimiento. Sin fecha, la base. */
-export function ageBandOf(birthDate: string | null | undefined, today: string): AgeBand | undefined {
-  if (birthDate == null) return undefined;
+/** Banda según la fecha de nacimiento y si el nivel es avanzado. Sin ninguno de los dos, la base. */
+export function ageBandOf(birthDate: string | null | undefined, today: string, advanced = false): AgeBand | undefined {
+  const adult = advanced ? "UNDER_40_ADVANCED" : "UNDER_40";
+  if (birthDate == null) return advanced ? adult : undefined;
   const age = ageOn(birthDate, today);
-  return age >= 70 ? "FROM_70" : age >= 60 ? "FROM_60" : age >= 40 ? "FROM_40" : age >= 18 ? "UNDER_40" : "UNDER_18";
+  return age >= 70 ? "FROM_70" : age >= 60 ? "FROM_60" : age >= 40 ? "FROM_40" : age >= 18 ? adult : "UNDER_18";
 }
 
 export function paramsFor(band: AgeBand | undefined): AgeParams {

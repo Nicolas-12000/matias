@@ -158,7 +158,7 @@ describe("exercises that also move the body (REQ-GYM-16)", () => {
 it("going down because of a break is not a reset that was tried", () => {
   // Tres veces a 60 sin moverse, con dos pausas antes: es el primer estancamiento, no el tercero.
   const stuck = ["2026-12-18", "2026-12-12", "2026-12-06", "2026-12-01"].map((date) => flat(date, 60, [9, 9, 9]));
-  const pauses = [flat("2026-11-10", 55, [10, 10, 10]), flat("2026-10-20", 60, [9, 9, 9]), flat("2026-10-01", 55, [10, 10, 10]), flat("2026-09-10", 60, [9, 9, 9])];
+  const pauses = [flat("2026-11-10", 55, [10, 10, 10]), flat("2026-10-20", 60, [9, 9, 9]), flat("2026-09-28", 55, [10, 10, 10]), flat("2026-09-06", 60, [9, 9, 9])];
   const t = suggestNextTarget(config(), [...stuck, ...pauses], ladder([55, 60]), barbell, ctx());
   expect(t.offer?.kind).toBe("RESET");
 });

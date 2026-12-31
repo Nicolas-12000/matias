@@ -107,7 +107,7 @@ export const today = {
     STAGED_INCREASE: "Subimos una serie por sesión: así llegas al peso nuevo sin salirte de {min} a {max} repeticiones.",
     CALIBRATING: "Estamos buscando tu peso. Cada serie ajusta la siguiente y la última queda como punto de partida.",
     NEW_GYM_REFERENCE: "Es otra máquina, así que el mismo número puede sentirse distinto. Empezamos un poco más liviano y lo ajustamos contigo.",
-    RETURN_AFTER_BREAK: "Pasaron dos semanas o más desde la última vez. Hoy arrancas cerca del 90 % y retomas desde ahí.",
+    RETURN_AFTER_BREAK: "Pasaron tres semanas o más desde la última vez. Hoy arrancas cerca del 90 % y retomas desde ahí.",
     FAILED_JUMP: "Con el peso nuevo quedaste bajo {min} dos sesiones seguidas. Puedes volver al anterior o seguir con este: tú decides.",
     DELOAD: "Estás en semana de descarga: mismo peso, la mitad de las series.",
     NEW_CONTEXT: "Cambiaste el rango o el esquema. Este peso sale de tu fuerza estimada más reciente.",

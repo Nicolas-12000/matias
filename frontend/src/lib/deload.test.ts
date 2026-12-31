@@ -55,7 +55,7 @@ it("reduces the warm-ups of the week, adds none, and the routine is back after i
   await put("deloadPeriod", newId(), { startsOn: TODAY, endsOn: shiftDate(TODAY, 6) });
   const during = await warmups(TODAY);
   expect(normal[0]).toEqual({ sets: 3, warmups: [] });
-  expect(before[1]).toEqual({ sets: 3, warmups: ["20x8", "35x5", "45x3"] });
+  expect(before[1]).toEqual({ sets: 3, warmups: ["25x8", "35x5", "50x3"] });
   expect(during[0]).toEqual({ sets: 2, warmups: [] });
   expect(during[1]).toEqual({ sets: 2, warmups: ["30x8", "45x3"] });
   expect(await warmups(shiftDate(TODAY, 7))).toEqual(before);

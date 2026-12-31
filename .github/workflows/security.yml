@@ -44,7 +44,17 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-          cache: maven
+      # `cache: maven` de setup-java empieza vacío cada vez que cambia el pom, y Maven Central bloquea (429) bajar todo
+      # de nuevo. Aquí se parte del caché anterior y solo se baja lo que cambió.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-resolve-${{ hashFiles('api/pom.xml', 'api/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-resolve-
+            maven-
       - run: ./mvnw -q dependency:resolve
       - name: Vulnerabilities and licenses
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0

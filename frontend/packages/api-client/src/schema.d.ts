@@ -975,7 +975,11 @@ export interface components {
             startsOn: string;
             /** Format: date */
             endsOn: string;
-            /** @enum {string} */
+            /**
+             * @deprecated
+             * @description Accepted for older versions of the app and always stored as OTHER.
+             * @enum {string}
+             */
             reason: "TRAVEL" | "ILLNESS" | "OTHER";
         };
         SyncDataExerciseSettings: {

@@ -1538,7 +1538,7 @@ components:
       properties:
         startsOn: { type: string, format: date }
         endsOn: { type: string, format: date }
-        reason: { type: string, enum: [TRAVEL, ILLNESS, OTHER] }
+        reason: { type: string, enum: [TRAVEL, ILLNESS, OTHER], deprecated: true, description: Accepted for older versions of the app and always stored as OTHER. }
     SyncDataExerciseSettings:
       type: object
       additionalProperties: false

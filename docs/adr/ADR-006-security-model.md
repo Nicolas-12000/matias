@@ -22,7 +22,7 @@ Health-related personal data (body weight, history) under Colombian Law 1581 of 
 - SQL: always named parameters, never concatenation; every query is a `static final` constant (Semgrep breaks the build otherwise); dynamic fragments only from enum allow-lists; `LIKE` escaped; least-privilege database roles; SQL errors never reach the user.
 
 **Request guard chain** (cheapest first; a failing request never reaches the next step)
-1. Shape: method, `Content-Type` JSON for bodies (415), declared length within the limit (413).
+1. Shape: method, `Content-Type` JSON for bodies (415), declared length within the limit (413), and a body that does not declare its length is refused (411).
 2. Temporarily blocked key (429 `TEMPORARILY_BLOCKED`, `Retry-After`).
 3. Load shedding: more than 8 requests in flight in the instance gives 503 `SERVICE_BUSY`.
 4. `X-Client-Version` below the minimum gives 426 `CLIENT_UPDATE_REQUIRED`.

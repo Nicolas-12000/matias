@@ -17,7 +17,7 @@ You are between sets, out of breath, with no signal, trying to remember what you
 </p>
 <p align="center"><sub>The app is in Spanish. The screens show sample data.</sub></p>
 
-> **Status.** Live on AWS since December 26, 2026, at [matias.amplify.app](https://matias.amplify.app). It is invitation-only for now, so without an account you will see a short notice. To try it, [run it locally](#run-it-locally): it works without an account.
+> **Status.** Live on AWS since December 26, 2026, at [matias.amplify.app](https://matias.amplify.app). It is open to everyone: [try it in your browser](https://matias.amplify.app/app), with no account. Accounts, which sync your data between devices, are by invitation only.
 
 **Built by [Nicolás García](https://github.com/Nicolas-12000)**, software engineer in backend, cloud and security, who designed and wrote the training engine, the web app, the API and the infrastructure. If you are hiring, or just curious about a decision, write to me on [LinkedIn](https://www.linkedin.com/in/nicolas-garcia-pasmino/).
 
@@ -28,7 +28,7 @@ You are between sets, out of breath, with no signal, trying to remember what you
 - **Warns without blocking.** Stalls, failed jumps, fatigue and missing sets, explained in plain words.
 - **Reads your body in context.** Keeping your strength while you lose weight counts as progress.
 - **Handles real life.** Warm-ups, pauses, deload weeks, several gyms, and kilos or pounds.
-- **Works without an account.** In that case nothing leaves the browser. Accounts are by invitation.
+- **Works without an account.** In that case nothing leaves the browser.
 - **Connects people with consent.** Coaches you authorise and can remove, and routines shared by the community.
 - **Lets you show it.** Images for stories, called *Huellas* ("paw prints"), and PDFs of your routine or your progress, all made on your device.
 
@@ -50,7 +50,7 @@ flowchart LR
   web -->|sign-in| cognito
 ```
 
-Measured with 214,000 sets (five people, five years each) and 200 public routines, on a laptop with Docker and PostgreSQL. These are not production numbers.
+Measured with 214,000 sets and 200 public routines, on a laptop with Docker and PostgreSQL. These are not production numbers.
 
 | Request | p95 |
 | --- | --- |
@@ -95,7 +95,7 @@ pnpm install
 pnpm dev
 ```
 
-`pnpm dev` alone is enough to try the app without an account. Test accounts, tests and configuration are in the [runbook](docs/runbook.md).
+`pnpm dev` alone is enough to run the app without an account. Test accounts, tests and configuration are in the [runbook](docs/runbook.md).
 
 ## Where to read more
 

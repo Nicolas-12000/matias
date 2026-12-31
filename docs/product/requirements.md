@@ -109,6 +109,7 @@ Story: US-15. Architecture decision: [ADR-001](../adr/ADR-001-offline-first.md) 
 - REQ-SESSION-5: if two devices sync an open session each, the server closes the older one at its last set; no set is lost.
 - REQ-SESSION-6: `INCOMPLETE` and `AUTO_CLOSED` count for progression only in exercises with all their sets, for records with the sets logged, and always for weekly consistency. `DISCARDED` counts for nothing.
 - REQ-SESSION-7: "Hoy" opens on the day of the calendar, or on the open workout if there is one, and moves on by itself when the date changes with the app open. Another day can be chosen; the choice holds while moving between screens and is forgotten when the app is opened again.
+- REQ-SESSION-8: a finished workout can be moved to the day it was really done, today or earlier, from its summary or from the list of workouts. Its sets move with it and keep their hour, so the streak, the calendar, the breaks, the progression and the records are worked out with that day. Logging on Wednesday what was done on Monday never costs a day or a week.
 
 ## Routines and community (REQ-ROUTINE)
 

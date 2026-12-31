@@ -4,6 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { newId, openDatabase, writeEntity, type MatiasDatabase, type WritableEntity } from "./index";
 import { saveCheckIn } from "./check-in";
+import { moveSession } from "./sessions";
 import { acceptOffer, discardSession, loadWorkout, logSet, planWorkWeight, removeSet, skipWarmups, suggestsDeload, type LogSet } from "./workout";
 
 const TODAY = "2026-12-21";
@@ -325,6 +326,27 @@ describe("pauses and deload weeks never spoil the progression", () => {
     for (const date of ["2026-10-20", "2026-10-23", "2026-10-26", "2026-10-29"]) await pastSession(date, BENCH, three(60, 10));
     for (const [date, reps] of [["2026-12-10", 6], ["2026-12-13", 8], ["2026-12-16", 9]] as const) await pastSession(date, BENCH, three(50, reps));
     expect((await bench()).alerts.map((a) => a.code)).not.toContain("HOLD_TODAY");
+  });
+});
+
+describe("a workout logged later moves to its day (REQ-SESSION-8)", () => {
+  it("takes its sets along, keeps the hour and never goes to the future", async () => {
+    await pastSession("2026-12-16", BENCH, [[60, 12], [60, 10]]);
+    await pastSession("2026-12-15", BENCH, [[55, 12], [55, 10]]);
+    const wednesday = (await db.table("workoutSession").where("localDate").equals("2026-12-16").first()) as { id: string };
+    const move = (date: string) => moveSession(db, wednesday.id, date, TODAY, at(TODAY), newId);
+    expect([await move("2026-12-22"), await move("")]).toEqual([false, false]);
+    expect(await move("2026-12-14")).toBe(true);
+    expect(await db.table("workoutSession").get(wednesday.id)).toMatchObject({ localDate: "2026-12-14", startedAt: at("2026-12-14"), finishedAt: at("2026-12-14", 50) });
+    const sets = await db.table("setEntry").where("sessionId").equals(wednesday.id).toArray();
+    expect(sets.map((s) => s.performedAt).sort()).toEqual([at("2026-12-14", 1), at("2026-12-14", 2)]);
+    // Ahora el del martes es el último: de él sale lo que sigue.
+    expect((await load())[0]!.context.history.map((s) => s.localDate)).toEqual(["2026-12-15", "2026-12-14"]);
+  });
+
+  it("an open workout does not move", async () => {
+    const id = await log();
+    expect(await moveSession(db, id, "2026-12-14", TODAY, at(TODAY), newId)).toBe(false);
   });
 });
 

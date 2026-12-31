@@ -122,6 +122,7 @@ export const progress = {
     bodyWeight: "Con tu peso de entonces: {kg} kg",
     recalculates: "Si corriges una serie, tus próximas sugerencias se ajustan.",
     reopen: "Reabrir entreno", save: "Guardar cambios", remove: "Quitar serie",
+    date: "¿Qué día lo hiciste?", dateHelp: "Tu racha y tus próximas sugerencias cuentan ese día.", invalidDate: "Elige hoy o un día anterior.",
   },
 } as const;
 

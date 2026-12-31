@@ -5,7 +5,7 @@
 
 import { canReopen } from "@matias/engine";
 import { es, formatNumber, interpolate, parseNumber } from "@matias/i18n";
-import { correctSet, newId, removeSet, reopenSession } from "@matias/local-db";
+import { correctSet, moveSession, newId, removeSet, reopenSession } from "@matias/local-db";
 import { useRouter } from "next/navigation";
 import { useContext, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { AthleteDb, getDb, useLive } from "@/lib/db";
 import { loadSession, type SessionDetail, type SetRow } from "@/lib/progress-data";
 import { useBusy } from "@/lib/use-busy";
-import { formatDate } from "@/lib/workout-text";
+import { formatDate, localDate } from "@/lib/workout-text";
 
 const t = es.progress.history;
 const amountOf = (set: SetRow) => set.reps ?? set.durationSeconds ?? 0;
@@ -42,7 +42,7 @@ export function SessionSheet({ id, title, onClose }: { id: string; title: string
     <Sheet title={title} onClose={onClose}>
       {detail && (
         <>
-          <p className="-mt-12 text-label text-text-muted">{formatDate(detail.session.localDate, "long")}</p>
+          {athlete || detail.session.status === "IN_PROGRESS" ? <p className="-mt-12 text-label text-text-muted">{formatDate(detail.session.localDate, "long")}</p> : <WorkoutDate key={detail.session.localDate} id={id} date={detail.session.localDate} />}
           {detail.groups.map((group) => (
             <section key={group.exerciseId} className="flex flex-col gap-8">
               <h3 className="font-medium">{group.name}</h3>
@@ -68,6 +68,24 @@ export function SessionSheet({ id, title, onClose }: { id: string; title: string
         </>
       )}
     </Sheet>
+  );
+}
+
+/** Quien registra el miércoles lo del lunes lo dice aquí (REQ-SESSION-8). */
+function WorkoutDate({ id, date }: { id: string; date: string }) {
+  const [value, setValue] = useState(date);
+  const [wrong, setWrong] = useState(false);
+  const [busy, run] = useBusy();
+  const move = () => void run(async () => { setWrong(!(await moveSession(await getDb(), id, value, localDate(), now(), newId))); });
+  return (
+    <form noValidate className="flex flex-col gap-8" onSubmit={(e) => { e.preventDefault(); move(); }}>
+      <label className="flex flex-col gap-4 text-label text-text-muted">
+        {t.date}
+        <input type="date" value={value} max={localDate()} aria-invalid={wrong || undefined} onChange={(e) => { setValue(e.target.value); setWrong(false); }} className="min-h-touch rounded-field bg-surface-2 px-12 text-body font-normal text-text" />
+      </label>
+      {wrong ? <p role="alert" className="text-label text-danger">{t.invalidDate}</p> : <p className="text-label font-normal text-text-muted">{t.dateHelp}</p>}
+      {value !== date && <Button type="submit" variant="secondary" busy={busy}>{es.app.save}</Button>}
+    </form>
   );
 }
 

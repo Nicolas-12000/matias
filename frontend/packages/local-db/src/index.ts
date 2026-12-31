@@ -9,7 +9,7 @@ export { adoptDemoData } from "./adopt";
 export { applyPullPage } from "./pull";
 export { dataSchemas, pullResponseSchema, syncChangeSchema } from "./schemas";
 export type { EntityName, WritableEntity } from "./schemas";
-export { closeIdleSessions, finishSession, reopenSession, startSession } from "./sessions";
+export { closeIdleSessions, finishSession, moveSession, reopenSession, startSession } from "./sessions";
 export { DEFAULT_SETTINGS, readSettings, saveSettings } from "./settings";
 export type { ProfileSettings } from "./settings";
 export { backoffDelayMs, createSyncScheduler, dismissRejected, rejectedRecords, retryRejected, runSync, withSyncLock } from "./sync-engine";

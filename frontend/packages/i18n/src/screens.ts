@@ -132,7 +132,7 @@ export const today = {
     today: "Hoy", next: "Próxima vez", nextShort: "Próxima", was: "antes {weight} {unit}", line: "{unit} × {goal}", notDone: "Hoy no", notes: "Para tener en cuenta",
     stats: { time: "Duración", sets: "Series", exercises: "Ejercicios" }, minutes: "{m} min", hours: "{h} h {m} min",
     upcoming: "Lo próximo", tomorrow: "Mañana", see: "Ver ese día",
-    correct: "Corregir una serie", again: "Entrenar otra vez", reopen: "Reabrir entreno",
+    correct: "Corregir series o fecha", again: "Entrenar otra vez", reopen: "Reabrir entreno",
   },
   record: { one: "Récord en {name}", many: "{n} récords hoy", before: "Antes: {mark}", weighted: "{weight} {unit} × {amount}", bare: "{amount} {unit}" },
   autoClosed: { text: "Cerramos tu entreno porque quedó abierto. Si te faltó registrar algo, puedes reabrirlo.", reopen: "Reabrir", dismiss: "Entendido", expired: "Ese entreno ya no se puede reabrir." },

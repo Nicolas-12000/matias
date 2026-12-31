@@ -83,3 +83,26 @@ export async function reopenSession(db: MatiasDatabase, sessionId: string, now: 
   await update(db, row, { status: "IN_PROGRESS", finishedAt: null, incompleteReason: null }, opId, now);
   return true;
 }
+
+const DAY_MS = 86_400_000;
+
+/**
+ * Pasa un entreno terminado al día en que de verdad se hizo, con sus series y a la misma hora (REQ-SESSION-8):
+ * de ahí salen la racha, las pausas y qué fue antes. No va al futuro ni mueve un entreno abierto.
+ * @complexity O(n) en las series del entreno
+ */
+export function moveSession(db: MatiasDatabase, sessionId: string, date: string, today: string, now: string, newOpId: () => string): Promise<boolean> {
+  return db.transaction("rw", sessions(db), db.table("setEntry"), db.outbox, async () => {
+    const row = await sessions(db).get(sessionId);
+    if (!row || row.status === "IN_PROGRESS" || !(date <= today)) return false;
+    const shift = Date.parse(date) - Date.parse(row.localDate);
+    if (Number.isNaN(shift)) return false;
+    if (shift === 0) return true;
+    const moved = (at: string) => new Date(Date.parse(at) + Math.round(shift / DAY_MS) * DAY_MS).toISOString();
+    await update(db, row, { localDate: date, startedAt: moved(row.startedAt), finishedAt: row.finishedAt && moved(row.finishedAt) }, newOpId(), now);
+    for (const set of await db.table<EntityRow, string>("setEntry").where("sessionId").equals(sessionId).toArray()) {
+      await writeEntity(db, { opId: newOpId(), entity: "setEntry", entityId: set.id, now, data: { ...rowData(set), performedAt: moved(String(set.performedAt)) } });
+    }
+    return true;
+  });
+}

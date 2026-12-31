@@ -213,11 +213,12 @@ test("the end of the rest is notified only when the person is somewhere else (RE
   await page.addInitScript(() => {
     const shown: string[] = [];
     let permission = "default";
-    Object.assign(window, { shown, away: false });
+    const handed: Array<number | null> = [];
+    Object.assign(window, { shown, handed, away: false });
     Object.defineProperty(document, "hidden", { get: () => (window as unknown as { away: boolean }).away });
     Object.defineProperty(Notification, "permission", { get: () => permission });
     Notification.requestPermission = async () => (permission = "granted") as NotificationPermission;
-    ServiceWorkerContainer.prototype.getRegistration = async () => ({ showNotification: async (title: string) => void shown.push(title), getNotifications: async () => [] }) as unknown as ServiceWorkerRegistration;
+    ServiceWorkerContainer.prototype.getRegistration = async () => ({ showNotification: async (title: string) => void shown.push(title), getNotifications: async () => [], active: { postMessage: (m: { until: number | null }) => void handed.push(m.until) } }) as unknown as ServiceWorkerRegistration;
   });
   await page.clock.install();
   await page.reload();
@@ -231,7 +232,14 @@ test("the end of the rest is notified only when the person is somewhere else (RE
   expect(await shown()).toEqual([]);
   await page.getByRole("button", { name: /^Guardar serie \d ·/ }).click();
   await expect(page.getByRole("timer")).toBeVisible();
-  await page.evaluate(() => Object.assign(window, { away: true }));
+  // Al salir, la espera pasa al service worker: la página puede quedar pausada. Al volver se cancela.
+  const move = (away: boolean) => page.evaluate((to) => { Object.assign(window, { away: to }); document.dispatchEvent(new Event("visibilitychange")); return Date.now(); }, away);
+  const handed = () => page.evaluate(() => (window as unknown as { handed: Array<number | null> }).handed.at(-1));
+  const left = await move(true);
+  await expect.poll(async () => Math.round(((await handed()) ?? 0) - left) > 100_000).toBe(true);
+  await move(false);
+  await expect.poll(handed).toBeNull();
+  await move(true);
   await page.clock.fastForward(121_000);
   await expect.poll(shown).toEqual([es.push.restOver]);
 });

@@ -7,7 +7,7 @@ import { es } from "@matias/i18n";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { Rest } from "@/lib/rest";
-import { canAskRestNotice, clearRestNotice, notifyRestOver } from "@/lib/rest-notice";
+import { canAskRestNotice, clearRestNotice, handOverRest, notifyRestOver } from "@/lib/rest-notice";
 import { clockText } from "@/lib/workout-text";
 
 const t = es.today.rest;
@@ -20,11 +20,14 @@ export function RestTimer({ rest: { until, seconds }, onSkip }: { rest: Rest; on
   const [asking, setAsking] = useState(canAskRestNotice);
   const over = left <= 0;
   useEffect(() => {
-    const back = () => { if (!document.hidden) void clearRestNotice(); };
-    back();
-    document.addEventListener("visibilitychange", back);
-    return () => document.removeEventListener("visibilitychange", back);
-  }, []);
+    const change = () => {
+      void handOverRest(document.hidden ? until : null).catch(() => undefined);
+      if (!document.hidden) void clearRestNotice();
+    };
+    change();
+    document.addEventListener("visibilitychange", change);
+    return () => document.removeEventListener("visibilitychange", change);
+  }, [until]);
   useEffect(() => {
     if (over) return;
     const timer = setInterval(() => {

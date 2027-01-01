@@ -2,6 +2,8 @@
 <h1 align="center">M.A.T.I.A.S.</h1>
 <p align="center"><b>Monitor de Avance para Tu Intensidad, Aproximaciones y Series</b><br>A strength training log that works offline and tells you what to lift next.</p>
 
+<p align="center">Java 21, Spring Boot and Spring Modulith on AWS Lambda and Aurora DSQL</p>
+
 <p align="center">
   <a href="https://github.com/Nicolas-12000/matias/actions/workflows/ci.yml"><img src="https://github.com/Nicolas-12000/matias/actions/workflows/ci.yml/badge.svg?branch=main" alt="API checks"></a>
   <a href="https://github.com/Nicolas-12000/matias/actions/workflows/frontend.yml"><img src="https://github.com/Nicolas-12000/matias/actions/workflows/frontend.yml/badge.svg?branch=main" alt="Web checks"></a>
@@ -17,7 +19,7 @@ You are between sets, out of breath, with no signal, trying to remember what you
 </p>
 <p align="center"><sub>The app is in Spanish. The screens show sample data.</sub></p>
 
-> **Status.** Live on AWS since December 26, 2026, at [matias.amplify.app](https://matias.amplify.app). It is open to everyone: [try it in your browser](https://matias.amplify.app/app), with no account. Accounts, which sync your data between devices, are by invitation only.
+> **Status.** Live on AWS since December 26, 2026. The story behind it, and the way in, are in the [case study](https://nicolas-garcia-pasmino.vercel.app/en/casos/matias). Accounts, which sync your data between devices, are by invitation only.
 
 **Built by [Nicolás García](https://github.com/Nicolas-12000)**, software engineer in backend, cloud and security, who designed and wrote the training engine, the web app, the API and the infrastructure. If you are hiring, or just curious about a decision, write to me on [LinkedIn](https://www.linkedin.com/in/nicolas-garcia-pasmino/).
 

@@ -278,6 +278,8 @@ button, summary, label:has(> input) { cursor: pointer; }
 .heat[data-level="3"] { background: color-mix(in oklab, var(--data) 78%, var(--surface-2)); }
 .heat[data-level="4"] { background: var(--data); }
 .heat-rest { background-image: repeating-linear-gradient(135deg, var(--border) 0 1px, transparent 1px 4px); }
+/* El signo de pausa: dos barras, para no depender del color. */
+.heat-paused { background: linear-gradient(90deg, transparent 27%, var(--text-muted) 27% 43%, transparent 43% 57%, var(--text-muted) 57% 73%, transparent 73%) center / 100% 56% no-repeat; }
 /* En el sitio los gráficos quedan más abajo: se dibujan al llegar a ellos, no al cargar. */
 @supports (animation-timeline: view()) {
   .draw-on-view { view-timeline: --drawn; }

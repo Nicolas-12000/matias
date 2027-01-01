@@ -337,3 +337,34 @@ test("on iPhone the install button shows the steps, and not inside the installed
   await expect(page.getByText(es.profile.app, { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: es.profile.install.title })).toHaveCount(0);
 });
+
+test("a day off is one tap and can be undone, and several pauses are listed, edited and deleted (REQ-PROGRESS-6)", async ({ page }) => {
+  const pause = es.profile.pause;
+  await createRoutineWithBench(page);
+  await page.goto("/app");
+  await page.getByRole("button", { name: es.today.pausedDay.skip }).dblclick();
+  await expect(page.getByRole("heading", { name: es.today.pausedDay.title })).toBeVisible();
+  await expect(page.getByText("0 de 6, con 1 día en pausa")).toBeVisible();
+  expect(await count(page, "pausePeriod")).toBe(1);
+  await page.getByRole("button", { name: es.today.pausedDay.undo }).click();
+  await expect(page.getByRole("button", { name: es.today.pausedDay.skip })).toBeVisible();
+  expect(await count(page, "pausePeriod")).toBe(0);
+
+  await page.goto("/app/profile");
+  await page.getByRole("button", { name: new RegExp(`^${pause.title}`) }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByRole("button", { name: pause.week, exact: true }).click();
+  await expect(sheet.getByRole("button", { name: pause.week, exact: true })).toBeDisabled();
+  await sheet.getByRole("button", { name: pause.dates }).click();
+  await sheet.getByLabel(es.profile.period.from).fill("2026-03-02");
+  await sheet.getByLabel(es.profile.period.to).fill("2026-03-04");
+  await sheet.getByRole("button", { name: es.app.save }).click();
+  await expect(sheet.getByRole("listitem")).toHaveCount(2);
+  await sheet.getByRole("button", { name: /^Cambiar la pausa .*mar/ }).click();
+  await sheet.getByLabel(es.profile.period.to).fill("2026-03-02");
+  await sheet.getByRole("button", { name: es.app.save }).click();
+  await sheet.getByRole("button", { name: /^Borrar la pausa «El 2 de mar/ }).click();
+  await expect(sheet.getByRole("listitem")).toHaveCount(1);
+  await sheet.getByRole("button", { name: es.app.close }).click();
+  await expect(page.getByRole("heading", { name: es.progress.consistency.pausedWeek })).toBeVisible();
+});

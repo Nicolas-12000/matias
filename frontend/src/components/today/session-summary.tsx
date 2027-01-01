@@ -3,6 +3,7 @@
 
 "use client";
 
+import { Pause } from "@phosphor-icons/react/dist/ssr/Pause";
 import { es, interpolate } from "@matias/i18n";
 import type { WorkoutExercise } from "@matias/local-db";
 import { useState } from "react";
@@ -14,11 +15,13 @@ import { Panel, panelClass } from "@/components/ui/panel";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { useLive } from "@/lib/db";
 import { loadMuscles, loadSession } from "@/lib/progress-data";
-import type { DayInfo, TodayData } from "@/lib/today-data";
+import type { TodayData } from "@/lib/today-data";
 import { loadKind } from "@matias/engine";
 import { loadText } from "@/lib/load-text";
 import { alertText, dayOfWeek, formatDate, reasonOf, setsText } from "@/lib/workout-text";
+import { weekText } from "@/lib/pause-text";
 import { DayRecords } from "./record";
+import { dayState } from "./week-overview";
 
 const t = es.today.summary;
 /** Más que esto no fue un entreno seguido: se reabrió después. */
@@ -80,8 +83,8 @@ export function SessionSummary({ data, finished, notes, fresh, busy, onReopen, o
       </section>
       <div className="grid gap-24 medium:grid-cols-2 medium:items-start large:grid-cols-1">
         <Panel about={t.weekTitle} title={t.weekTitle}>
-          <WeekStrip days={data.days} trainedDays={data.trainedDays} />
-          <p className="text-text-muted">{interpolate(t.week, data.week)}</p>
+          <WeekStrip data={data} />
+          <p className="text-text-muted">{weekText(t.week, data)}</p>
           {live && live.muscles.length > 0 && <div className="border-t border-border pt-16"><MuscleBars muscles={live.muscles} /></div>}
         </Panel>
         <Upcoming data={data} onPick={onPickDay} />
@@ -118,19 +121,21 @@ function ExerciseRow({ exercise: e, done, order, fresh }: { exercise: WorkoutExe
 }
 
 /** Los siete días. Recién terminado el entreno, el de hoy se llena delante de la persona. */
-function WeekStrip({ days, trainedDays }: { days: DayInfo[]; trainedDays: number[] }) {
+function WeekStrip({ data }: { data: TodayData }) {
   const w = es.today.week;
   const today = dayOfWeek();
   return (
     <ol aria-label={w.label} className="flex justify-between">
-      {days.map((d) => {
-        const done = trainedDays.includes(d.dayOfWeek);
+      {data.days.map((d) => {
+        const mark = dayState(data, d);
+        const done = mark === "done";
         const day = es.app.days[d.dayOfWeek - 1]!;
         return (
           <li key={d.id} className="flex flex-col items-center gap-8">
             <span aria-hidden className={`text-label ${d.dayOfWeek === today ? "underline decoration-2 underline-offset-4" : "text-text-muted"}`}>{es.app.daysShort[d.dayOfWeek - 1]}</span>
-            <span className="sr-only">{interpolate(done ? w.done : d.kind === "REST" ? w.rest : w.planned, { day })}</span>
-            <span aria-hidden className={`relative flex size-32 items-center justify-center overflow-hidden rounded-full border ${d.kind === "REST" && !done ? "rest-hatch" : ""} ${done ? "border-success" : "border-border"} ${done && d.dayOfWeek === today ? "day-filled" : ""}`}>
+            <span className="sr-only">{interpolate(w[mark], { day })}</span>
+            <span aria-hidden className={`relative flex size-32 items-center justify-center overflow-hidden rounded-full border ${mark === "rest" ? "rest-hatch" : ""} ${done ? "border-success" : "border-border"} ${done && d.dayOfWeek === today ? "day-filled" : ""}`}>
+              {mark === "paused" && <Pause size={16} weight="bold" className="text-text-muted" />}
               {done && <><span className="fill absolute inset-0 rounded-full bg-success" /><CheckMark className="relative text-surface" /></>}
             </span>
           </li>

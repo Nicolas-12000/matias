@@ -3,7 +3,7 @@
 
 import { correctSet, logSet, newId, openDatabase, writeEntity, type MatiasDatabase, type WritableEntity } from "@matias/local-db";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { endPeriod, exportData, loadProfile, savePeriod, setGoal, setPhase } from "./profile-data";
+import { deletePeriod, endPeriod, exportData, listPauses, loadProfile, savePeriod, setGoal, setPhase } from "./profile-data";
 import { generalTrend, loadBody, loadConsistency, loadHistory, loadLastSets, loadMuscles, loadOverview, loadSession, loadStrength, loadTotals, metWeeks, projectionEnd, setsSoFar, weeklyChange, type Range } from "./progress-data";
 
 const TODAY = "2026-12-23"; // miércoles
@@ -58,6 +58,21 @@ describe("consistency", () => {
     const week = c.weeks.at(-1)!;
     expect(week.map((d) => d.kind)).toEqual(["done", "empty", "rest", "future", "future", "future", "future"]);
     expect(week[0]).toMatchObject({ date: "2026-12-21", sets: 1, title: "Empuje" });
+  });
+
+  it("a paused workout leaves the goal, past or current, and has its own mark in the calendar", async () => {
+    for (const date of ["2026-12-14", "2026-12-21"]) await train(date, [[60, 10]]);
+    expect(await loadConsistency(db, TODAY)).toMatchObject({ streak: 0, excused: 0 });
+    const pause = async (id: string, day: string) => savePeriod(db, "pausePeriod", { id, startsOn: day, endsOn: day });
+    await pause("past", "2026-12-15");
+    await pause("now", "2026-12-22");
+    const c = (await loadConsistency(db, TODAY))!;
+    expect(c).toMatchObject({ streak: 1, best: 1, excused: 1, week: { done: 1, planned: 1, met: true } });
+    expect(metWeeks(c.past, { today: TODAY, range: "all" })).toEqual({ met: 1, of: 1 });
+    expect(c.weeks.slice(-2).map((w) => w[1]!.kind)).toEqual(["paused", "paused"]);
+    expect((await listPauses(db)).map((p) => p.id)).toEqual(["now", "past"]);
+    await deletePeriod(db, "pausePeriod", "past");
+    expect((await loadConsistency(db, TODAY))!.streak).toBe(0);
   });
 
   it("has nothing to measure without a routine", async () => {

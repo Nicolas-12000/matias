@@ -17,6 +17,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { MuscleBars, type MuscleSets } from "@/components/ui/muscle-bars";
 import { Panel, panelClass } from "@/components/ui/panel";
 import { AthleteDb, useLive } from "@/lib/db";
+import { weekFigure } from "@/lib/pause-text";
 import { loadBody, loadConsistency, loadHistory, loadMuscles, loadOverview, loadTotals, metWeeks, projectionEnd, RANGES, weeklyChange, type Body, type Consistency, type Point, type Range } from "@/lib/progress-data";
 import { useViewState } from "@/lib/use-view-state";
 import { formatDate, localDate } from "@/lib/workout-text";
@@ -167,7 +168,7 @@ function Tiles({ consistency, totals, range, today }: { consistency: Consistency
     // En la primera semana todavía no hay ninguna terminada: se ve la que va en curso.
     consistency && weeks && (weeks.of > 0
       ? { label: `${t.tiles.weeks}, ${t.ranges[range].toLowerCase()}`, value: interpolate(t.tiles.of, { done: weeks.met, planned: weeks.of }) }
-      : { label: t.tiles.week, value: interpolate(t.tiles.of, { done: consistency.week.done, planned: consistency.week.planned }) }),
+      : { label: t.tiles.week, value: weekFigure(consistency) }),
     { label: `${t.tiles.sessions}, ${t.ranges[range].toLowerCase()}`, value: String(totals.sessions) },
     { label: `${t.tiles.sets}, ${t.ranges[range].toLowerCase()}`, value: formatNumber(totals.sets) },
   ].filter((tile) => tile !== null);

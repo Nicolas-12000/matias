@@ -3,7 +3,7 @@
 
 "use client";
 
-import { FAST_LOSS_WEEKLY_PERCENT, GENERAL_WEEKLY_KG, SEX_WEEKLY_KG, weeklyAim, type PacePreferences } from "@matias/engine";
+import { FAST_LOSS_WEEKLY_PERCENT, GENERAL_WEEKLY_KG, isPausedOn, SEX_WEEKLY_KG, weeklyAim, type PacePreferences } from "@matias/engine";
 import { Check } from "@phosphor-icons/react/dist/ssr/Check";
 import { es, formatNumber, interpolate, parseNumber } from "@matias/i18n";
 import { newId } from "@matias/local-db";
@@ -106,6 +106,8 @@ export function PeriodSheet({ kind, period, today, onClose }: { kind: PeriodKind
   const [to, setTo] = useState(period?.endsOn ?? shiftDate(today, 6));
   const [id] = useState(() => period?.id ?? newId());
   const [busy, run] = useBusy();
+  // Una pausa que no está en curso se borra desde su lista.
+  const canEnd = period && (kind === "deloadPeriod" || isPausedOn([period], today));
   const ok = from !== "" && to >= from;
   const field = "min-h-touch w-full min-w-0 rounded-field bg-surface-2 px-12 text-body font-normal text-text";
   return (
@@ -131,7 +133,7 @@ export function PeriodSheet({ kind, period, today, onClose }: { kind: PeriodKind
       >
         {es.app.save}
       </Button>
-      {period && <Button variant="danger" busy={busy} onClick={() => void run(async () => { await endPeriod(await getDb(), kind, period, today); onClose(); })}>{kind === "deloadPeriod" ? t.deload.end : t.pause.end}</Button>}
+      {canEnd && <Button variant="danger" busy={busy} onClick={() => void run(async () => { await endPeriod(await getDb(), kind, period, today); onClose(); })}>{kind === "deloadPeriod" ? t.deload.end : t.pause.end}</Button>}
     </Sheet>
   );
 }

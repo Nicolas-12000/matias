@@ -32,7 +32,8 @@ Format: *As a (who), I want (what), so that (why).* Each story lists acceptance 
 
 **US-08 Take a break or a deload week.** As a lifter, I want to declare a deload week or a pause, so that the app adapts and my streak is not punished.
 - The deload week shows its sets, reps and weights before I accept it, and my routine comes back untouched when it ends.
-- A declared pause freezes the streak instead of breaking it.
+- Paused training days leave the goal of the week. If I meet what is left, the week counts; if I do not, my streak freezes instead of breaking.
+- I can pause today with one tap and undo it, plan several pauses, and add one I forgot.
 
 **US-09 Try without an account.** As a visitor, I want to use the app without signing up, so that I can judge it first.
 - Everything stays in the browser, with a visible notice, and nothing reaches the API.

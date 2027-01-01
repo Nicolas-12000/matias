@@ -8,6 +8,7 @@ import { ArrowRight } from "@phosphor-icons/react/dist/ssr/ArrowRight";
 import { CaretDown } from "@phosphor-icons/react/dist/ssr/CaretDown";
 import { Check } from "@phosphor-icons/react/dist/ssr/Check";
 import { loadKind, type Fatigue, type WeightUnit } from "@matias/engine";
+import { PauseSheet } from "@/components/profile/pause-sheet";
 import { PeriodSheet } from "@/components/profile/profile-sheets";
 import { LogWeightSheet } from "@/components/progress/weight-sheet";
 import { SavedWhere } from "@/components/account/saved-where";
@@ -41,6 +42,7 @@ import { useIdleClose, useWakeLock } from "@/lib/use-idle-close";
 import { RecordNote, withRecord } from "./record";
 import { DayPicker, UnfinishedSheet } from "./day-picker";
 import { ExerciseCard, nextRow, type CardActions } from "./exercise-card";
+import { isPausedToday, PausedDay, SkipToday } from "./paused-day";
 import { IncompleteSheet, type IncompleteReason } from "./session-sheets";
 import { SessionSummary } from "./session-summary";
 import { WeekOverview } from "./week-overview";
@@ -54,7 +56,7 @@ const SWIPE_MIN_PX = 64;
 const linkButton = "braided inline-flex min-h-touch items-center justify-center rounded-card bg-accent px-24 text-label text-accent-contrast";
 
 const isDone = (e: WorkoutExercise) => e.rows.every((r) => r.saved);
-type OpenSheet = { kind: "set"; row: WorkoutRow } | { kind: "work" } | { kind: "days" } | { kind: "weight" } | { kind: "deload" } | { kind: "incomplete" } | { kind: "unfinished" } | { kind: "pending" } | null;
+type OpenSheet = { kind: "set"; row: WorkoutRow } | { kind: "work" } | { kind: "days" } | { kind: "weight" } | { kind: "deload" } | { kind: "pauses" } | { kind: "incomplete" } | { kind: "unfinished" } | { kind: "pending" } | null;
 
 /** El día elegido a mano aguanta cambiar de pantalla. Al abrir la app, o al otro día, manda el calendario. */
 let chosenDay: { date: string; id: string } | null = null;
@@ -65,7 +67,7 @@ export function TodayScreen() {
   const today = useToday();
   const [stored, setStored] = useState(chosenDay);
   const selectedDay = stored?.date === today ? stored.id : null;
-  const setSelectedDay = (id: string) => setStored(chosenDay = { date: today, id });
+  const setSelectedDay = (id: string | null) => setStored(chosenDay = id === null ? null : { date: today, id });
   const data = useLive((db) => loadToday(db, selectedDay), [today, selectedDay, account?.birthDate]);
   if (data === undefined) return <TodaySkeleton />;
   if (data === null) {
@@ -75,7 +77,7 @@ export function TodayScreen() {
   return <Day key={data.day?.id} data={data} chosen={selectedDay !== null} onPickDay={setSelectedDay} />;
 }
 
-function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; onPickDay: (id: string) => void }) {
+function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; onPickDay: (id: string | null) => void }) {
   const { day, session, exercises, finished } = data;
   const [picked, setPicked] = useState<number | null>(null);
   const [sheet, setSheet] = useState<OpenSheet>(null);
@@ -167,7 +169,9 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
   // Un descanso sin ejercicios no pide agregarlos: se descansa, aunque se haya elegido a mano.
   const resting = day?.kind === "REST" && !session && (!chosen || exercises.length === 0);
   const summary = finished !== null && !again;
-  const training = !resting && !summary && exercise !== undefined;
+  const paused = !summary && isPausedToday(data, chosen);
+  const training = !resting && !summary && !paused && exercise !== undefined;
+  const skipToday = <SkipToday data={data} onSkipped={() => onPickDay(null)} />;
 
   return (
     <div className="flex flex-1 flex-col gap-24">
@@ -221,7 +225,8 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
         <div className="flex flex-1 flex-col gap-24 large:flex-row">
           <div className="flex min-w-0 flex-1 flex-col medium:rounded-card medium:border medium:border-border medium:bg-surface medium:p-24">
             {resting && <EmptyState title={day.dayOfWeek === dayOfWeek() ? t.restDay.title : t.restDay.otherTitle} body={t.restDay.body} asleep><Button variant="secondary" onClick={() => setSheet({ kind: "days" })}>{t.restDay.action}</Button><Link href="/app/routines" className="inline-flex min-h-touch items-center text-label text-accent underline underline-offset-4">{t.restDay.edit}</Link></EmptyState>}
-            {!resting && !exercise && <EmptyState title={t.emptyDay.title} body={t.emptyDay.body}><Link href="/app/routines" className={linkButton}>{t.emptyDay.action}</Link></EmptyState>}
+            {paused && <PausedDay pauses={data.pausesToday} onTrain={() => onPickDay(day?.id ?? null)} onList={() => setSheet({ kind: "pauses" })} />}
+            {!resting && !paused && !exercise && <EmptyState title={t.emptyDay.title} body={t.emptyDay.body}><Link href="/app/routines" className={linkButton}>{t.emptyDay.action}</Link>{skipToday}</EmptyState>}
           </div>
           <Support exercise={null} />
         </div>
@@ -252,6 +257,7 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
             <div className="exercise-panel"><ExerciseCard key={exercise.exerciseId} exercise={exercise} busy={busy} actions={actions} /></div>
             {/* En pantallas anchas va debajo del botón: al aparecer no lo corre de lugar. */}
             {marked && recordSet && <RecordNote key={marked.record.setIds.join()} exercise={marked} fresh={justSaved !== null && marked.record.setIds.includes(justSaved)} className="medium:order-last" />}
+            {skipToday}
             <PrimaryAction exercises={exercises} index={index} busy={busy} actions={actions} onGo={goTo} onFinish={tryFinish}>
               {rest && rest.setId !== skippedRest && <RestTimer key={rest.setId} rest={rest} onSkip={() => setSkippedRest(rest.setId)} />}
             </PrimaryAction>
@@ -281,6 +287,7 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
       {sheet?.kind === "incomplete" && <IncompleteSheet exercises={exercises} busy={busy} onClose={() => setSheet(null)} onFinish={(reason) => finish(true, reason)} />}
       {sheet?.kind === "weight" && <LogWeightSheet latest={data.weighIn?.latest ?? exercise?.bodyWeightKg ?? null} today={localDate()} onClose={() => setSheet(null)} />}
       {sheet?.kind === "deload" && <PeriodSheet kind="deloadPeriod" period={null} today={localDate()} onClose={() => setSheet(null)} />}
+      {sheet?.kind === "pauses" && <PauseSheet today={localDate()} onClose={() => setSheet(null)} />}
       {sheet?.kind === "days" && <DayPicker data={data} onClose={() => setSheet(null)} onPick={(id) => { setSheet(null); onPickDay(id); }} />}
       {sheet?.kind === "unfinished" && session && (
         <UnfinishedSheet

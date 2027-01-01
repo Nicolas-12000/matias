@@ -6,7 +6,9 @@ import * as fc from "fast-check";
 import {
   bodyWeightLookup,
   bodyWeightTrend,
+  computeLongestStreak,
   computeStreak,
+  computeWeekWithPauses,
   computeWeeklyAdherence,
   effectiveLoad,
   evaluateBodyPhase,
@@ -19,7 +21,8 @@ import {
   weeklyEffectiveSets, expectedBodyWeight, reviewedExpectedWeight, phaseWeightPace, weeklyRange, DEFAULT_PACE, type PacePreferences, levelFromTraining
 } from "./strength";
 import { estimateOneRepMax } from "./warmup";
-import type { RoutineExerciseConfig, SessionResult } from "./types";
+import { addDays } from "./session";
+import type { PauseSpan, RoutineExerciseConfig, SessionResult } from "./types";
 
 const config = (over: Partial<RoutineExerciseConfig> = {}): RoutineExerciseConfig => ({
   exerciseId: "e1",
@@ -370,4 +373,50 @@ describe("what an exercise asks to write down (REQ-BODYLOAD)", () => {
     ["ADDED", "DUMBBELL", null, "NORMAL"],
     ["ADDED", "MACHINE", null, "NORMAL"],
   ] as const)("%s %s with fraction %s is %s", (loadDirection, equipmentType, bodyweightFactor, kind) => expect(loadKind({ loadDirection, equipmentType, bodyweightFactor })).toBe(kind));
+});
+
+describe("weeks with pauses (REQ-PROGRESS-6)", () => {
+  // Lunes, martes, jueves, viernes y sábado; la semana empieza el lunes 4 de enero de 2027.
+  const workoutDays = [1, 2, 4, 5, 6];
+  const at = (...days: number[]) => days.map((d) => `2027-01-${String(3 + d).padStart(2, "0")}`);
+  const span = (from: number, to: number) => ({ startsOn: at(from)[0]!, endsOn: at(to)[0]! });
+  const week = (pauses: PauseSpan[], ...trained: number[]) => computeWeekWithPauses({ workoutDays, sessionDates: at(...trained), pauses, weekStart: "2027-01-04" });
+
+  it.each([
+    ["no pause: same as always", [], [1, 2, 4], { done: 3, planned: 5, met: false }, 0, false],
+    ["Friday paused and the other 4 done", [span(5, 5)], [1, 2, 4, 6], { done: 4, planned: 4, met: true }, 1, true],
+    ["Carnival, Monday to Wednesday: the rest day lowers nothing", [span(1, 3)], [4, 5], { done: 2, planned: 3, met: false }, 2, true],
+    ["overlapping pauses take each day once", [span(4, 5), span(5, 6)], [1, 2], { done: 2, planned: 2, met: true }, 3, true],
+    ["only a rest day paused", [span(3, 3)], [1, 2, 4, 5], { done: 4, planned: 5, met: false }, 0, true],
+    ["everything done in spite of a pause", [span(5, 5)], [1, 2, 4, 5, 6], { done: 5, planned: 5, met: true }, 0, true],
+    ["the whole week paused, even if trained", [span(1, 7)], [1], { done: 1, planned: 0, met: false }, 5, true],
+  ] as const)("%s", (_, pauses, trained, expected, excused, paused) => {
+    expect(week([...pauses], ...trained)).toMatchObject({ week: expected, excused, paused });
+  });
+
+  it("works out a pause across two weeks week by week", () => {
+    const pauses = [{ startsOn: "2027-01-08", endsOn: "2027-01-12" }];
+    const planned = (weekStart: string) => computeWeekWithPauses({ workoutDays, sessionDates: [], pauses, weekStart }).week.planned;
+    expect(["2027-01-04", "2027-01-11", "2027-01-18"].map(planned)).toEqual([3, 3, 5]);
+  });
+
+  it("a paused week adds when it is met and freezes when it is not", () => {
+    const weeks = [{ weekStart: "2026-12-21", met: true, paused: false }, { weekStart: "2026-12-28", met: false, paused: true }, { weekStart: "2027-01-04", met: true, paused: true }];
+    expect([computeStreak(weeks, "2027-01-11"), computeLongestStreak(weeks)]).toEqual([2, 2]);
+  });
+
+  it("never gives a shorter streak than the old rule, which skipped every paused week", () => {
+    const date = fc.integer({ min: 0, max: 69 }).map((n) => addDays("2027-01-04", n));
+    const pause = fc.tuple(date, fc.integer({ min: 0, max: 12 })).map(([startsOn, n]) => ({ startsOn, endsOn: addDays(startsOn, n) }));
+    fc.assert(fc.property(fc.uniqueArray(fc.integer({ min: 1, max: 7 }), { minLength: 1 }), fc.array(date, { maxLength: 60 }), fc.array(pause, { maxLength: 4 }), (plan, sessionDates, pauses) => {
+      const starts = Array.from({ length: 10 }, (_, i) => addDays("2027-01-04", i * 7));
+      const weeks = starts.map((weekStart) => {
+        const { week: { met }, paused } = computeWeekWithPauses({ workoutDays: plan, sessionDates, pauses, weekStart });
+        return { weekStart, met, paused, metBefore: computeWeeklyAdherence(plan.length, sessionDates, weekStart).met };
+      });
+      const counted = weeks.filter((w) => !w.paused).reverse();
+      const broken = counted.findIndex((w) => !w.metBefore);
+      expect(computeStreak(weeks, addDays("2027-01-04", 70))).toBeGreaterThanOrEqual(broken === -1 ? counted.length : broken);
+    }));
+  });
 });

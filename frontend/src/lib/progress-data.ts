@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
 import {
-  bodyWeightLookup, bodyWeightTrend, computeLongestStreak, computeStreak, computeWeeklyAdherence, effectiveLoad, EXPECTED_REVIEW_DAYS, estimateOneRepMax, evaluateBodyPhase, phaseWeightPace, loadKind, type LoadKind, relativeStrengthAdjusted, ALLOMETRIC_EXPONENT, STRENGTH_WINDOW_DAYS, medianChangeByWeek, relativeStrength, toKg, weeklyEffectiveSets,
+  bodyWeightLookup, bodyWeightTrend, computeLongestStreak, computeStreak, computeWeekWithPauses, effectiveLoad, EXPECTED_REVIEW_DAYS, estimateOneRepMax, evaluateBodyPhase, isPausedOn, phaseWeightPace, loadKind, type LoadKind, relativeStrengthAdjusted, ALLOMETRIC_EXPONENT, STRENGTH_WINDOW_DAYS, medianChangeByWeek, relativeStrength, toKg, weeklyEffectiveSets,
   type BodyPhase, type BodyWeightTrend, type Muscle, type WeekAdherence, type PacePreferences, type WeightPace, type WeightUnit,
 } from "@matias/engine";
 import type { ExerciseRow, MatiasDatabase, SessionRow } from "@matias/local-db";
@@ -47,8 +47,8 @@ async function workSets(db: MatiasDatabase, sessions: Array<{ id: string }>): Pr
   return (await db.transaction("r", table, () => Promise.all(sessions.map((s) => table.where("sessionId").equals(s.id).toArray())))).flat().filter((s) => !s.isWarmup);
 }
 
-export type HeatDay = { date: string; kind: "done" | "rest" | "empty" | "future"; sets: number; title: string | null };
-export type Consistency = { weeks: HeatDay[][]; streak: number; best: number; total: number; week: WeekAdherence; mostSets: number; past: PastWeek[] };
+export type HeatDay = { date: string; kind: "done" | "rest" | "paused" | "empty" | "future"; sets: number; title: string | null };
+export type Consistency = { weeks: HeatDay[][]; streak: number; best: number; total: number; week: WeekAdherence; excused: number; mostSets: number; past: PastWeek[] };
 export type PastWeek = { weekStart: string; met: boolean; paused: boolean };
 
 /** Constancia (DESIGN.md §8). `null` sin rutina activa: no hay plan contra el cual medir. */
@@ -72,14 +72,18 @@ export async function loadConsistency(db: MatiasDatabase, today: string): Promis
   }
 
   // shortcut: las semanas pasadas se miden con el plan de hoy; la rutina no guarda su historia de días.
-  const planned = days.filter((d) => d.kind === "WORKOUT").length;
+  const workoutDays = days.filter((d) => d.kind === "WORKOUT").map((d) => d.dayOfWeek);
   const resting = new Set(days.filter((d) => d.kind === "REST").map((d) => d.dayOfWeek));
+  const unmarked = (date: string, day: number): HeatDay["kind"] => {
+    if (workoutDays.includes(day) && isPausedOn(pauses, date)) return "paused";
+    if (date > today) return "future";
+    return resting.has(day) ? "rest" : "empty";
+  };
   const weeks = Array.from({ length: HEATMAP_WEEKS }, (_, w) =>
     Array.from({ length: 7 }, (_, d): HeatDay => {
       const date = shiftDate(start, w * 7 + d);
       const done = byDay.get(date);
-      const kind = done ? "done" : date > today ? "future" : resting.has(d + 1) ? "rest" : "empty";
-      return { date, kind, sets: done?.sets ?? 0, title: done?.title ?? null };
+      return { date, kind: done ? "done" : unmarked(date, d + 1), sets: done?.sets ?? 0, title: done?.title ?? null };
     }));
 
   const dates = sessions.map((s) => s.localDate).sort((a, b) => a.localeCompare(b));
@@ -89,12 +93,14 @@ export async function loadConsistency(db: MatiasDatabase, today: string): Promis
     if (week) week.push(date);
     else datesByWeek.set(weekStart(date), [date]);
   }
+  const measure = (at: string) => computeWeekWithPauses({ workoutDays, sessionDates: datesByWeek.get(at) ?? [], pauses, weekStart: at });
   const history: PastWeek[] = [];
   for (let at = dates[0] ? weekStart(dates[0]) : monday; at < monday; at = shiftDate(at, 7)) {
-    const end = shiftDate(at, 6);
-    history.push({ weekStart: at, met: computeWeeklyAdherence(planned, datesByWeek.get(at) ?? [], at).met, paused: pauses.some((p) => p.startsOn <= end && p.endsOn >= at) });
+    const { week, paused } = measure(at);
+    history.push({ weekStart: at, met: week.met, paused });
   }
-  return { past: history, weeks, streak: computeStreak(history, monday), best: computeLongestStreak(history), total: sessions.length, week: computeWeeklyAdherence(planned, dates, monday), mostSets: Math.max(1, ...weeks.flat().map((d) => d.sets)) };
+  const { week, excused } = measure(monday);
+  return { past: history, weeks, streak: computeStreak(history, monday), best: computeLongestStreak(history), total: sessions.length, week, excused, mostSets: Math.max(1, ...weeks.flat().map((d) => d.sets)) };
 }
 
 export type ExerciseOption = { id: string; name: string; group: Group };
@@ -316,10 +322,10 @@ export async function loadMuscles(db: MatiasDatabase, { today, range }: { today:
   return [...totals].map(([muscle, count]) => ({ muscle, sets: count })).sort((a, b) => b.sets - a.sets);
 }
 
-/** Semanas terminadas del periodo en las que se cumplió el plan. Una en pausa no cuenta ni a favor ni en contra. */
+/** Semanas terminadas del periodo en las que se cumplió el plan. Una en pausa sin cumplir no cuenta ni a favor ni en contra. */
 export function metWeeks(past: PastWeek[], { today, range }: { today: string; range: Range }): { met: number; of: number } {
   const from = range === "all" ? "" : weekStart(since(range, today));
-  const inside = past.filter((w) => w.weekStart >= from && !w.paused);
+  const inside = past.filter((w) => w.weekStart >= from && (w.met || !w.paused));
   return { met: inside.filter((w) => w.met).length, of: inside.length };
 }
 

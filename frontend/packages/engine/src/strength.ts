@@ -32,6 +32,8 @@ import type {
   MuscleRole,
   RoutineExerciseConfig,
   SessionResult,
+  PausedWeek,
+  PauseSpan,
   WeekAdherence,
 } from "./types";
 import { estimateOneRepMax } from "./warmup";
@@ -239,9 +241,31 @@ export function computeWeeklyAdherence(plannedWorkoutDays: number, sessionDates:
   return { done: days.size, planned: plannedWorkoutDays, met: plannedWorkoutDays > 0 && days.size >= plannedWorkoutDays };
 }
 
+export const isPausedOn = (pauses: PauseSpan[], date: string): boolean => pauses.some((p) => p.startsOn <= date && date <= p.endsOn);
+
 /**
- * Semanas cumplidas seguidas hasta la última semana completa. Una semana con pausa declarada ni suma
- * ni rompe, y la semana en curso no cuenta hasta que termina.
+ * La semana con sus pausas (REQ-PROGRESS-6): los días de entreno en pausa salen de la meta, una vez cada uno.
+ * Sin pausas da lo mismo que `computeWeeklyAdherence`.
+ * @complexity O(s + p) con s sesiones y p pausas
+ */
+export function computeWeekWithPauses({ workoutDays, sessionDates, pauses, weekStart }: {
+  workoutDays: number[]; sessionDates: string[]; pauses: PauseSpan[]; weekStart: string;
+}): PausedWeek {
+  const weekEnd = addDays(weekStart, 6);
+  const pausedDays = workoutDays.filter((day) => isPausedOn(pauses, addDays(weekStart, day - 1)));
+  const goal = workoutDays.length - pausedDays.length;
+  const week = computeWeeklyAdherence(goal, sessionDates, weekStart);
+  // Quien entrena más que la meta ajustada ve «5 de 5» y no «5 de 4».
+  const planned = goal === 0 ? 0 : Math.min(workoutDays.length, Math.max(goal, week.done));
+  return {
+    week: { ...week, planned }, pausedDays, excused: workoutDays.length - planned,
+    paused: pauses.some((p) => p.startsOn <= weekEnd && p.endsOn >= weekStart),
+  };
+}
+
+/**
+ * Semanas cumplidas seguidas hasta la última semana completa. Una semana con pausa suma si se cumplió y,
+ * si no, ni suma ni rompe. La semana en curso no cuenta hasta que termina.
  */
 export function computeStreak(
   weeks: Array<{ weekStart: string; met: boolean; paused: boolean }>,
@@ -250,9 +274,8 @@ export function computeStreak(
   const past = weeks.filter((w) => w.weekStart < currentWeekStart).sort((a, b) => (a.weekStart < b.weekStart ? 1 : -1));
   let streak = 0;
   for (const week of past) {
-    if (week.paused) continue;
-    if (!week.met) break;
-    streak += 1;
+    if (week.met) streak += 1;
+    else if (!week.paused) break;
   }
   return streak;
 }
@@ -262,7 +285,7 @@ export function computeLongestStreak(weeks: Array<{ met: boolean; paused: boolea
   let run = 0;
   let longest = 0;
   for (const { met, paused } of weeks) {
-    if (paused) continue;
+    if (paused && !met) continue;
     run = met ? run + 1 : 0;
     longest = Math.max(longest, run);
   }

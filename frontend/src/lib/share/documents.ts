@@ -12,7 +12,7 @@ import { counted, listOf, routineLine } from "./routine-lines";
 
 const t = es.share;
 const MAX_WEIGHT_ROWS = 16;
-const WEEK_MS = 7 * 86_400_000;
+const DAY_MS = 86_400_000;
 const oneDecimal = (value: number) => formatNumber(Math.round(value * 10) / 10);
 const signed = (value: number) => `${value > 0 ? "+" : value < 0 ? "−" : ""}${oneDecimal(Math.abs(value))}`;
 
@@ -85,12 +85,15 @@ export function weekly(points: Point[]): Point[] {
   return Array.from({ length: MAX_WEIGHT_ROWS }, (_, i) => weeks[Math.round((i * (weeks.length - 1)) / (MAX_WEIGHT_ROWS - 1))]!);
 }
 
+/** Semanas entre dos días contando ambos: de un lunes al siguiente ya son 8 días, o sea 2 semanas. */
+export const weeksCovered = (from: string, to: string): number => Math.ceil(((Date.parse(to) - Date.parse(from)) / DAY_MS + 1) / 7);
+
 /** El informe para un médico o un entrenador: solo las partes elegidas (REQ-SHARE-6). */
 export async function reportPdf(db: MatiasDatabase, { today, range, parts, author }: { today: string; range: Range; parts: ReadonlySet<Part>; author: string | null }): Promise<Made> {
   const r = t.report;
   const input = { today, range };
   const [consistency, totals, rows, muscles, body, routine, last, sheets] = await Promise.all([
-    loadConsistency(db, today), loadTotals(db, input), loadOverview(db, input), loadMuscles(db, input), loadBody(db, input), parts.has("routine") ? loadRoutine(db) : null, parts.has("routine") ? loadLastSets(db) : undefined, Sheets.open(),
+    loadConsistency(db, today), loadTotals(db, input), loadOverview(db, { ...input, finished: true }), loadMuscles(db, input), loadBody(db, input), parts.has("routine") ? loadRoutine(db) : null, parts.has("routine") ? loadLastSets(db) : undefined, Sheets.open(),
   ]);
   const trained = rows.flatMap((row) => row.days.map((d) => d.date)).sort((a, b) => a.localeCompare(b));
   const dates = [...trained, ...(parts.has("body") ? body.average.map((p) => p.date) : [])].sort((a, b) => a.localeCompare(b));
@@ -120,7 +123,7 @@ export async function reportPdf(db: MatiasDatabase, { today, range, parts, autho
     if (rows.length > 0) sheets.text(r.strength.how, "small", true);
     sheets.space(16);
     if (muscles.length > 0) {
-      const spanned = Math.max(1, Math.ceil((Date.parse(today) - Date.parse(trained[0] ?? today)) / WEEK_MS));
+      const spanned = weeksCovered(trained[0] ?? today, today);
       sheets.heading(r.muscles.title, 100);
       sheets.table([r.muscles.columns.muscle, r.muscles.columns.sets], muscles.map((m): Cell[] => [{ text: es.routines.muscles[m.muscle], style: "strong" }, { text: oneDecimal(m.sets / spanned) }]), [0.5, 0.5]);
       sheets.text(r.muscles.how, "small", true);

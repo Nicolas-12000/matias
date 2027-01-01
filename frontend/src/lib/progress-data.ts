@@ -182,11 +182,11 @@ export async function loadStrength(db: MatiasDatabase, input: { today: string; r
 
 export type OverviewRow = ExerciseOption & { muscle: Muscle; unit: MarkUnit; points: Point[]; /** Series de cada día y el esfuerzo de cada una. */ days: Array<Point & { sets: Array<Pick<Mark, "effort" | "reps">> }> };
 
-/** La marca de cada ejercicio del periodo: con esto se arma lo general sin volver a leer la base. */
-export async function loadOverview(db: MatiasDatabase, { today, range }: { today: string; range: Range }): Promise<OverviewRow[]> {
+/** La marca de cada ejercicio del periodo: con esto se arma lo general sin volver a leer la base. `finished`: sin el entreno abierto, como los totales. */
+export async function loadOverview(db: MatiasDatabase, { today, range, finished = false }: { today: string; range: Range; finished?: boolean }): Promise<OverviewRow[]> {
   const [found, body] = await Promise.all([
     // Con el entreno de hoy abierto, igual que en el detalle de un ejercicio.
-    db.table<SessionRow>("workoutSession").where("localDate").aboveOrEqual(since(range, today)).toArray().then((rows) => rows.filter((s) => s.status !== "DISCARDED")),
+    db.table<SessionRow>("workoutSession").where("localDate").aboveOrEqual(since(range, today)).toArray().then((rows) => rows.filter((s) => (finished ? COUNTS.has(s.status) : s.status !== "DISCARDED"))),
     db.table<BodyRow>("bodyWeightEntry").toArray(),
   ]);
   const sessions = found.sort(byDate);

@@ -6,7 +6,7 @@
 
 ## Context
 
-The project is also a senior-engineering portfolio piece. The API must run on Lambda for $0 and also as a normal server for local use.
+The API has several modules and one person maintains it. It must run on Lambda for $0 and also as a normal server.
 
 ## Decision
 
@@ -19,7 +19,7 @@ The project is also a senior-engineering portfolio piece. The API must run on La
 
 ## Alternatives considered
 
-- Node or Kotlin on Lambda: faster cold starts, but Java gives the stronger portfolio signal and SnapStart closes most of the gap.
+- Node or Kotlin on Lambda: faster cold starts, but Spring Modulith and ArchUnit let the tests check the borders between modules, and SnapStart makes up for much of the cold start.
 - JPA: heavier startup and hides the SQL that DSQL's limits make important.
 - Microservices: out of scope (cost and complexity).
 

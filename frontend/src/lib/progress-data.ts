@@ -30,7 +30,8 @@ export type Band = { from: string; to: string; kind: BodyPhase | "DELOAD" | "PAU
 const COUNTS = new Set(["COMPLETED", "INCOMPLETE", "AUTO_CLOSED"]);
 const isPerGym = (e: ExerciseRow) => e.equipmentType === "MACHINE" || e.equipmentType === "CABLE";
 const byDate = (a: { localDate: string }, b: { localDate: string }) => (a.localDate < b.localDate ? -1 : 1);
-const since = (range: Range, today: string) => (RANGES[range] === null ? "" : shiftDate(today, -RANGES[range]!));
+/** El primer día del periodo. Hoy también cuenta: 4 semanas son 28 días, no 29. */
+const since = (range: Range, today: string) => (RANGES[range] === null ? "" : shiftDate(today, 1 - RANGES[range]!));
 const sessionsFrom = (db: MatiasDatabase, from: string) =>
   db.table<SessionRow>("workoutSession").where("localDate").aboveOrEqual(from).toArray().then((rows) => rows.filter((s) => COUNTS.has(s.status)));
 /** Desde aquí, leer la tabla entera de una vez es más rápido que pedir entreno por entreno (medido con 5 años de series). */
@@ -179,13 +180,13 @@ export async function loadStrength(db: MatiasDatabase, input: { today: string; r
   return { options, exercise: { id: exercise.id, name: exercise.name, unit }, points, relative, needsBodyWeight, bands };
 }
 
-export type OverviewRow = ExerciseOption & { muscle: Muscle; unit: MarkUnit; points: Point[]; /** Series de cada día y el esfuerzo de cada una. */ days: Array<Point & { sets: Array<Pick<Mark, "effort" | "reps">> }> };
+export type OverviewRow = ExerciseOption & { muscle: Muscle; unit: MarkUnit; points: Point[]; /** Series de cada día y el esfuerzo de cada una. */ days: Array<Point & { sessionId: string; sets: Array<Pick<Mark, "effort" | "reps">> }> };
 
-/** La marca de cada ejercicio del periodo: con esto se arma lo general sin volver a leer la base. */
-export async function loadOverview(db: MatiasDatabase, { today, range }: { today: string; range: Range }): Promise<OverviewRow[]> {
+/** La marca de cada ejercicio del periodo: con esto se arma lo general sin volver a leer la base. `finished`: sin el entreno abierto, como los totales. */
+export async function loadOverview(db: MatiasDatabase, { today, range, finished = false }: { today: string; range: Range; finished?: boolean }): Promise<OverviewRow[]> {
   const [found, body] = await Promise.all([
     // Con el entreno de hoy abierto, igual que en el detalle de un ejercicio.
-    db.table<SessionRow>("workoutSession").where("localDate").aboveOrEqual(since(range, today)).toArray().then((rows) => rows.filter((s) => s.status !== "DISCARDED")),
+    db.table<SessionRow>("workoutSession").where("localDate").aboveOrEqual(since(range, today)).toArray().then((rows) => rows.filter((s) => (finished ? COUNTS.has(s.status) : s.status !== "DISCARDED"))),
     db.table<BodyRow>("bodyWeightEntry").toArray(),
   ]);
   const sessions = found.sort(byDate);
@@ -204,7 +205,7 @@ export async function loadOverview(db: MatiasDatabase, { today, range }: { today
     const muscle = primaryOf(e)[0]!;
     return { id: e.id, name: e.name, group: groupOf(muscle), muscle, unit, points, days: own.map((s) => {
       const sets = bySession.get(s.id)!.filter((set) => set.side !== "RIGHT").map(effortOf);
-      return { date: s.localDate, value: sets.length, sets };
+      return { date: s.localDate, sessionId: s.id, value: sets.length, sets };
     }) };
   });
 }

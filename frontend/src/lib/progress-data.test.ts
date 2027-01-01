@@ -45,7 +45,7 @@ it("counts the same with years of sessions, when the whole table is read at once
   await db.table("workoutSession").bulkPut(Array.from({ length: n + 1 }, (_, i) => ({ id: `s${i}`, routineDayId: routineDays[0], gymId: null, localDate: at(i).slice(0, 10), startedAt: at(i), finishedAt: at(i), status: i === n ? "DISCARDED" : "COMPLETED" })));
   await db.table("setEntry").bulkPut(Array.from({ length: n + 1 }, (_, i) => [false, true].map((isWarmup) => ({ id: `${i}${isWarmup}`, naturalKey: `${i}${isWarmup}`, sessionId: `s${i}`, exerciseId: bench, setNumber: 1, side: null, weight: 60, unit: "KG", reps: 10, durationSeconds: null, performedAt: at(i), isWarmup }))).flat());
   expect(await loadTotals(db, { today: TODAY, range: "all" })).toEqual({ sessions: n, sets: n });
-  expect(await loadTotals(db, { today: TODAY, range: "4w" })).toEqual({ sessions: 26, sets: 26 });
+  expect(await loadTotals(db, { today: TODAY, range: "4w" })).toEqual({ sessions: 25, sets: 25 });
 });
 
 describe("consistency", () => {
@@ -103,12 +103,20 @@ describe("totals", () => {
     expect(await loadTotals(db, { today: TODAY, range: "all" })).toEqual({ sessions: 2, sets: 3 });
   });
 
-  it("each range reaches exactly its last day", async () => {
-    for (const [days, date] of [[28, "2026-11-25"], [84, "2026-09-30"], [182, "2026-06-24"]] as const) {
+  it("the finished overview adds up to the totals while a workout is open (REQ-SHARE-6)", async () => {
+    await train("2026-12-21", [[60, 10], [60, 9]]);
+    const open = await train(TODAY, [[60, 10]]);
+    await db.table("workoutSession").update(open, { status: "IN_PROGRESS", finishedAt: null });
+    const sets = async (finished: boolean) => (await loadOverview(db, { today: TODAY, range: "4w", finished })).flatMap((r) => r.days).reduce((n, d) => n + d.value, 0);
+    expect([await sets(true), await sets(false)]).toEqual([(await loadTotals(db, { today: TODAY, range: "4w" })).sets, 3]);
+  });
+
+  it("each range has exactly its days, with today among them", async () => {
+    for (const [days, date] of [[28, "2026-11-26"], [84, "2026-10-01"], [182, "2026-06-25"]] as const) {
       await train(date, [[60, 10]]);
       const before = new Date(Date.parse(date) - 86_400_000).toISOString().slice(0, 10);
       await train(before, [[60, 10]]);
-      expect(Math.round((Date.parse(TODAY) - Date.parse(date)) / 86_400_000)).toBe(days);
+      expect(Math.round((Date.parse(TODAY) - Date.parse(date)) / 86_400_000) + 1).toBe(days);
     }
     const sessions = async (range: Range) => (await loadTotals(db, { today: TODAY, range })).sessions;
     expect([await sessions("4w"), await sessions("12w"), await sessions("6m"), await sessions("all")]).toEqual([1, 3, 5, 6]);

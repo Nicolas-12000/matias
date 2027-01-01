@@ -364,6 +364,9 @@ test("a day off is one tap and can be undone, and several pauses are listed, edi
   await sheet.getByLabel(es.profile.period.from).fill("2026-03-02");
   await sheet.getByLabel(es.profile.period.to).fill("2026-03-04");
   await sheet.getByRole("button", { name: es.app.save }).click();
+  // La de marzo ya pasó: queda guardada detrás del botón.
+  await expect(sheet.getByRole("listitem")).toHaveCount(1);
+  await sheet.getByRole("button", { name: "Ver anteriores (1)" }).click();
   await expect(sheet.getByRole("listitem")).toHaveCount(2);
   await sheet.getByRole("button", { name: /^Cambiar la pausa .*mar/ }).click();
   await sheet.getByLabel(es.profile.period.to).fill("2026-03-02");

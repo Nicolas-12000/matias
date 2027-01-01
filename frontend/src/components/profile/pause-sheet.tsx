@@ -24,12 +24,15 @@ const t = es.profile.pause;
 export function PauseSheet({ today, onClose }: { today: string; onClose: () => void }) {
   const pauses = useLive(listPauses, []);
   const [editing, setEditing] = useState<Period | "new" | null>(null);
+  const [showPast, setShowPast] = useState(false);
   const [busy, run] = useBusy();
   if (editing) return <PeriodSheet key="dates" kind="pausePeriod" period={editing === "new" ? null : editing} today={today} onClose={() => setEditing(null)} />;
 
   const monday = weekStart(today);
   const sunday = shiftDate(monday, 6);
   const wholeWeek = pauses?.some((p) => p.startsOn <= monday && p.endsOn >= sunday);
+  const past = pauses?.filter((p) => p.endsOn < today) ?? [];
+  const shown = showPast ? pauses : pauses?.filter((p) => p.endsOn >= today);
   const pause = (startsOn: string, endsOn: string) => void run(async () => savePeriod(await getDb(), "pausePeriod", { id: newId(), startsOn, endsOn }));
   return (
     <Sheet key="list" title={t.title} onClose={onClose}>
@@ -46,7 +49,7 @@ export function PauseSheet({ today, onClose }: { today: string; onClose: () => v
         <section aria-labelledby="pause-list" className="flex flex-col gap-4">
           <h3 id="pause-list" className="text-label text-text-muted">{t.list}</h3>
           <ul className="flex flex-col">
-            {pauses.map((p) => {
+            {shown?.map((p) => {
               const period = periodText(p);
               return (
                 <li key={p.id} className="flex items-center gap-8 border-t border-border first:border-t-0">
@@ -56,6 +59,8 @@ export function PauseSheet({ today, onClose }: { today: string; onClose: () => v
               );
             })}
           </ul>
+          {/* Las pasadas siguen guardadas: de ellas sale la racha. */}
+          {past.length > 0 && <Button variant="ghost" aria-expanded={showPast} className="-ml-16 self-start" onClick={() => setShowPast(!showPast)}>{showPast ? t.hidePast : interpolate(t.past, { n: past.length })}</Button>}
         </section>
       )}
     </Sheet>

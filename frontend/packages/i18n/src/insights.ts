@@ -150,7 +150,7 @@ export const profile = {
   goal: { title: "Peso meta", none: "Sin meta", left: "{kg} kg, te faltan {left}", there: "{kg} kg, ya estás ahí", remove: "Quitar meta" },
   deload: { plan: "Así queda tu semana", planHelp: "Ya calculamos las series de cada día. Tu rutina no cambia y vuelve sola al terminar.", title: "Semana de descarga", none: "Mismo peso, con la mitad de las series y de las aproximaciones, para recuperar.", running: "Semana de descarga hasta el {date}", inRoutine: "Ya ves las series de estos días, y al terminar todo vuelve a como estaba.", normal: "Lo normal es {plan}", warmup: "{n} aproximación", warmups: "{n} aproximaciones", off: "Sin programar", end: "Terminar la descarga" },
   pause: { title: "Pausa", none: "Los días en pausa no cuentan en tu meta de la semana. Si no la completas, tu racha se congela y no se pierde.", off: "Sin programar", end: "Terminar la pausa",
-    quick: "¿Qué quieres pausar?", today: "Hoy", week: "Esta semana", dates: "Elegir fechas", list: "Tus pausas", edit: "Cambiar la pausa «{period}»", remove: "Borrar la pausa «{period}»" },
+    quick: "¿Qué quieres pausar?", today: "Hoy", week: "Esta semana", dates: "Elegir fechas", list: "Tus pausas", past: "Ver anteriores ({n})", hidePast: "Ocultar anteriores", edit: "Cambiar la pausa «{period}»", remove: "Borrar la pausa «{period}»" },
   period: { from: "Desde", to: "Hasta", span: "Del {from} al {to}", day: "El {from}", invalid: "La fecha final debe ser igual o posterior a la inicial." },
   gym: { title: "Mi gimnasio", detail: "Discos, barra y mancuernas" },
   app: "La app",

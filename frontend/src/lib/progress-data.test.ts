@@ -45,7 +45,7 @@ it("counts the same with years of sessions, when the whole table is read at once
   await db.table("workoutSession").bulkPut(Array.from({ length: n + 1 }, (_, i) => ({ id: `s${i}`, routineDayId: routineDays[0], gymId: null, localDate: at(i).slice(0, 10), startedAt: at(i), finishedAt: at(i), status: i === n ? "DISCARDED" : "COMPLETED" })));
   await db.table("setEntry").bulkPut(Array.from({ length: n + 1 }, (_, i) => [false, true].map((isWarmup) => ({ id: `${i}${isWarmup}`, naturalKey: `${i}${isWarmup}`, sessionId: `s${i}`, exerciseId: bench, setNumber: 1, side: null, weight: 60, unit: "KG", reps: 10, durationSeconds: null, performedAt: at(i), isWarmup }))).flat());
   expect(await loadTotals(db, { today: TODAY, range: "all" })).toEqual({ sessions: n, sets: n });
-  expect(await loadTotals(db, { today: TODAY, range: "4w" })).toEqual({ sessions: 26, sets: 26 });
+  expect(await loadTotals(db, { today: TODAY, range: "4w" })).toEqual({ sessions: 25, sets: 25 });
 });
 
 describe("consistency", () => {
@@ -108,7 +108,7 @@ describe("totals", () => {
       await train(date, [[60, 10]]);
       const before = new Date(Date.parse(date) - 86_400_000).toISOString().slice(0, 10);
       await train(before, [[60, 10]]);
-      expect(Math.round((Date.parse(TODAY) - Date.parse(date)) / 86_400_000)).toBe(days);
+      expect(Math.round((Date.parse(TODAY) - Date.parse(date)) / 86_400_000) + 1).toBe(days);
     }
     const sessions = async (range: Range) => (await loadTotals(db, { today: TODAY, range })).sessions;
     expect([await sessions("4w"), await sessions("12w"), await sessions("6m"), await sessions("all")]).toEqual([1, 3, 5, 6]);

@@ -30,7 +30,8 @@ export type Band = { from: string; to: string; kind: BodyPhase | "DELOAD" | "PAU
 const COUNTS = new Set(["COMPLETED", "INCOMPLETE", "AUTO_CLOSED"]);
 const isPerGym = (e: ExerciseRow) => e.equipmentType === "MACHINE" || e.equipmentType === "CABLE";
 const byDate = (a: { localDate: string }, b: { localDate: string }) => (a.localDate < b.localDate ? -1 : 1);
-const since = (range: Range, today: string) => (RANGES[range] === null ? "" : shiftDate(today, -RANGES[range]!));
+/** El primer día del periodo. Hoy también cuenta: 4 semanas son 28 días, no 29. */
+const since = (range: Range, today: string) => (RANGES[range] === null ? "" : shiftDate(today, 1 - RANGES[range]!));
 const sessionsFrom = (db: MatiasDatabase, from: string) =>
   db.table<SessionRow>("workoutSession").where("localDate").aboveOrEqual(from).toArray().then((rows) => rows.filter((s) => COUNTS.has(s.status)));
 /** Desde aquí, leer la tabla entera de una vez es más rápido que pedir entreno por entreno (medido con 5 años de series). */

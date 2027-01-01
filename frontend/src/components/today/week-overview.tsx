@@ -20,7 +20,7 @@ export function dayState({ trainedDays, pausedDays }: Pick<TodayData, "trainedDa
   return d.kind === "REST" ? "rest" : "planned";
 }
 
-const MARKS = { done: <Check size={16} weight="bold" className="text-success" />, paused: <Pause size={16} weight="bold" />, rest: null };
+const MARKS = { done: <Check size={16} weight="bold" className="text-success" />, paused: <Pause size={12} weight="fill" className="text-data" />, rest: null };
 
 /** La semana antes de entrenar: qué va, qué falta y qué toca. Tocar un día lo elige. */
 export function WeekOverview({ data, onPick }: { data: TodayData; onPick: (id: string) => void }) {

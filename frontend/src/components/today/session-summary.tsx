@@ -135,7 +135,7 @@ function WeekStrip({ data }: { data: TodayData }) {
             <span aria-hidden className={`text-label ${d.dayOfWeek === today ? "underline decoration-2 underline-offset-4" : "text-text-muted"}`}>{es.app.daysShort[d.dayOfWeek - 1]}</span>
             <span className="sr-only">{interpolate(w[mark], { day })}</span>
             <span aria-hidden className={`relative flex size-32 items-center justify-center overflow-hidden rounded-full border ${mark === "rest" ? "rest-hatch" : ""} ${done ? "border-success" : "border-border"} ${done && d.dayOfWeek === today ? "day-filled" : ""}`}>
-              {mark === "paused" && <Pause size={16} weight="bold" className="text-text-muted" />}
+              {mark === "paused" && <Pause size={12} weight="fill" className="text-data" />}
               {done && <><span className="fill absolute inset-0 rounded-full bg-success" /><CheckMark className="relative text-surface" /></>}
             </span>
           </li>

@@ -48,10 +48,12 @@ export function Heatmap({ weeks, mostSets }: Pick<Consistency, "weeks" | "mostSe
           ))}
         </div>
       </div>
-      <div aria-hidden className="flex flex-wrap items-center gap-4 text-caption text-text-muted">
-        <span className="heat-rest mr-4 size-12 rounded-[3px]" /><span className="mr-12">{t.rest}</span>
-        {paused > 0 && <><span className="heat-paused mr-4 size-12 rounded-[3px]" /><span>{t.pausedDay}</span></>}
-        <span className="ml-auto flex items-center gap-4">
+      <div aria-hidden className="flex flex-wrap items-center justify-between gap-x-12 gap-y-8 text-caption text-text-muted">
+        <span className="flex items-center gap-8">
+          <span className="heat-rest size-12 rounded-[3px]" /><span className="mr-8">{t.rest}</span>
+          {paused > 0 && <><span className="heat-paused size-12 rounded-[3px]" /><span>{t.pausedDay}</span></>}
+        </span>
+        <span className="flex items-center gap-4">
           <span className="mr-4">{t.less}</span>
           {[1, 2, 3, 4].map((n) => <span key={n} data-level={n} className="heat size-12 rounded-[3px]" />)}
           <span className="ml-4">{t.more}</span>

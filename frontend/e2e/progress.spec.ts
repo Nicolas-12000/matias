@@ -346,9 +346,14 @@ test("a day off is one tap and can be undone, and several pauses are listed, edi
   await expect(page.getByRole("heading", { name: es.today.pausedDay.title })).toBeVisible();
   await expect(page.getByText("0 de 6, con 1 día en pausa")).toBeVisible();
   expect(await count(page, "pausePeriod")).toBe(1);
-  await page.getByRole("button", { name: es.today.pausedDay.undo }).click();
+  await page.getByRole("button", { name: es.today.pausedDay.resume }).click();
   await expect(page.getByRole("button", { name: es.today.pausedDay.skip })).toBeVisible();
   expect(await count(page, "pausePeriod")).toBe(0);
+
+  await page.getByRole("button", { name: es.today.pausedDay.skip }).click();
+  await expect(page.getByRole("heading", { name: es.today.pausedDay.title })).toBeVisible();
+  await page.getByRole("button", { name: es.today.pausedDay.resume }).click();
+  await expect(page.getByRole("button", { name: es.today.work.choose })).toBeVisible();
 
   await page.goto("/app/profile");
   await page.getByRole("button", { name: new RegExp(`^${pause.title}`) }).click();

@@ -169,7 +169,7 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
   // Un descanso sin ejercicios no pide agregarlos: se descansa, aunque se haya elegido a mano.
   const resting = day?.kind === "REST" && !session && (!chosen || exercises.length === 0);
   const summary = finished !== null && !again;
-  const paused = !summary && isPausedToday(data, chosen);
+  const paused = !summary && isPausedToday(data);
   const training = !resting && !summary && !paused && exercise !== undefined;
   const skipToday = <SkipToday data={data} onSkipped={() => onPickDay(null)} />;
 
@@ -225,7 +225,7 @@ function Day({ data, chosen, onPickDay }: { data: TodayData; chosen: boolean; on
         <div className="flex flex-1 flex-col gap-24 large:flex-row">
           <div className="flex min-w-0 flex-1 flex-col medium:rounded-card medium:border medium:border-border medium:bg-surface medium:p-24">
             {resting && <EmptyState title={day.dayOfWeek === dayOfWeek() ? t.restDay.title : t.restDay.otherTitle} body={t.restDay.body} asleep><Button variant="secondary" onClick={() => setSheet({ kind: "days" })}>{t.restDay.action}</Button><Link href="/app/routines" className="inline-flex min-h-touch items-center text-label text-accent underline underline-offset-4">{t.restDay.edit}</Link></EmptyState>}
-            {paused && <PausedDay pauses={data.pausesToday} onTrain={() => onPickDay(day?.id ?? null)} onList={() => setSheet({ kind: "pauses" })} />}
+            {paused && <PausedDay onList={() => setSheet({ kind: "pauses" })} />}
             {!resting && !paused && !exercise && <EmptyState title={t.emptyDay.title} body={t.emptyDay.body}><Link href="/app/routines" className={linkButton}>{t.emptyDay.action}</Link>{skipToday}</EmptyState>}
           </div>
           <Support exercise={null} />

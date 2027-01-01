@@ -138,7 +138,7 @@ export const today = {
     ADD_LOAD: "Ya llegas a {max} en todas las series sin lastre, así que es buen momento para agregar un poco.",
   },
   restDay: { title: "Hoy toca descansar", otherTitle: "Día de descanso", body: "Descansar también es parte del plan, así que disfrútalo.", action: "Entrenar otro día", edit: "Editar mi rutina" },
-  pausedDay: { skip: "Hoy no puedo entrenar", title: "Hoy en pausa", body: "Este entreno no cuenta en tu meta de la semana. Si quieres hacerlo otro día, cuando llegue elige el {day} arriba, en tu semana, y empieza.", undo: "Deshacer", list: "Ver mis pausas", train: "Entrenar de todos modos" },
+  pausedDay: { skip: "Hoy no puedo entrenar", title: "Hoy en pausa", body: "Este entreno no cuenta en tu meta de la semana. Si quieres hacerlo otro día, cuando llegue elige el {day} arriba, en tu semana, y empieza.", resume: "Quitar la pausa y entrenar", list: "Ver mis pausas" },
   noRoutine: { title: "Arma tu semana", body: "Elige los días que entrenas y los ejercicios de cada uno, y desde ahí la app te dice qué peso toca.", action: "Crear mi rutina" },
   emptyDay: { title: "Este día no tiene ejercicios", body: "Agrega los que sueles hacer y vuelve aquí para registrar.", action: "Agregar ejercicios" },
   picker: { title: "¿Qué entrenas hoy?", planned: "Hoy", rest: "Descanso", exercises: "{n} ejercicios", oneExercise: "1 ejercicio", gym: "¿Dónde entrenas?" },

@@ -2,10 +2,9 @@
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
 import { canReopen, computeWeekWithPauses } from "@matias/engine";
-import type { Fatigue } from "@matias/engine";
+import type { Fatigue, PauseSpan } from "@matias/engine";
 import { asksCheckIn, loadWorkout, openSession, readCheckIns, type MatiasDatabase, type SessionRow, type WorkoutExercise } from "@matias/local-db";
 import { ageBand } from "./age";
-import type { Period } from "./profile-data";
 import { deloadDue, runningDeload } from "./deload";
 import { weighInDue } from "./weigh-in";
 import { dayOfWeek, localDate, weekStart } from "./workout-text";
@@ -25,8 +24,6 @@ export type TodayData = {
   excused: number;
   /** Días de entreno de esta semana en pausa (lunes = 1). */
   pausedDays: number[];
-  /** Las pausas que cubren el día de hoy. */
-  pausesToday: Period[];
   /** Días de esta semana (lunes = 1) en que se entrenó. */
   trainedDays: number[];
   gyms: GymInfo[];
@@ -62,7 +59,7 @@ export async function loadToday(db: MatiasDatabase, selectedDayId: string | null
     readCheckIns(db),
     runningDeload(db, today),
     ageBand(db, today),
-    db.table<Period>("pausePeriod").toArray(),
+    db.table<PauseSpan>("pausePeriod").toArray(),
   ]);
   const counts = await Promise.all(dayRows.map((d) => db.table("routineExercise").where("routineDayId").equals(d.id).count()));
   const days = dayRows.map((d, i) => ({ ...d, exercises: counts[i]! })).sort((a, b) => a.dayOfWeek - b.dayOfWeek);
@@ -83,7 +80,7 @@ export async function loadToday(db: MatiasDatabase, selectedDayId: string | null
     days, day, session, date, gyms, gymId,
     exercises: day && (day.kind === "WORKOUT" || selectedDayId || session) ? await loadWorkout(db, { today: date, routineDayId: day.id, gymId, finished: last, ageBand: band }) : [],
     finished: last ? { session: last, canReopen: canReopen({ ...last, lastSetAt: last.finishedAt }, new Date().toISOString(), recent.some((s) => s.startedAt > last.startedAt)) } : null,
-    week, excused, pausedDays, pausesToday: pauses.filter((p) => p.startsOn <= today && today <= p.endsOn),
+    week, excused, pausedDays,
     trainedDays: [...new Set(trained)].map((date) => dayOfWeek(new Date(`${date}T12:00:00`))),
     autoClosed: (notice?.value as string | undefined) ?? null,
     weighIn,

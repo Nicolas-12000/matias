@@ -3,7 +3,7 @@
 
 import { correctSet, logSet, newId, openDatabase, writeEntity, type MatiasDatabase, type WritableEntity } from "@matias/local-db";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { deletePeriod, endPeriod, exportData, listPauses, loadProfile, savePeriod, setGoal, setPhase } from "./profile-data";
+import { deletePeriod, endPeriod, exportData, listPauses, loadProfile, resumeDay, savePeriod, setGoal, setPhase } from "./profile-data";
 import { generalTrend, loadBody, loadConsistency, loadHistory, loadLastSets, loadMuscles, loadOverview, loadSession, loadStrength, loadTotals, metWeeks, projectionEnd, setsSoFar, weeklyChange, type Range } from "./progress-data";
 
 const TODAY = "2026-12-23"; // miércoles
@@ -219,6 +219,19 @@ describe("profile", () => {
     await endPeriod(db, "deloadPeriod", (await loadProfile(db, TODAY)).deload!, TODAY);
     expect(await db.table("deloadPeriod").toArray()).toMatchObject([{ startsOn: "2026-12-21", endsOn: "2026-12-22" }]);
     expect((await loadProfile(db, TODAY)).deload).toBeNull();
+  });
+
+  it("resuming a day keeps the rest of a longer pause (REQ-PROGRESS-6)", async () => {
+    const spans = async (startsOn: string, endsOn: string) => {
+      await db.table("pausePeriod").clear();
+      await savePeriod(db, "pausePeriod", { id: newId(), startsOn, endsOn });
+      await resumeDay(db, TODAY);
+      return (await listPauses(db)).map((p) => [p.startsOn, p.endsOn]);
+    };
+    expect(await spans(TODAY, TODAY)).toEqual([]);
+    expect(await spans(TODAY, "2026-12-25")).toEqual([["2026-12-24", "2026-12-25"]]);
+    expect(await spans("2026-12-21", TODAY)).toEqual([["2026-12-21", "2026-12-22"]]);
+    expect(await spans("2026-12-21", "2026-12-25")).toEqual([["2026-12-24", "2026-12-25"], ["2026-12-21", "2026-12-22"]]);
   });
 
   it("a pause keeps no reason, not even one written before (REQ-PROGRESS-6)", async () => {

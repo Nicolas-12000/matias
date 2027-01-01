@@ -8,16 +8,15 @@ import { newId } from "@matias/local-db";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { getDb } from "@/lib/db";
-import { deletePeriod, savePeriod, type Period } from "@/lib/profile-data";
+import { resumeDay, savePeriod } from "@/lib/profile-data";
 import type { TodayData } from "@/lib/today-data";
 import { useBusy } from "@/lib/use-busy";
 import { dayOfWeek, localDate } from "@/lib/workout-text";
 
 const t = es.today.pausedDay;
 
-/** Hoy está en pausa y no se pidió entrenar igual. */
-export const isPausedToday = ({ day, session, pausedDays }: TodayData, chosen: boolean): boolean =>
-  !session && !chosen && day !== null && day.dayOfWeek === dayOfWeek() && pausedDays.includes(day.dayOfWeek);
+export const isPausedToday = ({ day, session, pausedDays }: TodayData): boolean =>
+  !session && day !== null && day.dayOfWeek === dayOfWeek() && pausedDays.includes(day.dayOfWeek);
 
 /** Solo en el entreno de hoy, antes de empezarlo. */
 const canSkip = ({ day, session, pausedDays, trainedDays }: TodayData): boolean =>
@@ -35,18 +34,13 @@ export function SkipToday({ data, onSkipped }: { data: TodayData; onSkipped: () 
   return <Button variant="ghost" busy={busy} className="self-center" onClick={() => void run(skip)}>{t.skip}</Button>;
 }
 
-export function PausedDay({ pauses, onTrain, onList }: { pauses: Period[]; onTrain: () => void; onList: () => void }) {
+/** Un solo botón saca hoy de la pausa: entrenar y dejar el día en pausa se contradicen. */
+export function PausedDay({ onList }: { onList: () => void }) {
   const [busy, run] = useBusy();
-  // Deshacer solo quita lo de hoy: una pausa más larga se cambia en su lista.
-  const onlyToday = pauses.every((p) => p.startsOn === p.endsOn);
-  const undo = async () => {
-    const db = await getDb();
-    await Promise.all(pauses.map((p) => deletePeriod(db, "pausePeriod", p.id)));
-  };
   return (
     <EmptyState title={t.title} body={interpolate(t.body, { day: es.app.days[dayOfWeek() - 1]!.toLowerCase() })} asleep>
-      {onlyToday ? <Button variant="secondary" busy={busy} onClick={() => void run(undo)}>{t.undo}</Button> : <Button variant="secondary" onClick={onList}>{t.list}</Button>}
-      <Button variant="ghost" onClick={onTrain}>{t.train}</Button>
+      <Button variant="secondary" busy={busy} onClick={() => void run(async () => resumeDay(await getDb(), localDate()))}>{t.resume}</Button>
+      <Button variant="ghost" onClick={onList}>{t.list}</Button>
     </EmptyState>
   );
 }

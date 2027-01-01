@@ -2,14 +2,15 @@
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test } from "node:test";
+import { after, test } from "node:test";
 import { buildServiceWorker } from "./build-sw.mjs";
 
 test("precaches the static build and keeps the API and login out of any cache", async () => {
   const out = mkdtempSync(join(tmpdir(), "sw-"));
+  after(() => rmSync(out, { recursive: true }));
   mkdirSync(join(out, "_next", "static"), { recursive: true });
   mkdirSync(join(out, "_next", "static", "media"));
   writeFileSync(join(out, "index.html"), '<script src="/_next/static/old.js" integrity="x" noModule=""></script>');

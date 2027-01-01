@@ -27,8 +27,9 @@ import { localBirthDate, setLocalBirthDate } from "@/lib/age";
 import { readReminder } from "@/lib/daily-reminder";
 import { getDb, useLive } from "@/lib/db";
 import { useInstall } from "@/lib/install";
-import { exportData, loadProfile, setPhase, type Period, type PeriodKind, type Profile } from "@/lib/profile-data";
+import { exportData, loadProfile, setPhase, type PeriodKind, type Profile } from "@/lib/profile-data";
 import { loadConsistency, type Consistency } from "@/lib/progress-data";
+import { periodText, weekFigure, weekText } from "@/lib/pause-text";
 import { useSyncState } from "@/lib/sync-state";
 import { readTheme, saveTheme, subscribeTheme, type Theme } from "@/lib/theme";
 import { useBusy } from "@/lib/use-busy";
@@ -37,6 +38,7 @@ import { setWeighInReminder, weighInReminder } from "@/lib/weigh-in";
 import { formatDate, formatMonth, localDate } from "@/lib/workout-text";
 import { BirthDateForm, OwnAccountSheet, type AccountSheet } from "@/components/account/own-account";
 import { DailyReminderSetting } from "./daily-reminder";
+import { PauseSheet } from "./pause-sheet";
 import { ChoiceSheet, EraseSheet, GoalSheet, PeriodSheet, PaceSheet } from "./profile-sheets";
 
 const t = es.profile;
@@ -121,8 +123,8 @@ export function ProfileScreen() {
         <Group title={t.training}>
           <LinkRow href="/app/gym" title={t.gym.title} detail={t.gym.detail} />
           <LinkRow href="/app/exercises" title={es.exercises.title} detail={es.exercises.profileDetail} />
-          <EditRow title={t.deload.title} value={periodText(profile.deload) ?? t.deload.off} onClick={() => setSheet("deloadPeriod")} />
-          <EditRow title={t.pause.title} value={periodText(profile.pause) ?? t.pause.off} onClick={() => setSheet("pausePeriod")} />
+          <EditRow title={t.deload.title} value={(profile.deload && periodText(profile.deload)) ?? t.deload.off} onClick={() => setSheet("deloadPeriod")} />
+          <EditRow title={t.pause.title} value={(profile.pause && periodText(profile.pause)) ?? t.pause.off} onClick={() => setSheet("pausePeriod")} />
           <label className={rowClass}>
             <RowText title={t.checkIn.title} detail={t.checkIn.detail} />
             <input type="checkbox" className="size-24 shrink-0" checked={profile.asks} onChange={(e) => { const on = e.target.checked; void getDb().then((db) => setAsksCheckIn(db, on)); }} />
@@ -180,7 +182,8 @@ export function ProfileScreen() {
         </Sheet>
       )}
       {sheet === "erase" && <EraseSheet onClose={close} />}
-      {(sheet === "deloadPeriod" || sheet === "pausePeriod") && <PeriodSheet kind={sheet} period={sheet === "deloadPeriod" ? profile.deload : profile.pause} today={today} onClose={close} />}
+      {sheet === "deloadPeriod" && <PeriodSheet kind={sheet} period={profile.deload} today={today} onClose={close} />}
+      {sheet === "pausePeriod" && <PauseSheet today={today} onClose={close} />}
     </div>
   );
 }
@@ -201,12 +204,14 @@ const c = es.progress.consistency;
 const weeksText = (n: number) => (n === 1 ? c.oneWeek : interpolate(c.weeksCount, { n }));
 
 /** Las semanas que lleva cumpliendo su plan. En cero no se señala nada: se dice cuánto va esta semana. */
-function StreakPanel({ consistency: { streak, best, total, week, weeks, mostSets } }: { consistency: Consistency }) {
+function StreakPanel({ consistency }: { consistency: Consistency }) {
+  const { streak, best, total, week, weeks, mostSets } = consistency;
+  const now = week.met && consistency.excused === 0 ? c.weekMet : weekText(c.week, consistency);
   const stats: Array<[string, string]> = [
-    [c.current, weeksText(streak)], [c.best, weeksText(best)], [es.progress.tiles.week, interpolate(es.progress.tiles.of, { done: week.done, planned: week.planned })], [c.total, formatNumber(total)],
+    [c.current, weeksText(streak)], [c.best, weeksText(best)], [es.progress.tiles.week, weekFigure(consistency)], [c.total, formatNumber(total)],
   ];
   return (
-    <Panel about={c.title} title={streak >= 2 ? interpolate(c.streak, { n: streak }) : week.met ? c.weekMet : interpolate(c.week, { done: week.done, planned: week.planned })}>
+    <Panel about={c.title} title={streak >= 2 ? interpolate(c.streak, { n: streak }) : now}>
       <div className="grid gap-24 expanded:grid-cols-[minmax(0,1fr)_minmax(0,520px)] expanded:items-center">
         <div className="flex flex-col gap-24">
           <dl className="grid grid-cols-2 gap-x-16 gap-y-24">
@@ -249,5 +254,3 @@ const EditRow = ({ title, value, onClick }: { title: string; value: string; onCl
 const LinkRow = ({ href, title, detail }: { href: string; title: string; detail?: string }) => (
   <Link href={href} className={`group ${rowClass}`}><RowText title={title} detail={detail} /><CaretRight size={16} className="shrink-0 text-text-muted transition-[translate,color] group-hover:translate-x-4 group-hover:text-text" aria-hidden /></Link>
 );
-
-const periodText = (period: Period | null) => period && interpolate(t.period.span, { from: formatDate(period.startsOn), to: formatDate(period.endsOn) });

@@ -153,6 +153,18 @@ export type BodyWeightTrend = {
 };
 
 export type WeekAdherence = { done: number; planned: number; met: boolean };
+/** Una pausa: dos fechas, ambas incluidas. */
+export type PauseSpan = { startsOn: string; endsOn: string };
+export type PausedWeek = {
+  /** Con la meta ya ajustada; 0 si todos los entrenos están en pausa. */
+  week: WeekAdherence;
+  /** Alguna pausa toca la semana, aunque sea en un día de descanso: sin cumplir, se congela. */
+  paused: boolean;
+  /** Los días de entreno en pausa (lunes = 1). */
+  pausedDays: number[];
+  /** Cuántos entrenos del plan dejó de pedir la semana. */
+  excused: number;
+};
 
 export type WeightUnit = "KG" | "LB";
 

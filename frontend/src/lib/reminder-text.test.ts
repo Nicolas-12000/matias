@@ -44,3 +44,11 @@ it("adds the weigh-in when it is due, also opened without the schema like the se
   expect(await reminderText(bare, WEDNESDAY)).toMatchObject({ title: "Matías te trajo la báscula", body: expect.stringMatching(/^Hoy descansas\..*pesarte/), icon: "/brand/notice-weigh-in.png" });
   bare.close();
 });
+
+it("does not send to train on a paused day, and a paused rest day stays a rest day", async () => {
+  await db.table("pausePeriod").put({ id: "p", startsOn: "2026-12-23", endsOn: "2026-12-23" });
+  await plan("WORKOUT", "Lower B");
+  expect(await reminderText(db, WEDNESDAY)).toMatchObject({ title: "Hoy estás en pausa", icon: "/brand/notice-rest.png" });
+  await plan("REST", null);
+  expect((await reminderText(db, WEDNESDAY)).title).toBe("Hoy descansas");
+});

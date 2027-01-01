@@ -16,4 +16,8 @@ describe("the size of a drawn plate (REQ-GYM-14)", () => {
     expect(plateScale(10, "LB")).toBeCloseTo(plateScale(4.5359237, "KG"));
     expect(plateScale(100, "LB")).toBe(1);
   });
+
+  it("is rounded, so the server and the browser draw the same plate", () => {
+    expect([20, 10, 2.5].map((p) => plateScale(p, "KG"))).toEqual([0.935, 0.76, 0.501]);
+  });
 });

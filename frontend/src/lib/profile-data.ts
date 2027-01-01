@@ -47,9 +47,30 @@ export function setGoal(db: MatiasDatabase, targetKg: number | null): Promise<vo
 export const savePeriod = (db: MatiasDatabase, kind: PeriodKind, { id, startsOn, endsOn }: Period): Promise<void> =>
   save(db, kind, id, { startsOn, endsOn, ...(kind === "pausePeriod" && { reason: "OTHER" }) });
 
+/** Todas las pausas, la más reciente primero. */
+export const listPauses = async (db: MatiasDatabase): Promise<Period[]> =>
+  (await db.table<Period>("pausePeriod").toArray()).sort((a, b) => b.startsOn.localeCompare(a.startsOn));
+
+export const deletePeriod = (db: MatiasDatabase, kind: PeriodKind, id: string): Promise<void> =>
+  deleteEntity(db, { opId: newId(), entity: kind, entityId: id, now: now() });
+
+/** Saca un día de sus pausas. En una más larga, los días de antes y de después siguen en pausa. */
+export function resumeDay(db: MatiasDatabase, date: string): Promise<void> {
+  return db.transaction("rw", db.table("pausePeriod"), db.outbox, async () => {
+    const covering = (await listPauses(db)).filter((p) => p.startsOn <= date && date <= p.endsOn);
+    for (const { id, startsOn, endsOn } of covering) {
+      const before = startsOn < date;
+      const after = endsOn > date;
+      if (before) await savePeriod(db, "pausePeriod", { id, startsOn, endsOn: shiftDate(date, -1) });
+      if (after) await savePeriod(db, "pausePeriod", { id: before ? newId() : id, startsOn: shiftDate(date, 1), endsOn });
+      if (!before && !after) await deletePeriod(db, "pausePeriod", id);
+    }
+  });
+}
+
 /** Terminar antes: lo que ya pasó se conserva; si no había empezado, se borra. */
 export async function endPeriod(db: MatiasDatabase, kind: PeriodKind, { id, ...period }: Period, today: string): Promise<void> {
-  if (period.startsOn >= today) await deleteEntity(db, { opId: newId(), entity: kind, entityId: id, now: now() });
+  if (period.startsOn >= today) await deletePeriod(db, kind, id);
   else await savePeriod(db, kind, { id, startsOn: period.startsOn, endsOn: shiftDate(today, -1) });
 }
 

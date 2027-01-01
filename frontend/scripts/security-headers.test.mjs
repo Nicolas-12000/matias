@@ -3,16 +3,17 @@
 
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test } from "node:test";
+import { after, test } from "node:test";
 import { buildContentSecurityPolicy, htmlFiles, inlineScriptHashes, writeHeadersFile } from "./security-headers.mjs";
 
 const sha = (text) => `'sha256-${createHash("sha256").update(text).digest("base64")}'`;
 
 function fixture() {
   const out = mkdtempSync(join(tmpdir(), "headers-"));
+  after(() => rmSync(out, { recursive: true }));
   mkdirSync(join(out, "guides"));
   writeFileSync(join(out, "index.html"), '<html><script>self.a=1</script><script src="/x.js"></script></html>');
   writeFileSync(join(out, "guides", "a.html"), "<html><script>self.a=1</script><script>self.b=2</script></html>");

@@ -2,10 +2,10 @@
 // Copyright (c) 2026 Nicolás Alejandro García Pasmiño
 
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test } from "node:test";
+import { after, test } from "node:test";
 import { writeAmplifyBundle } from "./amplify-bundle.mjs";
 import { securityHeaders } from "./security-headers.mjs";
 
@@ -15,6 +15,7 @@ function bundle() {
   for (const file of ["index.html", "404.html", "app.html", "app/progress.html"]) writeFileSync(join(out, file), `<script>self.a="${file}"</script>`);
   for (const file of ["sw.js", "_headers"]) writeFileSync(join(out, file), "x");
   const dir = join(out, "..", `${out.split("/").at(-1)}-bundle`);
+  after(() => [out, dir].forEach((path) => rmSync(path, { recursive: true })));
   writeAmplifyBundle(out, dir, ["https://api.example.org"]);
   return { out, dir, routes: JSON.parse(readFileSync(join(dir, "deployment-manifest.json"), "utf8")).routes };
 }
